@@ -1034,7 +1034,7 @@ static SubdivCCGCoord coord_step_inside_from_boundary(const SubdivCCG &subdiv_cc
 BLI_INLINE
 int next_grid_index_from_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
 {
-  const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map[coord.grid_index]];
+  const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map.rank(coord.grid_index)];
   const int face_grid_index = coord.grid_index;
   int next_face_grid_index = face_grid_index + 1 - face.start();
   if (next_face_grid_index == face.size()) {
@@ -1044,7 +1044,7 @@ int next_grid_index_from_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord
 }
 BLI_INLINE int prev_grid_index_from_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
 {
-  const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map[coord.grid_index]];
+  const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map.rank(coord.grid_index)];
   const int face_grid_index = coord.grid_index;
   int prev_face_grid_index = face_grid_index - 1 - face.start();
   if (prev_face_grid_index < 0) {
@@ -1060,7 +1060,7 @@ static void neighbor_coords_corner_center_get(const SubdivCCG &subdiv_ccg,
                                               const bool include_duplicates,
                                               SubdivCCGNeighbors &r_neighbors)
 {
-  const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map[coord.grid_index]];
+  const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map.rank(coord.grid_index)];
   const int num_adjacent_grids = face.size();
 
   subdiv_ccg_neighbors_init(
@@ -1088,7 +1088,7 @@ static int adjacent_vertex_index_from_coord(const SubdivCCG &subdiv_ccg,
   Subdiv *subdiv = subdiv_ccg.subdiv;
   const opensubdiv::TopologyRefinerImpl *topology_refiner = subdiv->topology_refiner;
 
-  const int face_index = subdiv_ccg.grid_to_face_map[coord.grid_index];
+  const int face_index = subdiv_ccg.grid_to_face_map.rank(coord.grid_index);
   const IndexRange face = subdiv_ccg.faces[face_index];
   const int face_grid_index = coord.grid_index - face.start();
 
@@ -1160,7 +1160,7 @@ static int adjacent_edge_index_from_coord(const SubdivCCG &subdiv_ccg, const Sub
   Subdiv *subdiv = subdiv_ccg.subdiv;
   const opensubdiv::TopologyRefinerImpl *topology_refiner = subdiv->topology_refiner;
 
-  const int face_index = subdiv_ccg.grid_to_face_map[coord.grid_index];
+  const int face_index = subdiv_ccg.grid_to_face_map.rank(coord.grid_index);
   const IndexRange face = subdiv_ccg.faces[face_index];
   const int face_grid_index = coord.grid_index - face.start();
 

@@ -33,6 +33,7 @@ using offset_indices::GroupedSpan;
 using offset_indices::OffsetIndices;
 template<typename T> class MutableSpan;
 template<typename T> class Span;
+class RankedBitSpan;
 namespace bke {
 struct BVHTreeFromMesh;
 struct MeshRuntime;
@@ -449,9 +450,10 @@ struct Mesh {
   const VectorSet<int> &material_indices_used() const;
 
   /**
-   * Cached map containing the index of the face using each face corner.
+   * Cached map containing the index of the face using each face corner, given by
+   * #RankedBitSpan::rank of the corner.
    */
-  Span<int> corner_to_face_map() const;
+  RankedBitSpan corner_to_face_map() const;
   /**
    * Offsets per vertex used to slice arrays containing data for connected faces or face corners.
    */

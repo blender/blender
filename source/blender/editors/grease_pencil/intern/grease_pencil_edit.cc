@@ -252,7 +252,8 @@ static IndexMask simplify_fixed(const bke::CurvesGeometry &curves,
                                 IndexMaskMemory &memory)
 {
   const OffsetIndices points_by_curve = curves.points_by_curve();
-  const Array<int> point_to_curve_map = curves.point_to_curve_map();
+  LinearAllocator<> allocator;
+  const RankedBitSpan point_to_curve_map = curves.point_to_curve_map(allocator);
 
   const IndexMask selected_points = IndexMask::from_ranges(
       points_by_curve, stroke_selection, memory);
@@ -260,7 +261,7 @@ static IndexMask simplify_fixed(const bke::CurvesGeometry &curves,
   /* Find points to keep among selected points. */
   const IndexMask selected_to_keep = IndexMask::from_predicate(
       selected_points, memory, [&](const int64_t i) {
-        const int curve_i = point_to_curve_map[i];
+        const int curve_i = point_to_curve_map.rank(i);
         const IndexRange points = points_by_curve[curve_i];
         if (points.size() <= 2) {
           return true;
@@ -343,12 +344,13 @@ static wmOperatorStatus grease_pencil_stroke_simplify_exec(bContext *C, wmOperat
       }
       case SimplifyMode::MERGE: {
         const OffsetIndices<int> points_by_curve = curves.points_by_curve();
-        const Array<int> point_to_curve_map = curves.point_to_curve_map();
+        LinearAllocator<> allocator;
+        const RankedBitSpan point_to_curve_map = curves.point_to_curve_map(allocator);
         const float merge_distance = RNA_float_get(op->ptr, "distance");
         const IndexMask selected_points = IndexMask::from_ranges(points_by_curve, strokes, memory);
         const IndexMask filtered_points = IndexMask::from_predicate(
             selected_points, memory, [&](const int64_t i) {
-              const int curve_i = point_to_curve_map[i];
+              const int curve_i = point_to_curve_map.rank(i);
               const IndexRange points = points_by_curve[curve_i];
               if (points.drop_front(1).drop_back(1).contains(i)) {
                 return true;

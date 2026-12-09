@@ -947,7 +947,7 @@ void calc_grids_factors(const Depsgraph &depsgraph,
     for (const int i : grids.index_range()) {
       const int grid_face_set = face_sets.is_empty() ?
                                     face_set_none_id :
-                                    face_sets[subdiv_ccg.grid_to_face_map[grids[i]]];
+                                    face_sets[subdiv_ccg.grid_to_face_map.rank(grids[i])];
       const int node_start = i * key.grid_area;
       for (const int offset : IndexRange(key.grid_area)) {
         const int node_vert = node_start + offset;
@@ -982,7 +982,7 @@ void calc_grids_factors(const Depsgraph &depsgraph,
     for (const int i : grids.index_range()) {
       const int grid_face_set = face_sets.is_empty() ?
                                     face_set_none_id :
-                                    face_sets[subdiv_ccg.grid_to_face_map[grids[i]]];
+                                    face_sets[subdiv_ccg.grid_to_face_map.rank(grids[i])];
       const int node_start = i * key.grid_area;
       const int grids_start = grids[i] * key.grid_area;
       for (const int offset : IndexRange(key.grid_area)) {

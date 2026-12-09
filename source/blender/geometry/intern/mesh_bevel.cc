@@ -220,7 +220,7 @@ class ExtendableMesh {
   GroupedSpan<int> src_vert_to_edge;
   GroupedSpan<int> src_edge_to_face;
   GroupedSpan<int> src_vert_to_corner;
-  Array<int> src_corner_to_face;
+  RankedBitSpan src_corner_to_face;
 
  private:
   Vector<float3> new_vert_positions_;
@@ -520,7 +520,7 @@ ExtendableMesh::ExtendableMesh(const Mesh &mesh)
                                                              edge_to_face_map_indices_,
                                                              edge_to_face_map_offsets_);
   this->src_vert_to_corner = mesh.vert_to_corner_map();
-  this->src_corner_to_face = bke::mesh::build_corner_to_face_map(src_faces);
+  this->src_corner_to_face = mesh.corner_to_face_map();
 
   kill_verts_ = Array<bool>(mesh.verts_num, false);
   kill_edges_ = Array<bool>(mesh.edges_num, false);
@@ -5074,7 +5074,7 @@ static void bevel_rebuild_existing_polygons(BevelState &state,
 
   state.bevel_affected_vertices.foreach_index([&](const int v) {
     for (const int c : emesh.src_vert_to_corner[v]) {
-      const int f_idx = emesh.src_corner_to_face[c];
+      const int f_idx = emesh.src_corner_to_face.rank(c);
       if (f_idx < orig_faces_num && !rebuilt[f_idx]) {
         const int new_f = bev_rebuild_polygon(state, f_idx);
         if (new_f >= 0) {

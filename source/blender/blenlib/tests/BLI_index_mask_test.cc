@@ -1346,6 +1346,158 @@ TEST(index_mask, FromRanges)
   }
 }
 
+/** Groups with a mix of sizes, including empty groups at the start, middle and end. */
+static Array<int> offsets_for_group_tests()
+{
+  return {0, 0, 3, 3, 10, 10, 10, 50'000, 50'001, 100'000, 100'000};
+}
+
+TEST(index_mask, ForeachSegmentWithGroup)
+{
+  IndexMaskMemory memory;
+  const Array<int> offsets_data = offsets_for_group_tests();
+  const OffsetIndices<int> groups(offsets_data);
+  Array<int> index_to_group(groups.total_size());
+  offset_indices::build_reverse_map(groups, index_to_group);
+
+  const IndexMask mask = IndexMask::from_union(
+      random_mask(groups.total_size(), 42, 0.3f, memory),
+      IndexMask::from_indices(Span<int>({0, 2, 3, 9, 50'000, 99'999}), memory),
+      memory);
+
+  auto test_mode = [&](const auto mode) {
+    Array<int> found_groups(groups.total_size(), -1);
+    Array<int64_t> found_positions(groups.total_size(), -1);
+    foreach_segment_with_group(
+        mask,
+        groups,
+        [&](const IndexMaskSegment segment, const int64_t segment_pos, const int group) {
+          for (const int64_t i : segment.index_range()) {
+            found_groups[segment[i]] = group;
+            found_positions[segment[i]] = segment_pos + i;
+          }
+        },
+        mode);
+    mask.foreach_index([&](const int64_t index, const int64_t pos) {
+      EXPECT_EQ(found_groups[index], index_to_group[index]);
+      EXPECT_EQ(found_positions[index], pos);
+    });
+    EXPECT_EQ(std::count(found_groups.begin(), found_groups.end(), -1),
+              groups.total_size() - mask.size());
+  };
+  test_mode(exec_mode::serial);
+  test_mode(exec_mode::grain_size(1));
+  test_mode(exec_mode::grain_size(100));
+
+  /* Signature without the position. */
+  int64_t group_sum = 0;
+  foreach_segment_with_group(mask, groups, [&](const IndexMaskSegment segment, const int group) {
+    group_sum += segment.size() * group;
+  });
+  int64_t expected_group_sum = 0;
+  mask.foreach_index([&](const int64_t index) { expected_group_sum += index_to_group[index]; });
+  EXPECT_EQ(group_sum, expected_group_sum);
+
+  /* A range spanning many groups, with a part for every non-empty group. */
+  Vector<std::pair<IndexRange, int>> parts;
+  foreach_segment_with_group(
+      IndexMask(IndexRange(1, 11)), groups, [&](const IndexMaskSegment segment, const int group) {
+        parts.append({IndexRange(segment[0], segment.size()), group});
+      });
+  const Vector<std::pair<IndexRange, int>> expected_parts = {
+      {IndexRange::from_begin_end(1, 3), 1},
+      {IndexRange::from_begin_end(3, 10), 3},
+      {IndexRange::from_begin_end(10, 12), 6}};
+  EXPECT_EQ(parts, expected_parts);
+
+  /* Empty mask. */
+  foreach_segment_with_group(
+      IndexMask(), groups, [&](const IndexMaskSegment /*segment*/, const int /*group*/) {
+        FAIL();
+      });
+}
+
+TEST(index_mask, ForeachSegmentWithGroupSliced)
+{
+  IndexMaskMemory memory;
+  const Array<int> offsets_data = offsets_for_group_tests();
+  /* Offsets that don't start at zero. Group indices are relative to the slice. */
+  const OffsetIndices<int> groups = OffsetIndices<int>(offsets_data).slice(IndexRange(3, 5));
+  const IndexMask mask = IndexMask::from_indices(Span<int>({3, 9, 10, 20, 50'000}), memory);
+  Vector<std::pair<int64_t, int>> found;
+  foreach_segment_with_group(mask,
+                             groups,
+                             [&](const IndexMaskSegment /*segment*/,
+                                 const int64_t segment_pos,
+                                 const int group) { found.append({segment_pos, group}); });
+  /* There is a single call for the indices of each group. */
+  const Vector<std::pair<int64_t, int>> expected = {{0, 0}, {2, 3}, {4, 4}};
+  EXPECT_EQ(found, expected);
+}
+
+TEST(index_mask, ForeachGroupWithIndices)
+{
+  IndexMaskMemory memory;
+  const Array<int> offsets_data = offsets_for_group_tests();
+  const OffsetIndices<int> groups(offsets_data);
+
+  const IndexMask mask = IndexMask::from_union(
+      random_mask(groups.total_size(), 42, 0.3f, memory),
+      IndexMask::from_indices(Span<int>({0, 2, 3, 9, 50'000, 99'999}), memory),
+      memory);
+
+  auto test_mode = [&](const auto mode) {
+    Array<int> call_counts(groups.size(), 0);
+    Array<bool> indices_match(groups.size(), false);
+    foreach_group_with_indices(
+        mask,
+        groups,
+        [&](const int group, const IndexMask &indices) {
+          call_counts[group]++;
+          indices_match[group] = indices == mask.slice_content(groups[group]);
+        },
+        mode);
+    for (const int64_t group : groups.index_range()) {
+      const bool has_indices = !mask.slice_content(groups[group]).is_empty();
+      EXPECT_EQ(call_counts[group], has_indices ? 1 : 0);
+      EXPECT_EQ(indices_match[group], has_indices);
+    }
+  };
+  test_mode(exec_mode::serial);
+  test_mode(exec_mode::grain_size(1));
+  test_mode(exec_mode::grain_size(100));
+
+  /* A mask with a single index. */
+  Vector<int> called_groups;
+  foreach_group_with_indices(IndexMask::from_indices(Span<int>({50'000}), memory),
+                             groups,
+                             [&](const int group, const IndexMask &indices) {
+                               called_groups.append(group);
+                               EXPECT_EQ(indices.size(), 1);
+                               EXPECT_EQ(indices.first(), 50'000);
+                             });
+  EXPECT_EQ(called_groups.as_span(), Span<int>({7}));
+
+  /* Empty mask. */
+  foreach_group_with_indices(
+      IndexMask(), groups, [&](const int /*group*/, const IndexMask & /*indices*/) { FAIL(); });
+}
+
+TEST(index_mask, ForeachGroupWithIndicesSliced)
+{
+  IndexMaskMemory memory;
+  const Array<int> offsets_data = offsets_for_group_tests();
+  /* Offsets that don't start at zero. Group indices are relative to the slice. */
+  const OffsetIndices<int> groups = OffsetIndices<int>(offsets_data).slice(IndexRange(3, 5));
+  const IndexMask mask = IndexMask::from_indices(Span<int>({3, 9, 10, 20, 50'000}), memory);
+  Vector<std::pair<int, int64_t>> found;
+  foreach_group_with_indices(mask, groups, [&](const int group, const IndexMask &indices) {
+    found.append({group, indices.size()});
+  });
+  const Vector<std::pair<int, int64_t>> expected = {{0, 2}, {3, 2}, {4, 1}};
+  EXPECT_EQ(found, expected);
+}
+
 TEST(index_mask, FromGroupedIndices)
 {
   IndexMaskMemory memory;

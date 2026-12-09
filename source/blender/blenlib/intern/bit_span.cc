@@ -125,12 +125,12 @@ static void count_bits_per_int(const bits::BitInt *__restrict ints,
 
 RankedBitSpan RankedBitSpan::build(const bits::BitInt *bits,
                                    const int64_t universe_size,
-                                   LinearAllocator<> &allocator,
+                                   MutableSpan<int> int_offsets,
                                    const FunctionRef<void(IndexRange ints_range)> prepare_bits)
 {
   BLI_assert(universe_size <= std::numeric_limits<int>::max());
-  const int64_t ints_num = (universe_size + bits::BitsPerInt - 1) >> bits::BitToIntIndexShift;
-  const MutableSpan<int> int_offsets = allocator.allocate_array<int>(ints_num + 1);
+  BLI_assert(int_offsets.size() == int_offsets_num(universe_size));
+  const int64_t ints_num = int_offsets.size() - 1;
   threading::parallel_for(IndexRange(ints_num), 1024, [&](const IndexRange range) {
     if (prepare_bits) {
       prepare_bits(range);
@@ -154,7 +154,10 @@ RankedBitSpan RankedBitSpan::build(const bits::BitInt *bits,
 RankedBitSpan RankedBitSpan::from_bits(const BoundedBitSpan bits, LinearAllocator<> &allocator)
 {
   BLI_assert(bits.offset() == 0);
-  return RankedBitSpan::build(bits.data(), bits.size(), allocator, nullptr);
+  return RankedBitSpan::build(bits.data(),
+                              bits.size(),
+                              allocator.allocate_array<int>(int_offsets_num(bits.size())),
+                              nullptr);
 }
 
 RankedBitSpan RankedBitSpan::from_mask(const IndexMask &mask,
@@ -163,9 +166,12 @@ RankedBitSpan RankedBitSpan::from_mask(const IndexMask &mask,
 {
   BLI_assert(mask.min_array_size() <= universe_size);
   const MutableSpan<bits::BitInt> ints = allocator.allocate_array<bits::BitInt>(
-      (universe_size + bits::BitsPerInt - 1) >> bits::BitToIntIndexShift);
+      bits::required_ints_for_bits(universe_size));
   return RankedBitSpan::build(
-      ints.data(), universe_size, allocator, [&](const IndexRange ints_range) {
+      ints.data(),
+      universe_size,
+      allocator.allocate_array<int>(int_offsets_num(universe_size)),
+      [&](const IndexRange ints_range) {
         ints.slice(ints_range).fill(0);
         const IndexRange bit_range = IndexRange::from_begin_end(
             ints_range.start() * bits::BitsPerInt,
@@ -173,6 +179,45 @@ RankedBitSpan RankedBitSpan::from_mask(const IndexMask &mask,
         mask.slice_content(bit_range).set_bits(MutableBitSpan(ints.data(), bit_range),
                                                -bit_range.start());
       });
+}
+
+RankedBitSpan RankedBitSpan::from_group_ends(const OffsetIndices<int> groups,
+                                             MutableBoundedBitSpan r_bits,
+                                             MutableSpan<int> r_int_offsets)
+{
+  const int64_t universe_size = groups.total_size();
+  BLI_assert(r_bits.size() == universe_size);
+  BLI_assert(groups.is_empty() || groups.data().first() == 0);
+  bits::BitInt *ints = r_bits.data();
+  return RankedBitSpan::build(
+      ints, universe_size, r_int_offsets, [&](const IndexRange ints_range) {
+        std::fill_n(ints + ints_range.start(), ints_range.size(), 0);
+        const int64_t bits_start = ints_range.start() * bits::BitsPerInt;
+        const int64_t bits_end = std::min(ints_range.one_after_last() * bits::BitsPerInt,
+                                          universe_size);
+        /* Set bits for the groups that end in this range, starting with the group that contains
+         * its first index. */
+        for (int64_t group = groups.find_group(bits_start); group < groups.size(); group++) {
+          const int64_t last = groups[group].last();
+          if (last >= bits_end) {
+            break;
+          }
+          *bits::int_containing_bit(ints,
+                                    last) |= bits::mask_single_bit(last & bits::BitIndexMask);
+        }
+      });
+}
+
+RankedBitSpan RankedBitSpan::from_group_ends(const OffsetIndices<int> groups,
+                                             LinearAllocator<> &allocator)
+{
+  const int64_t universe_size = groups.total_size();
+  const MutableSpan<bits::BitInt> ints = allocator.allocate_array<bits::BitInt>(
+      bits::required_ints_for_bits(universe_size));
+  return RankedBitSpan::from_group_ends(
+      groups,
+      MutableBoundedBitSpan(ints.data(), universe_size),
+      allocator.allocate_array<int>(int_offsets_num(universe_size)));
 }
 
 }  // namespace blender

@@ -1248,7 +1248,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
     int *face_to_corner_tri_map_src_buff = nullptr;
 
     /* Unlike above, those are one-to-one mappings, simpler! */
-    Span<int> loop_to_face_map_src;
+    RankedBitSpan loop_to_face_map_src;
 
     const Span<float3> positions_src = me_src->vert_positions();
     const int num_verts_src = me_src->verts_num;
@@ -1495,7 +1495,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
                 const float dot = dot_v3v3(nors_src[index_src], *nor_dst);
 
                 pidx_src = ((mode == MREMAP_MODE_LOOP_NEAREST_LOOPNOR) ?
-                                loop_to_face_map_src[index_src] :
+                                loop_to_face_map_src.rank(index_src) :
                                 index_src);
                 /* WARNING! This is not the *real* lidx_src in case of POLYNOR, we only use it
                  *          to check we stay on current island (all loops from a given face are
@@ -1704,7 +1704,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
             /* Indices stored in islands_res are those of loops, one per dest loop. */
             lidx_src = isld_res->index_src;
             if (lidx_src >= 0) {
-              pidx_src = loop_to_face_map_src[lidx_src];
+              pidx_src = loop_to_face_map_src.rank(lidx_src);
               /* If prev and curr face are the same, no need to do anything more!!! */
               if (!ELEM(pidx_src_prev, -1, pidx_src) && isld_steps_src) {
                 int pidx_isld_src, pidx_isld_src_prev;

@@ -17,6 +17,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_memory_counter_fwd.hh"
 #include "BLI_offset_indices.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_shared_cache.hh"
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
@@ -229,7 +230,8 @@ class CurvesGeometry : public blender::CurvesGeometry {
                                    const IndexMask &selection,
                                    IndexMaskMemory &memory) const;
 
-  Array<int> point_to_curve_map() const;
+  /** The curve containing each point, given by #RankedBitSpan::rank of the point. */
+  RankedBitSpan point_to_curve_map(LinearAllocator<> &allocator) const;
 
   Span<float3> positions() const;
   MutableSpan<float3> positions_for_write();

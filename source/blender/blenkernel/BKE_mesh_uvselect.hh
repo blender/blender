@@ -19,6 +19,7 @@
 #include "BKE_mesh.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
@@ -33,7 +34,7 @@ struct UVSelectTopology {
   OffsetIndices<int> faces;
   Span<int> corner_verts;
   Span<int> corner_edges;
-  Span<int> corner_to_face;
+  RankedBitSpan corner_to_face;
   GroupedSpan<int> vert_to_corner;
   GroupedSpan<int> edge_to_corner;
 
@@ -55,12 +56,12 @@ struct UVSelectTopology {
   }
   int corner_next(const int corner) const
   {
-    const IndexRange face = this->faces[this->corner_to_face[corner]];
+    const IndexRange face = this->faces[this->corner_to_face.rank(corner)];
     return bke::mesh::face_corner_next(face, corner);
   }
   int corner_prev(const int corner) const
   {
-    const IndexRange face = this->faces[this->corner_to_face[corner]];
+    const IndexRange face = this->faces[this->corner_to_face.rank(corner)];
     return bke::mesh::face_corner_prev(face, corner);
   }
 };

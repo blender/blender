@@ -648,7 +648,7 @@ static void evaluate_exact_with_bits(const Expr &root_expression,
 
   /* Make bit span sizes a multiple of `BitsPerInt`. This allows the bit-wise operations to run a
    * bit more efficiently, because only full integers are processed. */
-  const int64_t ints_in_bounds = ceil_division(bounds.size(), bits::BitsPerInt);
+  const int64_t ints_in_bounds = bits::required_ints_for_bits(bounds.size());
   BitGroupVector<16 * 1024> expression_results(
       expr_array_size, ints_in_bounds * bits::BitsPerInt, false);
 

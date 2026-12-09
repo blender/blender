@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
@@ -57,7 +58,7 @@ struct MultiresUnsubdivideContext {
 
   /* Private data. */
   BMesh *bm_original_mesh = nullptr;
-  Span<int> loop_to_face_map;
+  RankedBitSpan loop_to_face_map;
   VArraySpan<int> base_to_orig_vmap;
 };
 

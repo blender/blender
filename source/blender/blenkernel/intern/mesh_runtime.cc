@@ -8,6 +8,8 @@
 
 #include "BLI_array_utils.hh"
 #include "BLI_math_geom_c.hh"
+#include "BLI_ranked_bit_span.hh"
+#include "BLI_task.hh"
 
 #include "BKE_bake_data_block_id.hh"
 #include "BKE_bvhutils.hh"
@@ -98,13 +100,15 @@ static void try_tag_verts_no_face_none(const Mesh &mesh)
 
 }  // namespace bke
 
-Span<int> Mesh::corner_to_face_map() const
+RankedBitSpan Mesh::corner_to_face_map() const
 {
-  this->runtime->corner_to_face_map_cache.ensure([&](Array<int> &r_data) {
-    const OffsetIndices faces = this->faces();
-    r_data = bke::mesh::build_corner_to_face_map(faces);
+  this->runtime->corner_to_face_map_cache.ensure([&](bke::CornerToFaceMapCache &r_data) {
+    r_data.face_ends.resize(this->corners_num);
+    r_data.int_offsets.reinitialize(RankedBitSpan::int_offsets_num(this->corners_num));
+    RankedBitSpan::from_group_ends(this->faces(), r_data.face_ends, r_data.int_offsets);
   });
-  return this->runtime->corner_to_face_map_cache.data();
+  const bke::CornerToFaceMapCache &data = this->runtime->corner_to_face_map_cache.data();
+  return RankedBitSpan(data.face_ends, data.int_offsets);
 }
 
 OffsetIndices<int> Mesh::vert_to_face_map_offsets() const
@@ -126,9 +130,13 @@ GroupedSpan<int> Mesh::vert_to_face_map() const
     {
       /* The vertex to face cache can be built from the vertex to face corner
        * and face corner to face maps if they are both already cached. */
-      array_utils::gather(this->runtime->corner_to_face_map_cache.data().as_span(),
-                          this->runtime->vert_to_corner_map_cache.data().as_span(),
-                          r_data.as_mutable_span());
+      const RankedBitSpan corner_to_face = this->corner_to_face_map();
+      const Span<int> vert_to_corner = this->runtime->vert_to_corner_map_cache.data();
+      threading::parallel_for(vert_to_corner.index_range(), 4096, [&](const IndexRange range) {
+        for (const int i : range) {
+          r_data[i] = corner_to_face.rank(vert_to_corner[i]);
+        }
+      });
     }
     else {
       bke::mesh::build_vert_to_face_indices(this->faces(), this->corner_verts(), offsets, r_data);

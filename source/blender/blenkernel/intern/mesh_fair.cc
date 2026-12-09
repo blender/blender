@@ -211,7 +211,7 @@ class MeshFairingContext : public FairingContext {
                                   float r_adj_prev[3]) override
   {
     const int vert = corner_verts_[loop];
-    const IndexRange face = faces[loop_to_face_map_[loop]];
+    const IndexRange face = faces[loop_to_face_map_.rank(loop)];
     const int2 adjacent_verts = bke::mesh::face_find_adjacent_verts(face, corner_verts_, vert);
     copy_v3_v3(r_adj_next, co_[adjacent_verts[0]]);
     copy_v3_v3(r_adj_prev, co_[adjacent_verts[1]]);
@@ -229,7 +229,7 @@ class MeshFairingContext : public FairingContext {
   Span<int> corner_edges_;
   OffsetIndices<int> faces;
   Span<int2> edges_;
-  Span<int> loop_to_face_map_;
+  RankedBitSpan loop_to_face_map_;
 };
 
 class UniformVertexWeight : public VertexWeight {

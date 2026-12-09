@@ -617,7 +617,7 @@ static void edit_mesh_measure_stats_mesh(const MeasureStatsContext &ctx,
 
   if (edit_flag & V3D_OVERLAY_EDIT_EDGE_ANG) {
     const Span<float3> face_normals = cage.face_normals();
-    const Span<int> corner_to_face = cage.corner_to_face_map();
+    const RankedBitSpan corner_to_face = cage.corner_to_face_map();
     Array<int> edge_to_corner_offsets;
     Array<int> edge_to_corner_indices;
     const GroupedSpan<int> edge_to_corner_map = bke::mesh::build_edge_to_corner_map(
@@ -625,7 +625,7 @@ static void edit_mesh_measure_stats_mesh(const MeasureStatsContext &ctx,
 
     /* Whether the vertices of the corner's face around its edge, but not on it, are selected. */
     const auto face_other_verts_selected = [&](const int corner) {
-      const IndexRange face = faces[corner_to_face[corner]];
+      const IndexRange face = faces[corner_to_face.rank(corner)];
       const int corner_next = bke::mesh::face_corner_next(face, corner);
       return select_vert[corner_verts[bke::mesh::face_corner_next(face, corner_next)]] ||
              select_vert[corner_verts[bke::mesh::face_corner_prev(face, corner)]];
@@ -651,8 +651,8 @@ static void edit_mesh_measure_stats_mesh(const MeasureStatsContext &ctx,
         edge_angle_text_add(ctx,
                             positions[edge_verts[0]],
                             positions[edge_verts[1]],
-                            face_normals[corner_to_face[corner_a]],
-                            face_normals[corner_to_face[corner_b]]);
+                            face_normals[corner_to_face.rank(corner_a)],
+                            face_normals[corner_to_face.rank(corner_b)]);
       }
     }
   }

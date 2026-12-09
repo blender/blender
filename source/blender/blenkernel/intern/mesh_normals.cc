@@ -836,7 +836,7 @@ namespace mesh {
 static void mesh_edges_sharp_tag(const OffsetIndices<int> faces,
                                  const Span<int> corner_verts,
                                  const Span<int> corner_edges,
-                                 const Span<int> corner_to_face_map,
+                                 const RankedBitSpan &corner_to_face_map,
                                  const Span<float3> face_normals,
                                  const Span<bool> sharp_faces,
                                  const Span<bool> sharp_edges,
@@ -864,7 +864,7 @@ static void mesh_edges_sharp_tag(const OffsetIndices<int> faces,
         e2l[1] = face_is_smooth(face_i) ? INDEX_UNSET : INDEX_INVALID;
       }
       else if (e2l[1] == INDEX_UNSET) {
-        const bool is_angle_sharp = math::dot(face_normals[corner_to_face_map[e2l[0]]],
+        const bool is_angle_sharp = math::dot(face_normals[corner_to_face_map.rank(e2l[0])],
                                               face_normals[face_i]) < split_angle_cos;
 
         /* Second corner using this edge, time to test its sharpness.
@@ -904,7 +904,7 @@ void edges_sharp_from_angle_set(const OffsetIndices<int> faces,
                                 const Span<int> corner_verts,
                                 const Span<int> corner_edges,
                                 const Span<float3> face_normals,
-                                const Span<int> corner_to_face,
+                                const RankedBitSpan &corner_to_face,
                                 const Span<bool> sharp_faces,
                                 const float split_angle,
                                 MutableSpan<bool> sharp_edges)
@@ -1429,7 +1429,8 @@ static void mesh_normals_corner_custom_set(const Span<float3> positions,
   lnors_spacearr.create_corners_by_space = true;
   BitVector<> done_corners(corner_verts.size(), false);
   Array<float3> corner_normals(corner_verts.size());
-  const Array<int> corner_to_face = build_corner_to_face_map(faces);
+  LinearAllocator<> allocator;
+  const RankedBitSpan corner_to_face = build_corner_to_face_map(faces, allocator);
 
   /* Compute current lnor spacearr. */
   normals_calc_corners(positions,
@@ -1507,7 +1508,7 @@ static void mesh_normals_corner_custom_set(const Span<float3> positions,
            * previous corner's face and current's one as sharp.
            * We know those two corners do not point to the same edge,
            * since we do not allow reversed winding in a same smooth fan. */
-          const IndexRange face = faces[corner_to_face[corner]];
+          const IndexRange face = faces[corner_to_face.rank(corner)];
           const int corner_prev = face_corner_prev(face, corner);
           const int edge = corner_edges[corner];
           const int edge_prev = corner_edges[corner_prev];
@@ -1530,7 +1531,7 @@ static void mesh_normals_corner_custom_set(const Span<float3> positions,
         float *nor = r_custom_corner_normals[corner];
 
         if (dot_v3v3(org_nor, nor) < LNOR_SPACE_TRIGO_THRESHOLD) {
-          const IndexRange face = faces[corner_to_face[corner]];
+          const IndexRange face = faces[corner_to_face.rank(corner)];
           const int corner_prev = face_corner_prev(face, corner);
           const int edge = corner_edges[corner];
           const int edge_prev = corner_edges[corner_prev];

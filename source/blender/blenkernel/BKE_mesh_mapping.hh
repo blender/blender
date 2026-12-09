@@ -10,6 +10,7 @@
 #include "BLI_array.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
+#include "BLI_ranked_bit_span.hh"
 
 namespace blender {
 
@@ -284,7 +285,7 @@ int calc_uv_verts(OffsetIndices<int> faces,
                   bool use_winding,
                   MutableSpan<int> r_corner_uv_verts);
 
-Array<int> build_corner_to_face_map(OffsetIndices<int> faces);
+RankedBitSpan build_corner_to_face_map(OffsetIndices<int> faces, LinearAllocator<> &allocator);
 
 GroupedSpan<int> build_vert_to_edge_map(Span<int2> edges,
                                         int verts_num,

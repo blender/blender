@@ -689,21 +689,21 @@ static void subdiv_mesh_boundary_verts(SubdivMeshContext *ctx, const MeshLayout 
   const Span<int2> edges = ctx->coarse_edges;
   const Span<int> corner_verts = ctx->coarse_corner_verts;
   const Span<int> corner_edges = coarse_mesh.corner_edges();
-  const Span<int> corner_to_face = coarse_mesh.corner_to_face_map();
+  const RankedBitSpan corner_to_face = coarse_mesh.corner_to_face_map();
   const GroupedSpan<int> vert_to_corner = coarse_mesh.vert_to_corner_map();
   const GroupedSpan<int> edge_to_corner = coarse_mesh.edge_to_corner_map();
   const Span<int> face_ptex_offset = face_ptex_offset_get(ctx->subdiv);
   const int edge_verts_num = layout.resolution - 2;
 
   const auto corner_vert_ptex_coord = [&](const int corner) {
-    const int face = corner_to_face[corner];
+    const int face = corner_to_face.rank(corner);
     return face_corner_ptex_coord(
         faces[face], face_ptex_offset[face], corner - faces[face].start());
   };
   const auto corner_edge_ptex_coords = [&](const int corner,
                                            const int edge,
                                            MutableSpan<PtexCoord> coords) {
-    const int face = corner_to_face[corner];
+    const int face = corner_to_face.rank(corner);
     const bool flip = edges[edge][1] == corner_verts[corner];
     fill_face_corner_edge_ptex_coords(
         layout, faces[face], face_ptex_offset[face], corner - faces[face].start(), flip, coords);

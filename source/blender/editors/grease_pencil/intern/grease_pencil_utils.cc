@@ -1282,8 +1282,9 @@ IndexMask retrieve_visible_bezier_handle_points(Object &object,
     return IndexMask(0);
   }
 
-  const Array<int> point_to_curve_map = curves.point_to_curve_map();
-  const VArray<int8_t> types = curves.curve_types();
+  const IndexMask bezier_curves = curves.indices_for_curve_type(CURVE_TYPE_BEZIER, memory);
+  const IndexMask bezier_points = IndexMask::from_ranges(
+      curves.points_by_curve(), bezier_curves, memory);
 
   const VArray<bool> selected_point = *curves.attributes().lookup_or_default<bool>(
       ".selection", bke::AttrDomain::Point, true);
@@ -1296,11 +1297,8 @@ IndexMask retrieve_visible_bezier_handle_points(Object &object,
       object, drawing, layer_index, memory);
 
   const IndexMask selected_points = IndexMask::from_predicate(
-      curves.points_range(), memory, [&](const int64_t point_i) {
-        const bool is_selected = selected_point[point_i] || selected_left[point_i] ||
-                                 selected_right[point_i];
-        const bool is_bezier = types[point_to_curve_map[point_i]] == CURVE_TYPE_BEZIER;
-        return is_selected && is_bezier;
+      bezier_points, memory, [&](const int64_t point_i) {
+        return selected_point[point_i] || selected_left[point_i] || selected_right[point_i];
       });
 
   return IndexMask::from_intersection(editable_points, selected_points, memory);

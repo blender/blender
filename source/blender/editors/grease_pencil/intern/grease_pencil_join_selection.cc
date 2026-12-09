@@ -94,28 +94,15 @@ Vector<PointsRange> retrieve_selection_ranges(Object &object,
      * i.e, if both the end of an stroke and the beginning of the next are selected, all the
      * indices end up in the same range. Let's refine the splitting
      */
-    const Array<int> points_map = info.drawing.strokes().point_to_curve_map();
-    for (const IndexRange initial_range : initial_ranges) {
-      if (points_map[initial_range.first()] == points_map[initial_range.last()]) {
-        selected_ranges.append({&info.drawing, initial_range});
-        continue;
+    const OffsetIndices<int> points_by_curve = info.drawing.strokes().points_by_curve();
+    for (IndexRange range : initial_ranges) {
+      while (!range.is_empty()) {
+        const IndexRange curve_points = points_by_curve[points_by_curve.find_group(range.first())];
+        const IndexRange range_in_curve = IndexRange::from_begin_end(
+            range.first(), std::min(range.one_after_last(), curve_points.one_after_last()));
+        selected_ranges.append({&info.drawing, range_in_curve});
+        range = range.drop_front(range_in_curve.size());
       }
-
-      IndexRange range = {initial_range.start(), 1};
-      int previous_curve = points_map[range.start()];
-      for (const int64_t index : initial_range.drop_front(1)) {
-        const int current_curve = points_map[index];
-        if (previous_curve != current_curve) {
-          selected_ranges.append({&info.drawing, range});
-          range = {index, 1};
-          previous_curve = current_curve;
-        }
-        else {
-          range = {range.start(), range.size() + 1};
-        }
-      }
-
-      selected_ranges.append({&info.drawing, range});
     }
   }
 
@@ -384,8 +371,8 @@ void copy_curve_attributes(Span<PointsRange> ranges_selected,
   }();
 
   const bke::CurvesGeometry &src_curves = src_range.from_drawing->strokes();
-  const Array<int> points_map = src_curves.point_to_curve_map();
-  const int first_selected_curve = points_map[src_range.range.first()];
+  const int first_selected_curve = int(
+      src_curves.points_by_curve().find_group(src_range.range.first()));
 
   const int final_curve_index = dst_curves.curves_num() - 1;
   const Array<int> dst_curves_raw_offsets = {final_curve_index, dst_curves.curves_num()};

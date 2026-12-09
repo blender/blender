@@ -4,10 +4,14 @@
 
 #include <array>
 
+#include "BLI_array_utils.hh"
 #include "BLI_bit_span.hh"
 #include "BLI_bit_span_ops.hh"
 #include "BLI_bit_span_to_index_ranges.hh"
 #include "BLI_bit_vector.hh"
+#include "BLI_offset_indices.hh"
+#include "BLI_rand.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_timeit.hh"
 #include "BLI_vector.hh"
 
@@ -443,6 +447,40 @@ TEST(bit_span, to_index_ranges_all_ones)
 
   EXPECT_EQ(builder.size(), 1);
   EXPECT_EQ(builder[0], IndexRange(8765));
+}
+
+TEST(ranked_bit_span, FromGroupEnds)
+{
+  /* Group sizes that cross integer boundaries, and enough groups to span several tasks. */
+  RandomNumberGenerator rng(0);
+  Vector<int> offsets = {0};
+  for ([[maybe_unused]] const int i : IndexRange(20000)) {
+    const int size = rng.get_float() < 0.1f ? rng.get_int32(200) + 1 : rng.get_int32(8) + 1;
+    offsets.append(offsets.last() + size);
+  }
+  const OffsetIndices<int> groups(offsets);
+  Array<int> expected(groups.total_size());
+  offset_indices::build_reverse_map(groups, expected);
+
+  LinearAllocator<> allocator;
+  const RankedBitSpan map = RankedBitSpan::from_group_ends(groups, allocator);
+  EXPECT_EQ(map.size(), groups.size());
+  for (const int i : expected.index_range()) {
+    EXPECT_EQ(map.rank(i), expected[i]);
+  }
+}
+
+TEST(ranked_bit_span, FromGroupEndsSingleElementGroups)
+{
+  Array<int> offsets(130);
+  array_utils::fill_index_range<int>(offsets.as_mutable_span());
+  const OffsetIndices<int> groups(offsets);
+  BitVector<> bits(groups.total_size());
+  Array<int> int_offsets(RankedBitSpan::int_offsets_num(groups.total_size()));
+  const RankedBitSpan map = RankedBitSpan::from_group_ends(groups, bits, int_offsets);
+  for (const int i : groups.index_range()) {
+    EXPECT_EQ(map.rank(i), i);
+  }
 }
 
 }  // namespace blender::bits::tests

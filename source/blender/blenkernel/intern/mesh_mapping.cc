@@ -251,11 +251,10 @@ static Array<int> create_reverse_offsets(const Span<int> indices, const int item
   return offsets;
 }
 
-Array<int> build_corner_to_face_map(const OffsetIndices<int> faces)
+RankedBitSpan build_corner_to_face_map(const OffsetIndices<int> faces,
+                                       LinearAllocator<> &allocator)
 {
-  Array<int> map(faces.total_size());
-  offset_indices::build_reverse_map(faces, map);
-  return map;
+  return RankedBitSpan::from_group_ends(faces, allocator);
 }
 
 GroupedSpan<int> build_vert_to_edge_map(const Span<int2> edges,

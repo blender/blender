@@ -55,7 +55,8 @@ class ControlPointNeighborFieldInput final : public bke::GeometryFieldInput {
 
     const OffsetIndices points_by_curve = curves.points_by_curve();
     const VArray<bool> cyclic = curves.cyclic();
-    const Array<int> parent_curves = curves.point_to_curve_map();
+    LinearAllocator<> allocator;
+    const RankedBitSpan parent_curves = curves.point_to_curve_map(allocator);
 
     fn::FieldEvaluator evaluator{context, &mask};
     evaluator.add(index_);
@@ -68,7 +69,7 @@ class ControlPointNeighborFieldInput final : public bke::GeometryFieldInput {
     mask.foreach_index(
         [&](const int i_selection) {
           const int point = std::clamp(indices[i_selection], 0, curves.points_num() - 1);
-          const int curve = parent_curves[point];
+          const int curve = parent_curves.rank(point);
           const IndexRange curve_points = points_by_curve[curve];
           const int shifted_point = point + offsets[i_selection];
 
@@ -117,7 +118,8 @@ class OffsetValidFieldInput final : public bke::GeometryFieldInput {
 
     const VArray<bool> cyclic = curves.cyclic();
     const OffsetIndices points_by_curve = curves.points_by_curve();
-    const Array<int> parent_curves = curves.point_to_curve_map();
+    LinearAllocator<> allocator;
+    const RankedBitSpan parent_curves = curves.point_to_curve_map(allocator);
 
     fn::FieldEvaluator evaluator{context, &mask};
     evaluator.add(index_);
@@ -135,7 +137,7 @@ class OffsetValidFieldInput final : public bke::GeometryFieldInput {
             return;
           }
 
-          const int i_curve = parent_curves[i_point];
+          const int i_curve = parent_curves.rank(i_point);
           const IndexRange curve_points = points_by_curve[i_curve];
           if (cyclic[i_curve]) {
             output[i_selection] = true;

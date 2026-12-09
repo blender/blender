@@ -18,6 +18,10 @@
 
 namespace blender {
 
+namespace offset_indices {
+template<typename T> class OffsetIndices;
+}
+
 /**
  * A ranked bit span is a bit span combined with the offsets at which each integer's bits start in
  * the ranked order of the set bits. This can be used to find the position of each index of a
@@ -36,6 +40,11 @@ class RankedBitSpan {
   /** Create an empty lookup with an empty universe. */
   RankedBitSpan() = default;
 
+  RankedBitSpan(BoundedBitSpan bits, Span<int> int_offsets);
+
+  /** The number of offsets necessary for a universe size. */
+  static int64_t int_offsets_num(int64_t universe_size);
+
   /**
    * Create a subset lookup that references existing bits. Only the offsets are allocated, and the
    * bits must stay alive as long as the lookup is used.
@@ -46,6 +55,16 @@ class RankedBitSpan {
   static RankedBitSpan from_mask(const IndexMask &mask,
                                  int64_t universe_size,
                                  LinearAllocator<> &allocator);
+
+  /**
+   * Create a lookup from the grouped indices to the group each index is part of. Bit at the last
+   * index of every group is set, so groups must not be empty, and the first offset must be zero.
+   */
+  static RankedBitSpan from_group_ends(offset_indices::OffsetIndices<int> groups,
+                                       LinearAllocator<> &allocator);
+  static RankedBitSpan from_group_ends(offset_indices::OffsetIndices<int> groups,
+                                       MutableBoundedBitSpan r_bits,
+                                       MutableSpan<int> r_int_offsets);
 
   /**
    * Create a subset lookup directly from a predicate. When a mask isn't necessary for some other
@@ -95,9 +114,21 @@ class RankedBitSpan {
    */
   static RankedBitSpan build(const bits::BitInt *bits,
                              int64_t universe_size,
-                             LinearAllocator<> &allocator,
+                             MutableSpan<int> int_offsets,
                              FunctionRef<void(IndexRange ints_range)> prepare_bits);
 };
+
+inline RankedBitSpan::RankedBitSpan(const BoundedBitSpan bits, const Span<int> int_offsets)
+    : bits_(bits), int_offsets_(int_offsets)
+{
+  BLI_assert(bits.offset() == 0);
+  BLI_assert(int_offsets.size() == int_offsets_num(bits.size()));
+}
+
+inline int64_t RankedBitSpan::int_offsets_num(const int64_t universe_size)
+{
+  return bits::required_ints_for_bits(universe_size) + 1;
+}
 
 template<typename Fn>
 inline RankedBitSpan RankedBitSpan::from_predicate(const int64_t universe_size,
@@ -105,9 +136,10 @@ inline RankedBitSpan RankedBitSpan::from_predicate(const int64_t universe_size,
                                                    const Fn &predicate)
 {
   const MutableSpan<bits::BitInt> ints = allocator.allocate_array<bits::BitInt>(
-      (universe_size + bits::BitsPerInt - 1) >> bits::BitToIntIndexShift);
+      bits::required_ints_for_bits(universe_size));
+  const MutableSpan<int> offsets = allocator.allocate_array<int>(int_offsets_num(universe_size));
   return RankedBitSpan::build(
-      ints.data(), universe_size, allocator, [&](const IndexRange ints_range) {
+      ints.data(), universe_size, offsets, [&](const IndexRange ints_range) {
         for (const int64_t int_i : ints_range) {
           const IndexRange range = IndexRange::from_begin_end(
               int_i * bits::BitsPerInt, std::min((int_i + 1) * bits::BitsPerInt, universe_size));

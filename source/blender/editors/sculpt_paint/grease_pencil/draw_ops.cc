@@ -1513,12 +1513,12 @@ static void smooth_fill_strokes(bke::CurvesGeometry &curves, const IndexMask &st
 static bke::CurvesGeometry simplify_fixed(bke::CurvesGeometry &curves, const int step)
 {
   const OffsetIndices points_by_curve = curves.points_by_curve();
-  const Array<int> point_to_curve_map = curves.point_to_curve_map();
 
   IndexMaskMemory memory;
+  const RankedBitSpan point_to_curve_map = curves.point_to_curve_map(memory);
   IndexMask points_to_keep = IndexMask::from_predicate(
       curves.points_range(), memory, [&](const int64_t i) {
-        const int curve_i = point_to_curve_map[i];
+        const int curve_i = point_to_curve_map.rank(i);
         const IndexRange points = points_by_curve[curve_i];
         if (points.size() <= 2) {
           return true;

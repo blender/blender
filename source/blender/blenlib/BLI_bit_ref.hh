@@ -35,6 +35,12 @@ static constexpr int64_t BitToIntIndexShift = 3 + (sizeof(BitInt) >= 2) + (sizeo
 /** Bit mask containing a 1 for the last few bits that index a bit inside of an #BitInt. */
 static constexpr BitInt BitIndexMask = (BitInt(1) << BitToIntIndexShift) - 1;
 
+/** Number of #BitInt needed to store the given number of bits. */
+constexpr int64_t required_ints_for_bits(const int64_t number_of_bits)
+{
+  return (number_of_bits + BitsPerInt - 1) >> BitToIntIndexShift;
+}
+
 inline BitInt mask_first_n_bits(const int64_t n)
 {
   BLI_assert(n >= 0);

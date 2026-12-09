@@ -367,7 +367,7 @@ int multires_reshape_grid_to_face_index(const MultiresReshapeContext *reshape_co
   BLI_assert(grid_index >= 0);
   BLI_assert(grid_index < reshape_context->num_grids);
 
-  return reshape_context->base_corner_to_face[grid_index];
+  return reshape_context->base_corner_to_face.rank(grid_index);
 }
 
 int multires_reshape_grid_to_corner(const MultiresReshapeContext *reshape_context, int grid_index)
@@ -430,7 +430,7 @@ GridCoord multires_reshape_ptex_coord_to_grid(const MultiresReshapeContext *resh
   BLI_assert(!reshape_context->ptex_start_grid_index.is_empty());
 
   const int start_grid_index = reshape_context->ptex_start_grid_index[ptex_coord->ptex_face_index];
-  const int face_index = reshape_context->base_corner_to_face[start_grid_index];
+  const int face_index = reshape_context->base_corner_to_face.rank(start_grid_index);
 
   int corner_delta;
   if (multires_reshape_is_quad_face(reshape_context, face_index)) {
@@ -459,7 +459,7 @@ void multires_reshape_foreach_boundary_vert_ptex_coord(
   const OffsetIndices<int> faces = reshape_context->base_faces;
   const Span<int2> edges = reshape_context->base_edges;
   const Span<int> corner_verts = reshape_context->base_corner_verts;
-  const Span<int> corner_to_face = reshape_context->base_corner_to_face;
+  const RankedBitSpan corner_to_face = reshape_context->base_corner_to_face;
   const Span<int> face_ptex_offset = reshape_context->face_ptex_offset;
   const GroupedSpan<int> vert_to_corner = base_mesh.vert_to_corner_map();
   const GroupedSpan<int> edge_to_corner = base_mesh.edge_to_corner_map();
@@ -468,7 +468,7 @@ void multires_reshape_foreach_boundary_vert_ptex_coord(
   threading::parallel_for(vert_to_corner.index_range(), 1024, [&](const IndexRange range) {
     for (const int vert : range) {
       for (const int corner : vert_to_corner[vert]) {
-        const int face = corner_to_face[corner];
+        const int face = corner_to_face.rank(corner);
         const bke::subdiv::PtexCoord coord = bke::subdiv::face_corner_ptex_coord(
             faces[face], face_ptex_offset[face], corner - faces[face].start());
         fn(coord, vert, vert);
@@ -481,7 +481,7 @@ void multires_reshape_foreach_boundary_vert_ptex_coord(
     for (const int edge : range) {
       const IndexRange edge_verts = layout.base_edge_verts(edge);
       for (const int corner : edge_to_corner[edge]) {
-        const int face = corner_to_face[corner];
+        const int face = corner_to_face.rank(corner);
         const bool flip = edges[edge][1] == corner_verts[corner];
         bke::subdiv::fill_face_corner_edge_ptex_coords(layout,
                                                        faces[face],

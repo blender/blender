@@ -44,7 +44,8 @@ class TextureMarginMap {
   /** Maps UV-edges to their corresponding UV-edge. */
   Vector<int> loop_adjacency_map_;
   /** Maps UV-edges to their corresponding face. */
-  Array<int> loop_to_face_map_;
+  RankedBitSpan loop_to_face_map_;
+  LinearAllocator<> loop_to_face_map_allocator_;
 
   int w_, h_;
   float uv_offset_[2];
@@ -316,7 +317,7 @@ class TextureMarginMap {
 
   void build_tables()
   {
-    loop_to_face_map_ = bke::mesh::build_corner_to_face_map(faces_);
+    loop_to_face_map_ = bke::mesh::build_corner_to_face_map(faces_, loop_to_face_map_allocator_);
 
     loop_adjacency_map_.resize(corner_edges_.size(), -1);
 
@@ -369,7 +370,7 @@ class TextureMarginMap {
         continue;
       }
 
-      uint32_t face = loop_to_face_map_[otherloop];
+      uint32_t face = loop_to_face_map_.rank(otherloop);
 
       if (lookup_pixel(x, y, face, &destx, &desty, &foundpoly, &found_dist)) {
         if (mindist < 0.0f || found_dist < mindist) {
@@ -466,7 +467,7 @@ class TextureMarginMap {
       return false;
     }
 
-    int dst_poly = loop_to_face_map_[other_edge];
+    int dst_poly = loop_to_face_map_.rank(other_edge);
 
     if (r_other_poly) {
       *r_other_poly = dst_poly;

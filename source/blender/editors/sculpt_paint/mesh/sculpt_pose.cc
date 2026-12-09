@@ -1732,7 +1732,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_fk_grids(const Depsgraph
 
   const SubdivCCG &subdiv_ccg = *ss.subdiv_ccg;
   const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
-  const Span<int> grid_to_face_map = subdiv_ccg.grid_to_face_map;
+  const RankedBitSpan grid_to_face_map = subdiv_ccg.grid_to_face_map;
   const int grids_num = ss.subdiv_ccg->grids_num * key.grid_area;
 
   std::unique_ptr<IKChain> ik_chain = ik_chain_new(1, grids_num);
@@ -1762,7 +1762,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_fk_grids(const Depsgraph
           floodfill_step[to_v_i] = floodfill_step[from_v_i];
         }
 
-        const int to_face_set = face_sets[grid_to_face_map[to_v.grid_index]];
+        const int to_face_set = face_sets[grid_to_face_map.rank(to_v.grid_index)];
         if (!visited_face_sets.contains(to_face_set)) {
           if (face_set::vert_has_unique_face_set(
                   faces, corner_verts, vert_to_face_map, face_sets, subdiv_ccg, to_v) &&

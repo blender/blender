@@ -905,7 +905,7 @@ static bke::CurvesGeometry duplicate_points_CurvesGeometry(
       selection, counts, offset_data);
   const int dst_num = duplicates.total_size();
 
-  const Array<int> point_to_curve_map = src_curves.point_to_curve_map();
+  const OffsetIndices points_by_curve = src_curves.points_by_curve();
 
   bke::CurvesGeometry new_curves{dst_num, dst_num};
   offset_indices::fill_constant_group_size(1, 0, new_curves.offsets_for_write());
@@ -927,10 +927,12 @@ static bke::CurvesGeometry duplicate_points_CurvesGeometry(
     bke::attribute_math::to_static_bytes_type(attribute.src.type(), [&]<typename T>() {
       const Span<T> src = bytes_type::typed<T>(attribute.src);
       MutableSpan<T> dst = bytes_type::typed<T>(attribute.dst.span);
-      selection.foreach_index(
-          [&](const int64_t index, const int64_t i_selection) {
-            const T &src_value = src[point_to_curve_map[index]];
-            dst.slice(duplicates[i_selection]).fill(src_value);
+      index_mask::foreach_segment_with_group(
+          selection,
+          points_by_curve,
+          [&](const IndexMaskSegment segment, const int64_t segment_pos, const int curve) {
+            /* The duplicates of consecutive selected points are contiguous. */
+            dst.slice(duplicates[IndexRange(segment_pos, segment.size())]).fill(src[curve]);
           },
           exec_mode::grain_size(512));
     });

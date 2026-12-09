@@ -237,4 +237,22 @@ TEST(offset_indices, reverse_indices_in_uniform_value_groups)
   test_reverse_indices_in_uniform_value_groups(1000, 500);
 }
 
+TEST(offset_indices, FindGroup)
+{
+  /* Empty groups at the start, middle and end. */
+  const Array<int> data = {0, 0, 3, 3, 3, 10, 11, 11};
+  const OffsetIndices<int> offsets(data);
+  Array<int> expected(offsets.total_size());
+  build_reverse_map(offsets, expected);
+  for (const int64_t i : expected.index_range()) {
+    EXPECT_EQ(offsets.find_group(i), expected[i]);
+  }
+
+  /* Offsets that don't start at zero. Groups are relative to the slice. */
+  const OffsetIndices<int> sliced = offsets.slice(IndexRange(2, 4));
+  EXPECT_EQ(sliced.find_group(3), 2);
+  EXPECT_EQ(sliced.find_group(9), 2);
+  EXPECT_EQ(sliced.find_group(10), 3);
+}
+
 }  // namespace blender::offset_indices::tests

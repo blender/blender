@@ -1947,9 +1947,9 @@ static bool vert_is_face_select_any_other(const ToolSettings &ts,
                                           const int corner)
 {
   const bke::mesh::UVSelectTopology &topology = state.topology;
-  const int face = topology.corner_to_face[corner];
+  const int face = topology.corner_to_face.rank(corner);
   for (const int other : topology.vert_to_corner[topology.corner_verts[corner]]) {
-    const int other_face = topology.corner_to_face[other];
+    const int other_face = topology.corner_to_face.rank(other);
     if (other_face == face || !face_visible_test(ts, state, other_face)) {
       continue;
     }
@@ -1969,7 +1969,7 @@ static bool edge_is_face_select_any_other(const ToolSettings &ts,
 {
   const bke::mesh::UVSelectTopology &topology = state.topology;
   for (const int other : topology.edge_to_corner[topology.corner_edges[corner]]) {
-    const int other_face = topology.corner_to_face[other];
+    const int other_face = topology.corner_to_face.rank(other);
     if (other == corner || !face_visible_test(ts, state, other_face)) {
       continue;
     }
@@ -1997,7 +1997,7 @@ static bool vert_is_edge_select_any_other(const ToolSettings &ts,
                            topology.corner_edges[topology.corner_prev(vert_corner)]})
     {
       for (const int edge_corner : topology.edge_to_corner[edge]) {
-        if (!face_visible_test(ts, state, topology.corner_to_face[edge_corner])) {
+        if (!face_visible_test(ts, state, topology.corner_to_face.rank(edge_corner))) {
           continue;
         }
         /* Use #other to check if the UVs are connected (share the same UV coordinates) and
@@ -2019,7 +2019,7 @@ static bool vert_is_edge_select_any_other(const ToolSettings &ts,
 bool edge_select_test(const ToolSettings &ts, const MeshUVSelectState &state, const int corner)
 {
   const bke::mesh::UVSelectTopology &topology = state.topology;
-  const int face = topology.corner_to_face[corner];
+  const int face = topology.corner_to_face.rank(corner);
   const int corner_next = topology.corner_next(corner);
   if (ts.uv_flag & UV_FLAG_SELECT_SYNC) {
     if (!state.uv_select_sync_valid && ts.selectmode == SCE_SELECT_FACE) {
@@ -2058,7 +2058,7 @@ bool edge_select_test(const ToolSettings &ts, const MeshUVSelectState &state, co
 bool uv_select_test(const ToolSettings &ts, const MeshUVSelectState &state, const int corner)
 {
   const bke::mesh::UVSelectTopology &topology = state.topology;
-  const int face = topology.corner_to_face[corner];
+  const int face = topology.corner_to_face.rank(corner);
   const int vert = topology.corner_verts[corner];
   if (ts.uv_flag & UV_FLAG_SELECT_SYNC) {
     if (!state.uv_select_sync_valid && ts.selectmode == SCE_SELECT_FACE) {

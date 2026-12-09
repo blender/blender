@@ -13,6 +13,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
@@ -96,7 +97,7 @@ struct MultiresReshapeContext {
    *
    * There is exactly one grid per face corner, so this is simply the base mesh's corner to face
    * map. Similarly, the first grid index of a face is `base_faces[face_index].start()`. */
-  Span<int> base_corner_to_face;
+  RankedBitSpan base_corner_to_face;
 
   /* Indexed by ptex face index, gives first grid index of the ptex face.
    *

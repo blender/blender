@@ -16,6 +16,7 @@
 #include "BLI_index_mask_fwd.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_ordered_edge.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_set.hh"
 #include "BLI_span.hh"
 #include "BLI_utility_mixins.hh"
@@ -156,7 +157,7 @@ struct SubdivCCG : NonCopyable {
   /** Faces from which grids are emitted. Owned by base mesh. */
   OffsetIndices<int> faces;
   /** The face in #faces for each grid. Owned by base mesh (See #Mesh::corner_to_face_map()). */
-  Span<int> grid_to_face_map;
+  RankedBitSpan grid_to_face_map;
 
   /**
    * Edges which are adjacent to faces.
@@ -295,7 +296,7 @@ void BKE_subdiv_ccg_neighbor_coords_get(const SubdivCCG &subdiv_ccg,
 
 inline int BKE_subdiv_ccg_grid_to_face_index(const SubdivCCG &subdiv_ccg, const int grid_index)
 {
-  return subdiv_ccg.grid_to_face_map[grid_index];
+  return subdiv_ccg.grid_to_face_map.rank(grid_index);
 }
 
 void BKE_subdiv_ccg_eval_limit_positions(const SubdivCCG &subdiv_ccg,

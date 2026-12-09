@@ -644,6 +644,37 @@ inline void scatter_assign(const Span<T> src, const IndexMask &mask, const Mutab
  */
 template<typename T> void build_reverse_map(const IndexMask &mask, MutableSpan<T> r_map);
 
+template<typename Fn>
+concept SegmentGroupFn = std::invocable<Fn, IndexMaskSegment, int>;
+template<typename Fn>
+concept SegmentPosGroupFn = std::invocable<Fn, IndexMaskSegment, int64_t, int>;
+template<typename Fn>
+concept ForeachSegmentWithGroupFn = SegmentGroupFn<Fn> || SegmentPosGroupFn<Fn>;
+
+/**
+ * Like #IndexMask::foreach_segment, but segments are split at the boundaries of groups, so
+ * indices passed to a single call are in the same group. Work is split over the mask of elements,
+ * not groups, so the function may process a single group multiple times. Use
+ * #foreach_group_with_indices to process each group only once instead.
+ */
+template<ForeachSegmentWithGroupFn Fn, exec_mode::Tag Mode = exec_mode::Serial>
+void foreach_segment_with_group(const IndexMask &mask,
+                                OffsetIndices<int> groups,
+                                Fn &&fn,
+                                Mode mode = exec_mode::serial);
+
+/**
+ * Calls the function once for every group containing a mask index along with all the mask indices
+ * in that group. This is similar to #foreach_segment_with_group, but at the cost of a bit more
+ * overhead and less optimal work splitting, every group is only processed once.
+ *
+ * The grain size refers to the number of elements in the groups, not the number of groups.
+ */
+void foreach_group_with_indices(const IndexMask &mask,
+                                OffsetIndices<int> groups,
+                                FunctionRef<void(int group, const IndexMask &indices)> fn,
+                                exec_mode::Mode mode = exec_mode::serial);
+
 /**
  * Joins segments together based on heuristics. Generally, one wants as few segments as possible,
  * but one also wants full-range-segments if possible and we don't want to copy too many indices
@@ -1394,6 +1425,88 @@ inline void scatter_assign(const Span<T> src, const IndexMask &mask, const Mutab
   BLI_assert(dst.size() >= mask.min_array_size());
   using U = bytes_type::to_copy_type<T>;
   detail::scatter_assign(src.template cast<U>().data(), mask, dst.template cast<U>().data());
+}
+
+namespace detail {
+
+/** Find the group containing \a index, which must be after the end of \a group. */
+inline int find_later_group(const Span<int> offsets, const int group, const int64_t index)
+{
+  /* The index is often in one of the next few groups, so look forward with exponentially growing
+   * steps to find a range that contains it before binary search, which takes 2 * log2(distance)
+   * instead of log2(groups_num) steps for a binary search over all groups. For example, with
+   * 170'000 groups and the index 10 groups later, it takes about 8 steps instead of 18, and the
+   * accessed offsets are closer together in memory. */
+  int64_t low = group + 1;
+  int64_t step = 1;
+  while (low + step < offsets.size() && offsets[low + step] <= index) {
+    low += step;
+    step *= 2;
+  }
+  if (step == 1) {
+    return int(low);
+  }
+  const int64_t high = std::min(low + step, offsets.size());
+  return int(low + binary_search::last_if(offsets.slice(low, high - low),
+                                          [&](const int offset) { return offset <= index; }));
+}
+
+}  // namespace detail
+
+template<ForeachSegmentWithGroupFn Fn, exec_mode::Tag Mode>
+inline void foreach_segment_with_group(const IndexMask &mask,
+                                       const OffsetIndices<int> groups,
+                                       Fn &&fn,
+                                       const Mode mode)
+{
+  if (mask.is_empty()) {
+    return;
+  }
+  BLI_assert(mask.first() >= groups.data().first() && mask.last() < groups.data().last());
+  const Span<int> offsets = groups.data();
+  auto process_segment = [&](const IndexMaskSegment segment, const int64_t segment_pos) {
+    const int64_t size = segment.size();
+    /* Without gaps, a group section in the segment ends at the group's end. */
+    const bool is_range = unique_sorted_indices::non_empty_is_range(segment.base_span());
+    int group = int(groups.find_group(segment[0]));
+    int64_t start = 0;
+    while (true) {
+      const int64_t group_end = offsets[group + 1];
+      int64_t end = size;
+      if (segment.last() >= group_end) {
+        if (is_range) {
+          end = group_end - segment[0];
+        }
+        else {
+          /* Linear search through the segment is better than binary search for all but large
+           * contiguous mask groups, checking large groups to use binary search gives worse
+           * downsides for more sparse masks. */
+          end = start + 1;
+          while (segment[end] < group_end) {
+            end++;
+          }
+        }
+      }
+      const IndexMaskSegment part = segment.slice(start, end - start);
+      if constexpr (SegmentPosGroupFn<Fn>) {
+        fn(part, segment_pos + start, group);
+      }
+      else {
+        fn(part, group);
+      }
+      if (end == size) {
+        return;
+      }
+      start = end;
+      group = detail::find_later_group(offsets, group, segment[start]);
+    }
+  };
+  if constexpr (mode.is_parallel) {
+    mask.foreach_segment(process_segment, exec_mode::grain_size(mode.grain_size(4096)));
+  }
+  else {
+    mask.foreach_segment(process_segment);
+  }
 }
 
 /**

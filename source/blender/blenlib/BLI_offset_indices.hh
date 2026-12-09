@@ -12,6 +12,7 @@
 #include <optional>
 
 #include "BLI_array.hh"
+#include "BLI_binary_search.hh"
 #include "BLI_index_mask_fwd.hh"
 #include "BLI_index_range.hh"
 #include "BLI_span.hh"
@@ -104,6 +105,14 @@ template<typename T> class OffsetIndices {
   {
     BLI_assert(range.is_empty() || offsets_.index_range().drop_back(1).contains(range.last()));
     return OffsetIndices(offsets_.slice(range.start(), range.size() + 1));
+  }
+
+  /** Find the group containing the element at an index with a binary search. */
+  int64_t find_group(const int64_t index) const
+  {
+    BLI_assert(index >= offsets_.first() && index < offsets_.last());
+    /* The last offset that isn't larger than the index starts a non-empty group. */
+    return binary_search::last_if(offsets_, [&](const T offset) { return offset <= index; });
   }
 
   Span<T> data() const

@@ -797,11 +797,9 @@ IndexMask CurvesGeometry::indices_for_curve_type(const CurveType type,
       this->curve_types(), this->curve_type_counts(), type, selection, memory);
 }
 
-Array<int> CurvesGeometry::point_to_curve_map() const
+RankedBitSpan CurvesGeometry::point_to_curve_map(LinearAllocator<> &allocator) const
 {
-  Array<int> map(this->points_num());
-  offset_indices::build_reverse_map(this->points_by_curve(), map);
-  return map;
+  return RankedBitSpan::from_group_ends(this->points_by_curve(), allocator);
 }
 
 Span<int> CurvesGeometry::bezier_evaluated_offsets() const
@@ -1547,10 +1545,12 @@ CurvesGeometry curves_copy_point_selection(const CurvesGeometry &curves,
                                            const AttributeFilter &attribute_filter)
 {
   PRF_scope(ProfileCategory::Core);
-  const Array<int> point_to_curve_map = curves.point_to_curve_map();
   Array<int> curve_point_counts(curves.curves_num(), 0);
-  points_to_copy.foreach_index_optimized<int64_t>(
-      [&](const int64_t point_i) { curve_point_counts[point_to_curve_map[point_i]]++; });
+  index_mask::foreach_group_with_indices(
+      points_to_copy,
+      curves.points_by_curve(),
+      [&](const int curve, const IndexMask &points) { curve_point_counts[curve] = points.size(); },
+      exec_mode::parallel);
 
   IndexMaskMemory memory;
   const IndexMask curves_to_copy = IndexMask::from_predicate(

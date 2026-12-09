@@ -30,12 +30,22 @@ class CurveOfPointInput final : public bke::CurvesFieldInput {
 
   fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
                                               const AttrDomain domain,
-                                              const IndexMask & /*mask*/) const final
+                                              const IndexMask &mask) const final
   {
     if (domain != AttrDomain::Point) {
       return {};
     }
-    return VArray<int>::from_container(curves.point_to_curve_map());
+    Array<int> point_curves(mask.min_array_size());
+    index_mask::foreach_segment_with_group(
+        mask,
+        curves.points_by_curve(),
+        [&](const IndexMaskSegment points, const int curve) {
+          for (const int64_t point : points) {
+            point_curves[point] = curve;
+          }
+        },
+        exec_mode::parallel);
+    return VArray<int>::from_container(std::move(point_curves));
   }
 
   void hash_unique(UniqueHashBytes &hash, fn::FieldHashDeep & /*deep_hash_cache*/) const override
@@ -56,19 +66,24 @@ class PointIndexInCurveInput final : public bke::CurvesFieldInput {
 
   fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
                                               const AttrDomain domain,
-                                              const IndexMask & /*mask*/) const final
+                                              const IndexMask &mask) const final
   {
     if (domain != AttrDomain::Point) {
       return {};
     }
-    const Span<int> offsets = curves.offsets();
-    Array<int> point_to_curve_map = curves.point_to_curve_map();
-    return VArray<int>::from_func(
-        curves.points_num(),
-        [offsets, point_to_curve_map = std::move(point_to_curve_map)](const int point_i) {
-          const int curve_i = point_to_curve_map[point_i];
-          return point_i - offsets[curve_i];
-        });
+    const OffsetIndices points_by_curve = curves.points_by_curve();
+    Array<int> indices_in_curve(mask.min_array_size());
+    index_mask::foreach_segment_with_group(
+        mask,
+        points_by_curve,
+        [&](const IndexMaskSegment points, const int curve) {
+          const int curve_start = int(points_by_curve[curve].start());
+          for (const int64_t point : points) {
+            indices_in_curve[point] = int(point) - curve_start;
+          }
+        },
+        exec_mode::parallel);
+    return VArray<int>::from_container(std::move(indices_in_curve));
   }
 
   void hash_unique(UniqueHashBytes &hash, fn::FieldHashDeep & /*deep_hash_cache*/) const override

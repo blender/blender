@@ -161,7 +161,7 @@ static void pen_find_closest_handle(const PenToolOperation &ptd,
                                     const float2 &mouse_co,
                                     ClosestElement &r_closest_element)
 {
-  const Array<int> point_to_curve_map = curves.point_to_curve_map();
+  const OffsetIndices points_by_curve = curves.points_by_curve();
 
   if (const std::optional<Span<float3>> handle_left = curves.handle_positions_left()) {
     const Span<float3> handle_left_span = *handle_left;
@@ -173,7 +173,7 @@ static void pen_find_closest_handle(const PenToolOperation &ptd,
       if (r_closest_element.is_closer(
               distance_squared, ElementMode::HandleLeft, ptd.threshold_distance))
       {
-        r_closest_element.curve_index = point_to_curve_map[point_i];
+        r_closest_element.curve_index = int(points_by_curve.find_group(point_i));
         r_closest_element.point_index = point_i;
         r_closest_element.element_mode = ElementMode::HandleLeft;
         r_closest_element.distance_squared = distance_squared;
@@ -192,7 +192,7 @@ static void pen_find_closest_handle(const PenToolOperation &ptd,
       if (r_closest_element.is_closer(
               distance_squared, ElementMode::HandleRight, ptd.threshold_distance))
       {
-        r_closest_element.curve_index = point_to_curve_map[point_i];
+        r_closest_element.curve_index = int(points_by_curve.find_group(point_i));
         r_closest_element.point_index = point_i;
         r_closest_element.element_mode = ElementMode::HandleRight;
         r_closest_element.distance_squared = distance_squared;
@@ -662,7 +662,7 @@ static std::optional<bke::CurvesGeometry> extrude_curves(const PenToolOperation 
   Span<float3> src_positions = src.positions();
   MutableSpan<float3> dst_positions = dst.positions_for_write();
   MutableSpan<bool> dst_cyclic = dst.cyclic_for_write();
-  const Array<int> dst_point_to_curve_map = dst.point_to_curve_map();
+  const OffsetIndices<int> dst_points_by_curve = dst.points_by_curve();
   MutableSpan<int8_t> handle_types_left = dst.handle_types_left_for_write();
   MutableSpan<int8_t> handle_types_right = dst.handle_types_right_for_write();
   MutableSpan<float> radius = dst.radius_for_write();
@@ -677,7 +677,7 @@ static std::optional<bke::CurvesGeometry> extrude_curves(const PenToolOperation 
     handle_types_left[i] = ptd.extrude_handle;
     handle_types_right[i] = ptd.extrude_handle;
     radius[i] = ptd.radius;
-    dst_cyclic[dst_point_to_curve_map[i]] = false;
+    dst_cyclic[dst_points_by_curve.find_group(i)] = false;
   }
 
   dst.update_curve_types();
@@ -686,7 +686,6 @@ static std::optional<bke::CurvesGeometry> extrude_curves(const PenToolOperation 
     IndexMaskMemory memory;
     const VArray<int8_t> curve_types = src.curve_types();
     const VArray<int8_t> knot_modes = dst.nurbs_knots_modes();
-    const OffsetIndices<int> dst_points_by_curve = dst.points_by_curve();
     const IndexMask include_curves = IndexMask::from_predicate(
         src.curves_range(), memory, [&](const int64_t curve_index) {
           return curve_types[curve_index] == CURVE_TYPE_NURBS &&
@@ -952,29 +951,33 @@ static float2 calculate_center_of_mass(const PenToolOperation &ptd, const bool e
     const float4x4 &layer_to_object = ptd.layer_to_object_per_curves[curves_index];
     const Span<float3> positions = curves.positions();
     const OffsetIndices<int> points_by_curve = curves.points_by_curve();
-    const Array<int> point_to_curve_map = curves.point_to_curve_map();
     const VArray<bool> &cyclic = curves.cyclic();
 
     IndexMaskMemory memory;
     const IndexMask selection = ptd.all_selected_points(curves_index, memory);
 
-    selection.foreach_index([&](const int64_t point_i) {
-      if (ends_only) {
-        const int curve_i = point_to_curve_map[point_i];
-        const IndexRange points = points_by_curve[curve_i];
-
-        /* Skip cyclic curves unless they only have one point. */
-        if (cyclic[curve_i] && points.size() != 1) {
-          return;
-        }
-
-        if (point_i != points.first() && point_i != points.last()) {
-          return;
-        }
-      }
+    auto add_point = [&](const int64_t point_i) {
       pos += ptd.layer_to_screen(layer_to_object, positions[point_i]);
       num++;
-    });
+    };
+    if (ends_only) {
+      index_mask::foreach_segment_with_group(
+          selection, points_by_curve, [&](const IndexMaskSegment segment, const int curve_i) {
+            const IndexRange points = points_by_curve[curve_i];
+            /* Skip cyclic curves unless they only have one point. */
+            if (cyclic[curve_i] && points.size() != 1) {
+              return;
+            }
+            for (const int64_t point_i : segment) {
+              if (point_i == points.first() || point_i == points.last()) {
+                add_point(point_i);
+              }
+            }
+          });
+    }
+    else {
+      selection.foreach_index(add_point);
+    }
   }
 
   if (num == 0) {
@@ -1139,8 +1142,9 @@ static IndexMask retrieve_visible_bezier_handle_points(const bke::CurvesGeometry
     return IndexMask(0);
   }
 
-  const Array<int> point_to_curve_map = curves.point_to_curve_map();
-  const VArray<int8_t> types = curves.curve_types();
+  const IndexMask bezier_curves = curves.indices_for_curve_type(CURVE_TYPE_BEZIER, memory);
+  const IndexMask bezier_points = IndexMask::from_ranges(
+      curves.points_by_curve(), bezier_curves, memory);
 
   const VArray<bool> selected_point = *curves.attributes().lookup_or_default<bool>(
       ".selection", bke::AttrDomain::Point, true);
@@ -1150,11 +1154,8 @@ static IndexMask retrieve_visible_bezier_handle_points(const bke::CurvesGeometry
       ".selection_handle_right", bke::AttrDomain::Point, true);
 
   const IndexMask selected_points = IndexMask::from_predicate(
-      curves.points_range(), memory, [&](const int64_t point_i) {
-        const bool is_selected = selected_point[point_i] || selected_left[point_i] ||
-                                 selected_right[point_i];
-        const bool is_bezier = types[point_to_curve_map[point_i]] == CURVE_TYPE_BEZIER;
-        return is_selected && is_bezier;
+      bezier_points, memory, [&](const int64_t point_i) {
+        return selected_point[point_i] || selected_left[point_i] || selected_right[point_i];
       });
 
   return selected_points;
