@@ -9,7 +9,7 @@
 #include "draw_view.bsl.hh"
 #include "overlay_common.bsl.hh"
 
-namespace overlay::paint::texture {
+namespace overlay::paint::tex {
 
 struct VertIn {
   [[attribute(0)]] float3 pos;
@@ -82,15 +82,15 @@ void frag_main([[resource_table]] const Resources &srt,
   frag_out.line_output = float4(0.0f);
 }
 
-}  // namespace overlay::paint::texture
+}  // namespace overlay::paint::tex
 
 namespace overlay {
 
-PipelineGraphic paint_texture(paint::texture::vert_main,
-                              paint::texture::frag_main,
+PipelineGraphic paint_texture(paint::tex::vert_main,
+                              paint::tex::frag_main,
                               ClippingConstant{.use_clipping = false});
-PipelineGraphic paint_texture_clipped(paint::texture::vert_main,
-                                      paint::texture::frag_main,
+PipelineGraphic paint_texture_clipped(paint::tex::vert_main,
+                                      paint::tex::frag_main,
                                       ClippingConstant{.use_clipping = true});
 
 }  // namespace overlay
