@@ -4,6 +4,10 @@
 
 /** \file
  * \ingroup intern_utf_conv
+ *
+ * NOTE: the UTF8 may *not* be RFC-3629 compliant (as with Linux paths),
+ * since invalid UTF16 (allowed in WIN32 paths) is converted instead of being dropped,
+ * so it can be converted back. This matches CPython's WIN32 file-system encoding, see: PEP 529.
  */
 
 #ifndef __UTFCONV_H__

@@ -26,27 +26,12 @@ size_t count_utf_8_from_16(const wchar_t *string16)
         count += 2;
       }
       else {
-        if (u < 0xD800) {
+        if (u < 0xD800 || u >= 0xDC00 || string16[i + 1] < 0xDC00 || string16[i + 1] >= 0xE000) {
           count += 3;
         }
         else {
-          if (u < 0xDC00) {
-            i++;
-            if ((u = string16[i]) == 0) {
-              break;
-            }
-            if (u >= 0xDC00 && u < 0xE000) {
-              count += 4;
-            }
-          }
-          else {
-            if (u < 0xE000) {
-              /* Illegal. */
-            }
-            else {
-              count += 3;
-            }
-          }
+          i++;
+          count += 4;
         }
       }
     }
@@ -100,7 +85,7 @@ size_t count_utf_16_from_8(const char *string8)
     }
 
     if (type == 0) {
-      if ((0 < u32 && u32 < 0xD800) || (0xE000 <= u32 && u32 < 0x10000)) {
+      if (0 < u32 && u32 < 0x10000) {
         count++;
       }
       else if (0x10000 <= u32 && u32 < 0x110000) {
@@ -134,7 +119,7 @@ int conv_utf_16_to_8(const wchar_t *in16, char *out8, size_t size8)
       *out8++ = (0x3 << 6) | (0x1F & (u >> 6));
       *out8 = (0x1 << 7) | (0x3F & (u));
     }
-    else if (u < 0xD800 || u >= 0xE000) {
+    else if (u < 0xD800 || u >= 0xDC00 || in16[1] < 0xDC00 || in16[1] >= 0xE000) {
       if (out8 + 2 >= out8end) {
         break;
       }
@@ -142,31 +127,18 @@ int conv_utf_16_to_8(const wchar_t *in16, char *out8, size_t size8)
       *out8++ = (0x1 << 7) | (0x3F & (u >> 6));
       *out8 = (0x1 << 7) | (0x3F & (u));
     }
-    else if (u < 0xDC00) {
+    else {
       wchar_t u2 = *++in16;
 
-      if (!u2) {
+      if (out8 + 3 >= out8end) {
         break;
       }
-      if (u2 >= 0xDC00 && u2 < 0xE000) {
-        if (out8 + 3 >= out8end) {
-          break;
-        }
-        unsigned int uc = 0x10000 + (u2 - 0xDC00) + ((u - 0xD800) << 10);
+      unsigned int uc = 0x10000 + (u2 - 0xDC00) + ((u - 0xD800) << 10);
 
-        *out8++ = (0xF << 4) | (0x7 & (uc >> 18));
-        *out8++ = (0x1 << 7) | (0x3F & (uc >> 12));
-        *out8++ = (0x1 << 7) | (0x3F & (uc >> 6));
-        *out8 = (0x1 << 7) | (0x3F & (uc));
-      }
-      else {
-        out8--;
-        err |= UTF_ERROR_ILLCHAR;
-      }
-    }
-    else if (u < 0xE000) {
-      out8--;
-      err |= UTF_ERROR_ILLCHAR;
+      *out8++ = (0xF << 4) | (0x7 & (uc >> 18));
+      *out8++ = (0x1 << 7) | (0x3F & (uc >> 12));
+      *out8++ = (0x1 << 7) | (0x3F & (uc >> 6));
+      *out8 = (0x1 << 7) | (0x3F & (uc));
     }
   }
 
@@ -228,7 +200,7 @@ int conv_utf_8_to_16(const char *in8, wchar_t *out16, size_t size16)
     }
 
     if (type == 0) {
-      if ((0 < u32 && u32 < 0xD800) || (0xE000 <= u32 && u32 < 0x10000)) {
+      if (0 < u32 && u32 < 0x10000) {
         *out16 = u32;
         out16++;
       }
