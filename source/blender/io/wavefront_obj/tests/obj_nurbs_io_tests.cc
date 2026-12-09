@@ -37,22 +37,11 @@ static OBJImportParams default_import_params(const std::string &filepath)
 
 class OBJCurvesTest : public bke::BlenderGTestBase {
  public:
-  void write_curves(const Span<std::unique_ptr<IOBJCurve>> curves, OBJExportParams params)
-  {
-    export_objects(params, Span<std::unique_ptr<OBJMesh>>(nullptr, 0), curves, params.filepath);
-  }
-
-  void write_curves(const std::unique_ptr<IOBJCurve> &curve, OBJExportParams params)
-  {
-    Span<std::unique_ptr<IOBJCurve>> span(&curve, 1);
-    write_curves(span, params);
-  }
-
   void write_curves(const bke::CurvesGeometry &curve, OBJExportParams params)
   {
-    float4x4 identity = float4x4::identity();
-    std::unique_ptr<IOBJCurve> curve_wrapper(new OBJCurves(curve, identity, "test"));
-    write_curves(curve_wrapper, params);
+    const std::unique_ptr<OBJCurves> curve_wrapper = std::make_unique<OBJCurves>(
+        curve, float4x4::identity(), "test");
+    export_objects(params, {}, Span(&curve_wrapper, 1), params.filepath);
   }
 
   Vector<bke::GeometrySet> read_curves(OBJImportParams params)
@@ -62,11 +51,14 @@ class OBJCurvesTest : public bke::BlenderGTestBase {
     return geoms;
   }
 
-  static bke::CurvesGeometry create_curves(Span<float3> points, bool cyclic)
+  static bke::CurvesGeometry create_curves(Span<float3> points,
+                                           bool cyclic,
+                                           CurveType type = CURVE_TYPE_NURBS)
   {
     bke::CurvesGeometry curves(points.size(), 1);
     curves.offsets_for_write()[0] = 0;
     curves.offsets_for_write()[1] = points.size();
+    curves.fill_curve_types(type);
     curves.cyclic_for_write()[0] = cyclic;
     curves.positions_for_write().copy_from(points);
     return curves;
@@ -94,6 +86,14 @@ class OBJCurvesTest : public bke::BlenderGTestBase {
     curves.nurbs_weights_for_write().fill(1.0f);
 
     return curves;
+  }
+
+  Vector<bke::GeometrySet> write_and_read(const bke::CurvesGeometry &curves)
+  {
+    BKE_tempdir_init(nullptr);
+    const std::string out_file_path = std::string(BKE_tempdir_base()) + "tmp_6f5273f4.obj";
+    write_curves(curves, default_export_params(out_file_path));
+    return read_curves(default_import_params(out_file_path));
   }
 
   void run_nurbs_test(const Span<float3> points,
@@ -563,6 +563,80 @@ TEST_F(OBJCurvesTest, nurbs_io_bezier_cyclic_deg4_looped_8)
   bke::CurvesGeometry src;
   const bke::CurvesGeometry *result;
   run_nurbs_test(positions, order, mode, true, src, result, expected, &expect_mode);
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Knot vector: KnotMode::NURBS_KNOT_MODE_CUSTOM
+ * \{ */
+
+TEST_F(OBJCurvesTest, nurbs_io_custom_knots)
+{
+  const Span<float3> positions = position_data.slice(0, 5);
+  bke::CurvesGeometry src = create_nurbs(positions, false, 3, NURBS_KNOT_MODE_CUSTOM);
+  src.nurbs_custom_knots_update_size();
+  const std::array<float, 8> knots{0.0f, 1.0f, 2.0f, 4.0f, 5.0f, 6.0f, 8.0f, 9.0f};
+  src.nurbs_custom_knots_for_write().copy_from(knots);
+
+  const Vector<bke::GeometrySet> result = write_and_read(src);
+  ASSERT_EQ(result.size(), 1);
+  const bke::CurvesGeometry &dst = result[0].get_curves()->geometry.wrap();
+  EXPECT_EQ(dst.nurbs_orders()[0], 3);
+  EXPECT_EQ(dst.nurbs_knots_modes()[0], NURBS_KNOT_MODE_CUSTOM);
+  EXPECT_EQ_SPAN<float>(dst.nurbs_custom_knots(), knots);
+  EXPECT_NEAR_ARRAY_ND(positions.data(), dst.positions().data(), positions.size(), 3, 1e-4);
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Non-NURBS curve types
+ * \{ */
+
+TEST_F(OBJCurvesTest, curves_io_poly)
+{
+  for (const bool cyclic : {false, true}) {
+    const Span<float3> positions = position_data.slice(0, 5);
+    const bke::CurvesGeometry src = create_curves(positions, cyclic, CURVE_TYPE_POLY);
+
+    const Vector<bke::GeometrySet> result = write_and_read(src);
+    ASSERT_EQ(result.size(), 1);
+    const bke::CurvesGeometry &dst = result[0].get_curves()->geometry.wrap();
+    EXPECT_EQ(dst.curve_types()[0], CURVE_TYPE_NURBS);
+    EXPECT_EQ(dst.nurbs_orders()[0], 2);
+    EXPECT_EQ(dst.cyclic()[0], cyclic);
+    ASSERT_EQ(dst.points_num(), positions.size());
+    EXPECT_NEAR_ARRAY_ND(positions.data(), dst.positions().data(), positions.size(), 3, 1e-4);
+  }
+}
+
+TEST_F(OBJCurvesTest, curves_io_nurbs_invalid_order)
+{
+  /* NURBS curves with fewer points than their order are evaluated as poly curves. */
+  const Span<float3> positions = position_data.slice(0, 3);
+  const bke::CurvesGeometry src = create_nurbs(positions, false, 4, NURBS_KNOT_MODE_NORMAL);
+
+  const Vector<bke::GeometrySet> result = write_and_read(src);
+  ASSERT_EQ(result.size(), 1);
+  const bke::CurvesGeometry &dst = result[0].get_curves()->geometry.wrap();
+  EXPECT_EQ(dst.nurbs_orders()[0], 2);
+  ASSERT_EQ(dst.points_num(), positions.size());
+  EXPECT_NEAR_ARRAY_ND(positions.data(), dst.positions().data(), positions.size(), 3, 1e-4);
+}
+
+TEST_F(OBJCurvesTest, curves_io_skip_single_point)
+{
+  bke::CurvesGeometry src(4, 2);
+  src.offsets_for_write().copy_from({0, 1, 4});
+  src.fill_curve_types(CURVE_TYPE_POLY);
+  src.positions_for_write().copy_from(position_data.take_front(4));
+
+  const Vector<bke::GeometrySet> result = write_and_read(src);
+  ASSERT_EQ(result.size(), 1);
+  const bke::CurvesGeometry &dst = result[0].get_curves()->geometry.wrap();
+  ASSERT_EQ(dst.points_num(), 3);
+  EXPECT_NEAR_ARRAY_ND(position_data.data() + 1, dst.positions().data(), 3, 3, 1e-4);
 }
 
 /** \} */

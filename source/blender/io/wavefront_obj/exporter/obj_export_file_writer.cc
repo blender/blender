@@ -484,50 +484,70 @@ static float4x4 compute_world_axes_transform(const OBJExportParams &export_param
   return world_axes_transform;
 }
 
-void OBJWriter::write_nurbs_curve(FormatHandler &fh, const IOBJCurve &obj_nurbs_data) const
+void OBJWriter::write_nurbs_curve(FormatHandler &fh, const OBJCurves &obj_curves) const
 {
-  const int total_splines = obj_nurbs_data.total_splines();
-  for (int spline_idx = 0; spline_idx < total_splines; spline_idx++) {
-    /* Double check no surface is passed in as they are no supported (this is filtered when parsed)
-     */
-    BLI_assert(obj_nurbs_data.num_control_points_v(spline_idx) == 1);
+  const bke::CurvesGeometry &curves = obj_curves.curves;
+  const float4x4 world_axes_transform = compute_world_axes_transform(export_params_,
+                                                                     obj_curves.transform);
+  const OffsetIndices points_by_curve = curves.points_by_curve();
+  const Span<float3> positions = curves.positions();
+  const VArray<int8_t> types = curves.curve_types();
+  const VArray<int8_t> orders = curves.nurbs_orders();
+  const VArray<int8_t> knots_modes = curves.nurbs_knots_modes();
+  const VArray<bool> cyclic = curves.cyclic();
+  const OffsetIndices custom_knots_by_curve = curves.nurbs_custom_knots_by_curve();
+  const Span<float> custom_knots = curves.nurbs_custom_knots();
 
-    const float4x4 world_axes_transform = compute_world_axes_transform(
-        export_params_, obj_nurbs_data.object_transform());
+  Vector<float> knots_buffer;
+  for (const int curve : curves.curves_range()) {
+    BLI_assert(ELEM(types[curve], CURVE_TYPE_NURBS, CURVE_TYPE_POLY));
+    const IndexRange points = points_by_curve[curve];
+    const bool is_cyclic = cyclic[curve];
+    /* Poly curves are written with degree 1. NURBS curves with fewer points than their order are
+     * evaluated like poly curves, so they are written with degree 1 too. */
+    const bool is_nurbs = types[curve] == CURVE_TYPE_NURBS && orders[curve] >= 2 &&
+                          points.size() >= orders[curve];
+    const int8_t order = is_nurbs ? orders[curve] : 2;
+    const KnotsMode mode = is_nurbs ? KnotsMode(knots_modes[curve]) : NURBS_KNOT_MODE_NORMAL;
+    const int degree = order - 1;
+    if (points.size() <= degree) {
+      /* Not enough points to define a curve. */
+      continue;
+    }
 
-    const char *nurbs_name = obj_nurbs_data.get_curve_name();
-    const int degree_u = obj_nurbs_data.get_nurbs_degree_u(spline_idx);
-    fh.write_obj_group(nurbs_name);
+    fh.write_obj_group(obj_curves.name);
     fh.write_obj_cstype();
-    fh.write_obj_nurbs_degree(degree_u);
+    fh.write_obj_nurbs_degree(degree);
 
-    const int num_points_u = obj_nurbs_data.num_control_points_u(spline_idx);
-
-    Vector<float> knot_buffer;
-    Span<float> knots_u = obj_nurbs_data.get_knots_u(spline_idx, knot_buffer);
-    IndexRange point_range(0, num_points_u);
-    knots_u = valid_nurb_control_point_range(degree_u + 1, knots_u, point_range);
-
-    /* Write coords */
-    Vector<float3> dynamic_point_buffer;
-    Span<float3> vertex_coords = obj_nurbs_data.vertex_coordinates(spline_idx,
-                                                                   dynamic_point_buffer);
+    knots_buffer.resize(bke::curves::nurbs::knots_num(points.size(), order, is_cyclic));
+    bke::curves::nurbs::load_curve_knots(
+        mode,
+        points.size(),
+        order,
+        is_cyclic,
+        mode == NURBS_KNOT_MODE_CUSTOM ? custom_knots_by_curve[curve] : IndexRange(),
+        custom_knots,
+        knots_buffer);
+    IndexRange point_range(
+        bke::curves::nurbs::control_points_num(points.size(), order, is_cyclic));
+    const Span<float> knots = valid_nurb_control_point_range(order, knots_buffer, point_range);
 
     /* Write only unique points. */
-    IndexRange point_loop_range = point_range.size() > vertex_coords.size() ?
-                                      point_range.drop_back(point_range.size() -
-                                                            vertex_coords.size()) :
-                                      point_range;
+    const Span<float3> curve_positions = positions.slice(points);
+    const IndexRange point_loop_range = point_range.size() > curve_positions.size() ?
+                                            point_range.drop_back(point_range.size() -
+                                                                  curve_positions.size()) :
+                                            point_range;
     for (const int64_t index : point_loop_range) {
       /* Modulo will loop back to the 0:th point, not the start of the point range! */
-      float3 co = vertex_coords[index % vertex_coords.size()];
-      mul_m4_v3(world_axes_transform.ptr(), &co.x);
+      const float3 co = math::transform_point(world_axes_transform,
+                                              curve_positions[index % curve_positions.size()]);
       fh.write_obj_vertex(co[0], co[1], co[2]);
     }
 
     fh.write_obj_curve_begin();
-    fh.write_obj_nurbs_parm(knots_u[degree_u]);
-    fh.write_obj_nurbs_parm(knots_u.last(degree_u));
+    fh.write_obj_nurbs_parm(knots[degree]);
+    fh.write_obj_nurbs_parm(knots.last(degree));
 
     /* Loop over the [0, N) range, not its actual interval [x, N + x).
      * For cyclic curves, up to [0, order) will be repeated.
@@ -543,7 +563,7 @@ void OBJWriter::write_nurbs_curve(FormatHandler &fh, const IOBJCurve &obj_nurbs_
 
     /* Write knot vector. */
     fh.write_obj_nurbs_parm_begin();
-    for (const float &u : knots_u) {
+    for (const float u : knots) {
       fh.write_obj_nurbs_parm(u);
     }
     fh.write_obj_nurbs_parm_end();
