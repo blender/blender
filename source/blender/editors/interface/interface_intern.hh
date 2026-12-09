@@ -216,10 +216,10 @@ struct Button : NonMovable {
   uchar menu_key = 0;
 
   /**
-   * Stores enum values for enum properties as well button interaction values. See
-   * #BlockInteraction_Params.
+   * Stores argument values for #Block::handle_func as well as enum values for
+   * #ButtonType::ButMenu.
    */
-  int enum_value = 0;
+  int retval = 0;
   short strwidth = 0;
   short alignnr = 0;
   int ofs = 0, pos = 0, selsta = 0, selend = 0;
@@ -305,7 +305,7 @@ struct Button : NonMovable {
   bool menu_no_hover_open = false;
 
   /** #ButtonType::Block data */
-  PopupBlockCreateFunc block_create_func = nullptr;
+  BlockCreateFunc block_create_func = nullptr;
 
   /** #ButtonType::Pulldown / #ButtonType::Menu data */
   MenuCreateFunc menu_create_func = nullptr;
@@ -1053,7 +1053,7 @@ struct KeyNavLock {
 using BlockHandleCreateFunc = Block *(*)(bContext * C, PopupBlockHandle *handle, void *arg1);
 
 struct PopupBlockCreate {
-  PopupBlockCreateFunc create_func = nullptr;
+  BlockCreateFunc create_func = nullptr;
   BlockHandleCreateFunc handle_create_func = nullptr;
   void *arg = nullptr;
   FreeArgFunc arg_free = nullptr;
@@ -1075,8 +1075,8 @@ struct PopupBlockHandle {
   bool dotowards = false;
 
   bool popup = false;
-  PopupBlockHandleFunc popup_func = nullptr;
-  PopupBlockCancelFunc cancel_func = nullptr;
+  void (*popup_func)(bContext *C, void *arg, int event) = nullptr;
+  void (*cancel_func)(bContext *C, void *arg) = nullptr;
   void *popup_arg = nullptr;
 
   /**
@@ -1222,7 +1222,7 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
 PopupBlockHandle *popup_block_create(bContext *C,
                                      ARegion *butregion,
                                      Button *but,
-                                     PopupBlockCreateFunc create_func,
+                                     BlockCreateFunc create_func,
                                      BlockHandleCreateFunc handle_create_func,
                                      void *arg,
                                      FreeArgFunc arg_free,

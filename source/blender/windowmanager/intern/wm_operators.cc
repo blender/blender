@@ -1449,7 +1449,7 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
   return id;
 }
 
-static void wm_block_redo_cb(bContext *C, void *arg_op)
+static void wm_block_redo_cb(bContext *C, void *arg_op, int /*arg_event*/)
 {
   wmOperator *op = static_cast<wmOperator *>(arg_op);
 
@@ -1897,7 +1897,7 @@ static wmOperatorStatus wm_operator_props_popup_ex(
   popup_block_ex(C, wm_block_create_redo, nullptr, wm_block_redo_cancel_cb, op, op);
 
   if (do_call) {
-    wm_block_redo_cb(C, op);
+    wm_block_redo_cb(C, op, 0);
   }
 
   return OPERATOR_RUNNING_MODAL;

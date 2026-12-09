@@ -46,7 +46,7 @@ namespace blender {
 
 /* -------------- */
 
-static void do_nla_region_buttons(bContext *C, void * /*arg*/)
+static void do_nla_region_buttons(bContext *C, void * /*arg*/, int /*event*/)
 {
   // Scene *scene = CTX_data_scene(C);
 #if 0
