@@ -137,7 +137,7 @@ struct ViewFinalize {
   ViewMatrices view = views.get(view_id);
 
   /* Invalid views are disabled. */
-  if (all(equal(view.viewinv[2].xyz, float3(0.0f)))) {
+  if (all(equal(view.forward(), float3(0.0f)))) {
     /* Views with negative radius are treated as disabled. */
     srt.view_culling_buf[view_id].bound_sphere = float4(-1.0f);
     return;

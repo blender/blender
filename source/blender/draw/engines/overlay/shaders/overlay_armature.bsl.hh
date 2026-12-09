@@ -111,7 +111,7 @@ namespace envelope {
 float3x3 compute_mat(ViewMatrices view, float4 sphere, float3 bone_vec, float &z_ofs)
 {
   bool is_persp = (view.winmat[3][3] == 0.0f);
-  float3 cam_ray = (is_persp) ? sphere.xyz - view.viewinv[3].xyz : -view.viewinv[2].xyz;
+  float3 cam_ray = (is_persp) ? sphere.xyz - view.viewinv[3].xyz : -view.forward();
 
   /* Sphere center distance from the camera (persp) in world space. */
   float cam_dist = length(cam_ray);
@@ -841,7 +841,7 @@ struct Resources {
       /* Scale uniformly by axis length */
       vpos *= length(model_mat[axis].xyz);
       /* World sized, camera facing geometry. */
-      float3 ws_screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
+      float3 ws_screen_pos = view.right() * vpos.x + view.up() * vpos.y;
       v_out.P = (model_mat * float4(vofs, 1.0f)).xyz + ws_screen_pos;
     }
     else {

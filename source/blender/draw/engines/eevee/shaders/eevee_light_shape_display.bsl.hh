@@ -32,8 +32,8 @@ float3 shape_display_light_position_get(const ViewMatrices view, LightData light
 
   float radius = light.local.local.shape_radius;
   float3 center = light.position();
-  float3 view_right = view.viewinv[0].xyz;
-  float3 view_up = view.viewinv[1].xyz;
+  float3 view_right = view.right();
+  float3 view_up = view.up();
   float3 L = center - view.position();
   float dist = length(L);
   if (dist > 1e-8f) {

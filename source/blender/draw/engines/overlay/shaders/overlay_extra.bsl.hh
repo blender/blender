@@ -206,7 +206,7 @@ void vert_main([[resource_table]] const Resources &srt,
   float3 P;
   if (flag_test(v_in.vclass, VCLASS_SCREENSPACE)) {
     /* Relative to DPI scaling. Have constant screen size. */
-    float3 ws_screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
+    float3 ws_screen_pos = view.right() * vpos.x + view.up() * vpos.y;
     float3 ws_p = (obmat * float4(vofs, 1.0f)).xyz;
     float screen_size = mul_project_m4_v3_zfac(view, uni.uniform_buf.pixel_fac, ws_p) *
                         uni.uniform_buf.sizes.pixel;
@@ -214,7 +214,7 @@ void vert_main([[resource_table]] const Resources &srt,
   }
   else if (flag_test(v_in.vclass, VCLASS_SCREENALIGNED)) {
     /* World sized, camera facing geometry. */
-    float3 ws_screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
+    float3 ws_screen_pos = view.right() * vpos.x + view.up() * vpos.y;
     P = (obmat * float4(vofs, 1.0f)).xyz + ws_screen_pos;
   }
   else {
@@ -237,7 +237,7 @@ void vert_main([[resource_table]] const Resources &srt,
     float3 N0 = normalize(cross(edge, P0 - P));
     float3 N1 = normalize(cross(edge, P - P1));
     bool persp = (view.winmat[3][3] == 0.0f);
-    float3 V = (persp) ? normalize(view.viewinv[3].xyz - P) : view.viewinv[2].xyz;
+    float3 V = (persp) ? normalize(view.viewinv[3].xyz - P) : view.forward();
     /* Discard non-silhouette edges. */
     bool facing0 = dot(N0, V) > 0.0f;
     bool facing1 = dot(N1, V) > 0.0f;
@@ -302,7 +302,7 @@ void vert_ground_line([[resource_table]] const GroundLines &srt,
   const ViewMatrices view = views.get(0);
 
   /* Relative to DPI scaling. Have constant screen size. */
-  float3 ws_screen_pos = view.viewinv[0].xyz * v_in.pos.x + view.viewinv[1].xyz * v_in.pos.y;
+  float3 ws_screen_pos = view.right() * v_in.pos.x + view.up() * v_in.pos.y;
   float3 inst_pos = srt.data_buf[inst_index].xyz;
   float3 ws_p = inst_pos;
   ws_p.z *= (v_in.pos.z == 0.0f) ? 0.0f : 1.0f;
