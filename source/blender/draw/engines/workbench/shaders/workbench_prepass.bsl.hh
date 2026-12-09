@@ -410,7 +410,8 @@ struct OpaqueOut {
   if (srt.use_gsplat) [[static_branch]] {
     /* Hashed alpha test. Splats do a dithered discard instead of proper transparency. */
     const float alpha = draw::gsplat::evaluate_gaussian(v_out.uv, v_out.alpha);
-    const float alpha_hash_offset = float(v_out.object_id >> 16u);
+    /* Hash the splat id into [0..1], as whole number offsets have no effect. */
+    const float alpha_hash_offset = random::pcg(float(v_out.object_id >> 16u));
     const float alpha_threshold = draw::transparency::hashed_alpha_threshold(
         world.world_data.alpha_hash_scale, alpha_hash_offset, v_out_gs.P);
     if (alpha_threshold > alpha) {
