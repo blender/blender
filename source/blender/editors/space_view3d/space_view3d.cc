@@ -1442,8 +1442,14 @@ static void view3d_buttons_region_listener(const wmRegionListenerParams *params)
       }
       break;
     case NC_WM:
-      if (wmn->data == ND_XR_DATA_CHANGED) {
-        ED_region_tag_redraw(region);
+      switch (wmn->data) {
+        case ND_DYN_OVERRIDE_CHANGED: {
+          ED_region_tag_redraw(region);
+          break;
+        }
+        case ND_XR_DATA_CHANGED: {
+          ED_region_tag_redraw(region);
+        } break;
       }
       break;
   }

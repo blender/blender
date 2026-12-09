@@ -150,6 +150,9 @@ void depsgraph_tag_to_component_opcode(const ID *id,
     case ID_RECALC_ANIMATION:
       *component_type = NodeType::ANIMATION;
       break;
+    case ID_RECALC_DYNAMIC_OVERRIDE:
+      *component_type = NodeType::PARAMETERS;
+      break;
     case ID_RECALC_PSYS_REDO:
     case ID_RECALC_PSYS_RESET:
     case ID_RECALC_PSYS_CHILD:
@@ -223,7 +226,6 @@ void depsgraph_tag_to_component_opcode(const ID *id,
       *operation_code = OperationCode::COMPOSITOR_EVAL;
       break;
 
-    case ID_RECALC_PROVISION_28:
     case ID_RECALC_PROVISION_29:
     case ID_RECALC_PROVISION_30:
     case ID_RECALC_PROVISION_31:
@@ -437,10 +439,11 @@ const char *update_source_as_string(eUpdateSource source)
 
 int deg_recalc_flags_for_legacy_zero()
 {
-  const uint ID_RECALC_PROVISION_ALL = (ID_RECALC_PROVISION_28 | ID_RECALC_PROVISION_29 |
-                                        ID_RECALC_PROVISION_30 | ID_RECALC_PROVISION_31);
-  return ID_RECALC_ALL & ~(ID_RECALC_PSYS_ALL | ID_RECALC_ANIMATION | ID_RECALC_FRAME_CHANGE |
-                           ID_RECALC_SOURCE | ID_RECALC_EDITORS | ID_RECALC_PROVISION_ALL);
+  const uint ID_RECALC_PROVISION_ALL = (ID_RECALC_PROVISION_29 | ID_RECALC_PROVISION_30 |
+                                        ID_RECALC_PROVISION_31);
+  return ID_RECALC_ALL & ~(ID_RECALC_PSYS_ALL | ID_RECALC_ANIMATION | ID_RECALC_DYNAMIC_OVERRIDE |
+                           ID_RECALC_FRAME_CHANGE | ID_RECALC_SOURCE | ID_RECALC_EDITORS |
+                           ID_RECALC_PROVISION_ALL);
 }
 
 int deg_recalc_flags_effective(Depsgraph *graph, uint flags)
@@ -780,6 +783,8 @@ const char *DEG_update_tag_as_string(IDRecalcFlag flag)
       return "GEOMETRY_ALL_MODES";
     case ID_RECALC_ANIMATION:
       return "ANIMATION";
+    case ID_RECALC_DYNAMIC_OVERRIDE:
+      return "DYNAMIC_OVERRIDE";
     case ID_RECALC_PSYS_REDO:
       return "PSYS_REDO";
     case ID_RECALC_PSYS_RESET:
@@ -831,7 +836,6 @@ const char *DEG_update_tag_as_string(IDRecalcFlag flag)
     case ID_RECALC_COMPOSITOR:
       return "ID_RECALC_COMPOSITOR";
 
-    case ID_RECALC_PROVISION_28:
     case ID_RECALC_PROVISION_29:
     case ID_RECALC_PROVISION_30:
     case ID_RECALC_PROVISION_31:

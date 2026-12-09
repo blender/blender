@@ -125,6 +125,8 @@ struct ID;
 struct ImBuf;
 struct bContext;
 struct bContextStore;
+struct DynamicOverride;
+struct DynamicOverrideRule;
 struct GreasePencil;
 struct GreasePencilLayerTreeNode;
 struct ReportList;
@@ -434,6 +436,7 @@ struct wmNotifier {
 #define ND_XR_DATA_CHANGED (7 << 16)
 #define ND_LIB_OVERRIDE_CHANGED (8 << 16)
 #define ND_PROJECT_CHANGED (9 << 16)
+#define ND_DYN_OVERRIDE_CHANGED (10 << 16)
 
 /* NC_SCREEN. */
 #define ND_LAYOUTBROWSE (1 << 16)
@@ -1317,6 +1320,7 @@ enum eWM_DragDataType : int8_t {
   WM_DRAG_NODE_TREE_INTERFACE,
   WM_DRAG_BONE_COLLECTION,
   WM_DRAG_SHAPE_KEY,
+  WM_DRAG_DYNAMIC_OVERRIDE_RULE,
 };
 
 enum eWM_DragFlags {
@@ -1375,6 +1379,11 @@ struct wmDragPath {
 struct wmDragGreasePencilLayer {
   GreasePencil *grease_pencil;
   GreasePencilLayerTreeNode *node;
+};
+
+struct wmDragDynamicOverrideRule {
+  DynamicOverride *dynoverride;
+  DynamicOverrideRule *dynoverride_rule;
 };
 
 using WMDropboxTooltipFunc = std::string (*)(bContext *C,

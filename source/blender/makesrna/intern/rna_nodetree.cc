@@ -404,6 +404,7 @@ const EnumPropertyItem prop_shader_output_target_items[] = {
 
 #  include "BLF_api.hh"
 
+#  include "BKE_dynamic_override.hh"
 #  include "BKE_scene.hh"
 
 #  include "DEG_depsgraph_query.hh"
@@ -2398,14 +2399,25 @@ static void rna_Node_name_set(PointerRNA *ptr, const char *value)
 
   bke::node_unique_name(*ntree, *node);
 
-  /* fix all the animation data which may link to this */
+  /* fix all the animation data and dynoverrides which may link to this */
   if (Main *bmain = ntree->id.owner_bmain_for_write()) {
+    const std::string old_infix = RNA_path_name_to_infix(oldname);
+    const std::string new_infix = RNA_path_name_to_infix(node->name);
     BKE_animdata_fix_paths(ntree->id,
                            "nodes",
-                           RNA_path_name_to_infix(oldname),
-                           RNA_path_name_to_infix(node->name),
+                           old_infix,
+                           new_infix,
                            /*verify_paths=*/true,
                            *bmain);
+    bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                           ntree->id,
+                                           "nodes",
+                                           old_infix,
+                                           new_infix,
+                                           0,
+                                           0,
+                                           /*verify_paths=*/true,
+                                           /*infix_is_name=*/false);
   }
 }
 

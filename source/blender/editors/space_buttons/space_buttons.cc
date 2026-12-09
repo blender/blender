@@ -942,9 +942,16 @@ static void buttons_area_listener(const wmSpaceTypeListenerParams *params)
       break;
     /* Listener for preview render, when doing an global undo. */
     case NC_WM:
-      if (wmn->data == ND_UNDO) {
-        ED_area_tag_redraw(area);
-        sbuts->preview = 1;
+      switch (wmn->data) {
+        case ND_DYN_OVERRIDE_CHANGED: {
+          ED_area_tag_redraw(area);
+          break;
+        }
+        case ND_UNDO: {
+          ED_area_tag_redraw(area);
+          sbuts->preview = 1;
+          break;
+        }
       }
       break;
     case NC_SCREEN:

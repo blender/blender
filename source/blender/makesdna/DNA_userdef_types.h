@@ -917,9 +917,11 @@ struct UserDef_Experimental {
    * actually remove this flag is tracked in #158903.
    */
   char use_remote_asset_libraries = 1;
+  /** Enable Dynamic Override handling. See also #132565. */
+  char use_dynamic_overrides = 0;
 
   char use_new_datablock_id_selector = 0;
-  char _pad[2] = {};
+  char _pad[1] = {};
 };
 
 #define USER_EXPERIMENTAL_TEST(userdef, member) (((userdef)->experimental).member)

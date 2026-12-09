@@ -19,6 +19,10 @@ struct Main;
 struct Scene;
 struct ViewLayer;
 
+namespace bke::dynoverride {
+class DepsgraphCtx;
+}
+
 namespace deg {
 
 struct Depsgraph;
@@ -47,10 +51,17 @@ class AbstractBuilderPipeline {
   ViewLayer *view_layer_;
   DepsgraphBuilderCache builder_cache_;
 
+  /**
+   * Dynamic Override evaluation data.
+   * Shared with the depsgraph.
+   */
+  std::shared_ptr<bke::dynoverride::DepsgraphCtx> dynamic_override_ctx_;
+
   virtual std::unique_ptr<DepsgraphNodeBuilder> construct_node_builder();
   virtual std::unique_ptr<DepsgraphRelationBuilder> construct_relation_builder();
 
   virtual void build_step_sanity_check();
+  void build_step_dynamic_overrides();
   void build_step_nodes();
   void build_step_relations();
   void build_step_finalize();

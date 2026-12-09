@@ -398,20 +398,23 @@ enum ButtonFlag : int64_t {
   /** RNA property of the button is overridden from linked reference data. */
   BUT_OVERRIDDEN = int64_t(1) << 31,
 
+  /** Property has some dynamic overrides applied to it. */
+  BUT_DYNAMIC_OVERRIDDEN = int64_t(1) << 32,
+
   /**
    * This is used when `BUT_ACTIVATE_ON_INIT` is used, which is used to activate e.g. a search
    * box as soon as a popup opens. Usually, the text in the search box is selected by default.
    * However, sometimes this behavior is not desired, so it can be disabled with this flag.
    */
-  BUT_ACTIVATE_ON_INIT_NO_SELECT = int64_t(1) << 32,
+  BUT_ACTIVATE_ON_INIT_NO_SELECT = int64_t(1) << 33,
   /**
    * Force the button as active in a semi-modal state. For example, text buttons can continuously
    * capture text input, while leaving the remaining UI interactive. Only supported well for text
    * buttons currently.
    */
-  BUT_FORCE_SEMI_MODAL_ACTIVE = int64_t(1) << 33,
+  BUT_FORCE_SEMI_MODAL_ACTIVE = int64_t(1) << 34,
   /** On a full Tab auto-complete match, apply the value & keep editing (cursor at the end). */
-  BUT_TEXTEDIT_AUTOCOMPLETE_KEEP_ACTIVE = int64_t(1) << 34,
+  BUT_TEXTEDIT_AUTOCOMPLETE_KEEP_ACTIVE = int64_t(1) << 35,
 };
 
 /** #Button.dragflag */
@@ -2955,6 +2958,7 @@ void template_light_linking_collection(
     Layout *layout, bContext *C, Layout *context_layout, PointerRNA *ptr, StringRefNull propname);
 
 void template_bone_collection_tree(Layout *layout, bContext *C);
+void template_dynamic_override_tree(Layout *layout, bContext *C, Layout *context_layout);
 void template_grease_pencil_layer_tree(Layout *layout, bContext *C);
 
 void template_project_asset_libraries_tree(Layout *layout, bContext *C);
@@ -3035,6 +3039,16 @@ Button *context_active_but_prop_get(const bContext *C,
                                     PointerRNA *r_ptr,
                                     PropertyRNA **r_prop,
                                     int *r_index);
+/**
+ * Similar to #context_active_but_get, but returns the original target data for dynamically
+ * overridden data.
+ *
+ * \return active button, NULL if none found or if it doesn't contain valid RNA data.
+ */
+Button *context_active_but_dynoverride_target_prop_get(const bContext *C,
+                                                       PointerRNA *r_ptr,
+                                                       PropertyRNA **r_prop,
+                                                       int *r_index);
 
 /**
  * As above, but for a specified region.
@@ -3045,6 +3059,15 @@ Button *region_active_but_prop_get(const ARegion *region,
                                    PointerRNA *r_ptr,
                                    PropertyRNA **r_prop,
                                    int *r_index);
+/**
+ * As above, but for a specified region.
+ *
+ * \return active button, NULL if none found or if it doesn't contain valid RNA data.
+ */
+Button *region_active_but_dynoverride_target_prop_get(const ARegion *region,
+                                                      PointerRNA *r_ptr,
+                                                      PropertyRNA **r_prop,
+                                                      int *r_index);
 
 void context_active_but_prop_handle(bContext *C, bool handle_undo);
 void context_active_but_clear(bContext *C, wmWindow *win, ARegion *region);

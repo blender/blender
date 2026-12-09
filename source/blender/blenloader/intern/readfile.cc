@@ -5084,6 +5084,8 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
                                             fd->reports->duration.lib_overrides;
     }
 
+    BKE_main_ensure_invariants(*bfd->main);
+
     BKE_layer_collection_resync_allow(*bfd->main);
 
     BKE_collections_after_lib_link(bfd->main);

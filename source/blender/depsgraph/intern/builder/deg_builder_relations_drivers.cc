@@ -199,11 +199,22 @@ void DepsgraphRelationBuilder::build_driver_relations(IDNode *id_node)
       const DriverDescriptor &driver_from = prefix_group[from_index];
       Node *op_from = get_node(driver_from.depsgraph_key());
 
+      /* Driver node was not built, e.g. because it was skipped in
+       * #build_drivers_and_dynamic_overrides(), since its property is dynamically overridden. */
+      if (op_from == nullptr) {
+        continue;
+      }
+
       /* Start by trying the next node in the group. */
       for (int to_offset = 1; to_offset < num_drivers; ++to_offset) {
         const int to_index = (from_index + to_offset) % num_drivers;
         const DriverDescriptor &driver_to = prefix_group[to_index];
         Node *op_to = get_node(driver_to.depsgraph_key());
+
+        /* Driver node was not built, see comment above. */
+        if (op_to == nullptr) {
+          continue;
+        }
 
         /* Duplicate drivers can exist (see #78615), but cannot be distinguished by OperationKey
          * and thus have the same depsgraph node. Relations between those drivers should not be

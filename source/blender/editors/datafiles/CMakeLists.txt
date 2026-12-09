@@ -334,6 +334,7 @@ if(WITH_BLENDER)
       driver_rotational_difference
       driver_transform
       duplicate
+      dynamic_override_data
       edgesel
       edge_bevel
       edge_crease

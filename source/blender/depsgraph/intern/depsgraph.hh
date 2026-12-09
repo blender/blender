@@ -19,6 +19,8 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BKE_dynamic_override.hh"
+
 #include "DNA_ID.h" /* for ID_Type and INDEX_ID_MAX */
 
 #include "BLI_linear_allocator.hh"
@@ -143,6 +145,14 @@ struct Depsgraph {
   Scene *scene;
   ViewLayer *view_layer;
   eEvaluationMode mode;
+
+  /**
+   * Stores all information required to perform dynamic overrides, for both building and
+   * evaluating this depsgraph.
+   *
+   * Shared with internal builder types (#AbstractBuilderPipeline and #DepsgraphBuilder).
+   */
+  std::shared_ptr<bke::dynoverride::DepsgraphCtx> dynamic_override_ctx_;
 
   /* Time at which dependency graph is being or was last evaluated.
    * frame is the value before, and ctime the value after time remapping. */

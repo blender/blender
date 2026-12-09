@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <memory>
+
 namespace blender {
 
 struct Base;
@@ -18,6 +20,10 @@ struct Object;
 struct PointerRNA;
 struct Scene;
 struct bPoseChannel;
+
+namespace bke::dynoverride {
+class DepsgraphCtx;
+}
 
 namespace deg {
 
@@ -47,12 +53,21 @@ class DepsgraphBuilder {
 
  protected:
   /* NOTE: The builder does NOT take ownership over any of those resources. */
-  DepsgraphBuilder(Main *bmain, Depsgraph *graph, DepsgraphBuilderCache *cache);
+  DepsgraphBuilder(Main *bmain,
+                   Depsgraph *graph,
+                   DepsgraphBuilderCache *cache,
+                   std::shared_ptr<bke::dynoverride::DepsgraphCtx> dynamic_override_ctx);
 
   /* State which never changes, same for the whole builder time. */
   Main *bmain_;
   Depsgraph *graph_;
   DepsgraphBuilderCache *cache_;
+
+  /**
+   * Dynamic Override evaluation data.
+   * Shared with internal builder types (#AbstractBuilderPipeline).
+   */
+  std::shared_ptr<bke::dynoverride::DepsgraphCtx> dynamic_override_ctx_;
 };
 
 bool deg_check_id_in_depsgraph(const Depsgraph *graph, ID *id_orig);

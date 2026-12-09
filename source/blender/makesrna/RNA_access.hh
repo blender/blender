@@ -28,6 +28,9 @@
 
 namespace blender {
 
+struct DynamicOverride;
+struct DynamicOverrideRuleIDData;
+struct DynamicOverrideRuleProperty;
 struct ID;
 struct IDOverrideLibrary;
 struct IDOverrideLibraryProperty;
@@ -509,6 +512,12 @@ bool RNA_property_overridable_get(const PointerRNA *ptr, PropertyRNA *prop);
 bool RNA_property_overridable_library_set(PointerRNA *ptr, PropertyRNA *prop, bool is_overridable);
 bool RNA_property_overridden(PointerRNA *ptr, PropertyRNA *prop);
 bool RNA_property_comparable(PointerRNA *ptr, PropertyRNA *prop);
+
+/**
+ * Whether the given RNA property can be dynamically overridden or not.
+ */
+bool RNA_property_dynamic_overridable_get(const PointerRNA *ptr, PropertyRNA *prop);
+
 /**
  * This function is to check if its possible to create a valid path from the ID
  * its slow so don't call in a loop.
@@ -1164,8 +1173,23 @@ enum class eRNAOverrideStatus {
   LibOverrideMandatory = 1 << 2,
   /** The library override status of this property is locked. */
   LibOverrideLocked = 1 << 3,
+
+  /** The property is dynamic overridable. */
+  DynOverridable = 1 << 8,
+  /** The property is dynamic overridden. */
+  DynOverridden = 1 << 9,
 };
 ENUM_OPERATORS(eRNAOverrideStatus)
+
+struct RNAOverrideStatus {
+  eRNAOverrideStatus status = {};
+
+  std::string rna_path = "";
+
+  DynamicOverride *dynoverride = nullptr;
+  DynamicOverrideRuleIDData *dynoverride_rule = nullptr;
+  DynamicOverrideRuleProperty *dynoverride_rule_property = nullptr;
+};
 
 /**
  * Check whether reference and local overridden data match (are the same),
@@ -1262,10 +1286,8 @@ IDOverrideLibraryPropertyOperation *RNA_property_override_property_operation_get
     bool *r_strict,
     bool *r_created);
 
-eRNAOverrideStatus RNA_property_override_library_status(Main *bmain,
-                                                        PointerRNA *ptr,
-                                                        PropertyRNA *prop,
-                                                        int index);
+RNAOverrideStatus RNA_property_override_status(
+    Main *bmain, Scene *scene, PointerRNA *ptr, PropertyRNA *prop, int index);
 
 void RNA_struct_state_owner_set(const char *name);
 const char *RNA_struct_state_owner_get();

@@ -163,6 +163,7 @@ static void get_element_operation_type(
       case ID_GD_LEGACY:
       case ID_MC:
       case ID_MSK:
+      case ID_OV:
       case ID_PAL:
       case ID_PC:
       case ID_CF:

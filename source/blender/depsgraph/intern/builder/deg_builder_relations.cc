@@ -34,6 +34,7 @@
 #include "DNA_constraint_types.h"
 #include "DNA_curve_types.h"
 #include "DNA_curves_types.h"
+#include "DNA_dynamic_override_types.h"
 #include "DNA_gpencil_legacy_types.h"
 #include "DNA_key_types.h"
 #include "DNA_light_types.h"
@@ -243,10 +244,14 @@ bool object_have_geometry_component(const Object *object)
 
 /* **** General purpose functions **** */
 
-DepsgraphRelationBuilder::DepsgraphRelationBuilder(Main *bmain,
-                                                   Depsgraph *graph,
-                                                   DepsgraphBuilderCache *cache)
-    : DepsgraphBuilder(bmain, graph, cache), scene_(nullptr), rna_node_query_(graph, this)
+DepsgraphRelationBuilder::DepsgraphRelationBuilder(
+    Main *bmain,
+    Depsgraph *graph,
+    DepsgraphBuilderCache *cache,
+    std::shared_ptr<bke::dynoverride::DepsgraphCtx> dynamic_override_ctx)
+    : DepsgraphBuilder(bmain, graph, cache, dynamic_override_ctx),
+      scene_(nullptr),
+      rna_node_query_(graph, this)
 {
 }
 
@@ -605,6 +610,9 @@ void DepsgraphRelationBuilder::build_id(ID *id)
       break;
     case ID_VF:
       build_vfont((VFont *)id);
+      break;
+    case ID_OV:
+      build_dynamic_override(id_cast<DynamicOverride *>(id));
       break;
 
     case ID_LI:
@@ -1640,7 +1648,7 @@ void DepsgraphRelationBuilder::build_animdata(ID *id)
   /* Animation curves, NLA, and Animation datablock. */
   build_animdata_curves(id);
   /* Drivers. */
-  build_animdata_drivers(id);
+  build_drivers_and_dynamic_overrides(id);
 
   if (check_id_has_anim_component(id)) {
     ComponentKey animation_key(id, NodeType::ANIMATION);
@@ -1796,8 +1804,47 @@ void DepsgraphRelationBuilder::build_animdata_nlastrip_targets(ID *id,
   }
 }
 
-void DepsgraphRelationBuilder::build_animdata_drivers(ID *id)
+void DepsgraphRelationBuilder::build_drivers_and_dynamic_overrides(ID *id)
 {
+  VectorSet<StringRefNull> overridden_rna_paths;
+  const Span<bke::dynoverride::RuleWithOwner> override_rules =
+      dynamic_override_ctx_->get_override_rules_for_id(*id);
+  for (const bke::dynoverride::RuleWithOwner &rule_with_owner : override_rules) {
+    if (flag_is_set(rule_with_owner.rule->flag, DynamicOverrideRuleFlag::IsMuted)) {
+      continue;
+    }
+    switch (rule_with_owner.rule->type) {
+      case DynamicOverrideRuleType::Unknown: {
+        BLI_assert_unreachable();
+        break;
+      }
+      case DynamicOverrideRuleType::IDData: {
+        const auto &iddata_rule = reinterpret_cast<const DynamicOverrideRuleIDData &>(
+            *rule_with_owner.rule);
+        for (const DynamicOverrideRuleProperty &property : iddata_rule.properties) {
+          if (flag_is_set(property.flag, DynamicOverrideRulePropertyFlag::IsMuted)) {
+            continue;
+          }
+          if (flag_is_set(bke::dynoverride::rule_property_tag_get(property),
+                          bke::dynoverride::DynamicOverrideRulePropertyTag::IsRNAPathInvalid))
+          {
+            continue;
+          }
+          if (!property.rna_path) {
+            continue;
+          }
+          const StringRefNull rna_path = property.rna_path;
+          if (!overridden_rna_paths.add(rna_path)) {
+            /* Ignore duplicated rna paths. */
+            continue;
+          }
+          build_dynamic_property_override_rule(*id, *rule_with_owner.owner, property);
+        }
+        break;
+      }
+    }
+  }
+
   AnimData *adt = BKE_animdata_from_id(id);
   if (adt == nullptr || adt->drivers.is_empty()) {
     return;
@@ -1806,6 +1853,16 @@ void DepsgraphRelationBuilder::build_animdata_drivers(ID *id)
   OperationKey driver_unshare_key(id, NodeType::PARAMETERS, OperationCode::DRIVER_UNSHARE);
 
   for (FCurve &fcu : adt->drivers) {
+    bool is_overridden = false;
+    for (const StringRef overridden_path : overridden_rna_paths) {
+      if (fcu.rna_path() == overridden_path) {
+        is_overridden = true;
+        break;
+      }
+    }
+    if (is_overridden) {
+      continue;
+    }
     OperationKey driver_key(
         id, NodeType::PARAMETERS, OperationCode::DRIVER, fcu.rna_path().c_str(), fcu.array_index);
 
@@ -1826,6 +1883,22 @@ void DepsgraphRelationBuilder::build_animdata_drivers(ID *id)
   OperationKey animation_exit_key(id, NodeType::ANIMATION, OperationCode::ANIMATION_EXIT);
   if (has_node(animation_exit_key) && has_node(driver_unshare_key)) {
     add_relation(animation_exit_key, driver_unshare_key, "AnimData Before Un-share");
+  }
+}
+
+void DepsgraphRelationBuilder::build_dynamic_property_override_rule(
+    ID &id, DynamicOverride &dynamic_override, const DynamicOverrideRuleProperty &property)
+{
+  OperationKey driver_key(&id, NodeType::PARAMETERS, OperationCode::DRIVER, property.rna_path);
+  build_driven_data(&id, property.rna_path, driver_key);
+  build_dynamic_override(&dynamic_override);
+
+  ComponentKey dynamic_override_key(&dynamic_override.id, NodeType::PARAMETERS);
+  add_relation(dynamic_override_key, driver_key, "Dynamic Override");
+
+  if (data_path_maybe_shared(id, property.rna_path)) {
+    OperationKey unshare_key(&id, NodeType::PARAMETERS, OperationCode::DRIVER_UNSHARE);
+    add_relation(unshare_key, driver_key, "Un-share shared data before dynamic overrides");
   }
 }
 
@@ -1913,7 +1986,7 @@ void DepsgraphRelationBuilder::build_driver(ID *id, FCurve *fcu)
       id, NodeType::PARAMETERS, OperationCode::DRIVER, fcu->rna_path().c_str(), fcu->array_index);
   /* Driver -> data components (for interleaved evaluation
    * bones/constraints/modifiers). */
-  build_driver_data(id, fcu);
+  build_driven_data(id, fcu->rna_path(), driver_key);
   /* Loop over variables to get the target relationships. */
   build_driver_variables(id, fcu);
   /* It's quite tricky to detect if the driver actually depends on time or
@@ -1925,10 +1998,11 @@ void DepsgraphRelationBuilder::build_driver(ID *id, FCurve *fcu)
   }
 }
 
-void DepsgraphRelationBuilder::build_driver_data(ID *id, FCurve *fcu)
+void DepsgraphRelationBuilder::build_driven_data(ID *id,
+                                                 const StringRefNull rna_path,
+                                                 const OperationKey &driver_key)
 {
   /* Validate the RNA path pointer just in case. */
-  const StringRefNull rna_path = fcu->rna_path();
   if (rna_path.is_empty()) {
     return;
   }
@@ -1941,8 +2015,6 @@ void DepsgraphRelationBuilder::build_driver_data(ID *id, FCurve *fcu)
      * graph, in order to save computational power. */
     return;
   }
-  OperationKey driver_key(
-      id, NodeType::PARAMETERS, OperationCode::DRIVER, rna_path.c_str(), fcu->array_index);
   /* If the target of the driver is a Bone property, find the Armature data,
    * and then link the driver to all pose bone evaluation components that use
    * it. This is necessary to provide more granular dependencies specifically for
@@ -3725,6 +3797,24 @@ void DepsgraphRelationBuilder::build_vfont(VFont *vfont)
   build_parameters(&vfont->id);
   build_idproperties(vfont->id.properties);
   build_idproperties(vfont->id.system_properties);
+}
+
+void DepsgraphRelationBuilder::build_dynamic_override(DynamicOverride *dynamic_override)
+{
+  if (built_map_.check_is_built_and_tag(&dynamic_override->id)) {
+    return;
+  }
+
+  const BuilderStack::ScopedEntry stack_entry = stack_.trace(dynamic_override->id);
+
+  /* Same as #build_generic_id, but dynamic overrides are not allowed to be overridden by other
+   * dynamic overrides. */
+  build_idproperties(dynamic_override->id.properties);
+  build_idproperties(dynamic_override->id.system_properties);
+  build_animdata(&dynamic_override->id);
+  build_parameters(&dynamic_override->id);
+
+  /* TODO: dependencies (imported DynamicOverride IDs), see #132565. */
 }
 
 void DepsgraphRelationBuilder::build_copy_on_write_relations()

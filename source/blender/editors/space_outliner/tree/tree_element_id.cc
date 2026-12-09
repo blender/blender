@@ -87,6 +87,7 @@ std::unique_ptr<TreeElementID> TreeElementID::create_from_id(TreeElement &legacy
     case ID_LP:
     case ID_WS:
     case ID_CV:
+    case ID_OV:
     case ID_PT:
     case ID_VO:
     case ID_WM:

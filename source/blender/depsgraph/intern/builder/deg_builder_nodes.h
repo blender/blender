@@ -30,6 +30,7 @@ struct BoneCollection;
 struct CacheFile;
 struct Camera;
 struct Collection;
+struct DynamicOverride;
 struct FCurve;
 struct FreestyleLineSet;
 struct FreestyleLineStyle;
@@ -60,6 +61,12 @@ struct bNodeTree;
 struct bPoseChannel;
 struct bSound;
 struct PointerRNA;
+struct DynamicOverrideRuleIDData;
+struct DynamicOverrideRuleProperty;
+
+namespace bke::dynoverride {
+class DepsgraphCtx;
+}
 
 namespace deg {
 
@@ -73,7 +80,10 @@ struct TimeSourceNode;
 
 class DepsgraphNodeBuilder : public DepsgraphBuilder {
  public:
-  DepsgraphNodeBuilder(Main *bmain, Depsgraph *graph, DepsgraphBuilderCache *cache);
+  DepsgraphNodeBuilder(Main *bmain,
+                       Depsgraph *graph,
+                       DepsgraphBuilderCache *cache,
+                       std::shared_ptr<bke::dynoverride::DepsgraphCtx> dynamic_override_ctx);
   ~DepsgraphNodeBuilder() override;
 
   /* For given original ID get ID which is created by copy-on-evaluation system. */
@@ -229,7 +239,7 @@ class DepsgraphNodeBuilder : public DepsgraphBuilder {
   virtual void build_animation_images(ID *id);
   virtual void build_action(bAction *action);
 
-  virtual void build_animdata_drivers(ID *id, AnimData *adt);
+  virtual void build_drivers_and_dynamic_overrides(ID *id);
   /**
    * Build graph node(s) for Driver
    * \param id: ID-Block that driver is attached to
@@ -237,6 +247,10 @@ class DepsgraphNodeBuilder : public DepsgraphBuilder {
    * \param driver_index: Index in animation data drivers list
    */
   virtual void build_driver(ID *id, FCurve *fcurve, int driver_index);
+  virtual void build_dynamic_property_override_rule(ID &id,
+                                                    DynamicOverride &dynamic_override,
+                                                    int rule_i,
+                                                    const DynamicOverrideRuleProperty &property);
 
   virtual void build_driver_variables(ID *id, FCurve *fcurve);
   virtual void build_driver_scene_camera_variable(Scene *scene, const char *camera_path);
@@ -251,8 +265,8 @@ class DepsgraphNodeBuilder : public DepsgraphBuilder {
    * the `target_prop` to get its value. The property which is read to give an actual target value
    * is denoted by its RNA path relative to the `target_prop`. In the interface it is called "Path"
    * and here it is called `rna_path_from_target_prop`. */
-  virtual void build_driver_id_property(const PointerRNA &target_prop,
-                                        const char *rna_path_from_target_prop);
+  virtual void build_rna_path_id_property(const PointerRNA &target_prop,
+                                          const char *rna_path_from_target_prop);
 
   virtual void build_parameters(ID *id);
   virtual void build_dimensions(Object *object);
@@ -292,6 +306,11 @@ class DepsgraphNodeBuilder : public DepsgraphBuilder {
   virtual void build_scene_audio_cache(Scene *scene);
   virtual void build_scene_speakers(Scene *scene, ViewLayer *view_layer);
   virtual void build_vfont(VFont *vfont);
+  /**
+   * Build the dynamic override ID itself and its dependencies (animation, other imported dynamic
+   * override...).
+   */
+  virtual void build_dynamic_override(DynamicOverride *dynamic_override);
 
   virtual Set<const ID *> get_built_ids() const;
 

@@ -13,6 +13,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "DNA_armature_types.h"
+#include "DNA_dynamic_override_types.h"
 #include "DNA_key_types.h"
 #include "DNA_material_types.h"
 #include "DNA_modifier_types.h" /* for handling geometry nodes properties */
@@ -35,6 +36,7 @@
 #include "BKE_anim_data.hh"
 #include "BKE_armature.hh"
 #include "BKE_context.hh"
+#include "BKE_dynamic_override.hh"
 #include "BKE_fcurve.hh"
 #include "BKE_idtype.hh"
 #include "BKE_layer.hh"
@@ -42,6 +44,7 @@
 #include "BKE_lib_override.hh"
 #include "BKE_lib_remap.hh"
 #include "BKE_library.hh"
+#include "BKE_main_invariants.hh"
 #include "BKE_material.hh"
 #include "BKE_node.hh"
 #include "BKE_report.hh"
@@ -545,10 +548,10 @@ static bool override_add_button_poll(bContext *C)
 
   context_active_but_prop_get(C, &ptr, &prop, &index);
 
-  const eRNAOverrideStatus override_status = RNA_property_override_library_status(
-      CTX_data_main(C), &ptr, prop, index);
+  const RNAOverrideStatus override_status = RNA_property_override_status(
+      CTX_data_main(C), CTX_data_scene(C), &ptr, prop, index);
 
-  return (ptr && prop && flag_is_set(override_status, eRNAOverrideStatus::LibOverridable));
+  return (ptr && prop && flag_is_set(override_status.status, eRNAOverrideStatus::LibOverridable));
 }
 
 static wmOperatorStatus override_add_button_exec(bContext *C, wmOperator *op)
@@ -615,11 +618,11 @@ static bool override_remove_button_poll(bContext *C)
 
   context_active_but_prop_get(C, &ptr, &prop, &index);
 
-  const eRNAOverrideStatus override_status = RNA_property_override_library_status(
-      CTX_data_main(C), &ptr, prop, index);
+  const RNAOverrideStatus override_status = RNA_property_override_status(
+      CTX_data_main(C), CTX_data_scene(C), &ptr, prop, index);
 
   return (ptr && ptr.has_owner_id() && prop &&
-          flag_is_set(override_status, eRNAOverrideStatus::LibOverridden));
+          flag_is_set(override_status.status, eRNAOverrideStatus::LibOverridden));
 }
 
 static wmOperatorStatus override_remove_button_exec(bContext *C, wmOperator *op)
@@ -983,6 +986,185 @@ static void override_idtemplate_menu()
   mt->poll = override_idtemplate_menu_poll;
   mt->draw = override_idtemplate_menu_draw;
   WM_menutype_add(mt);
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Add Override Operator
+ * \{ */
+
+static bool dynamic_override_add_button_poll(bContext *C)
+{
+  Scene *scene = CTX_data_scene(C);
+  if (!scene || !scene->dynamic_override) {
+    return false;
+  }
+
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  int index;
+
+  context_active_but_prop_get(C, &ptr, &prop, &index);
+
+  const RNAOverrideStatus override_status = RNA_property_override_status(
+      CTX_data_main(C), CTX_data_scene(C), &ptr, prop, index);
+
+  return (ptr.data && prop &&
+          flag_is_set(override_status.status, eRNAOverrideStatus::DynOverridable) &&
+          !flag_is_set(override_status.status, eRNAOverrideStatus::DynOverridden));
+}
+
+static wmOperatorStatus dynamic_override_add_button_exec(bContext *C, wmOperator *op)
+{
+  Main *bmain = CTX_data_main(C);
+  Scene *scene = CTX_data_scene(C);
+  if (!scene || !scene->dynamic_override) {
+    return OPERATOR_CANCELLED;
+  }
+
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  int index;
+  const bool all = RNA_boolean_get(op->ptr, "all");
+
+  context_active_but_prop_get(C, &ptr, &prop, &index);
+
+  ID *owner_id = ptr.owner_id;
+  BLI_assert(owner_id != nullptr);
+
+  if (all) {
+    index = -1;
+  }
+
+  std::optional<std::string> rna_path_str;
+  owner_id = RNA_property_override_property_real_id_owner(bmain, &ptr, prop, &rna_path_str);
+  if (!rna_path_str) {
+    return OPERATOR_CANCELLED;
+  }
+
+  DynamicOverrideRuleIDData &dynamic_override_rule = bke::dynoverride::rule_iddata_ensure_for_id(
+      *bmain, *scene->dynamic_override, *owner_id);
+
+  RNAPath rna_path = {*rna_path_str};
+  DynamicOverrideRuleProperty *dynamic_override_rule_property =
+      bke::dynoverride::rule_rna_property_add(
+          *bmain, *scene->dynamic_override, dynamic_override_rule.base, rna_path);
+
+  if (dynamic_override_rule_property == nullptr) {
+    /* Sometimes e.g. RNA cannot generate a path to the given property. */
+    BKE_reportf(op->reports, RPT_WARNING, "Failed to create the override rule property");
+    return OPERATOR_CANCELLED;
+  }
+
+  DEG_relations_tag_update(bmain);
+
+  /* Outliner e.g. has to be aware of this change. */
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
+
+  return operator_button_property_finish(C, &ptr, prop);
+}
+
+static void UI_OT_dynamic_override_add_button(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Add Dynamic Override";
+  ot->idname = "UI_OT_dynamic_override_add_button";
+  ot->description = "Create a dynamic override rule property";
+
+  /* callbacks */
+  ot->poll = dynamic_override_add_button_poll;
+  ot->exec = dynamic_override_add_button_exec;
+
+  /* flags */
+  ot->flag = OPTYPE_UNDO;
+
+  /* properties */
+  RNA_def_boolean(ot->srna, "all", true, "All", "Add overrides for all elements of the array");
+}
+
+static bool dynamic_override_edit_button_poll(bContext *C)
+{
+  Scene *scene = CTX_data_scene(C);
+  if (!scene || !scene->dynamic_override) {
+    return false;
+  }
+
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  int unused_index;
+
+  Button *but = context_active_but_dynoverride_target_prop_get(C, &ptr, &prop, &unused_index);
+
+  return (ptr.data && prop &&
+          flag_is_set(but->override_status.status, eRNAOverrideStatus::DynOverridden));
+}
+
+static wmOperatorStatus dynamic_override_remove_button_exec(bContext *C, wmOperator *op)
+{
+  Main *bmain = CTX_data_main(C);
+  Scene *scene = CTX_data_scene(C);
+  if (!scene || !scene->dynamic_override) {
+    return OPERATOR_CANCELLED;
+  }
+
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  int unused_index;
+
+  context_active_but_dynoverride_target_prop_get(C, &ptr, &prop, &unused_index);
+
+  ID *owner_id = ptr.owner_id;
+  BLI_assert(owner_id != nullptr);
+
+  std::optional<std::string> rna_path_str;
+  owner_id = RNA_property_override_property_real_id_owner(bmain, &ptr, prop, &rna_path_str);
+  if (!rna_path_str) {
+    return OPERATOR_CANCELLED;
+  }
+
+  DynamicOverrideRuleIDData &dynamic_override_rule = bke::dynoverride::rule_iddata_ensure_for_id(
+      *bmain, *scene->dynamic_override, *owner_id);
+
+  RNAPath rna_path = {*rna_path_str};
+  bke::dynoverride::rule_rna_property_lookup(dynamic_override_rule.base, rna_path);
+  DynamicOverrideRuleProperty *dynamic_override_rule_property =
+      bke::dynoverride::rule_rna_property_lookup(dynamic_override_rule.base, rna_path);
+
+  if (dynamic_override_rule_property == nullptr) {
+    /* Sometimes e.g. RNA cannot generate a path to the given property. */
+    BKE_reportf(op->reports, RPT_WARNING, "Failed to find the existing override rule property");
+    return OPERATOR_CANCELLED;
+  }
+
+  bke::dynoverride::rule_property_remove(*bmain,
+                                         *scene->dynamic_override,
+                                         dynamic_override_rule.base,
+                                         dynamic_override_rule_property);
+
+  if (dynamic_override_rule.properties.is_empty()) {
+    bke::dynoverride::rule_remove(*bmain, *scene->dynamic_override, dynamic_override_rule.base);
+  }
+
+  WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
+
+  return operator_button_property_finish(C, &ptr, prop);
+}
+
+static void UI_OT_dynamic_override_remove_button(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Remove Dynamic Override";
+  ot->idname = "UI_OT_dynamic_override_remove_button";
+  ot->description = "Remove a dynamic override rule property";
+
+  /* callbacks */
+  ot->poll = dynamic_override_edit_button_poll;
+  ot->exec = dynamic_override_remove_button_exec;
+
+  /* flags */
+  ot->flag = OPTYPE_UNDO;
 }
 
 /** \} */
@@ -3434,6 +3616,9 @@ void operatortypes_ui()
   WM_operatortype_append(UI_OT_override_idtemplate_reset);
   WM_operatortype_append(UI_OT_override_idtemplate_clear);
   override_idtemplate_menu();
+
+  WM_operatortype_append(UI_OT_dynamic_override_add_button);
+  WM_operatortype_append(UI_OT_dynamic_override_remove_button);
 
   /* external */
   WM_operatortype_append(UI_OT_eyedropper_color);

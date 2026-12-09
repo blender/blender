@@ -61,11 +61,17 @@ void set_scale_to_fit(const Strip *strip,
  * Ensure \a strip has a unique name in \a scene. If animation data exists for it, it will be
  * duplicated and mapped onto the new name.
  *
+ * \param bmain: If `nullptr`, no rename of external data referencing the renamed strip will happen
+ * (e.g. dynoverride rule properties, animation or drivers...).
+ * \param is_copy: Whether the rename is for a new copy of the strip, or if the actual strip is
+ * 'just' being renamed. This will affect attempts to also rename other data (such as animation or
+ * dynamic override). See also the #driver_map parameter doc below.
  * \param driver_map: Used to update driver paths to the new name. Pass an empty map when the strip
  * is a copy and the original still carries the old name.
  * See `BKE_animdata_build_driver_target_map`.
  */
-void ensure_unique_name(Strip *strip, Scene *scene, const DriverMap &driver_map);
+void ensure_unique_name(
+    Main *bmain, Strip *strip, Scene *scene, bool is_copy, const DriverMap &driver_map);
 
 /**
  * Check whether a strip has missing media.

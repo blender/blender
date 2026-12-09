@@ -3072,6 +3072,7 @@ class USERPREF_PT_experimental_prototypes(ExperimentalPanel, Panel):
                 ({"property": "use_new_curves_tools"}, ("blender/blender/issues/68981", "#68981")),
                 ({"property": "use_3d_texture_paint"}, ("blender/blender/issues/156410", "#156410")),
                 ({"property": "use_new_animfilter"}, ("blender/blender/issues/154504", "#154504")),
+                ({"property": "use_dynamic_overrides"}, ("/blender/blender/issues/132565", "#132565")),
             ),
         )
 

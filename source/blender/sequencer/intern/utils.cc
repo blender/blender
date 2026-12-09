@@ -27,6 +27,8 @@
 #include "BLT_translation.hh"
 
 #include "BKE_animsys.hh"
+#include "BKE_dynamic_override.hh"
+#include "BKE_global.hh"
 #include "BKE_idprop.hh"
 #include "BKE_image.hh"
 #include "BKE_library.hh"
@@ -402,22 +404,39 @@ void set_scale_to_fit(const Strip *strip,
   }
 }
 
-void ensure_unique_name(Strip *strip, Scene *scene, const DriverMap &driver_map)
+void ensure_unique_name(
+    Main *bmain, Strip *strip, Scene *scene, const bool is_copy, const DriverMap &driver_map)
 {
   char name[STRIP_NAME_MAXSTR];
 
   STRNCPY_UTF8(name, strip->name + 2);
   strip_unique_name_set(scene, &scene->ed->seqbase, strip);
+
+  const std::string old_infix = RNA_path_name_to_infix(name);
+  const std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
   BKE_animdata_fix_paths(scene->id,
                          "sequence_editor.strips_all",
-                         RNA_path_name_to_infix(name),
-                         RNA_path_name_to_infix(strip->name + 2),
+                         old_infix,
+                         new_infix,
                          /*verify_paths=*/false,
                          driver_map);
+  /* Currently dynoverrides are not duplicated when the overridden data is duplicated, so no need
+   * for the complex handling used for animation data. */
+  if (bmain && !is_copy) {
+    bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                           scene->id,
+                                           "sequence_editor.strips_all",
+                                           old_infix,
+                                           new_infix,
+                                           0,
+                                           0,
+                                           /*verify_paths=*/false,
+                                           /*infix_is_name=*/false);
+  }
 
   if (strip->type == STRIP_TYPE_META) {
     for (Strip &strip_child : strip->seqbase) {
-      ensure_unique_name(&strip_child, scene, driver_map);
+      ensure_unique_name(bmain, &strip_child, scene, is_copy, driver_map);
     }
   }
 }

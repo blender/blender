@@ -177,7 +177,8 @@ struct TreeElementIcon {
         ID_MC, \
         ID_WS, \
         ID_MSK, \
-        ID_PC))
+        ID_PC, \
+        ID_OV))
 
 enum eOLDrawState {
   OL_DRAWSEL_NONE = 0,   /* inactive (regular black text) */

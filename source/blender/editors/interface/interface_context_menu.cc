@@ -619,7 +619,41 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   const bool is_disabled = but->flag & BUT_DISABLED;
 
   if (is_disabled) {
-    /* Suppress editing commands. */
+    /* Non-editable properties (e.g. from linked data) may be overridable through DynamicOverride
+     * system. */
+    /* FIXME: deduplicate with code below for editable ones! */
+    if (but->rnapoin.data && but->rnaprop) {
+      PointerRNA *ptr = &but->rnapoin;
+      PropertyRNA *prop = but->rnaprop;
+
+      const RNAOverrideStatus override_status = RNA_property_override_status(
+          CTX_data_main(C), CTX_data_scene(C), ptr, prop, -1);
+      const bool is_dynamic_overridable = flag_is_set(override_status.status,
+                                                      eRNAOverrideStatus::DynOverridable);
+
+      if (is_dynamic_overridable) {
+        PointerRNA op_ptr;
+        /* Override Operators */
+        layout.separator();
+
+        if (but->flag & BUT_DYNAMIC_OVERRIDDEN) {
+          op_ptr = layout.op(
+              "UI_OT_dynamic_override_remove_button",
+              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Dynamic Override"),
+              ICON_NONE,
+              wm::OpCallContext::InvokeDefault,
+              UI_ITEM_NONE);
+        }
+        else {
+          op_ptr = layout.op("UI_OT_dynamic_override_add_button",
+                             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Dynamic Override"),
+                             ICON_NONE,
+                             wm::OpCallContext::InvokeDefault,
+                             UI_ITEM_NONE);
+          RNA_boolean_set(&op_ptr, "all", true);
+        }
+      }
+    }
   }
   else if (but->type == ButtonType::Tab) {
     ButtonTab *tab = static_cast<ButtonTab *>(but);
@@ -647,9 +681,12 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     const bool is_array_component = (is_array && but->rnaindex != -1);
     const bool is_whole_array = (is_array && but->rnaindex == -1);
 
-    const eRNAOverrideStatus override_status = RNA_property_override_library_status(
-        CTX_data_main(C), ptr, prop, -1);
-    const bool is_overridable = flag_is_set(override_status, eRNAOverrideStatus::LibOverridable);
+    const RNAOverrideStatus override_status = RNA_property_override_status(
+        CTX_data_main(C), CTX_data_scene(C), ptr, prop, -1);
+    const bool is_overridable = flag_is_set(override_status.status,
+                                            eRNAOverrideStatus::LibOverridable);
+    const bool is_dynamic_overridable = flag_is_set(override_status.status,
+                                                    eRNAOverrideStatus::DynOverridable);
 
     /* Set the (button_pointer, button_prop)
      * and pointer data for Python access to the hovered UI element. */
@@ -886,6 +923,28 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         layout.op("ANIM_OT_keyingset_button_remove",
                   CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Keying Set"),
                   ICON_NONE);
+      }
+    }
+
+    if (is_dynamic_overridable) {
+      PointerRNA op_ptr;
+      /* Override Operators */
+      layout.separator();
+
+      if (but->flag & BUT_DYNAMIC_OVERRIDDEN) {
+        op_ptr = layout.op("UI_OT_dynamic_override_remove_button",
+                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Dynamic Override"),
+                           ICON_NONE,
+                           wm::OpCallContext::InvokeDefault,
+                           UI_ITEM_NONE);
+      }
+      else {
+        op_ptr = layout.op("UI_OT_dynamic_override_add_button",
+                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Dynamic Override"),
+                           ICON_NONE,
+                           wm::OpCallContext::InvokeDefault,
+                           UI_ITEM_NONE);
+        RNA_boolean_set(&op_ptr, "all", true);
       }
     }
 

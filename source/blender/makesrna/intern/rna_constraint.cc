@@ -286,6 +286,7 @@ static const EnumPropertyItem euler_order_items[] = {
 #  include "BKE_animsys.hh"
 #  include "BKE_constraint.h"
 #  include "BKE_context.hh"
+#  include "BKE_dynamic_override.hh"
 #  include "BKE_global.hh"
 #  include "BKE_lib_id.hh"
 
@@ -441,14 +442,25 @@ static void rna_Constraint_name_set(PointerRNA *ptr, const char *value)
     }
   }
 
-  /* fix all the animation data which may link to this */
+  /* fix all the animation data and dynoverrides which may link to this */
   if (Main *bmain = ptr->owner_id->owner_bmain_for_write()) {
+    const std::string old_infix = RNA_path_name_to_infix(oldname);
+    const std::string new_infix = RNA_path_name_to_infix(con->name);
     BKE_animdata_fix_paths(*ptr->owner_id,
                            "constraints",
-                           RNA_path_name_to_infix(oldname),
-                           RNA_path_name_to_infix(con->name),
+                           old_infix,
+                           new_infix,
                            /*verify_paths=*/true,
                            *bmain);
+    bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                           *ptr->owner_id,
+                                           "constraints",
+                                           old_infix,
+                                           new_infix,
+                                           0,
+                                           0,
+                                           /*verify_paths=*/true,
+                                           /*infix_is_name=*/false);
   }
 }
 

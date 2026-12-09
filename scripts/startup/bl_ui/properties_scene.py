@@ -61,6 +61,25 @@ class SCENE_PT_scene(SceneButtonsPanel, Panel):
         layout.prop(scene, "active_clip", text="Active Clip")
 
 
+class SCENE_PT_scene_dynamic_override(SceneButtonsPanel, Panel):
+    bl_label = "Scene Dynamic Overrides"
+
+    @classmethod
+    def poll(cls, context):
+        return context.preferences.experimental.use_dynamic_overrides
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        scene = context.scene
+
+        layout.template_ID(scene, "dynamic_override", new="dynamic_override.new")
+
+        layout.template_dynamic_override_tree(layout)
+
+
 class SCENE_PT_unit(SceneButtonsPanel, Panel):
     bl_label = "Units"
     bl_options = {'DEFAULT_CLOSED'}
@@ -473,6 +492,7 @@ classes = (
     SCENE_UL_keying_set_paths,
     SCENE_PT_context_scene,
     SCENE_PT_scene,
+    SCENE_PT_scene_dynamic_override,
     SCENE_PT_unit,
     SCENE_PT_physics,
     SCENE_PT_simulation,

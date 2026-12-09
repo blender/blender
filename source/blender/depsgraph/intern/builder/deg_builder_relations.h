@@ -68,6 +68,10 @@ struct bNodeTree;
 struct bPoseChannel;
 struct bSound;
 
+namespace bke::dynoverride {
+class DepsgraphCtx;
+}
+
 namespace deg {
 
 struct ComponentNode;
@@ -83,7 +87,10 @@ struct TimeSourceNode;
 
 class DepsgraphRelationBuilder : public DepsgraphBuilder {
  public:
-  DepsgraphRelationBuilder(Main *bmain, Depsgraph *graph, DepsgraphBuilderCache *cache);
+  DepsgraphRelationBuilder(Main *bmain,
+                           Depsgraph *graph,
+                           DepsgraphBuilderCache *cache,
+                           std::shared_ptr<bke::dynoverride::DepsgraphCtx> dynamic_override_ctx);
 
   void begin_build();
 
@@ -189,12 +196,17 @@ class DepsgraphRelationBuilder : public DepsgraphBuilder {
                                                ComponentKey &adt_key,
                                                OperationNode *operation_from,
                                                ListBaseT<NlaStrip> *strips);
-  virtual void build_animdata_drivers(ID *id);
+  virtual void build_drivers_and_dynamic_overrides(ID *id);
+  virtual void build_dynamic_property_override_rule(ID &id,
+                                                    DynamicOverride &dynamic_override,
+                                                    const DynamicOverrideRuleProperty &property);
   virtual void build_animdata_force(ID *id);
   virtual void build_animation_images(ID *id);
   virtual void build_action(bAction *action);
   virtual void build_driver(ID *id, FCurve *fcurve);
-  virtual void build_driver_data(ID *id, FCurve *fcurve);
+  virtual void build_driven_data(ID *id,
+                                 const StringRefNull rna_path,
+                                 const OperationKey &driver_key);
   virtual void build_driver_variables(ID *id, FCurve *fcurve);
 
   virtual void build_driver_scene_camera_variable(const OperationKey &driver_key,
@@ -266,6 +278,11 @@ class DepsgraphRelationBuilder : public DepsgraphBuilder {
   virtual void build_scene_audio(Scene *scene);
   virtual void build_scene_speakers(Scene *scene, ViewLayer *view_layer);
   virtual void build_vfont(VFont *vfont);
+  /**
+   * Build the dynamic override ID itself and its dependencies (animation, other imported dynamic
+   * override...).
+   */
+  virtual void build_dynamic_override(DynamicOverride *dynamic_override);
 
   virtual void build_nested_datablock(ID *owner, ID *id, bool flush_cow_changes);
   virtual void build_nested_nodetree(ID *owner, bNodeTree *ntree);
