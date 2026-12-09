@@ -564,7 +564,7 @@ static void gizmo_node_crop_prop_matrix_set(const wmGizmo *gz,
   rctf rct_isect{};
   rct_isect.xmin = offset.x / dims.x;
   rct_isect.xmax = offset.x / dims.x + 1;
-  rct_isect.ymin = offset.y;
+  rct_isect.ymin = offset.y / dims.y;
   rct_isect.ymax = offset.y / dims.y + 1;
   BLI_rctf_isect(&rct_isect, &rct, &rct);
   node_input_from_rect(node, &rct, dims, offset, pixel_size);
