@@ -10,7 +10,10 @@
 
 #include "BKE_modifier.hh"
 #include "BKE_paint.hh"
+#include "BLI_math_color_c.hh"
 
+#include "draw_cache.hh"
+#include "draw_sculpt.hh"
 #include "overlay_armature.hh"
 #include "overlay_base.hh"
 

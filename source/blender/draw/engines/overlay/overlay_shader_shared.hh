@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "GPU_shader_shared_utils.hh"
+#include "GPU_shader_shared_utils.hh" /* IWYU pragma: export */
 
 #ifndef GPU_SHADER
 #  include "DNA_action_types.h"

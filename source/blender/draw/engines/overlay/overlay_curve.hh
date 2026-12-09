@@ -8,8 +8,6 @@
 
 #pragma once
 
-#include "BKE_attribute.hh"
-
 #include "DNA_curves_types.h"
 
 #include "GPU_capabilities.hh"

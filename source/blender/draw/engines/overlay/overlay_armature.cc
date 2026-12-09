@@ -164,10 +164,10 @@ class UnifiedBonePtr {
   eBone_Flag flag() const
   {
     if (is_editbone_) {
-      return static_cast<eBone_Flag>(eBone_->flag);
+      return eBone_->flag;
     }
     /* Making sure the select flag is set correctly since it moved to the pose channel. */
-    eBone_Flag flag = static_cast<eBone_Flag>(bone_->flag);
+    eBone_Flag flag = bone_->flag;
     if (pchan_->flag & POSE_SELECTED) {
       flag |= BONE_SELECTED;
     }

@@ -18,6 +18,11 @@ struct bAnimVizSettings;
 struct bMotionPath;
 struct bPoseChannel;
 
+namespace gpu {
+class Batch;
+class VertBuf;
+}  // namespace gpu
+
 namespace bke {
 
 /* ---------------------------------------------------- */

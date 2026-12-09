@@ -12,11 +12,12 @@
 
 #include "DNA_particle_types.h"
 
+#include "draw_common.hh"
+#include "draw_common_c.hh"
 #include "draw_sculpt.hh"
 
 #include "overlay_base.hh"
 #include "overlay_grease_pencil.hh"
-#include "overlay_particle.hh"
 
 namespace blender::draw::overlay {
 

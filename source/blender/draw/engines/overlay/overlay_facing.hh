@@ -10,6 +10,7 @@
 
 #include "BKE_paint.hh"
 
+#include "draw_cache.hh"
 #include "draw_sculpt.hh"
 
 #include "overlay_base.hh"
