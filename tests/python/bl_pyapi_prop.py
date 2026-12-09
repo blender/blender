@@ -18,6 +18,8 @@ from bpy.props import (
     CollectionProperty,
 )
 
+import os
+import sys
 import unittest
 import functools
 
@@ -258,6 +260,7 @@ class TestPropNumerical(unittest.TestCase):
 class TestPropString(unittest.TestCase):
     default_value = ""
     custom_value = "Blender"
+    custom_non_utf8_value = b"caf\xc3\xa9_\xff\xfe".decode("utf-8", "surrogateescape")
 
     def setUp(self):
         id_type.test_string = StringProperty(default=self.default_value)
@@ -288,7 +291,21 @@ class TestPropString(unittest.TestCase):
     def test_access_string_getset(self):
         self.do_test_access("test_string_getset", str, self.custom_value)
 
-    # TODO: Add expected failure cases (e.g. handling of too long values, invalid utf8 sequences, etc.).
+    def test_access_string_non_utf8(self):
+        # Unlike path sub-types (see `TestPropFilePath`), surrogate-escaped values are rejected.
+        with self.assertRaises(TypeError):
+            id_inst.test_string = self.custom_non_utf8_value
+        self.assertEqual(id_inst.test_string, self.default_value)
+        # The `get` error is reported, then an empty string is used instead.
+        self.test_string_storage = self.custom_non_utf8_value
+        self.assertEqual(id_inst.test_string_getset, "")
+
+    def test_default_non_utf8(self):
+        # Unlike path sub-types (see `TestPropFilePath`), surrogate-escaped defaults are rejected.
+        with self.assertRaises(ValueError):
+            id_type.test_string_default = StringProperty(default=self.custom_non_utf8_value)
+
+    # TODO: Add expected failure cases (e.g. handling of too long values, etc.).
 
 
 class TestPropByteString(unittest.TestCase):
@@ -391,6 +408,194 @@ class TestPropByteString(unittest.TestCase):
             del id_type.test_redefine_string
 
     # TODO: Add expected failure cases (e.g. handling of too long values, etc.).
+
+
+class TestPropFilePath(unittest.TestCase):
+    # Path sub-types may contain bytes which aren't valid UTF8, these are exposed to Python
+    # using the file-system encoding (see `os.fsdecode`) which represents them as lone surrogates.
+    # Callbacks are expected to exchange values the same way as regular attribute access.
+    subtypes = ("FILE_PATH", "DIR_PATH", "FILE_NAME")
+    default_value = ""
+    # Mix valid multi-byte UTF8 with lone surrogates, both must be preserved.
+    # These are escaped bytes on POSIX & unpaired UTF16 on MS-Windows,
+    # so the bytes Blender stores are platform dependent (see `os.fsencode`).
+    custom_value = "caf\u00e9_\udcff\udcfe.blend"
+    custom_default_value = "default_\u00e9_\udcfd.blend"
+    # A surrogate outside the range used by `surrogateescape`, this can't be encoded on POSIX.
+    invalid_value = "invalid_\ud800"
+
+    def do_test_subtypes(self, test_fn, **kwargs):
+        # Run `test_fn` with `test_file_path` registered for each path sub-type.
+        for subtype in self.subtypes:
+            with self.subTest(subtype=subtype):
+                id_type.test_file_path = StringProperty(subtype=subtype, **kwargs)
+                try:
+                    test_fn()
+                finally:
+                    # Don't leak the stored value into the next sub-type.
+                    id_inst.property_unset("test_file_path")
+                    del id_type.test_file_path
+
+    def do_test_value_bytes(self, expected_value):
+        # Matching strings don't ensure the bytes are correct (using the wrong error handler for e.g.),
+        # so compare the bytes Blender uses too.
+        self.assertEqual(
+            id_inst.path_resolve("test_file_path", False).as_bytes(),
+            os.fsencode(expected_value),
+        )
+
+    def do_test_value(self, expected_value):
+        v = id_inst.test_file_path
+        self.assertIsInstance(v, str)
+        self.assertEqual(v, expected_value)
+        self.do_test_value_bytes(expected_value)
+
+    def do_test_access(self, expected_value, *, assign=True, **kwargs):
+        def test_fn():
+            if assign:
+                # The first assignment creates the property, the second updates the existing one.
+                id_inst.test_file_path = self.custom_value
+                id_inst.test_file_path = self.custom_value
+            self.do_test_value(expected_value)
+        self.do_test_subtypes(test_fn, default=self.default_value, **kwargs)
+
+    def test_access_file_path(self):
+        self.do_test_access(self.custom_value)
+
+    def test_access_file_path_get(self):
+        # Read-only (`get` without `set`).
+        self.do_test_access(self.custom_value, assign=False, get=lambda s: self.custom_value)
+
+    def test_access_file_path_get_maxlen(self):
+        # The maximum length applies to the bytes, not the number of characters.
+        length = len(os.fsencode(self.custom_value))
+        self.do_test_access(self.custom_value, assign=False, maxlen=length, get=lambda s: self.custom_value)
+        # The `get` error is reported, then an empty string is used instead.
+        self.do_test_access("", assign=False, maxlen=length - 1, get=lambda s: self.custom_value)
+
+    def test_access_file_path_getset(self):
+        received = []
+
+        def set_(s, v):
+            received.append(v)
+        self.do_test_access(
+            self.custom_value,
+            get=lambda s: received[-1] if received else self.default_value,
+            set=set_,
+        )
+        # Called for both assignments made by `do_test_access`.
+        self.assertEqual(received, [self.custom_value] * 2 * len(self.subtypes))
+
+    # NOTE: the transform callbacks don't return their input unchanged. A return value which can't
+    # be converted is reported, then the stored value is used instead. Returning the input would
+    # then hide the error, as the stored value would be read back as expected.
+
+    def test_access_file_path_get_transform(self):
+        received = []
+
+        def get_transform(s, c_v, isset):
+            received.append((c_v, isset))
+            return c_v[::-1]
+        self.do_test_access(self.custom_value[::-1], get_transform=get_transform)
+        self.assertEqual(set(received), {(self.custom_value, True)})
+
+    def test_access_file_path_set_transform(self):
+        received = []
+
+        def set_transform(s, n_v, c_v, isset):
+            received.append((n_v, c_v, isset))
+            return n_v * 2
+        self.do_test_access(self.custom_value * 2, set_transform=set_transform)
+        # The second assignment passes the stored (non UTF8) value as `c_v`.
+        self.assertEqual(
+            received,
+            [
+                (self.custom_value, self.default_value, False),
+                (self.custom_value, self.custom_value * 2, True),
+            ] * len(self.subtypes),
+        )
+
+    # MS-Windows encodes any lone surrogate (as `surrogatepass` is used), so there is no invalid value.
+    @unittest.skipIf(sys.platform == "win32", "")
+    def test_access_file_path_invalid(self):
+        # Assigning a value which can't be encoded raises, leaving the stored value as-is.
+        def test_fn():
+            id_inst.test_file_path = self.custom_value
+            with self.assertRaises(TypeError):
+                id_inst.test_file_path = self.invalid_value
+            self.do_test_value(self.custom_value)
+        self.do_test_subtypes(test_fn)
+
+        # Returning a value which can't be encoded is reported, then a fallback is used:
+        # an empty string for `get`, the stored value for the transform callbacks.
+        self.do_test_access("", assign=False, get=lambda s: self.invalid_value)
+        self.do_test_access(self.default_value, set_transform=lambda s, n_v, c_v, isset: self.invalid_value)
+        self.do_test_access(self.custom_value, get_transform=lambda s, c_v, isset: self.invalid_value)
+
+    def test_access_file_path_as_string_transform(self):
+        # Re-registering as a plain string keeps the stored value, which can't be converted into a `str`
+        # for the transform callbacks. These aren't called, the error is reported as if they failed,
+        # then the stored value is used instead.
+        received = []
+
+        def get_transform(s, c_v, isset):
+            received.append(c_v)
+            return c_v
+
+        def set_transform(s, n_v, c_v, isset):
+            received.append(c_v)
+            return n_v
+
+        def test_fn():
+            id_inst.test_file_path = self.custom_value
+            id_type.test_file_path = StringProperty(get_transform=get_transform, set_transform=set_transform)
+            id_inst.test_file_path = self.default_value
+            self.do_test_value_bytes(self.custom_value)
+        self.do_test_subtypes(test_fn)
+        self.assertEqual(received, [])
+
+    def test_default(self):
+        # Non-UTF8 defaults are preserved, also after the property has been set & unset.
+        def test_fn():
+            prop = id_type.bl_rna.properties["test_file_path"]
+            self.assertEqual(
+                prop.path_resolve("default", False).as_bytes(),
+                os.fsencode(self.custom_default_value),
+            )
+            self.do_test_value(self.custom_default_value)
+            id_inst.test_file_path = self.custom_value
+            self.do_test_value(self.custom_value)
+            id_inst.property_unset("test_file_path")
+            self.do_test_value(self.custom_default_value)
+        self.do_test_subtypes(test_fn, default=self.custom_default_value)
+
+    def test_default_get_transform(self):
+        # The default is passed to `get_transform` while the property isn't set.
+        received = []
+
+        def get_transform(s, c_v, isset):
+            received.append((c_v, isset))
+            return c_v[::-1]
+        self.do_test_subtypes(
+            lambda: self.do_test_value(self.custom_default_value[::-1]),
+            default=self.custom_default_value,
+            get_transform=get_transform,
+        )
+        self.assertEqual(set(received), {(self.custom_default_value, False)})
+
+    def test_default_set_transform(self):
+        # The default is passed to `set_transform` while the property isn't set.
+        received = []
+
+        def set_transform(s, n_v, c_v, isset):
+            received.append((n_v, c_v, isset))
+            return n_v * 2
+
+        def test_fn():
+            id_inst.test_file_path = self.custom_value
+            self.do_test_value(self.custom_value * 2)
+        self.do_test_subtypes(test_fn, default=self.custom_default_value, set_transform=set_transform)
+        self.assertEqual(received, [(self.custom_value, self.custom_default_value, False)] * len(self.subtypes))
 
 
 class TestPropPointerInvalid(unittest.TestCase):
@@ -687,6 +892,5 @@ class TestPropCollectionAndPointer(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    import sys
     sys.argv = [__file__] + (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     unittest.main()
