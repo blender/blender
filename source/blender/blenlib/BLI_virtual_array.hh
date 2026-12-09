@@ -34,6 +34,7 @@
 #include "BLI_devirtualize_parameters.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_span.hh"
+#include "BLI_task.hh"
 
 namespace blender {
 
@@ -986,7 +987,9 @@ template<typename T> class VArraySpan final : public Span<T> {
     else {
       owned_data_.~Array();
       new (&owned_data_) Array<T>(varray_.size(), NoInitialization{});
-      varray_.materialize_to_uninitialized(owned_data_);
+      threading::parallel_for(owned_data_.index_range(), 4096, [&](const IndexRange range) {
+        varray_.materialize_to_uninitialized(range, owned_data_);
+      });
       this->data_ = owned_data_.data();
     }
   }

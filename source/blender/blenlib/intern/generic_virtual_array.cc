@@ -9,6 +9,7 @@
 #include <iostream>
 
 #include "BLI_generic_virtual_array.hh"
+#include "BLI_task.hh"
 
 namespace blender {
 
@@ -329,7 +330,9 @@ GVArraySpan::GVArraySpan(GVArray varray)
   }
   else {
     owned_data_ = MEM_new_uninitialized_aligned(type_->size * size_, type_->alignment, __func__);
-    varray_.materialize_to_uninitialized(IndexRange(size_), owned_data_);
+    threading::parallel_for(IndexRange(size_), 4096, [&](const IndexRange range) {
+      varray_.materialize_to_uninitialized(range, owned_data_);
+    });
     data_ = owned_data_;
   }
 }
