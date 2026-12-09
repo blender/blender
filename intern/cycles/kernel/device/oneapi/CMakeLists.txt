@@ -256,9 +256,15 @@ if(WITH_CYCLES_DEVICE_ONEAPI)
       -L"${sycl_compiler_root}/../compiler/lib/intel64_win" # To find libircmt.lib (when using `icpx`)
     )
 
+    # ClangCl toolset puts VS's clang builtin headers in INCLUDE, which conflict with DPC++'s.
+    set(sycl_compiler_env_unset)
+    if(CMAKE_GENERATOR_TOOLSET MATCHES "^[Cc][Ll][Aa][Nn][Gg][Cc][Ll]")
+      set(sycl_compiler_env_unset --unset=INCLUDE)
+    endif()
+
     add_custom_command(
       OUTPUT ${cycles_kernel_oneapi_lib} ${cycles_kernel_oneapi_linker_lib}
-      COMMAND ${CMAKE_COMMAND} -E env
+      COMMAND ${CMAKE_COMMAND} -E env ${sycl_compiler_env_unset}
         "PATH=${OCLOC_INSTALL_DIR}\;${sycl_compiler_root}"
         ${SYCL_COMPILER}
         "$<$<CONFIG:Release>:${sycl_compiler_flags_Release}>"
