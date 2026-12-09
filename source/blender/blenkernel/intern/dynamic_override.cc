@@ -264,10 +264,6 @@ static void rule_copy(DynamicOverrideRule &dynoverride_rule_dst,
       rule_dst.runtime = MEM_new<RuleIDDataRuntime>(__func__);
       rule_dst.runtime->rule_srna_data = rule_src.runtime->rule_srna_data;
 
-      if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
-        id_us_plus(rule_dst.base.target_filter.target_id);
-      }
-
       if (rule_src.override_values) {
         rule_dst.override_values = IDP_CopyProperty_ex(rule_src.override_values, flag);
       }
