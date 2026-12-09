@@ -101,10 +101,7 @@ class PixelOperation : public Operation {
   Map<const bNodeSocket *, std::string> output_sockets_to_output_identifiers_map_;
   /* An inverse map of output_sockets_to_output_identifiers_map_. */
   Map<std::string, const bNodeSocket *> output_identifiers_to_output_sockets_map_;
-  /* A map that associates each node in the pixel operation with its operation domain. Note that
-   * the domain dimensions are the same for all nodes by definition for a pixel operation, however,
-   * their other settings like interpolation could be different. Only populated for non-single
-   * value pixel operations. */
+  /* A map that associates each node in the pixel operation with its operation domain. */
   Map<const bNode *, Domain> node_domains_;
   /* A vector set that stores all output sockets that are used as previews for nodes inside the
    * pixel operation. */
@@ -120,6 +117,8 @@ class PixelOperation : public Operation {
                  NodeTreeEvaluator &node_tree_evaluator,
                  const ComputeContext &compute_context,
                  const bool is_single_value);
+
+  Domain compute_domain() override;
 
   /* Log the values of all inputs and outputs of nodes inside the pixel operation as well as node
    * previews for all nodes in the pixel operations if the node requires a preview.

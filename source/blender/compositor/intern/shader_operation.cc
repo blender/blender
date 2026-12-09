@@ -502,17 +502,8 @@ void ShaderOperation::link_node_input_external(const bNodeSocket &input_socket,
   }
   else {
     /* An input was already declared for that same output socket, so no need to declare it again.
-     * But we update the domain priority of the input descriptor to be the higher priority of the
-     * existing descriptor and the descriptor of the new input socket. That's because the same
-     * output might be connected to multiple inputs inside the shader operation which have
-     * different priorities. */
+     * But we increment the input's reference count. */
     const std::string input_identifier = outputs_to_declared_inputs_map_.lookup(&output_socket);
-    InputDescriptor &input_descriptor = this->get_input_descriptor(input_identifier);
-    input_descriptor.domain_priority = math::min(
-        input_descriptor.domain_priority,
-        input_descriptor_from_input_socket(&input_socket).domain_priority);
-
-    /* Increment the input's reference count. */
     inputs_to_reference_counts_map_.lookup(input_identifier)++;
   }
 

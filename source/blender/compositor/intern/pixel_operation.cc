@@ -40,6 +40,15 @@ PixelOperation::PixelOperation(Context &context,
 {
 }
 
+Domain PixelOperation::compute_domain()
+{
+  /* The operation domain of the pixel operation is just the domain of the first node because it is
+   * the node that first set the domain of the pixel compile unit during construction as can be
+   * seen in NodeTreeEvaluator::add_node_to_pixel_compile_unit. */
+  BLI_assert(!node_tree_evaluator_.pixel_compile_unit().is_empty());
+  return node_domains_.lookup(node_tree_evaluator_.pixel_compile_unit()[0]);
+}
+
 static destruct_ptr<nodes::eval_log::ImageInfoLog> get_image_info_log(
     LinearAllocator<> *allocator, const Domain &domain, const ResultPrecision &precision)
 {
