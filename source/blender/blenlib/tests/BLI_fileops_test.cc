@@ -6,6 +6,7 @@
 
 #include "testing/testing.h"
 
+#include "BLI_build_config.hh"
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
@@ -174,6 +175,58 @@ TEST_F(FileOpsTest, dir_create_recursive)
   ASSERT_FALSE(BLI_dir_create_recursive(subfile_path.c_str()))
       << "Creating a directory that already exists as file should return an error status";
 }
+
+/* macOS file-systems don't reliably support names that aren't valid UTF8
+ * (APFS rejects them). */
+#if OS_WINDOWS || (OS_POSIX && !OS_MAC)
+TEST_F(FileOpsTest, invalid_unicode_paths)
+{
+  const char *names[] = {
+      /* Lone halves of a character using two `wchar_t`, invalid UTF16 on WIN32. */
+      "high_\xed\xa0\x80",
+      "high_\xed\xa0\x80_next",
+      "low_\xed\xb0\x80",
+      /* Halves in reverse order, which must not be combined. */
+      "low_high_\xed\xb0\x80\xed\xa0\x80",
+      /* Valid character using two `wchar_t` on WIN32. */
+      "valid_\xf0\xa0\xae\xb7",
+#  ifndef WIN32
+      /* Can't be represented in UTF16. */
+      "byte_\xff",
+#  endif
+  };
+
+  for (const char *name : names) {
+    char dir[FILE_MAX];
+    char file[FILE_MAX];
+    BLI_path_join(dir, temp_dir.c_str(), name);
+    BLI_path_join(file, dir, name);
+
+    ASSERT_TRUE(BLI_dir_create_recursive(dir));
+    ASSERT_TRUE(BLI_file_touch(file));
+
+    BLI_stat_t st;
+    EXPECT_EQ(BLI_stat(file, &st), 0);
+    EXPECT_TRUE(BLI_is_dir(dir));
+
+    /* Read the name back, as all BLI functions share the same conversion,
+     * a changed name would otherwise go unnoticed. */
+    direntry *filelist;
+    const uint filelist_num = BLI_filelist_dir_contents(dir, &filelist);
+    bool found = false;
+    for (uint i = 0; i < filelist_num; i++) {
+      if (STREQ(filelist[i].relname, name)) {
+        found = true;
+      }
+    }
+    BLI_filelist_free(filelist, filelist_num);
+    EXPECT_TRUE(found);
+
+    EXPECT_EQ(BLI_delete(dir, true, true), 0);
+    EXPECT_FALSE(BLI_exists(dir));
+  }
+}
+#endif
 
 /*
  * fstream tests.
