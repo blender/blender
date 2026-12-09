@@ -16,6 +16,8 @@
 
 #ifdef RNA_RUNTIME
 
+#  include <fmt/format.h>
+
 #  include "DNA_brush_types.h"
 
 #  include "BLI_listbase.hh"
@@ -102,6 +104,20 @@ static void rna_Palette_active_color_set(PointerRNA *ptr,
   }
 }
 
+static std::optional<std::string> rna_PaletteColor_path(const PointerRNA *ptr)
+{
+  const Palette *palette = reinterpret_cast<Palette *>(ptr->owner_id);
+  if (palette == nullptr) {
+    return std::nullopt;
+  }
+  const PaletteColor *color = static_cast<const PaletteColor *>(ptr->data);
+  const int index = BLI_findindex(&palette->colors, color);
+  if (index == -1) {
+    return std::nullopt;
+  }
+  return fmt::format("colors[{}]", index);
+}
+
 }  // namespace blender
 
 #else
@@ -151,6 +167,7 @@ static void rna_def_palettecolor(BlenderRNA *brna)
   PropertyRNA *prop;
 
   srna = RNA_def_struct(brna, "PaletteColor", nullptr);
+  RNA_def_struct_path_func(srna, "rna_PaletteColor_path");
   RNA_def_struct_ui_text(srna, "Palette Color", "");
 
   prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
