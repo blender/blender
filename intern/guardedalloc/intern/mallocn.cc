@@ -39,9 +39,6 @@ void (*mem_guarded::internal::mem_freeN_ex)(void *vmemh,
                                             DestructorType destructor_type) = MEM_lockfree_freeN;
 void *(*mem_guarded::internal::mem_dupallocN)(const void *vmemh) = MEM_lockfree_dupallocN;
 void *(*mem_guarded::internal::mem_callocN)(size_t len, const char *str) = MEM_lockfree_callocN;
-void *(*mem_guarded::internal::mem_calloc_arrayN)(size_t len,
-                                                  size_t size,
-                                                  const char *str) = MEM_lockfree_calloc_arrayN;
 void *(*mem_guarded::internal::mem_mallocN)(size_t len, const char *str) = MEM_lockfree_mallocN;
 void *(*mem_guarded::internal::mem_malloc_arrayN)(size_t len,
                                                   size_t size,
@@ -123,11 +120,6 @@ void *MEM_new_zeroed(size_t len, const char *str)
   return mem_callocN(len, str);
 }
 
-void *MEM_new_array_zeroed(size_t len, size_t size, const char *str)
-{
-  return mem_calloc_arrayN(len, size, str);
-}
-
 void *MEM_new_uninitialized(size_t len, const char *str)
 {
   return mem_mallocN(len, str);
@@ -171,7 +163,6 @@ void MEM_use_lockfree_allocator()
   mem_freeN_ex = MEM_lockfree_freeN;
   mem_dupallocN = MEM_lockfree_dupallocN;
   mem_callocN = MEM_lockfree_callocN;
-  mem_calloc_arrayN = MEM_lockfree_calloc_arrayN;
   mem_mallocN = MEM_lockfree_mallocN;
   mem_malloc_arrayN = MEM_lockfree_malloc_arrayN;
   mem_mallocN_aligned_ex = MEM_lockfree_mallocN_aligned;
@@ -205,7 +196,6 @@ void MEM_use_guarded_allocator()
   mem_freeN_ex = MEM_guarded_freeN;
   mem_dupallocN = MEM_guarded_dupallocN;
   mem_callocN = MEM_guarded_callocN;
-  mem_calloc_arrayN = MEM_guarded_calloc_arrayN;
   mem_mallocN = MEM_guarded_mallocN;
   mem_malloc_arrayN = MEM_guarded_malloc_arrayN;
   mem_mallocN_aligned_ex = MEM_guarded_mallocN_aligned;
