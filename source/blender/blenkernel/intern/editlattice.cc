@@ -112,8 +112,8 @@ void BKE_editlattice_load(Object *obedit)
 
     MEM_delete(static_cast<float3 *>(actkey->data));
 
-    fp = static_cast<float *>(
-        actkey->data = MEM_new_array_zeroed(tot, size_t(lt->key->elemsize), "actkey->data"));
+    actkey->data = MEM_new_array_zeroed<float3>(size_t(tot), "actkey->data");
+    fp = static_cast<float *>(actkey->data);
     actkey->totelem = tot;
 
     bp = editlt->def;

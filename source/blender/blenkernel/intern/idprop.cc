@@ -1312,8 +1312,27 @@ IDProperty *IDP_New(const char type,
         prop = MEM_new<IDProperty>("IDProperty array");
         prop->subtype = val->array.type;
         if (val->array.len) {
-          prop->data.pointer = MEM_new_array_zeroed(
-              size_t(val->array.len), idp_size_table[val->array.type], "id property array");
+          const size_t len = size_t(val->array.len);
+          switch (eIDPropertyType(val->array.type)) {
+            case IDP_INT:
+              prop->data.pointer = MEM_new_array_zeroed<int>(len, "id property array");
+              break;
+            case IDP_FLOAT:
+              prop->data.pointer = MEM_new_array_zeroed<float>(len, "id property array");
+              break;
+            case IDP_DOUBLE:
+              prop->data.pointer = MEM_new_array_zeroed<double>(len, "id property array");
+              break;
+            case IDP_BOOLEAN:
+              prop->data.pointer = MEM_new_array_zeroed<int8_t>(len, "id property array");
+              break;
+            case IDP_GROUP:
+              prop->data.pointer = MEM_new_array_zeroed<IDProperty *>(len, "id property array");
+              break;
+            default:
+              BLI_assert_unreachable();
+              break;
+          }
         }
         prop->len = prop->totallen = val->array.len;
         break;

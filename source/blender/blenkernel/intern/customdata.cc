@@ -4174,30 +4174,33 @@ static bool CustomData_layer_ensure_data_exists(CustomDataLayer *layer, size_t c
     return false;
   }
 
+  const char *name = layerType_getName(eCustomDataType(layer->type));
   switch (layer->type) {
     /* When more instances of corrupt files are found, add them here. */
-    case CD_PROP_BOOL:   /* See #84935. */
-    case CD_MLOOPUV:     /* See #90620. */
+    case CD_PROP_BOOL: /* See #84935. */
+      layer->data = MEM_new_array_zeroed<bool>(count, name);
+      break;
+    case CD_MLOOPUV: /* See #90620. */
+      layer->data = MEM_new_array_zeroed<MLoopUV>(count, name);
+      break;
     case CD_PROP_FLOAT2: /* See #90620. */
-      layer->data = MEM_new_array_zeroed(
-          count, typeInfo->size, layerType_getName(eCustomDataType(layer->type)));
-      BLI_assert(layer->data);
-      if (typeInfo->set_default_value) {
-        typeInfo->set_default_value(layer->data, count);
-      }
-      return true;
+      layer->data = MEM_new_array_zeroed<float2>(count, name);
       break;
 
     case CD_MTEXPOLY:
       /* TODO: Investigate multiple test failures on cycles, e.g. cycles_shadow_catcher_cpu. */
-      break;
+      return false;
 
     default:
       /* Log an error so we can collect instances of bad files. */
       CLOG_WARN(&LOG, "CustomDataLayer->data is null for type %d.", layer->type);
-      break;
+      return false;
   }
-  return false;
+  BLI_assert(layer->data);
+  if (typeInfo->set_default_value) {
+    typeInfo->set_default_value(layer->data, count);
+  }
+  return true;
 }
 
 /** \} */
