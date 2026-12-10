@@ -15,7 +15,7 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_array.hh"
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_linklist_stack.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
@@ -1404,7 +1404,7 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
                                           MLoopNorSpaceArray *lnors_spacearr,
                                           const float (*new_lnors)[3])
 {
-  BLI_bitmap *done_loops = BLI_BITMAP_NEW(size_t(bm->totloop), __func__);
+  BitVector<> done_loops(bm->totloop);
   bool changed = false;
 
   BLI_assert(lnors_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
@@ -1415,14 +1415,14 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
        * we can get some nullptr loopspacearr at this point. :/
        * Maybe we should set those loops' edges as sharp?
        */
-      BLI_BITMAP_ENABLE(done_loops, i);
+      done_loops[i].set();
       if (G.debug & G_DEBUG) {
         printf("WARNING! Getting invalid nullptr loop space for loop %d!\n", i);
       }
       continue;
     }
 
-    if (!BLI_BITMAP_TEST(done_loops, i)) {
+    if (!done_loops[i]) {
       /* Notes:
        * * In case of mono-loop smooth fan, we have nothing to do.
        * * Loops in this linklist are ordered (in reversed order compared to how they were
@@ -1433,7 +1433,7 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
        *   to avoid small differences adding up into a real big one in the end!
        */
       if (lnors_spacearr->lspacearr[i]->flags & MLNOR_SPACE_IS_SINGLE) {
-        BLI_BITMAP_ENABLE(done_loops, i);
+        done_loops[i].set();
         continue;
       }
 
@@ -1465,7 +1465,7 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
 
         prev_ml = ml;
         loops = loops->next;
-        BLI_BITMAP_ENABLE(done_loops, lidx);
+        done_loops[lidx].set();
       }
 
       /* We also have to check between last and first loops,
@@ -1488,7 +1488,6 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
     }
   }
 
-  MEM_delete(done_loops);
   return changed;
 }
 
@@ -1502,7 +1501,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
                                              const int cd_loop_clnors_offset,
                                              const float (*new_lnors)[3])
 {
-  BLI_bitmap *done_loops = BLI_BITMAP_NEW(size_t(bm->totloop), __func__);
+  BitVector<> done_loops(bm->totloop);
 
   BLI_SMALLSTACK_DECLARE(clnors_data, short *);
 
@@ -1510,7 +1509,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
 
   for (int i = 0; i < bm->totloop; i++) {
     if (!lnors_spacearr->lspacearr[i]) {
-      BLI_BITMAP_ENABLE(done_loops, i);
+      done_loops[i].set();
       if (G.debug & G_DEBUG) {
         printf("WARNING! Still getting invalid nullptr loop space in second loop for loop %d!\n",
                i);
@@ -1518,7 +1517,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
       continue;
     }
 
-    if (!BLI_BITMAP_TEST(done_loops, i)) {
+    if (!done_loops[i]) {
       /* Note we accumulate and average all custom normals in current smooth fan,
        * to avoid getting different clnors data (tiny differences in plain custom normals can
        * give rather huge differences in computed 2D factors).
@@ -1537,7 +1536,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
                                                 BM_ELEM_CD_GET_VOID_P(ml, cd_loop_clnors_offset));
 
         BKE_lnor_space_custom_normal_to_data(lnors_spacearr->lspacearr[i], nor, clnor);
-        BLI_BITMAP_ENABLE(done_loops, i);
+        done_loops[i].set();
       }
       else {
         int avg_nor_count = 0;
@@ -1559,7 +1558,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
           BLI_SMALLSTACK_PUSH(clnors_data, clnor);
 
           loops = loops->next;
-          BLI_BITMAP_ENABLE(done_loops, lidx);
+          done_loops[lidx].set();
         }
 
         mul_v3_fl(avg_nor, 1.0f / float(avg_nor_count));
@@ -1573,8 +1572,6 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
       }
     }
   }
-
-  MEM_delete(done_loops);
 }
 
 /**
@@ -1775,7 +1772,7 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
   /* NOTE: we could use temp tag of BMItem for that,
    * but probably better not use it in such a low-level func?
    * --mont29 */
-  BLI_bitmap *done_verts = BLI_BITMAP_NEW(bm->totvert, __func__);
+  BitVector<> done_verts(bm->totvert);
 
   BM_mesh_elem_index_ensure(bm, BM_VERT);
 
@@ -1793,7 +1790,7 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
         /* Note that we only handle unselected neighbor vertices here, main loop will take care of
          * selected ones. */
         if (!BM_elem_flag_test(l->prev->v, BM_ELEM_SELECT) &&
-            !BLI_BITMAP_TEST(done_verts, BM_elem_index_get(l->prev->v)))
+            !done_verts[BM_elem_index_get(l->prev->v)])
         {
 
           BMLoop *l_prev;
@@ -1801,11 +1798,11 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
           BM_ITER_ELEM (l_prev, &liter_prev, l->prev->v, BM_LOOPS_OF_VERT) {
             BM_ELEM_API_FLAG_ENABLE(l_prev, BM_LNORSPACE_UPDATE);
           }
-          BLI_BITMAP_ENABLE(done_verts, BM_elem_index_get(l_prev->v));
+          done_verts[BM_elem_index_get(l_prev->v)].set();
         }
 
         if (!BM_elem_flag_test(l->next->v, BM_ELEM_SELECT) &&
-            !BLI_BITMAP_TEST(done_verts, BM_elem_index_get(l->next->v)))
+            !done_verts[BM_elem_index_get(l->next->v)])
         {
 
           BMLoop *l_next;
@@ -1813,15 +1810,14 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
           BM_ITER_ELEM (l_next, &liter_next, l->next->v, BM_LOOPS_OF_VERT) {
             BM_ELEM_API_FLAG_ENABLE(l_next, BM_LNORSPACE_UPDATE);
           }
-          BLI_BITMAP_ENABLE(done_verts, BM_elem_index_get(l_next->v));
+          done_verts[BM_elem_index_get(l_next->v)].set();
         }
       }
 
-      BLI_BITMAP_ENABLE(done_verts, BM_elem_index_get(v));
+      done_verts[BM_elem_index_get(v)].set();
     }
   }
 
-  MEM_delete(done_verts);
   bm->spacearr_dirty |= BM_SPACEARR_DIRTY;
 }
 
@@ -2029,7 +2025,7 @@ void BM_lnorspace_err(BMesh *bm)
 #endif
 
 static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
-                                              BLI_bitmap *loops,
+                                              MutableBitSpan loops,
                                               MLoopNorSpaceArray *lnor_spacearr,
                                               int *totloopsel,
                                               const bool do_all_loops_of_vert)
@@ -2037,9 +2033,9 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
   if (l != nullptr) {
     const int l_idx = BM_elem_index_get(l);
 
-    if (!BLI_BITMAP_TEST(loops, l_idx)) {
+    if (!loops[l_idx]) {
       /* If vert and face selected share a loop, mark it for editing. */
-      BLI_BITMAP_ENABLE(loops, l_idx);
+      loops[l_idx].set();
       (*totloopsel)++;
 
       if (do_all_loops_of_vert) {
@@ -2050,8 +2046,8 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
         BMLoop *lfan;
         BM_ITER_ELEM (lfan, &liter, l->v, BM_LOOPS_OF_VERT) {
           const int lfan_idx = BM_elem_index_get(lfan);
-          if (!BLI_BITMAP_TEST(loops, lfan_idx)) {
-            BLI_BITMAP_ENABLE(loops, lfan_idx);
+          if (!loops[lfan_idx]) {
+            loops[lfan_idx].set();
             (*totloopsel)++;
           }
         }
@@ -2061,8 +2057,8 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
         if ((lnor_spacearr->lspacearr[l_idx]->flags & MLNOR_SPACE_IS_SINGLE) == 0) {
           for (LinkNode *node = lnor_spacearr->lspacearr[l_idx]->loops; node; node = node->next) {
             const int lfan_idx = BM_elem_index_get((BMLoop *)node->link);
-            if (!BLI_BITMAP_TEST(loops, lfan_idx)) {
-              BLI_BITMAP_ENABLE(loops, lfan_idx);
+            if (!loops[lfan_idx]) {
+              loops[lfan_idx].set();
               (*totloopsel)++;
             }
           }
@@ -2073,7 +2069,7 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
 }
 
 static void bm_loop_normal_mark_verts_impl(BMesh *bm,
-                                           BLI_bitmap *loops,
+                                           MutableBitSpan loops,
                                            const bool do_all_loops_of_vert,
                                            int *totloopsel_p)
 {
@@ -2092,7 +2088,7 @@ static void bm_loop_normal_mark_verts_impl(BMesh *bm,
 }
 
 static void bm_loop_normal_mark_edges_impl(BMesh *bm,
-                                           BLI_bitmap *loops,
+                                           MutableBitSpan loops,
                                            const bool do_all_loops_of_vert,
                                            int *totloopsel_p)
 {
@@ -2122,7 +2118,7 @@ static void bm_loop_normal_mark_edges_impl(BMesh *bm,
 }
 
 static void bm_loop_normal_mark_faces_impl(BMesh *bm,
-                                           BLI_bitmap *loops,
+                                           MutableBitSpan loops,
                                            const bool do_all_loops_of_vert,
                                            int *totloopsel_p)
 {
@@ -2140,7 +2136,9 @@ static void bm_loop_normal_mark_faces_impl(BMesh *bm,
   }
 }
 
-static int bm_loop_normal_mark_verts(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_verts(BMesh *bm,
+                                     MutableBitSpan loops,
+                                     const bool do_all_loops_of_vert)
 {
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
   BLI_assert(bm->lnor_spacearr != nullptr);
@@ -2150,7 +2148,9 @@ static int bm_loop_normal_mark_verts(BMesh *bm, BLI_bitmap *loops, const bool do
   return totloopsel;
 }
 
-static int bm_loop_normal_mark_edges(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_edges(BMesh *bm,
+                                     MutableBitSpan loops,
+                                     const bool do_all_loops_of_vert)
 {
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
   BLI_assert(bm->lnor_spacearr != nullptr);
@@ -2160,7 +2160,9 @@ static int bm_loop_normal_mark_edges(BMesh *bm, BLI_bitmap *loops, const bool do
   return totloopsel;
 }
 
-static int bm_loop_normal_mark_faces(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_faces(BMesh *bm,
+                                     MutableBitSpan loops,
+                                     const bool do_all_loops_of_vert)
 {
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
   BLI_assert(bm->lnor_spacearr != nullptr);
@@ -2171,7 +2173,9 @@ static int bm_loop_normal_mark_faces(BMesh *bm, BLI_bitmap *loops, const bool do
 }
 
 /* Mark the individual clnors to be edited, if multiple selection methods are used. */
-static int bm_loop_normal_mark_indiv(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_indiv(BMesh *bm,
+                                     MutableBitSpan loops,
+                                     const bool do_all_loops_of_vert)
 {
   int totloopsel = 0;
 
@@ -2286,7 +2290,7 @@ BMLoopNorEditDataArray *BM_loop_normal_editdata_array_init_with_htype(
 
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
 
-  BLI_bitmap *loops = BLI_BITMAP_NEW(bm->totloop, __func__);
+  BitVector<> loops(bm->totloop);
 
   /* This function define loop normals to edit, based on selection modes and history. */
   if (htype_override != 0) {
@@ -2316,7 +2320,7 @@ BMLoopNorEditDataArray *BM_loop_normal_editdata_array_init_with_htype(
 
     BM_ITER_MESH (v, &viter, bm, BM_VERTS_OF_MESH) {
       BM_ITER_ELEM (l, &liter, v, BM_LOOPS_OF_VERT) {
-        if (BLI_BITMAP_TEST(loops, BM_elem_index_get(l))) {
+        if (loops[BM_elem_index_get(l)]) {
           loop_normal_editdata_init(bm, lnor_ed, v, l, cd_custom_normal_offset);
           lnors_ed_arr->lidx_to_lnor_editdata[BM_elem_index_get(l)] = lnor_ed;
           lnor_ed++;
@@ -2326,7 +2330,6 @@ BMLoopNorEditDataArray *BM_loop_normal_editdata_array_init_with_htype(
     lnors_ed_arr->totloop = totloopsel;
   }
 
-  MEM_delete(loops);
   lnors_ed_arr->cd_custom_normal_offset = cd_custom_normal_offset;
   return lnors_ed_arr;
 }
