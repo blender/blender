@@ -337,19 +337,16 @@ tLayer *grease_pencil_layer_cache_add(Instance *inst,
   BLI_LINKS_APPEND(&tgp_ob->layers, tgp_layer);
   tgp_layer->layer_id = *grease_pencil.get_layer_index(layer);
   tgp_layer->is_onion = onion_id != 0;
-  tgp_layer->mask_bits = nullptr;
-  tgp_layer->mask_invert_bits = nullptr;
+  tgp_layer->mask_bits.clear();
+  tgp_layer->mask_invert_bits.clear();
   tgp_layer->blend_ps = nullptr;
 
   /* Masking: Go through mask list and extract valid masks in a bitmap. */
   if (is_masked) {
     bool valid_mask = false;
-    /* WARNING: only #GP_MAX_MASKBITS amount of bits.
-     * TODO(fclem): Find a better system without any limitation. */
-    tgp_layer->mask_bits = static_cast<BLI_bitmap *>(BLI_memblock_alloc(inst->gp_maskbit_pool));
-    tgp_layer->mask_invert_bits = static_cast<BLI_bitmap *>(
-        BLI_memblock_alloc(inst->gp_maskbit_pool));
-    BLI_bitmap_set_all(tgp_layer->mask_bits, false, GP_MAX_MASKBITS);
+    const int layers_num = grease_pencil.layers().size();
+    tgp_layer->mask_bits.resize(layers_num, false);
+    tgp_layer->mask_invert_bits.resize(layers_num, false);
 
     for (GreasePencilLayerMask &mask : layer.masks) {
       if (mask.flag & GP_LAYER_MASK_HIDE) {
@@ -364,19 +361,18 @@ tLayer *grease_pencil_layer_cache_add(Instance *inst,
         continue;
       }
       const int index = *grease_pencil.get_layer_index(mask_layer);
-      if (index < GP_MAX_MASKBITS) {
-        const bool invert = (mask.flag & GP_LAYER_MASK_INVERT) != 0;
-        BLI_BITMAP_SET(tgp_layer->mask_bits, index, true);
-        BLI_BITMAP_SET(tgp_layer->mask_invert_bits, index, invert);
-        valid_mask = true;
-      }
+      const bool invert = (mask.flag & GP_LAYER_MASK_INVERT) != 0;
+      tgp_layer->mask_bits[index].set();
+      tgp_layer->mask_invert_bits[index].set(invert);
+      valid_mask = true;
     }
 
     if (valid_mask) {
       inst->use_mask_fb = true;
     }
     else {
-      tgp_layer->mask_bits = nullptr;
+      tgp_layer->mask_bits.clear();
+      tgp_layer->mask_invert_bits.clear();
     }
     is_masked = valid_mask;
   }

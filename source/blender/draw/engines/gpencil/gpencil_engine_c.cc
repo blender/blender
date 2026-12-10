@@ -75,7 +75,6 @@ void Instance::init()
   BLI_memblock_clear(this->gp_object_pool, nullptr);
   this->gp_layer_pool->clear();
   this->gp_vfx_pool->clear();
-  BLI_memblock_clear(this->gp_maskbit_pool, nullptr);
 
   this->view_layer = draw_ctx->view_layer;
   this->scene = draw_ctx->scene;
@@ -793,12 +792,12 @@ void Instance::draw_mask(View &view, tObject *ob, tLayer *layer)
 
   GPU_framebuffer_bind(this->mask_fb);
 
-  for (int i = 0; i < GP_MAX_MASKBITS; i++) {
-    if (!BLI_BITMAP_TEST(layer->mask_bits, i)) {
+  for (const int i : layer->mask_bits.index_range()) {
+    if (!layer->mask_bits[i]) {
       continue;
     }
 
-    if (BLI_BITMAP_TEST_BOOL(layer->mask_invert_bits, i) != inverted) {
+    if (bool(layer->mask_invert_bits[i]) != inverted) {
       if (cleared) {
         manager->submit(this->mask_invert_ps);
       }
@@ -846,7 +845,7 @@ void Instance::draw_object(View &view, tObject *ob)
   }
 
   for (tLayer *layer = ob->layers.first; layer; layer = layer->next) {
-    if (layer->mask_bits) {
+    if (!layer->mask_bits.is_empty()) {
       draw_mask(view, ob, layer);
     }
 
