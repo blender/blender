@@ -294,6 +294,84 @@ def text_cxx_in_macro_definition(data: str, pos: int) -> bool:
     return False
 
 
+def text_cxx_comparison_chain_iter(
+        data: str,
+        *,
+        compare_fn_id: str | None,
+) -> Iterator[
+    # A bracketed expression.
+    tuple[
+        # The range in `data`, including the brackets.
+        tuple[int, int],
+        # True when testing for equality, false for inequality.
+        bool,
+        # The value being compared, followed by the values it's compared with.
+        list[str],
+    ],
+]:
+    """
+    Yield ``(span, is_equal, args)`` for each bracketed expression comparing one value with others.
+
+    For example ``if (a == b || a == c) {`` yields:
+
+    .. code-block::
+
+       ((3, 21), True, ["a", "b", "c"])
+
+    While ``if (a != b && a != c) {`` yields ``False`` for ``is_equal``.
+
+    When ``compare_fn_id`` is set, match calls to the function with this name,
+    instead of the ``==`` & ``!=`` operators.
+    """
+    # NOTE: a naive approach could be to match the whole chain with a single regular expression,
+    # however it's difficult to prevent one term from matching text which belongs to the next.
+    # In practice this caused long chains to hang, so split the chain & match each term separately.
+
+    # Operands must not contain brackets or `|`, or end with blank-space.
+    re_operand = r"([^\|\(\)]*[^\s\|\(\)])"
+    if compare_fn_id is None:
+        re_equal = re_operand + r"\s+==\s+" + re_operand
+        re_not_equal = re_operand + r"\s+!=\s+" + re_operand
+    else:
+        re_equal = compare_fn_id + r"\(" + re_operand + r",\s+" + re_operand + r"\)"
+        re_not_equal = "!" + re_equal
+
+    # Give up after searching for a bracket this many characters and finding none.
+    bracket_seek_limit = 4000
+
+    for match in re.finditer(r"\(", data):
+        beg = match.span()[0]
+        end = text_matching_bracket_forward(data, beg, bracket_seek_limit, "(", ")")
+        if end == -1:
+            continue
+
+        # Capture the operators so the result alternates between terms & operators.
+        parts = re.split(r"\s+(\|\||&&)\s+", data[beg + 1:end])
+        terms, operators = parts[0::2], set(parts[1::2])
+        # Skip when there are no operators or they're mixed.
+        if len(operators) != 1:
+            continue
+
+        is_equal = "||" in operators
+        re_term = re_equal if is_equal else re_not_equal
+
+        # Terms may have their own brackets: `((a == b) || (a == c))`.
+        if all(term.startswith("(") and term.endswith(")") for term in terms):
+            terms = [term[1:-1] for term in terms]
+
+        pairs = [m.groups() for term in terms if (m := re.fullmatch(re_term, term))]
+        if len(pairs) != len(terms):
+            continue
+
+        var = pairs[0][0]
+        if not all(var in pair for pair in pairs):
+            continue
+        # Unlikely but possible the checks are swapped.
+        args = [var] + [b if a == var else a for a, b in pairs]
+
+        yield (beg, end + 1), is_equal, args
+
+
 # -----------------------------------------------------------------------------
 # Execution Wrappers
 
@@ -815,72 +893,15 @@ class edit_generators:
         def edit_list_from_file(_source: str, data: str, _shared_edit_data: Any) -> list[Edit]:
             edits = []
 
-            for use_brackets in (True, False):
-
-                # An operand may contain blank-space (`c == ' '`) but must not begin or end with it,
-                # otherwise it competes with the surrounding `\s+` separators and long multi-line
-                # expressions can end up hanging (only to be rejected).
-                re_operand = r'[^\s\|\(\)](?:[^\|\(\)]*[^\s\|\(\)])?'
-
-                test_equal = (
-                    # group 1 (no (|), no outer blank-space).
-                    '(' + re_operand + ')' +
-                    r'\s+==\s+' +
-                    # group 2 (no (|), no outer blank-space).
-                    '(' + re_operand + ')'
-                )
-
-                test_not_equal = (
-                    # group 1 (no (|), no outer blank-space).
-                    '(' + re_operand + ')' +
-                    r'\s+!=\s+' +
-                    # group 2 (no (|), no outer blank-space).
-                    '(' + re_operand + ')'
-                )
-
-                if use_brackets:
-                    test_equal = r'\(' + test_equal + r'\)'
-                    test_not_equal = r'\(' + test_not_equal + r'\)'
-
-                for is_equal in (True, False):
-                    for n in reversed(range(2, 64)):
-                        if is_equal:
-                            re_str = r'\(' + r'\s+\|\|\s+'.join([test_equal] * n) + r'\)'
-                        else:
-                            re_str = r'\(' + r'\s+\&\&\s+'.join([test_not_equal] * n) + r'\)'
-
-                        for match in re.finditer(re_str, data):
-                            var = match.group(1)
-                            var_rest = []
-                            groups = match.groups()
-                            groups_paired = [(groups[i * 2], groups[i * 2 + 1]) for i in range(len(groups) // 2)]
-                            found = True
-                            for a, b in groups_paired:
-                                # Unlikely but possible the checks are swapped.
-                                if b == var and a != var:
-                                    a, b = b, a
-
-                                if a != var:
-                                    found = False
-                                    break
-                                var_rest.append(b)
-
-                            if found:
-                                edits.append(Edit(
-                                    span=match.span(),
-                                    content='({:s}ELEM({:s}, {:s}))'.format(
-                                        ('' if is_equal else '!'),
-                                        var,
-                                        ', '.join(var_rest),
-                                    ),
-                                    # Use same expression otherwise this can change values
-                                    # inside assert when it shouldn't.
-                                    content_fail='({:s}__ALWAYS_FAIL__({:s}, {:s}))'.format(
-                                        ('' if is_equal else '!'),
-                                        var,
-                                        ', '.join(var_rest),
-                                    ),
-                                ))
+            for span, is_equal, args in text_cxx_comparison_chain_iter(data, compare_fn_id=None):
+                negate = "" if is_equal else "!"
+                edits.append(Edit(
+                    span=span,
+                    content="({:s}ELEM({:s}))".format(negate, ", ".join(args)),
+                    # Use same expression otherwise this can change values
+                    # inside assert when it shouldn't.
+                    content_fail="({:s}__ALWAYS_FAIL__({:s}))".format(negate, ", ".join(args)),
+                ))
 
             return edits
 
@@ -899,70 +920,15 @@ class edit_generators:
         def edit_list_from_file(_source: str, data: str, _shared_edit_data: Any) -> list[Edit]:
             edits = []
 
-            for use_brackets in (True, False):
-
-                test_equal = (
-                    r'STREQ'
-                    r'\('
-                    r'([^\|\(\),]+)'  # group 1 (no (|,))
-                    r',\s+'
-                    r'([^\|\(\),]+)'  # group 2 (no (|,))
-                    r'\)'
-                )
-
-                test_not_equal = (
-                    '!'  # Only difference.
-                    r'STREQ'
-                    r'\('
-                    r'([^\|\(\),]+)'  # group 1 (no (|,))
-                    r',\s+'
-                    r'([^\|\(\),]+)'  # group 2 (no (|,))
-                    r'\)'
-                )
-
-                if use_brackets:
-                    test_equal = r'\(' + test_equal + r'\)'
-                    test_not_equal = r'\(' + test_not_equal + r'\)'
-
-                for is_equal in (True, False):
-                    for n in reversed(range(2, 64)):
-                        if is_equal:
-                            re_str = r'\(' + r'\s+\|\|\s+'.join([test_equal] * n) + r'\)'
-                        else:
-                            re_str = r'\(' + r'\s+\&\&\s+'.join([test_not_equal] * n) + r'\)'
-
-                        for match in re.finditer(re_str, data):
-                            var = match.group(1)
-                            var_rest = []
-                            groups = match.groups()
-                            groups_paired = [(groups[i * 2], groups[i * 2 + 1]) for i in range(len(groups) // 2)]
-                            found = True
-                            for a, b in groups_paired:
-                                # Unlikely but possible the checks are swapped.
-                                if b == var and a != var:
-                                    a, b = b, a
-
-                                if a != var:
-                                    found = False
-                                    break
-                                var_rest.append(b)
-
-                            if found:
-                                edits.append(Edit(
-                                    span=match.span(),
-                                    content='({:s}STR_ELEM({:s}, {:s}))'.format(
-                                        ('' if is_equal else '!'),
-                                        var,
-                                        ', '.join(var_rest),
-                                    ),
-                                    # Use same expression otherwise this can change values
-                                    # inside assert when it shouldn't.
-                                    content_fail='({:s}__ALWAYS_FAIL__({:s}, {:s}))'.format(
-                                        ('' if is_equal else '!'),
-                                        var,
-                                        ', '.join(var_rest),
-                                    ),
-                                ))
+            for span, is_equal, args in text_cxx_comparison_chain_iter(data, compare_fn_id="STREQ"):
+                negate = "" if is_equal else "!"
+                edits.append(Edit(
+                    span=span,
+                    content="({:s}STR_ELEM({:s}))".format(negate, ", ".join(args)),
+                    # Use same expression otherwise this can change values
+                    # inside assert when it shouldn't.
+                    content_fail="({:s}__ALWAYS_FAIL__({:s}))".format(negate, ", ".join(args)),
+                ))
 
             return edits
 
