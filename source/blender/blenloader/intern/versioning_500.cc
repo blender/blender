@@ -2964,6 +2964,12 @@ static void remove_in_and_out_node_panel_recursive(bNodeTreeInterfacePanel &pane
       new_output->properties = IDP_CopyProperty_ex(socket->properties,
                                                    LIB_ID_CREATE_NO_USER_REFCOUNT);
     }
+    if (socket->socket_type != nullptr) {
+      if (const bke::bNodeSocketType *typeinfo = bke::node_socket_type_find(socket->socket_type)) {
+        new_output->socket_data = bke::socket_value_copy(
+            typeinfo->type, socket->socket_data, false);
+      }
+    }
     new_output->structure_type = socket->structure_type;
     new_sockets.append(reinterpret_cast<bNodeTreeInterfaceItem *>(new_output));
 
