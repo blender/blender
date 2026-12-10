@@ -91,6 +91,7 @@ void vgroup_mirror(Object *ob,
 void vgroup_vert_add(Object *ob, bDeformGroup *dg, int vertnum, float weight, int assignmode);
 /**
  * Mesh object mode, lattice can be in edit-mode.
+ * \param vertnum: must be between zero and total number of vertices/points.
  */
 void vgroup_vert_remove(Object *ob, bDeformGroup *dg, int vertnum);
 float vgroup_vert_weight(Object *ob, bDeformGroup *dg, int vertnum);

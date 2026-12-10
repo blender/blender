@@ -2059,7 +2059,7 @@ static void rna_VertexGroup_vertex_add(ID *id,
 }
 
 static void rna_VertexGroup_vertex_remove(
-    ID *id, bDeformGroup *dg, ReportList *reports, const int *index, int index_num)
+    ID *id, bDeformGroup *dg, ReportList *reports, const int *indices, int index_num)
 {
   Object *ob = reinterpret_cast<Object *>(id);
 
@@ -2069,8 +2069,28 @@ static void rna_VertexGroup_vertex_remove(
     return;
   }
 
-  while (index_num--) {
-    ed::object::vgroup_vert_remove(ob, dg, *index++);
+  const int list_len = index_num;
+
+  /* Sanity check first (all indices need to be in bounds). */
+  MDeformVert *dvert = nullptr;
+  int tot;
+  BKE_object_defgroup_array_get(ob->data, &dvert, &tot);
+  for (int i = 0; i < index_num; i++) {
+    const int index = indices[i];
+    if ((index < 0) || (index >= tot)) {
+      BKE_reportf(
+          reports,
+          RPT_ERROR,
+          "VertexGroup.remove(): list contains invalid index %i (expected between 0 and %i)",
+          index,
+          tot);
+      return;
+    }
+  }
+
+  /* All indices good, now remove. */
+  for (int i = 0; i < index_num; i++) {
+    ed::object::vgroup_vert_remove(ob, dg, indices[i]);
   }
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
