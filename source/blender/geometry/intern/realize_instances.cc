@@ -6,6 +6,8 @@
  * \ingroup geo
  */
 
+#include <algorithm>
+
 #include "GEO_join_geometries.hh"
 #include "GEO_realize_instances.hh"
 
@@ -1864,8 +1866,32 @@ static int get_mapped_material_index(const MeshRealizeInfo &info, const int inde
 }
 
 /**
- * If the max material index can be easily fetched from the inputs from the inputs without much
- * work, return the common maximum.
+ * Find the largest result material index from the largest source material index, without
+ * looking at the source mesh's material indices. Returns none when that isn't possible.
+ */
+static std::optional<int> get_mapped_material_index_max(const MeshRealizeInfo &info, const int max)
+{
+  if (info.mesh->totcol == 0) {
+    /* All faces get the same result index. */
+    return info.material_index_map.first();
+  }
+  if (max >= info.mesh->totcol) {
+    /* Out of range indices fall back to the first slot, so other indices may still map higher. */
+    return std::nullopt;
+  }
+  const Span<int> map = info.material_index_map.as_span().take_front(max + 1);
+  if (!std::ranges::is_sorted(map)) {
+    /* A smaller source index can map to a larger result index. For example the map [2, 0] turns
+     * source max 1 into 0, while index 0 maps to 2. */
+    return std::nullopt;
+  }
+  /* The map preserves order, so the largest source index also has the largest result index. */
+  return map.last();
+}
+
+/**
+ * If the max material index can be easily fetched from the inputs without much work, return the
+ * common maximum.
  */
 static std::optional<int> calc_material_index_max_hint(const Span<MeshRealizeInfo> infos)
 {
@@ -1873,7 +1899,11 @@ static std::optional<int> calc_material_index_max_hint(const Span<MeshRealizeInf
   for (const MeshRealizeInfo &info : infos) {
     if (info.mesh->runtime->max_material_index.is_cached()) {
       if (const std::optional<int> max = info.mesh->runtime->max_material_index.data()) {
-        final_max = std::max(final_max, get_mapped_material_index(info, *max));
+        const std::optional<int> mapped_max = get_mapped_material_index_max(info, *max);
+        if (!mapped_max) {
+          return std::nullopt;
+        }
+        final_max = std::max(final_max, *mapped_max);
       }
       continue;
     }
