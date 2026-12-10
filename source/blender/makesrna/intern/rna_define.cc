@@ -196,7 +196,8 @@ static void rna_property_delete(PropertyRNA *prop)
 static void rna_brna_structs_add(BlenderRNA *brna, std::unique_ptr<StructRNA> srna_ptr)
 {
   StructRNA *srna = srna_ptr.get();
-  brna->structs.append(std::move(srna_ptr));
+  brna->structs.append(srna);
+  brna->owned_structs.append(std::move(srna_ptr));
 
   /* This exception is only needed for pre-processing.
    * otherwise we don't allow empty names. */
@@ -221,8 +222,14 @@ static void rna_brna_structs_remove_and_free(BlenderRNA *brna, StructRNA *srna)
   if (srna->flag & STRUCT_RUNTIME) {
     /* Reverse iteration because runtime structs should be at the end. */
     for (int i = brna->structs.size() - 1; i >= 0; i--) {
-      if (brna->structs[i].get() == srna) {
+      if (brna->structs[i] == srna) {
         brna->structs.remove(i);
+        break;
+      }
+    }
+    for (int i = brna->owned_structs.size() - 1; i >= 0; i--) {
+      if (brna->owned_structs[i].get() == srna) {
+        brna->owned_structs.remove(i);
         break;
       }
     }
@@ -750,7 +757,7 @@ void RNA_struct_free(BlenderRNA *brna, StructRNA *srna)
     }
   }
 
-  for (const std::unique_ptr<FunctionRNA> &func : srna->functions) {
+  for (FunctionRNA *func : srna->functions) {
     for (PropertyRNA &parm : func->cont.properties.items_mutable()) {
       RNA_def_property_free_pointers(&parm);
 
@@ -760,8 +767,11 @@ void RNA_struct_free(BlenderRNA *brna, StructRNA *srna)
       }
     }
 
-    RNA_def_func_free_pointers(func.get());
+    RNA_def_func_free_pointers(func);
   }
+
+  srna->functions = {};
+  MEM_SAFE_DELETE(srna->functions_storage);
 
   rna_brna_structs_remove_and_free(brna, srna);
 #else
@@ -769,18 +779,48 @@ void RNA_struct_free(BlenderRNA *brna, StructRNA *srna)
 #endif
 }
 
+#ifdef RNA_RUNTIME
+void rna_static_struct_init(StructRNA &srna, const Span<char> identifiers)
+{
+  /* Consume the identifiers in the same order makesrna wrote them. */
+  const char *str = identifiers.data();
+  auto next_identifier = [&]() {
+    const StringRef identifier(str);
+    str += identifier.size() + 1;
+    return UString(identifier);
+  };
+
+  srna.identifier = next_identifier();
+  for (PropertyRNA &prop : srna.cont.properties) {
+    prop.identifier = next_identifier();
+  }
+  for (FunctionRNA *func : srna.functions) {
+    for (PropertyRNA &parm : func->cont.properties) {
+      parm.identifier = next_identifier();
+    }
+    func->identifier = next_identifier();
+  }
+
+  /* The array has a terminating null character after the last identifier. */
+  BLI_assert(str == identifiers.end() - 1);
+}
+#endif
+
 void RNA_free(BlenderRNA *brna)
 {
 #ifndef RNA_RUNTIME
   RNA_define_free(brna);
 
-  for (std::unique_ptr<StructRNA> &srna : brna->structs) {
-    for (std::unique_ptr<FunctionRNA> &func : srna->functions) {
+  for (StructRNA *srna : brna->structs) {
+    for (FunctionRNA *func : srna->functions) {
       for (PropertyRNA &parm : func->cont.properties.items_mutable()) {
         rna_property_delete(&parm);
       }
       func->cont.properties.clear_no_delete();
     }
+    srna->functions = {};
+    MEM_SAFE_DELETE(srna->functions_storage);
+
     for (PropertyRNA &prop : srna->cont.properties.items_mutable()) {
       rna_property_delete(&prop);
     }
@@ -799,10 +839,10 @@ void RNA_free(BlenderRNA *brna)
   for (auto srna = brna->structs.rbegin(); srna != brna->structs.rend(); srna++) {
     if (brna->runtime) {
 #  ifdef WITH_PYTHON
-      BPY_free_srna_pytype(srna->get());
+      BPY_free_srna_pytype(*srna);
 #  endif
     }
-    RNA_struct_free(brna, srna->get());
+    RNA_struct_free(brna, *srna);
   }
 
   if (brna->runtime) {
@@ -3149,7 +3189,7 @@ void RNA_def_property_update_runtime(PropertyRNA *prop, RNAPropertyUpdateFunc fu
 void RNA_def_property_update_runtime_with_context_and_property(
     PropertyRNA *prop, RNAPropertyUpdateFuncWithContextAndProperty func)
 {
-  prop->update = reinterpret_cast<UpdateFunc>(func);
+  prop->update_context_property = func;
   RNA_def_property_flag(prop, PROP_CONTEXT_PROPERTY_UPDATE);
 }
 
@@ -4713,12 +4753,18 @@ static FunctionRNA *rna_def_function(StructRNA *srna, const UString identifier)
   }
 #endif
 
-  auto func_ptr = std::make_unique<FunctionRNA>();
-  auto *func = func_ptr.get();
+  if (!srna->functions_storage) {
+    srna->functions_storage = MEM_new<StructFunctionsRNA>(__func__);
+    srna->functions_storage->functions.extend(srna->functions);
+  }
+  StructFunctionsRNA &storage = *srna->functions_storage;
+  storage.owned.append(std::make_unique<FunctionRNA>());
+  FunctionRNA *func = storage.owned.last().get();
   func->identifier = identifier;
   func->description = identifier.c_str();
 
-  srna->functions.append(std::move(func_ptr));
+  storage.functions.append(func);
+  srna->functions = storage.functions;
 
 #ifndef RNA_RUNTIME
   StructDefRNA *dsrna = rna_find_struct_def(srna);

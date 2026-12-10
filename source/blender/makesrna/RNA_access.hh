@@ -283,7 +283,7 @@ PropertyRNA *RNA_struct_type_find_property_no_base(StructRNA *srna, UString iden
 PropertyRNA *RNA_struct_type_find_property(StructRNA *srna, const char *identifier);
 
 FunctionRNA *RNA_struct_find_function(StructRNA *srna, const char *identifier);
-Span<std::unique_ptr<FunctionRNA>> RNA_struct_type_functions(StructRNA *srna);
+Span<FunctionRNA *> RNA_struct_type_functions(StructRNA *srna);
 
 [[nodiscard]] char *RNA_struct_name_get_alloc_ex(PointerRNA *ptr,
                                                  std::optional<MutableCStr> fixedbuf,

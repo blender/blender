@@ -1027,10 +1027,7 @@ static void rna_userdef_ndof_deadzone_update(Main * /*bmain*/, Scene * /*scene*/
 }
 #  endif
 
-static void rna_userdef_keyconfig_reload_update(bContext *C,
-                                                Main * /*bmain*/,
-                                                Scene * /*scene*/,
-                                                PointerRNA * /*ptr*/)
+static void rna_userdef_keyconfig_reload_update(bContext *C, PointerRNA * /*ptr*/)
 {
   WM_keyconfig_reload(C);
   USERDEF_TAG_DIRTY;

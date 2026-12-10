@@ -2926,16 +2926,17 @@ static const char *rna_property_subtype_unit(PropertySubType type)
 
 static void rna_generate_struct_rna_prototypes(BlenderRNA *brna, FILE *f)
 {
-  for (const std::unique_ptr<StructRNA> &srna : brna->structs) {
+  for (const StructRNA *srna : brna->structs) {
     fprintf(f, "extern struct StructRNA *RNA_%s;\n", srna->identifier.c_str());
   }
 }
 
 static void rna_generate_struct_register_prototypes(BlenderRNA *brna, FILE *f)
 {
-  fprintf(f, "struct BlenderRNA;\n");
-  for (const std::unique_ptr<StructRNA> &srna : brna->structs) {
-    fprintf(f, "void register_struct_%s(BlenderRNA &brna);\n", srna->identifier.c_str());
+  fprintf(f, "struct StructRNA;\n");
+  for (const StructRNA *srna : brna->structs) {
+    fprintf(f, "extern StructRNA RNA_%s_;\n", srna->identifier.c_str());
+    fprintf(f, "void register_struct_%s();\n", srna->identifier.c_str());
   }
 }
 
@@ -2946,19 +2947,18 @@ static void rna_generate_blender(BlenderRNA *brna, FILE *f)
           "{\n"
           "\tBlenderRNA brna{};\n");
 
-  /* Allocate the structs before creating their definitions, so they can reference each other out
-   * of their definition order.*/
-  fprintf(f, "\tbrna.structs.resize(%d);\n", int(brna->structs.size()));
-  fprintf(f,
-          "\tfor (const int i : brna.structs.index_range()) {\n"
-          "\t\tbrna.structs[i] = std::make_unique<StructRNA>();\n"
-          "\t}\n");
-  for (const int i : brna->structs.index_range()) {
-    fprintf(f, "\tRNA_%s = brna.structs[%d].get();\n", brna->structs[i]->identifier.c_str(), i);
+  /* The structs are statically allocated, so they can reference each other out of their
+   * definition order. */
+  fprintf(f, "\tstatic StructRNA *const structs[] = {\n");
+  for (const StructRNA *srna : brna->structs) {
+    fprintf(f, "\t\t&RNA_%s_,\n", srna->identifier.c_str());
   }
+  fprintf(f,
+          "\t};\n"
+          "\tbrna.structs.extend(structs);\n");
 
-  for (std::unique_ptr<StructRNA> &srna : brna->structs) {
-    fprintf(f, "\tregister_struct_%s(brna);\n", srna->identifier.c_str());
+  for (const StructRNA *srna : brna->structs) {
+    fprintf(f, "\tregister_struct_%s();\n", srna->identifier.c_str());
   }
   fprintf(f,
           "\treturn brna;\n"
@@ -2983,7 +2983,7 @@ static void rna_generate_external_property_prototypes(BlenderRNA *brna, FILE *f)
   /* NOTE: Generate generic `PropertyRNA &` references. The actual, type-refined properties data
    * are static variables in their translation units (the `_gen.cc` files), which are assigned to
    * these public generic `PointerRNA &` references. */
-  for (std::unique_ptr<StructRNA> &srna : brna->structs) {
+  for (const StructRNA *srna : brna->structs) {
     for (PropertyRNA &prop : srna->cont.properties) {
       fprintf(f,
               "extern PropertyRNA &rna_%s_%s;\n",
@@ -3051,12 +3051,12 @@ static void rna_generate_function_prototypes(BlenderRNA *brna, StructRNA *srna, 
 
   base = srna->base;
   while (base) {
-    for (const std::unique_ptr<FunctionRNA> &func : base->functions) {
+    for (FunctionRNA *func : base->functions) {
       fprintf(f,
               "extern FunctionRNA *rna_%s_%s_func;\n",
               base->identifier.c_str(),
               func->identifier.c_str());
-      rna_generate_parameter_prototypes(brna, base, func.get(), f);
+      rna_generate_parameter_prototypes(brna, base, func, f);
     }
 
     if (!base->functions.is_empty()) {
@@ -3066,12 +3066,12 @@ static void rna_generate_function_prototypes(BlenderRNA *brna, StructRNA *srna, 
     base = base->base;
   }
 
-  for (const std::unique_ptr<FunctionRNA> &func : srna->functions) {
+  for (FunctionRNA *func : srna->functions) {
     fprintf(f,
             "extern FunctionRNA *rna_%s_%s_func;\n",
             srna->identifier.c_str(),
             func->identifier.c_str());
-    rna_generate_parameter_prototypes(brna, srna, func.get(), f);
+    rna_generate_parameter_prototypes(brna, srna, func, f);
   }
 
   if (!srna->functions.is_empty()) {
@@ -3258,8 +3258,8 @@ static void rna_generate_static_function_prototypes(BlenderRNA * /*brna*/,
   FunctionDefRNA *dfunc;
   int first = 1;
 
-  for (const std::unique_ptr<FunctionRNA> &func : srna->functions) {
-    dfunc = rna_find_function_def(func.get());
+  for (FunctionRNA *func : srna->functions) {
+    dfunc = rna_find_function_def(func);
 
     if (dfunc->call) {
       if (strstr(dfunc->call, "<")) {
@@ -3280,70 +3280,49 @@ static void rna_generate_static_function_prototypes(BlenderRNA * /*brna*/,
   fprintf(f, "\n");
 }
 
+/**
+ * Name of the public `PropertyRNA &` reference to generated property data, for example
+ * `rna_Object_location` or `rna_Object_ray_cast_origin` for function parameters. The type-refined
+ * property data itself has an extra `_` suffix.
+ */
+static std::string rna_property_data_name(const StructRNA *srna,
+                                          const char *nest,
+                                          const PropertyRNA *prop)
+{
+  std::string name = std::string("rna_") + srna->identifier.c_str();
+  if (nest) {
+    name += std::string("_") + nest;
+  }
+  return name + "_" + prop->identifier.c_str();
+}
+
 static void rna_generate_property_decl(FILE *f,
                                        StructRNA *srna,
                                        const char *nest,
                                        PropertyRNA *prop)
 {
-  char *strnest = (char *)"", *errnest = (char *)"";
-  bool freenest = false;
+  const std::string name = rna_property_data_name(srna, nest, prop);
 
-  if (nest != nullptr) {
-    size_t len = strlen(nest);
-
-    strnest = MEM_new_array_uninitialized<char>(len + 2, "rna_generate_property -> strnest");
-    errnest = MEM_new_array_uninitialized<char>(len + 2, "rna_generate_property -> errnest");
-
-    strnest[0] = '_';
-    memcpy(strnest + 1, nest, len + 1);
-
-    errnest[0] = '.';
-    memcpy(errnest + 1, nest, len + 1);
-
-    freenest = true;
-  }
-
-  /* Generate the RNA-private, type-refined property data.
-   *
-   * See #rna_generate_external_property_prototypes comments for details. */
-  fprintf(f,
-          "static %s rna_%s%s_%s_;\n",
-          rna_property_structname(prop->type),
-          srna->identifier.c_str(),
-          strnest,
-          prop->identifier.c_str());
-
-  /* Assign the RNA-private, type-refined static (local) property data to the public matching
-   * generic `PropertyRNA &` reference.
+  /* Generate the RNA-private, type-refined property data. Declared extern in an anonymous
+   * namespace so it can be statically initialized after all properties are declared.
    *
    * See #rna_generate_external_property_prototypes comments for details. */
   fprintf(
-      f,
-      /* Use a reference here instead of a pointer, because pointer usage somehow makes clang
-       * optimizer take a very long time to compile the `rna_xxx_gen.cc` files (see faf56cc3bf).
-       *
-       * Note that in theory, any access to the 'public' `PointerRNA &` reference data is
-       * undefined behavior (strict aliasing rules). This is currently not a real issue (these
-       * PropertyRNA definitions are almost always only used as pointers, and are currently POD
-       * types).
-       *
-       * `reinterpret_cast<PropertyRNA &>(rna_prop_data)` here is same as
-       * `*reinterpret_cast<PropertyRNA *>(&rna_prop_data)` (see point (6) of
-       * https://en.cppreference.com/w/cpp/language/reinterpret_cast). */
-      "PropertyRNA &rna_%s%s_%s = reinterpret_cast<PropertyRNA &>(rna_%s%s_%s_);\n\n",
-      srna->identifier.c_str(),
-      strnest,
-      prop->identifier.c_str(),
-      srna->identifier.c_str(),
-      strnest,
-      prop->identifier.c_str());
+      f, "namespace {\nextern %s %s_;\n}\n", rna_property_structname(prop->type), name.c_str());
 
-  if (freenest) {
-    MEM_delete(strnest);
-    MEM_delete(errnest);
-  }
+  /* Bind the public generic `PropertyRNA &` reference to the type-refined data. Use a reference
+   * instead of a pointer, because pointer usage somehow makes clang optimizer take a very long
+   * time to compile the `rna_xxx_gen.cc` files (see faf56cc3bf).
+   *
+   * As it is constant-initialized, its address can still be used to statically initialize other
+   * property data. */
+  fprintf(f, "PropertyRNA &%s = %s_;\n\n", name.c_str(), name.c_str());
 }
 
+/**
+ * Generate statically initialized property data, so that registering the struct only needs to
+ * intern identifiers instead of running code to initialize every field.
+ */
 static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, PropertyRNA *prop)
 {
   char *strnest = const_cast<char *>(""), *errnest = const_cast<char *>("");
@@ -3577,29 +3556,30 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
       break;
   }
 
-  fprintf(f, "\trna_%s%s_%s_ = {\n", srna->identifier.c_str(), strnest, prop->identifier.c_str());
+  const std::string prop_data = rna_property_data_name(srna, nest, prop) + "_";
+
+  fprintf(f,
+          "namespace {\nconstinit %s %s = {\n",
+          rna_property_structname(prop->type),
+          prop_data.c_str());
 
   if (prop->next) {
-    fprintf(f,
-            "\t\t{&rna_%s%s_%s, ",
-            srna->identifier.c_str(),
-            strnest,
-            prop->next->identifier.c_str());
+    fprintf(f, "\t{&%s, ", rna_property_data_name(srna, nest, prop->next).c_str());
   }
   else {
-    fprintf(f, "\t\t{nullptr, ");
+    fprintf(f, "\t{nullptr, ");
   }
   if (prop->prev) {
-    fprintf(
-        f, "\t&rna_%s%s_%s,\n", srna->identifier.c_str(), strnest, prop->prev->identifier.c_str());
+    fprintf(f, "&%s,\n", rna_property_data_name(srna, nest, prop->prev).c_str());
   }
   else {
-    fprintf(f, "\tnullptr,\n");
+    fprintf(f, "nullptr,\n");
   }
+
+  /* Identifier is interned on registration, see #rna_static_struct_init. */
   fprintf(f, "\t\t%d, ", prop->magic);
-  rna_print_c_string(f, prop->identifier.c_str());
   fprintf(f,
-          "_ustr, PropertyFlag(%u), PropertyOverrideFlag(%d), ParameterFlag(%d), "
+          "UString(), PropertyFlag(%u), PropertyOverrideFlag(%d), ParameterFlag(%d), "
           "PropertyFlagIntern(%d), %d, ",
           prop->flag,
           prop->flag_override,
@@ -3637,10 +3617,17 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
           prop->arraylength[1],
           prop->arraylength[2],
           prop->totarraylength);
+  /* Initialize the update function union member matching the flags. */
+  const char *update_member = "update";
+  if ((prop->flag & PROP_CONTEXT_PROPERTY_UPDATE) == PROP_CONTEXT_PROPERTY_UPDATE) {
+    update_member = "update_context_property";
+  }
+  else if (prop->flag & PROP_CONTEXT_UPDATE) {
+    update_member = "update_context";
+  }
   fprintf(f,
-          "\t\t%s%s, %d, %s, %s, %s, %s, %s, %s, %s,\n\t",
-          /* NOTE: void cast is needed to quiet function cast warning in C++. */
-          (prop->flag & PROP_CONTEXT_UPDATE) ? "(UpdateFunc)(void *)" : "",
+          "\t\t{.%s = %s}, %d, %s, %s, %s, %s, %s, %s, %s,\n\t",
+          update_member,
           rna_function_string(prop->update),
           prop->noteflag,
           rna_function_string(prop->editable),
@@ -3660,7 +3647,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
 
   /* our own type - collections/arrays only */
   if (prop->srna) {
-    fprintf(f, ", RNA_%s", reinterpret_cast<const char *>(prop->srna));
+    fprintf(f, ", &RNA_%s_", reinterpret_cast<const char *>(prop->srna));
   }
   else {
     fprintf(f, ", nullptr");
@@ -3863,7 +3850,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
               rna_function_string(pprop->poll),
               0);
       if (pprop->pointer_type) {
-        fprintf(f, "RNA_%s\n", reinterpret_cast<const char *>(pprop->pointer_type));
+        fprintf(f, "&RNA_%s_\n", reinterpret_cast<const char *>(pprop->pointer_type));
       }
       else {
         fprintf(f, "nullptr\n");
@@ -3883,7 +3870,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
               rna_function_string(cprop->lookupstring),
               rna_function_string(cprop->assignint));
       if (cprop->item_type) {
-        fprintf(f, "RNA_%s\n", reinterpret_cast<const char *>(cprop->item_type));
+        fprintf(f, "&RNA_%s_\n", reinterpret_cast<const char *>(cprop->item_type));
       }
       else {
         fprintf(f, "nullptr\n");
@@ -3892,12 +3879,46 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
     }
   }
 
-  fprintf(f, "\t};\n");
+  fprintf(f, "};\n}\n\n");
 
   if (freenest) {
     MEM_delete(strnest);
     MEM_delete(errnest);
   }
+}
+
+/** Generate statically initialized function data, like #rna_generate_property. */
+static void rna_generate_function(FILE *f, StructRNA *srna, FunctionRNA *func)
+{
+  const char *sid = srna->identifier.c_str();
+  const char *fid = func->identifier.c_str();
+
+  fprintf(f, "namespace {\nconstinit FunctionRNA rna_%s_%s_func_ = {\n", sid, fid);
+
+  PropertyRNA *first = func->cont.properties.first();
+  PropertyRNA *last = func->cont.properties.last_as<PropertyRNA>();
+  if (first) {
+    fprintf(f,
+            "\t{nullptr, {&%s, &%s}},\n",
+            rna_property_data_name(srna, fid, first).c_str(),
+            rna_property_data_name(srna, fid, last).c_str());
+  }
+  else {
+    fprintf(f, "\t{nullptr, {nullptr, nullptr}},\n");
+  }
+
+  fprintf(f, "\tUString(), FunctionFlag(%d), ", func->flag);
+  rna_print_c_string(f, func->description);
+
+  FunctionDefRNA *dfunc = rna_find_function_def(func);
+  fprintf(f, ", %s, ", dfunc->gencall ? dfunc->gencall : "nullptr");
+  if (func->c_ret) {
+    fprintf(f, "&%s", rna_property_data_name(srna, fid, func->c_ret).c_str());
+  }
+  else {
+    fprintf(f, "nullptr");
+  }
+  fprintf(f, "};\n}\n\n");
 }
 
 static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *srna, FILE *f)
@@ -3911,72 +3932,69 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
   for (PropertyRNA &prop : srna->cont.properties) {
     rna_generate_property_decl(f, srna, nullptr, &prop);
   }
-  for (const std::unique_ptr<FunctionRNA> &func : srna->functions) {
+  for (FunctionRNA *func : srna->functions) {
     for (PropertyRNA &parm : func->cont.properties) {
       rna_generate_property_decl(f, srna, func->identifier.c_str(), &parm);
     }
-    fprintf(
-        f, "FunctionRNA *rna_%s_%s_func;\n", srna->identifier.c_str(), func->identifier.c_str());
-  }
-
-  /* Struct and property creation runs on startup, on the first call to #RNA_blender_rna_get. */
-  fprintf(f,
-          "StructRNA *RNA_%s;\n"
-          "void register_struct_%s(BlenderRNA &brna)\n"
-          "{\n",
-          srna->identifier.c_str(),
-          srna->identifier.c_str());
-
-  for (const auto [i, prop] : srna->cont.properties.enumerate()) {
-    if (i != 0) {
-      fprintf(f, "\n");
-    }
-    rna_generate_property(f, srna, nullptr, &prop);
-  }
-
-  fprintf(f,
-          "\n"
-          "\tStructRNA *srna = RNA_%s;\n",
-          srna->identifier.c_str());
-
-  prop = srna->cont.properties.first();
-  if (prop) {
     fprintf(f,
-            "\tsrna->cont.properties = {&rna_%s_%s, ",
+            "namespace {\nextern FunctionRNA rna_%s_%s_func_;\n}\n"
+            "FunctionRNA *rna_%s_%s_func = &rna_%s_%s_func_;\n",
             srna->identifier.c_str(),
-            prop->identifier.c_str());
-  }
-  else {
-    fprintf(f, "\tsrna->cont.properties = {nullptr, ");
+            func->identifier.c_str(),
+            srna->identifier.c_str(),
+            func->identifier.c_str(),
+            srna->identifier.c_str(),
+            func->identifier.c_str());
   }
 
-  prop = srna->cont.properties.last_as<PropertyRNA>();
-  if (prop) {
-    fprintf(f, "&rna_%s_%s};\n", srna->identifier.c_str(), prop->identifier.c_str());
+  /* Statically initialized property, function and parameter data. Identifiers are packed in the
+   * order #rna_static_struct_init interns them, for example `"Object\0" "name\0"`. */
+  std::string identifiers = std::string("\t\t\"") + srna->identifier.c_str() + "\\0\"\n";
+  std::string functions;
+  for (PropertyRNA &prop : srna->cont.properties) {
+    rna_generate_property(f, srna, nullptr, &prop);
+    identifiers += std::string("\t\t\"") + prop.identifier.c_str() + "\\0\"\n";
   }
-  else {
-    fprintf(f, "nullptr};\n");
+  for (FunctionRNA *func : srna->functions) {
+    for (PropertyRNA &parm : func->cont.properties) {
+      rna_generate_property(f, srna, func->identifier.c_str(), &parm);
+      identifiers += std::string("\t\t\"") + parm.identifier.c_str() + "\\0\"\n";
+    }
+    rna_generate_function(f, srna, func);
+    identifiers += std::string("\t\t\"") + func->identifier.c_str() + "\\0\"\n";
+    functions += std::string("\t&rna_") + srna->identifier.c_str() + "_" +
+                 func->identifier.c_str() + "_func_,\n";
   }
-  fprintf(f, "\tsrna->identifier = ");
-  rna_print_c_string(f, srna->identifier.c_str());
-  fprintf(f,
-          "_ustr;\n"
-          "\tsrna->flag = StructFlag(%d);\n",
-          srna->flag);
-  fprintf(f, "\tsrna->name = ");
+
+  const char *sid = srna->identifier.c_str();
+  if (!functions.empty()) {
+    fprintf(f,
+            "namespace {\nFunctionRNA *const rna_%s_functions_[] = {\n%s};\n}\n\n",
+            sid,
+            functions.c_str());
+  }
+
+  /* Statically initialized struct data. Inherited name and iterator properties are set on
+   * registration instead, as properties of other structs may be in another file. */
+  std::string runtime_assignments;
+
+  fprintf(f, "constinit StructRNA RNA_%s_ = {\n", sid);
+  PropertyRNA *first = srna->cont.properties.first();
+  PropertyRNA *last = srna->cont.properties.last_as<PropertyRNA>();
+  if (first) {
+    fprintf(f,
+            "\t.cont = {nullptr, {&%s, &%s}},\n",
+            rna_property_data_name(srna, nullptr, first).c_str(),
+            rna_property_data_name(srna, nullptr, last).c_str());
+  }
+  fprintf(f, "\t.flag = StructFlag(%d),\n", srna->flag);
+  fprintf(f, "\t.name = ");
   rna_print_c_string(f, srna->name);
-  fprintf(f,
-          ";\n"
-          "\tsrna->description = ");
+  fprintf(f, ",\n\t.description = ");
   rna_print_c_string(f, srna->description);
-  fprintf(f,
-          ";\n"
-          "\tsrna->translation_context = ");
+  fprintf(f, ",\n\t.translation_context = ");
   rna_print_c_string(f, srna->translation_context);
-  fprintf(f,
-          ";\n"
-          "\tsrna->icon = %d;\n",
-          srna->icon);
+  fprintf(f, ",\n\t.icon = %d,\n", srna->icon);
 
   prop = srna->nameproperty;
   if (prop) {
@@ -3985,10 +4003,13 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
       base = base->base;
     }
 
-    fprintf(f,
-            "\tsrna->nameproperty = &rna_%s_%s;\n",
-            base->identifier.c_str(),
-            prop->identifier.c_str());
+    const std::string name = rna_property_data_name(base, nullptr, prop);
+    if (base == srna) {
+      fprintf(f, "\t.nameproperty = &%s,\n", name.c_str());
+    }
+    else {
+      runtime_assignments += "\tRNA_" + std::string(sid) + "_.nameproperty = &" + name + ";\n";
+    }
   }
 
   prop = srna->iteratorproperty;
@@ -3996,89 +4017,66 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
   while (base->base && base->base->iteratorproperty == prop) {
     base = base->base;
   }
-  fprintf(f, "\tsrna->iteratorproperty = &rna_%s_rna_properties;\n", base->identifier.c_str());
+  const std::string iterator_name = std::string("rna_") + base->identifier.c_str() +
+                                    "_rna_properties";
+  if (base == srna) {
+    fprintf(f, "\t.iteratorproperty = &%s,\n", iterator_name.c_str());
+  }
+  else {
+    runtime_assignments += "\tRNA_" + std::string(sid) + "_.iteratorproperty = &" + iterator_name +
+                           ";\n";
+  }
 
   if (srna->base) {
-    fprintf(f, "\tsrna->base = RNA_%s;\n", srna->base->identifier.c_str());
+    fprintf(f, "\t.base = &RNA_%s_,\n", srna->base->identifier.c_str());
   }
-
   if (srna->nested) {
-    fprintf(f, "\tsrna->nested = RNA_%s;\n", srna->nested->identifier.c_str());
+    fprintf(f, "\t.nested = &RNA_%s_,\n", srna->nested->identifier.c_str());
   }
-
   if (srna->refine) {
-    fprintf(f, "\tsrna->refine = %s;\n", rna_function_string(srna->refine));
+    fprintf(f, "\t.refine = %s,\n", rna_function_string(srna->refine));
   }
   if (srna->path) {
-    fprintf(f, "\tsrna->path = %s;\n", rna_function_string(srna->path));
+    fprintf(f, "\t.path = %s,\n", rna_function_string(srna->path));
   }
   if (srna->reg) {
-    fprintf(f, "\tsrna->reg = %s;\n", rna_function_string(srna->reg));
+    fprintf(f, "\t.reg = %s,\n", rna_function_string(srna->reg));
   }
   if (srna->unreg) {
-    fprintf(f, "\tsrna->unreg = %s;\n", rna_function_string(srna->unreg));
+    fprintf(f, "\t.unreg = %s,\n", rna_function_string(srna->unreg));
   }
   if (srna->instance) {
-    fprintf(f, "\tsrna->instance = %s;\n", rna_function_string(srna->instance));
+    fprintf(f, "\t.instance = %s,\n", rna_function_string(srna->instance));
   }
   if (srna->idproperties) {
-    fprintf(f, "\tsrna->idproperties = %s;\n", rna_function_string(srna->idproperties));
+    fprintf(f, "\t.idproperties = %s,\n", rna_function_string(srna->idproperties));
   }
   if (srna->system_idproperties) {
-    fprintf(
-        f, "\tsrna->system_idproperties = %s;\n", rna_function_string(srna->system_idproperties));
+    fprintf(f, "\t.system_idproperties = %s,\n", rna_function_string(srna->system_idproperties));
   }
+  if (!functions.empty()) {
+    fprintf(f, "\t.functions = rna_%s_functions_,\n", sid);
+  }
+  fprintf(f, "};\n");
+  fprintf(f, "StructRNA *RNA_%s = &RNA_%s_;\n\n", sid, sid);
+
+  /* Struct registration runs on startup, on the first call to #RNA_blender_rna_get. */
+  fprintf(f,
+          "void register_struct_%s()\n"
+          "{\n"
+          "\tstatic const char identifiers[] =\n%s\t\t\"\";\n"
+          "\trna_static_struct_init(RNA_%s_, identifiers);\n"
+          "%s",
+          sid,
+          identifiers.c_str(),
+          sid,
+          runtime_assignments.c_str());
 
   if (srna->reg && !srna->refine) {
     CLOG_ERROR(&LOG,
                "%s has a register function, must also have refine function.",
                srna->identifier.c_str());
     DefRNA.error = true;
-  }
-
-  for (const std::unique_ptr<FunctionRNA> &func : srna->functions) {
-    fprintf(f, "\t{\n");
-    for (PropertyRNA &parm : func->cont.properties) {
-      rna_generate_property(f, srna, func->identifier.c_str(), &parm);
-    }
-    fprintf(f, "\t\tauto func = std::make_unique<FunctionRNA>();\n");
-    if (!func->cont.properties.is_empty()) {
-      fprintf(f,
-              "\t\tfunc->cont.properties = {&rna_%s_%s_%s, &rna_%s_%s_%s};\n",
-              srna->identifier.c_str(),
-              func->identifier.c_str(),
-              func->cont.properties.first()->identifier.c_str(),
-              srna->identifier.c_str(),
-              func->identifier.c_str(),
-              func->cont.properties.last_as<PropertyRNA>()->identifier.c_str());
-    }
-    fprintf(f, "\t\tfunc->identifier = ");
-    rna_print_c_string(f, func->identifier.c_str());
-    fprintf(f, "_ustr;\n");
-    if (func->flag != 0) {
-      fprintf(f, "\t\tfunc->flag = FunctionFlag(%d);\n", func->flag);
-    }
-    fprintf(f, "\t\tfunc->description = ");
-    rna_print_c_string(f, func->description);
-    fprintf(f, ";\n");
-    FunctionDefRNA *dfunc = rna_find_function_def(func.get());
-    if (dfunc->gencall) {
-      fprintf(f, "\t\tfunc->call = %s;\n", dfunc->gencall);
-    }
-    if (func->c_ret) {
-      fprintf(f,
-              "\t\tfunc->c_ret = &rna_%s_%s_%s;\n",
-              srna->identifier.c_str(),
-              func->identifier.c_str(),
-              func->c_ret->identifier.c_str());
-    }
-    fprintf(f,
-            "\t\trna_%s_%s_func = func.get();\n",
-            srna->identifier.c_str(),
-            func->identifier.c_str());
-    fprintf(f,
-            "\t\tsrna->functions.append(std::move(func));\n"
-            "\t}\n");
   }
 
   fprintf(f, "};\n\n");

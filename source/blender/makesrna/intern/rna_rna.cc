@@ -541,11 +541,11 @@ static void rna_Struct_functions_begin(CollectionPropertyIterator *iter, Pointer
   /* Collect all functions of struct and its base structs, with base struct functions first. */
   Vector<FunctionRNA *> functions;
   for (StructRNA *srna : struct_hierarchy_get(ptr->data_as<StructRNA>())) {
-    for (std::unique_ptr<FunctionRNA> &func : srna->functions) {
+    for (FunctionRNA *func : srna->functions) {
       if ((func->flag & FUNC_BUILTIN) != 0) {
         continue;
       }
-      functions.append(func.get());
+      functions.append(func);
     }
   }
   VectorData data = functions.release();
@@ -1337,7 +1337,6 @@ static bool rna_struct_is_public(CollectionPropertyIterator * /*iter*/, void *da
 static void rna_BlenderRNA_structs_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   BlenderRNA *brna = static_cast<BlenderRNA *>(ptr->data);
-  static_assert(sizeof(StructRNA *) == sizeof(std::unique_ptr<StructRNA>));
   rna_iterator_array_begin(iter,
                            ptr,
                            brna->structs.data(),
@@ -1356,7 +1355,7 @@ static int rna_BlenderRNA_structs_length(PointerRNA *ptr)
 static bool rna_BlenderRNA_structs_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
 {
   BlenderRNA *brna = static_cast<BlenderRNA *>(ptr->data);
-  StructRNA *srna = index < brna->structs.size() ? brna->structs[index].get() : nullptr;
+  StructRNA *srna = index < brna->structs.size() ? brna->structs[index] : nullptr;
   if (srna != nullptr) {
     *r_ptr = RNA_pointer_create_discrete(nullptr, RNA_Struct, srna);
     return true;

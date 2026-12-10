@@ -92,7 +92,7 @@ void RNA_init()
 
   brna.structs_map.reserve(2048);
 
-  for (std::unique_ptr<StructRNA> &srna : RNA_blender_rna_get().structs) {
+  for (StructRNA *srna : RNA_blender_rna_get().structs) {
     if (!srna->cont.prop_lookup_set) {
       srna->cont.prop_lookup_set =
           MEM_new<CustomIDVectorSet<PropertyRNA *, PropertyRNAIdentifierGetter>>(__func__);
@@ -104,24 +104,24 @@ void RNA_init()
       }
     }
     BLI_assert(srna->flag & STRUCT_PUBLIC_NAMESPACE);
-    brna.structs_map.add(srna->identifier, srna.get());
+    brna.structs_map.add(srna->identifier, srna);
   }
 }
 
 void RNA_bpy_exit()
 {
 #ifdef WITH_PYTHON
-  for (std::unique_ptr<StructRNA> &srna : RNA_blender_rna_get().structs) {
+  for (StructRNA *srna : RNA_blender_rna_get().structs) {
     /* NOTE(@ideasman42): each call locks the Python's GIL. Only locking/unlocking once
      * is possible but gives barely measurable speedup (< ~1millisecond) so leave as-is. */
-    BPY_free_srna_pytype(srna.get());
+    BPY_free_srna_pytype(srna);
   }
 #endif
 }
 
 void RNA_exit()
 {
-  for (std::unique_ptr<StructRNA> &srna : RNA_blender_rna_get().structs) {
+  for (StructRNA *srna : RNA_blender_rna_get().structs) {
     MEM_SAFE_DELETE(srna->cont.prop_lookup_set);
   }
 
@@ -1153,12 +1153,12 @@ FunctionRNA *RNA_struct_find_function(StructRNA *srna, const char *identifier_c_
     return nullptr;
   }
   for (; srna; srna = srna->base) {
-    std::unique_ptr<FunctionRNA> *func = std::find_if(
-        srna->functions.begin(), srna->functions.end(), [&](const auto &func) {
+    FunctionRNA *const *func = std::find_if(
+        srna->functions.begin(), srna->functions.end(), [&](const FunctionRNA *func) {
           return func->identifier == *identifier;
         });
     if (func != srna->functions.end()) {
-      return func->get();
+      return *func;
     }
   }
   return nullptr;
@@ -1185,7 +1185,7 @@ FunctionRNA *RNA_struct_find_function(StructRNA *srna, const char *identifier_c_
 #endif
 }
 
-Span<std::unique_ptr<FunctionRNA>> RNA_struct_type_functions(StructRNA *srna)
+Span<FunctionRNA *> RNA_struct_type_functions(StructRNA *srna)
 {
   return srna->functions;
 }
@@ -2635,10 +2635,10 @@ static void rna_property_update(
       if (prop->flag & PROP_CONTEXT_UPDATE) {
         if (C) {
           if ((prop->flag & PROP_CONTEXT_PROPERTY_UPDATE) == PROP_CONTEXT_PROPERTY_UPDATE) {
-            (reinterpret_cast<ContextPropUpdateFunc>(prop->update))(C, ptr, prop);
+            prop->update_context_property(C, ptr, prop);
           }
           else {
-            reinterpret_cast<ContextUpdateFunc>(reinterpret_cast<void *>(prop->update))(C, ptr);
+            prop->update_context(C, ptr);
           }
         }
       }
