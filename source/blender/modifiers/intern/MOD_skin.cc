@@ -43,7 +43,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_heap_simple.hh"
 #include "BLI_math_geom_c.hh"
@@ -726,7 +726,7 @@ struct EdgeStackElem {
 };
 
 static void build_emats_stack(BLI_Stack *stack,
-                              BLI_bitmap *visited_e,
+                              MutableBitSpan visited_e,
                               EMat *emat,
                               GroupedSpan<int> emap,
                               const Span<int2> edges,
@@ -741,12 +741,12 @@ static void build_emats_stack(BLI_Stack *stack,
   e = stack_elem.e;
 
   /* Skip if edge already visited */
-  if (BLI_BITMAP_TEST(visited_e, e)) {
+  if (visited_e[e]) {
     return;
   }
 
   /* Mark edge as visited */
-  BLI_BITMAP_ENABLE(visited_e, e);
+  visited_e[e].set();
 
   /* Process edge */
 
@@ -817,12 +817,11 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
   BLI_Stack *stack;
   EMat *emat;
   EdgeStackElem stack_elem;
-  BLI_bitmap *visited_e;
   int i, v;
 
   stack = BLI_stack_new(sizeof(stack_elem), "build_edge_mats.stack");
 
-  visited_e = BLI_BITMAP_NEW(edges.size(), "build_edge_mats.visited_e");
+  BitVector<> visited_e(edges.size());
   emat = MEM_new_array_zeroed<EMat>(edges.size(), __func__);
 
   /* Edge matrices are built from the root nodes, add all roots with
@@ -860,7 +859,6 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
     build_emats_stack(stack, visited_e, emat, emap, edges, vert_positions);
   }
 
-  MEM_delete(visited_e);
   BLI_stack_free(stack);
 
   return emat;

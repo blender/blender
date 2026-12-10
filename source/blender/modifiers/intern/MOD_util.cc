@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
@@ -91,7 +91,7 @@ void MOD_get_texture_coords(MappingInfoModifierData *dmd,
     if (!uv_map_names.is_empty()) {
       const OffsetIndices faces = mesh->faces();
       const Span<int> corner_verts = mesh->corner_verts();
-      BLI_bitmap *done = BLI_BITMAP_NEW(verts_num, __func__);
+      BitVector<> done(verts_num);
       const StringRef uvname = uv_map_names.contains(dmd->uvlayer_name) ?
                                    dmd->uvlayer_name :
                                    mesh->active_uv_map_name();
@@ -104,16 +104,15 @@ void MOD_get_texture_coords(MappingInfoModifierData *dmd,
         const IndexRange face = faces[i];
         for (const int corner : face) {
           const int vert = corner_verts[corner];
-          if (!BLI_BITMAP_TEST(done, vert)) {
+          if (!done[vert]) {
             /* remap UVs from [0, 1] to [-1, 1] */
             r_texco[vert][0] = (uv_map[corner][0] * 2.0f) - 1.0f;
             r_texco[vert][1] = (uv_map[corner][1] * 2.0f) - 1.0f;
-            BLI_BITMAP_ENABLE(done, vert);
+            done[vert].set();
           }
         }
       }
 
-      MEM_delete(done);
       return;
     }
 
