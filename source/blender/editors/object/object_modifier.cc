@@ -27,7 +27,7 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_implicit_sharing.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -2762,7 +2762,7 @@ static void skin_armature_bone_create(Object *skin_ob,
                                       const Span<float3> positions,
                                       const int2 *edges,
                                       bArmature *arm,
-                                      BLI_bitmap *edges_visited,
+                                      MutableBitSpan edges_visited,
                                       const GroupedSpan<int> emap,
                                       EditBone *parent_bone,
                                       int parent_v)
@@ -2772,10 +2772,10 @@ static void skin_armature_bone_create(Object *skin_ob,
     const int2 &edge = edges[endx];
 
     /* ignore edge if already visited */
-    if (BLI_BITMAP_TEST(edges_visited, endx)) {
+    if (edges_visited[endx]) {
       continue;
     }
-    BLI_BITMAP_ENABLE(edges_visited, endx);
+    edges_visited[endx].set();
 
     int v = bke::mesh::edge_other_vert(edge, parent_v);
 
@@ -2836,7 +2836,7 @@ static Object *modifier_skin_armature_create(Depsgraph *depsgraph, Main *bmain, 
   const GroupedSpan<int> emap = bke::mesh::build_vert_to_edge_map(
       me_edges, mesh->verts_num, vert_to_edge_offsets, vert_to_edge_indices);
 
-  BLI_bitmap *edges_visited = BLI_BITMAP_NEW(mesh->edges_num, "edge_visited");
+  BitVector<> edges_visited(mesh->edges_num);
 
   /* NOTE: we use EditBones here, easier to set them up and use
    * edit-armature functions to convert back to regular bones */
@@ -2863,8 +2863,6 @@ static Object *modifier_skin_armature_create(Depsgraph *depsgraph, Main *bmain, 
       }
     }
   }
-
-  MEM_delete(edges_visited);
 
   ED_armature_from_edit(bmain, arm);
   ED_armature_edit_free(arm);

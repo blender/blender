@@ -20,7 +20,7 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_array.hh"
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -2242,18 +2242,18 @@ void vgroup_mirror(Object *ob,
         goto cleanup;
       }
 
-      BLI_bitmap *vert_tag = BLI_BITMAP_NEW(mesh->verts_num, __func__);
+      BitVector<> vert_tag(mesh->verts_num);
       MutableSpan<MDeformVert> dverts = mesh->deform_verts_for_write();
       const bke::AttributeAccessor attributes = mesh->attributes();
       const VArray<bool> select_vert = *attributes.lookup_or_default<bool>(
           ".select_vert", bke::AttrDomain::Point, false);
 
       for (int vidx = 0; vidx < mesh->verts_num; vidx++) {
-        if (!BLI_BITMAP_TEST(vert_tag, vidx)) {
+        if (!vert_tag[vidx]) {
           int vidx_mirr;
           if ((vidx_mirr = mesh_get_x_mirror_vert(ob, nullptr, vidx, use_topology)) != -1) {
             if (vidx != vidx_mirr) {
-              if (!BLI_BITMAP_TEST(vert_tag, vidx_mirr)) {
+              if (!vert_tag[vidx_mirr]) {
                 const bool sel = use_sel ? select_vert[vidx] : true;
                 const bool sel_mirr = use_sel ? select_vert[vidx_mirr] : true;
 
@@ -2271,8 +2271,8 @@ void vgroup_mirror(Object *ob,
                   totmirr++;
                 }
 
-                BLI_BITMAP_ENABLE(vert_tag, vidx);
-                BLI_BITMAP_ENABLE(vert_tag, vidx_mirr);
+                vert_tag[vidx].set();
+                vert_tag[vidx_mirr].set();
               }
             }
           }
@@ -2281,8 +2281,6 @@ void vgroup_mirror(Object *ob,
           }
         }
       }
-
-      MEM_delete(vert_tag);
     }
   }
   else if (ob->type == OB_LATTICE) {
