@@ -10,6 +10,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
+#include "BLI_ustring.hh"
 
 #include "NOD_compositor_nodes_srna.hh"
 #include "NOD_socket.hh"
@@ -141,11 +142,8 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &tree,
                                               GeneratedTreeSrnaData &r_generated)
 {
   const bke::bNodeSocketType &stype = socket.socket_typeinfo();
-  const StringRefNull srna_identifier = r_generated.scope.allocator().copy_string(
-      socket.identifier);
-
   rna::StructBuilder srna = rna::add_struct(
-      r_generated.generated_rna, srna_identifier.c_str(), RNA_PropertyGroup);
+      r_generated.generated_rna, UString(socket.identifier), RNA_PropertyGroup);
   srna.path_func(context.path_func);
   if (stype.make_compositor_nodes_input_srna) {
     stype.make_compositor_nodes_input_srna(tree, srna, socket, r_generated);
@@ -166,8 +164,9 @@ static StructRNA *create_inputs_srna(const bNodeTree &tree,
     if (!socket_srna) {
       continue;
     }
-    const StringRefNull identifier = r_generated.scope.allocator().copy_string(socket->identifier);
-    srna.add_pointer(identifier.c_str()).struct_type(socket_srna).label(socket->name().c_str());
+    srna.add_pointer(UString(socket->identifier))
+        .struct_type(socket_srna)
+        .label(socket->name().c_str());
   }
 
   return srna;
@@ -178,17 +177,13 @@ static StructRNA *create_panels_srna(const bNodeTree &tree, GeneratedTreeSrnaDat
   rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, "CompositorNodesInterfacePanels", RNA_PropertyGroup);
 
-  LinearAllocator<> &allocator = r_generated.scope.allocator();
-
   tree.ensure_interface_cache();
   for (const bNodeTreeInterfaceItem *item : tree.interface_items()) {
     if (item->item_type != NodeTreeInterfaceItemType::Panel) {
       continue;
     }
     const auto &panel = *reinterpret_cast<const bNodeTreeInterfacePanel *>(item);
-    const StringRefNull identifier = allocator.copy_string(
-        fmt::format("open_{}", panel.identifier));
-    srna.add_bool(identifier.c_str())
+    srna.add_bool(UString(fmt::format("open_{}", panel.identifier)))
         .label("Is Open")
         .default_value(!(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED))
         .no_deg_update();

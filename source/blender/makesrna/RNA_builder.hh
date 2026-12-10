@@ -36,6 +36,7 @@
 namespace blender {
 
 struct Scene;
+class UString;
 template<typename T, int Size> struct VecBase;
 
 using RNAPropertyUpdateFunc = void (*)(Main *, Scene *, PointerRNA *);
@@ -140,6 +141,8 @@ class StructBuilder {
   /** Function calling C function `call`, or a callback for registerable structs if null. */
   FunctionBuilder add_function(const char *identifier, const char *call = nullptr);
   FunctionBuilder add_function(const char *identifier, CallFunc call);
+  FunctionBuilder add_function(UString identifier, const char *call = nullptr);
+  FunctionBuilder add_function(UString identifier, CallFunc call);
 
   /** Change the identifier, and update the struct lookup map of `brna`. */
   StructBuilder &identifier(BlenderRNA &brna, const char *identifier);
@@ -148,6 +151,8 @@ class StructBuilder {
    * name the struct for the purpose of useful error messages.
    */
   StructBuilder &identifier(const char *identifier);
+  StructBuilder &identifier(BlenderRNA &brna, UString identifier);
+  StructBuilder &identifier(UString identifier);
 
   BoolPropertyBuilder add_bool(const char *identifier, PropertySubType subtype = PROP_NONE);
   IntPropertyBuilder add_int(const char *identifier, PropertySubType subtype = PROP_NONE);
@@ -185,11 +190,45 @@ class StructBuilder {
   PropertyBuilder add_property(const char *identifier,
                                PropertyType type,
                                PropertySubType subtype = PROP_NONE);
+
+  /** Variants taking an existing #UString identifier. */
+  BoolPropertyBuilder add_bool(UString identifier, PropertySubType subtype = PROP_NONE);
+  IntPropertyBuilder add_int(UString identifier, PropertySubType subtype = PROP_NONE);
+  FloatPropertyBuilder add_float(UString identifier, PropertySubType subtype = PROP_NONE);
+  BoolArrayPropertyBuilder add_bool_array(UString identifier,
+                                          int length,
+                                          PropertySubType subtype = PROP_NONE);
+  BoolArrayPropertyBuilder add_bool_array(UString identifier,
+                                          Span<int> lengths,
+                                          PropertySubType subtype = PROP_NONE);
+  IntArrayPropertyBuilder add_int_array(UString identifier,
+                                        int length,
+                                        PropertySubType subtype = PROP_NONE);
+  IntArrayPropertyBuilder add_int_array(UString identifier,
+                                        Span<int> lengths,
+                                        PropertySubType subtype = PROP_NONE);
+  FloatArrayPropertyBuilder add_float_array(UString identifier,
+                                            int length,
+                                            PropertySubType subtype = PROP_NONE);
+  FloatArrayPropertyBuilder add_float_array(UString identifier,
+                                            Span<int> lengths,
+                                            PropertySubType subtype = PROP_NONE);
+  StringPropertyBuilder add_string(UString identifier, PropertySubType subtype = PROP_NONE);
+  EnumPropertyBuilder add_enum(UString identifier, PropertySubType subtype = PROP_NONE);
+  EnumPropertyBuilder add_enum_flag(UString identifier, PropertySubType subtype = PROP_NONE);
+  PointerPropertyBuilder add_pointer(UString identifier, PropertySubType subtype = PROP_NONE);
+  CollectionPropertyBuilder add_collection(UString identifier,
+                                           PropertySubType subtype = PROP_NONE);
+  PropertyBuilder add_property(UString identifier,
+                               PropertyType type,
+                               PropertySubType subtype = PROP_NONE);
 };
 
 /** Define a new struct, inheriting from struct `from` if not null. */
 StructBuilder add_struct(BlenderRNA *brna, const char *identifier, const char *from = nullptr);
 StructBuilder add_struct(BlenderRNA *brna, const char *identifier, StructRNA *from);
+StructBuilder add_struct(BlenderRNA *brna, UString identifier, const char *from = nullptr);
+StructBuilder add_struct(BlenderRNA *brna, UString identifier, StructRNA *from);
 
 /** \} */
 
@@ -265,6 +304,38 @@ class FunctionBuilder {
                                            PropertySubType subtype = PROP_NONE);
   /** Property with type known only at runtime, prefer the typed functions. */
   PropertyBuilder add_property(const char *identifier,
+                               PropertyType type,
+                               PropertySubType subtype = PROP_NONE);
+
+  /** Variants taking an existing #UString identifier. */
+  BoolPropertyBuilder add_bool(UString identifier, PropertySubType subtype = PROP_NONE);
+  IntPropertyBuilder add_int(UString identifier, PropertySubType subtype = PROP_NONE);
+  FloatPropertyBuilder add_float(UString identifier, PropertySubType subtype = PROP_NONE);
+  BoolArrayPropertyBuilder add_bool_array(UString identifier,
+                                          int length,
+                                          PropertySubType subtype = PROP_NONE);
+  BoolArrayPropertyBuilder add_bool_array(UString identifier,
+                                          Span<int> lengths,
+                                          PropertySubType subtype = PROP_NONE);
+  IntArrayPropertyBuilder add_int_array(UString identifier,
+                                        int length,
+                                        PropertySubType subtype = PROP_NONE);
+  IntArrayPropertyBuilder add_int_array(UString identifier,
+                                        Span<int> lengths,
+                                        PropertySubType subtype = PROP_NONE);
+  FloatArrayPropertyBuilder add_float_array(UString identifier,
+                                            int length,
+                                            PropertySubType subtype = PROP_NONE);
+  FloatArrayPropertyBuilder add_float_array(UString identifier,
+                                            Span<int> lengths,
+                                            PropertySubType subtype = PROP_NONE);
+  StringPropertyBuilder add_string(UString identifier, PropertySubType subtype = PROP_NONE);
+  EnumPropertyBuilder add_enum(UString identifier, PropertySubType subtype = PROP_NONE);
+  EnumPropertyBuilder add_enum_flag(UString identifier, PropertySubType subtype = PROP_NONE);
+  PointerPropertyBuilder add_pointer(UString identifier, PropertySubType subtype = PROP_NONE);
+  CollectionPropertyBuilder add_collection(UString identifier,
+                                           PropertySubType subtype = PROP_NONE);
+  PropertyBuilder add_property(UString identifier,
                                PropertyType type,
                                PropertySubType subtype = PROP_NONE);
 };

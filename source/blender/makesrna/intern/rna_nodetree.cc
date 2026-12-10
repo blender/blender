@@ -872,7 +872,7 @@ static StructRNA *rna_NodeTree_register(Main *bmain,
 
   nt->type = NTREE_CUSTOM;
 
-  nt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), nt->idname.c_str(), RNA_NodeTree);
+  nt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), nt->idname, RNA_NodeTree);
   nt->rna_ext.data = data;
   nt->rna_ext.call = call;
   nt->rna_ext.free = free;
@@ -1807,7 +1807,7 @@ static bke::bNodeType *rna_Node_register_base(Main *bmain,
   nt = MEM_new<bke::bNodeType>(__func__, dummy_nt);
   nt->free_self = [](bke::bNodeType *type) { MEM_delete(type); };
 
-  nt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), nt->idname.c_str(), basetype);
+  nt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), nt->idname, basetype);
   nt->rna_ext.data = data;
   nt->rna_ext.call = call;
   nt->rna_ext.free = free;

@@ -10,6 +10,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
+#include "BLI_ustring.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -108,12 +109,8 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &tree,
                                               GeneratedTreeSrnaData &r_generated)
 {
   const bke::bNodeSocketType &stype = socket.socket_typeinfo();
-  // TODO: Does this actually need to copy the string?
-  const StringRefNull srna_identifier = r_generated.scope.allocator().copy_string(
-      socket.identifier);
-
   rna::StructBuilder srna = rna::add_struct(
-      r_generated.generated_rna, srna_identifier.c_str(), RNA_PropertyGroup);
+      r_generated.generated_rna, UString(socket.identifier), RNA_PropertyGroup);
   srna.path_func(rna_NodesModifierPropertyInput_path);
   if (stype.make_geometry_nodes_input_srna) {
     stype.make_geometry_nodes_input_srna(tree, srna, socket, r_generated);
@@ -132,8 +129,7 @@ static StructRNA *create_inputs_srna(const bNodeTree &tree, GeneratedTreeSrnaDat
     if (!socket_srna) {
       continue;
     }
-    const StringRefNull identifier = r_generated.scope.allocator().copy_string(socket->identifier);
-    srna.add_pointer(identifier.c_str())
+    srna.add_pointer(UString(socket->identifier))
         .struct_type(socket_srna)
         .label(socket->name().c_str())
         .overridable_library();
@@ -169,13 +165,13 @@ static StructRNA *create_outputs_srna(const bNodeTree &tree, GeneratedTreeSrnaDa
       continue;
     }
 
-    const StringRefNull identifier = allocator.copy_string(output->identifier);
+    const UString identifier(output->identifier);
     const StringRefNull name = allocator.copy_string(output->name());
     const StringRefNull description = allocator.copy_string(output->description());
     const StringRefNull default_value = allocator.copy_string(output->default_attribute_name);
 
     rna::StructBuilder output_srna = rna::add_struct(
-        r_generated.generated_rna, identifier.c_str(), RNA_PropertyGroup);
+        r_generated.generated_rna, identifier, RNA_PropertyGroup);
     output_srna.path_func(rna_NodesModifierPropertyOutput_path);
     output_srna.add_string("attribute_name")
         .label(name.c_str())
@@ -184,7 +180,7 @@ static StructRNA *create_outputs_srna(const bNodeTree &tree, GeneratedTreeSrnaDa
         .force_geometry_eval()
         .update(geometry_nodes_property_update)
         .overridable_library();
-    srna.add_pointer(identifier.c_str())
+    srna.add_pointer(identifier)
         .struct_type(output_srna)
         .label(name.c_str())
         .overridable_library();
@@ -198,17 +194,13 @@ static StructRNA *create_panels_srna(const bNodeTree &tree, GeneratedTreeSrnaDat
   rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, "GeometryNodesInterfacePanels", RNA_PropertyGroup);
 
-  LinearAllocator<> &allocator = r_generated.scope.allocator();
-
   tree.ensure_interface_cache();
   for (const bNodeTreeInterfaceItem *item : tree.interface_items()) {
     if (item->item_type != NodeTreeInterfaceItemType::Panel) {
       continue;
     }
     const auto &panel = *reinterpret_cast<const bNodeTreeInterfacePanel *>(item);
-    const StringRefNull identifier = allocator.copy_string(
-        fmt::format("open_{}", panel.identifier));
-    srna.add_bool(identifier.c_str())
+    srna.add_bool(UString(fmt::format("open_{}", panel.identifier)))
         .label("Is Open")
         .default_value(!(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED))
         .no_deg_update();

@@ -870,7 +870,7 @@ static StructDefRNA *rna_find_def_struct(StructRNA *srna)
 }
 #endif
 
-rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, StructRNA *srnafrom)
+rna::StructBuilder rna::add_struct(BlenderRNA *brna, const UString identifier, StructRNA *srnafrom)
 {
   StructRNA *srna;
   PropertyRNA *prop;
@@ -879,8 +879,8 @@ rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, Str
   StructDefRNA *dsfrom = nullptr;
   const char *error = nullptr;
 
-  if (!RNA_validate_identifier(identifier, false, &error)) {
-    CLOG_ERROR(&LOG, "struct identifier \"%s\" error - %s", identifier, error);
+  if (!RNA_validate_identifier(identifier.c_str(), false, &error)) {
+    CLOG_ERROR(&LOG, "struct identifier \"%s\" error - %s", identifier.c_str(), error);
     DefRNA.error = true;
   }
 #endif
@@ -917,8 +917,8 @@ rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, Str
 #endif
   }
 
-  srna->identifier = UString(identifier);
-  srna->name = identifier; /* may be overwritten later by StructBuilder::label */
+  srna->identifier = identifier;
+  srna->name = identifier.c_str(); /* may be overwritten later by StructBuilder::label */
   srna->description = "";
   /* may be overwritten later by StructBuilder::translation_context */
   srna->translation_context = BLT_I18NCONTEXT_DEFAULT_BPYRNA;
@@ -999,8 +999,13 @@ rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, Str
   return srna;
 }
 
+rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, StructRNA *srnafrom)
+{
+  return add_struct(brna, UString(identifier), srnafrom);
+}
+
 #ifndef RNA_RUNTIME
-rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, const char *from)
+rna::StructBuilder rna::add_struct(BlenderRNA *brna, const UString identifier, const char *from)
 {
   StructRNA *srnafrom = nullptr;
 
@@ -1009,12 +1014,17 @@ rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, con
     /* Inline RNA_struct_find(...) because it won't link from here. */
     srnafrom = brna->structs_map.lookup_default(UString(from), nullptr);
     if (!srnafrom) {
-      CLOG_ERROR(&LOG, "struct %s not found to define %s.", from, identifier);
+      CLOG_ERROR(&LOG, "struct %s not found to define %s.", from, identifier.c_str());
       DefRNA.error = true;
     }
   }
 
   return add_struct(brna, identifier, srnafrom);
+}
+
+rna::StructBuilder rna::add_struct(BlenderRNA *brna, const char *identifier, const char *from)
+{
+  return add_struct(brna, UString(identifier), from);
 }
 
 rna::StructBuilder &rna::StructBuilder::sdna(const char *structname)
@@ -1262,28 +1272,38 @@ rna::StructBuilder &rna::StructBuilder::path_func(const StructPathFunc path)
 }
 
 #ifdef RNA_RUNTIME
-rna::StructBuilder &rna::StructBuilder::identifier(BlenderRNA &brna, const char *identifier)
+rna::StructBuilder &rna::StructBuilder::identifier(BlenderRNA &brna, const UString identifier)
 {
   /* Operator registration may set twice, see: operator_properties_init */
   if (srna_->flag & STRUCT_PUBLIC_NAMESPACE) {
     if (identifier != srna_->identifier) {
-      if (srna_->identifier[0] != '\0') {
+      if (!srna_->identifier.is_empty()) {
         brna.structs_map.remove(srna_->identifier);
       }
-      if (identifier[0] != '\0') {
-        brna.structs_map.add(UString(identifier), srna_);
+      if (!identifier.is_empty()) {
+        brna.structs_map.add(identifier, srna_);
       }
     }
   }
 
-  srna_->identifier = UString(identifier);
+  srna_->identifier = identifier;
+  return *this;
+}
+
+rna::StructBuilder &rna::StructBuilder::identifier(BlenderRNA &brna, const char *identifier)
+{
+  return this->identifier(brna, UString(identifier));
+}
+
+rna::StructBuilder &rna::StructBuilder::identifier(const UString identifier)
+{
+  srna_->identifier = identifier;
   return *this;
 }
 
 rna::StructBuilder &rna::StructBuilder::identifier(const char *identifier)
 {
-  srna_->identifier = UString(identifier);
-  return *this;
+  return this->identifier(UString(identifier));
 }
 #endif
 
@@ -1314,14 +1334,12 @@ rna::StructBuilder &rna::StructBuilder::translation_context(const char *context)
 /* Property Definition */
 
 static PropertyRNA *rna_def_property(StructOrFunctionRNA *cont_,
-                                     const char *identifier_c_str,
+                                     const UString identifier,
                                      int type,
                                      int subtype)
 {
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
-
-  const UString identifier(identifier_c_str);
 
 #ifndef RNA_RUNTIME
   PropertyDefRNA *dprop = nullptr;
@@ -1551,7 +1569,7 @@ static void rna_def_property_multi_array(PropertyRNA *prop, int dimension, const
  * after all definitions since the DNA member may still change.
  */
 static PropertyRNA *rna_def_scalar_property(StructRNA *srna,
-                                            const char *identifier,
+                                            const UString identifier,
                                             const PropertyType type,
                                             const PropertySubType subtype)
 {
@@ -1566,7 +1584,7 @@ static PropertyRNA *rna_def_scalar_property(StructRNA *srna,
 
 /** Add an array property, with lengths overriding those from DNA mapping by identifier. */
 static PropertyRNA *rna_def_array_property(StructOrFunctionRNA *cont,
-                                           const char *identifier,
+                                           const UString identifier,
                                            const PropertyType type,
                                            const PropertySubType subtype,
                                            const Span<int> lengths)
@@ -1581,32 +1599,32 @@ static PropertyRNA *rna_def_array_property(StructOrFunctionRNA *cont,
   return prop;
 }
 
-rna::BoolPropertyBuilder rna::StructBuilder::add_bool(const char *identifier,
+rna::BoolPropertyBuilder rna::StructBuilder::add_bool(const UString identifier,
                                                       const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_scalar_property(srna_, identifier, PROP_BOOLEAN, subtype)};
 }
 
-rna::IntPropertyBuilder rna::StructBuilder::add_int(const char *identifier,
+rna::IntPropertyBuilder rna::StructBuilder::add_int(const UString identifier,
                                                     const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_scalar_property(srna_, identifier, PROP_INT, subtype)};
 }
 
-rna::FloatPropertyBuilder rna::StructBuilder::add_float(const char *identifier,
+rna::FloatPropertyBuilder rna::StructBuilder::add_float(const UString identifier,
                                                         const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_scalar_property(srna_, identifier, PROP_FLOAT, subtype)};
 }
 
-rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const char *identifier,
+rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const UString identifier,
                                                                  const int length,
                                                                  const PropertySubType subtype)
 {
   return add_bool_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const char *identifier,
+rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const UString identifier,
                                                                  const Span<int> lengths,
                                                                  const PropertySubType subtype)
 {
@@ -1614,47 +1632,47 @@ rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const char *ide
       srna_, nullptr, rna_def_array_property(srna_, identifier, PROP_BOOLEAN, subtype, lengths)};
 }
 
-rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const char *identifier,
+rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const UString identifier,
                                                                const int length,
                                                                const PropertySubType subtype)
 {
   return add_int_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const char *identifier,
+rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const UString identifier,
                                                                const Span<int> lengths,
                                                                const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_array_property(srna_, identifier, PROP_INT, subtype, lengths)};
 }
 
-rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const char *identifier,
+rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const UString identifier,
                                                                    const int length,
                                                                    const PropertySubType subtype)
 {
   return add_float_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const char *identifier,
+rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const UString identifier,
                                                                    const Span<int> lengths,
                                                                    const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_array_property(srna_, identifier, PROP_FLOAT, subtype, lengths)};
 }
 
-rna::StringPropertyBuilder rna::StructBuilder::add_string(const char *identifier,
+rna::StringPropertyBuilder rna::StructBuilder::add_string(const UString identifier,
                                                           const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_STRING, subtype)};
 }
 
-rna::EnumPropertyBuilder rna::StructBuilder::add_enum(const char *identifier,
+rna::EnumPropertyBuilder rna::StructBuilder::add_enum(const UString identifier,
                                                       const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_ENUM, subtype)};
 }
 
-rna::EnumPropertyBuilder rna::StructBuilder::add_enum_flag(const char *identifier,
+rna::EnumPropertyBuilder rna::StructBuilder::add_enum_flag(const UString identifier,
                                                            const PropertySubType subtype)
 {
   PropertyRNA *prop = rna_def_property(srna_, identifier, PROP_ENUM, subtype);
@@ -1662,51 +1680,51 @@ rna::EnumPropertyBuilder rna::StructBuilder::add_enum_flag(const char *identifie
   return {srna_, nullptr, prop};
 }
 
-rna::PointerPropertyBuilder rna::StructBuilder::add_pointer(const char *identifier,
+rna::PointerPropertyBuilder rna::StructBuilder::add_pointer(const UString identifier,
                                                             const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_POINTER, subtype)};
 }
 
-rna::CollectionPropertyBuilder rna::StructBuilder::add_collection(const char *identifier,
+rna::CollectionPropertyBuilder rna::StructBuilder::add_collection(const UString identifier,
                                                                   const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_COLLECTION, subtype)};
 }
 
-rna::PropertyBuilder rna::StructBuilder::add_property(const char *identifier,
+rna::PropertyBuilder rna::StructBuilder::add_property(const UString identifier,
                                                       const PropertyType type,
                                                       const PropertySubType subtype)
 {
   return {srna_, nullptr, rna_def_property(srna_, identifier, type, subtype)};
 }
 
-rna::BoolPropertyBuilder rna::FunctionBuilder::add_bool(const char *identifier,
+rna::BoolPropertyBuilder rna::FunctionBuilder::add_bool(const UString identifier,
                                                         const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_property(func_, identifier, PROP_BOOLEAN, subtype)};
 }
 
-rna::IntPropertyBuilder rna::FunctionBuilder::add_int(const char *identifier,
+rna::IntPropertyBuilder rna::FunctionBuilder::add_int(const UString identifier,
                                                       const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_property(func_, identifier, PROP_INT, subtype)};
 }
 
-rna::FloatPropertyBuilder rna::FunctionBuilder::add_float(const char *identifier,
+rna::FloatPropertyBuilder rna::FunctionBuilder::add_float(const UString identifier,
                                                           const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_property(func_, identifier, PROP_FLOAT, subtype)};
 }
 
-rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
+rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const UString identifier,
                                                                    const int length,
                                                                    const PropertySubType subtype)
 {
   return add_bool_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
+rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const UString identifier,
                                                                    const Span<int> lengths,
                                                                    const PropertySubType subtype)
 {
@@ -1714,47 +1732,47 @@ rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const char *i
       nullptr, func_, rna_def_array_property(func_, identifier, PROP_BOOLEAN, subtype, lengths)};
 }
 
-rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
+rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const UString identifier,
                                                                  const int length,
                                                                  const PropertySubType subtype)
 {
   return add_int_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
+rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const UString identifier,
                                                                  const Span<int> lengths,
                                                                  const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_array_property(func_, identifier, PROP_INT, subtype, lengths)};
 }
 
-rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const char *identifier,
+rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const UString identifier,
                                                                      const int length,
                                                                      const PropertySubType subtype)
 {
   return add_float_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const char *identifier,
+rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const UString identifier,
                                                                      const Span<int> lengths,
                                                                      const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_array_property(func_, identifier, PROP_FLOAT, subtype, lengths)};
 }
 
-rna::StringPropertyBuilder rna::FunctionBuilder::add_string(const char *identifier,
+rna::StringPropertyBuilder rna::FunctionBuilder::add_string(const UString identifier,
                                                             const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_property(func_, identifier, PROP_STRING, subtype)};
 }
 
-rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum(const char *identifier,
+rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum(const UString identifier,
                                                         const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_property(func_, identifier, PROP_ENUM, subtype)};
 }
 
-rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum_flag(const char *identifier,
+rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum_flag(const UString identifier,
                                                              const PropertySubType subtype)
 {
   PropertyRNA *prop = rna_def_property(func_, identifier, PROP_ENUM, subtype);
@@ -1762,23 +1780,217 @@ rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum_flag(const char *identif
   return {nullptr, func_, prop};
 }
 
-rna::PointerPropertyBuilder rna::FunctionBuilder::add_pointer(const char *identifier,
+rna::PointerPropertyBuilder rna::FunctionBuilder::add_pointer(const UString identifier,
                                                               const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_property(func_, identifier, PROP_POINTER, subtype)};
 }
 
-rna::CollectionPropertyBuilder rna::FunctionBuilder::add_collection(const char *identifier,
+rna::CollectionPropertyBuilder rna::FunctionBuilder::add_collection(const UString identifier,
                                                                     const PropertySubType subtype)
 {
   return {nullptr, func_, rna_def_property(func_, identifier, PROP_COLLECTION, subtype)};
+}
+
+rna::PropertyBuilder rna::FunctionBuilder::add_property(const UString identifier,
+                                                        const PropertyType type,
+                                                        const PropertySubType subtype)
+{
+  return {nullptr, func_, rna_def_property(func_, identifier, type, subtype)};
+}
+
+rna::BoolPropertyBuilder rna::StructBuilder::add_bool(const char *identifier,
+                                                      const PropertySubType subtype)
+{
+  return add_bool(UString(identifier), subtype);
+}
+
+rna::IntPropertyBuilder rna::StructBuilder::add_int(const char *identifier,
+                                                    const PropertySubType subtype)
+{
+  return add_int(UString(identifier), subtype);
+}
+
+rna::FloatPropertyBuilder rna::StructBuilder::add_float(const char *identifier,
+                                                        const PropertySubType subtype)
+{
+  return add_float(UString(identifier), subtype);
+}
+
+rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const char *identifier,
+                                                                 const int length,
+                                                                 const PropertySubType subtype)
+{
+  return add_bool_array(UString(identifier), length, subtype);
+}
+
+rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const char *identifier,
+                                                                 const Span<int> lengths,
+                                                                 const PropertySubType subtype)
+{
+  return add_bool_array(UString(identifier), lengths, subtype);
+}
+
+rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const char *identifier,
+                                                               const int length,
+                                                               const PropertySubType subtype)
+{
+  return add_int_array(UString(identifier), length, subtype);
+}
+
+rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const char *identifier,
+                                                               const Span<int> lengths,
+                                                               const PropertySubType subtype)
+{
+  return add_int_array(UString(identifier), lengths, subtype);
+}
+
+rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const char *identifier,
+                                                                   const int length,
+                                                                   const PropertySubType subtype)
+{
+  return add_float_array(UString(identifier), length, subtype);
+}
+
+rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const char *identifier,
+                                                                   const Span<int> lengths,
+                                                                   const PropertySubType subtype)
+{
+  return add_float_array(UString(identifier), lengths, subtype);
+}
+
+rna::StringPropertyBuilder rna::StructBuilder::add_string(const char *identifier,
+                                                          const PropertySubType subtype)
+{
+  return add_string(UString(identifier), subtype);
+}
+
+rna::EnumPropertyBuilder rna::StructBuilder::add_enum(const char *identifier,
+                                                      const PropertySubType subtype)
+{
+  return add_enum(UString(identifier), subtype);
+}
+
+rna::EnumPropertyBuilder rna::StructBuilder::add_enum_flag(const char *identifier,
+                                                           const PropertySubType subtype)
+{
+  return add_enum_flag(UString(identifier), subtype);
+}
+
+rna::PointerPropertyBuilder rna::StructBuilder::add_pointer(const char *identifier,
+                                                            const PropertySubType subtype)
+{
+  return add_pointer(UString(identifier), subtype);
+}
+
+rna::CollectionPropertyBuilder rna::StructBuilder::add_collection(const char *identifier,
+                                                                  const PropertySubType subtype)
+{
+  return add_collection(UString(identifier), subtype);
+}
+
+rna::PropertyBuilder rna::StructBuilder::add_property(const char *identifier,
+                                                      const PropertyType type,
+                                                      const PropertySubType subtype)
+{
+  return add_property(UString(identifier), type, subtype);
+}
+
+rna::BoolPropertyBuilder rna::FunctionBuilder::add_bool(const char *identifier,
+                                                        const PropertySubType subtype)
+{
+  return add_bool(UString(identifier), subtype);
+}
+
+rna::IntPropertyBuilder rna::FunctionBuilder::add_int(const char *identifier,
+                                                      const PropertySubType subtype)
+{
+  return add_int(UString(identifier), subtype);
+}
+
+rna::FloatPropertyBuilder rna::FunctionBuilder::add_float(const char *identifier,
+                                                          const PropertySubType subtype)
+{
+  return add_float(UString(identifier), subtype);
+}
+
+rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
+                                                                   const int length,
+                                                                   const PropertySubType subtype)
+{
+  return add_bool_array(UString(identifier), length, subtype);
+}
+
+rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
+                                                                   const Span<int> lengths,
+                                                                   const PropertySubType subtype)
+{
+  return add_bool_array(UString(identifier), lengths, subtype);
+}
+
+rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
+                                                                 const int length,
+                                                                 const PropertySubType subtype)
+{
+  return add_int_array(UString(identifier), length, subtype);
+}
+
+rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
+                                                                 const Span<int> lengths,
+                                                                 const PropertySubType subtype)
+{
+  return add_int_array(UString(identifier), lengths, subtype);
+}
+
+rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const char *identifier,
+                                                                     const int length,
+                                                                     const PropertySubType subtype)
+{
+  return add_float_array(UString(identifier), length, subtype);
+}
+
+rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const char *identifier,
+                                                                     const Span<int> lengths,
+                                                                     const PropertySubType subtype)
+{
+  return add_float_array(UString(identifier), lengths, subtype);
+}
+
+rna::StringPropertyBuilder rna::FunctionBuilder::add_string(const char *identifier,
+                                                            const PropertySubType subtype)
+{
+  return add_string(UString(identifier), subtype);
+}
+
+rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum(const char *identifier,
+                                                        const PropertySubType subtype)
+{
+  return add_enum(UString(identifier), subtype);
+}
+
+rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum_flag(const char *identifier,
+                                                             const PropertySubType subtype)
+{
+  return add_enum_flag(UString(identifier), subtype);
+}
+
+rna::PointerPropertyBuilder rna::FunctionBuilder::add_pointer(const char *identifier,
+                                                              const PropertySubType subtype)
+{
+  return add_pointer(UString(identifier), subtype);
+}
+
+rna::CollectionPropertyBuilder rna::FunctionBuilder::add_collection(const char *identifier,
+                                                                    const PropertySubType subtype)
+{
+  return add_collection(UString(identifier), subtype);
 }
 
 rna::PropertyBuilder rna::FunctionBuilder::add_property(const char *identifier,
                                                         const PropertyType type,
                                                         const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_property(func_, identifier, type, subtype)};
+  return add_property(UString(identifier), type, subtype);
 }
 
 rna::BoolPropertyBuilder::BoolPropertyBuilder(PropertyRNA *prop)
@@ -4540,12 +4752,9 @@ static FunctionRNA *rna_def_function(StructRNA *srna, const UString identifier)
   return func;
 }
 
-rna::FunctionBuilder rna::StructBuilder::add_function(const char *identifier_c_str,
-                                                      const char *call)
+rna::FunctionBuilder rna::StructBuilder::add_function(const UString identifier, const char *call)
 {
   FunctionRNA *func;
-
-  const UString identifier(identifier_c_str);
 
   if (std::find_if(srna_->functions.begin(),
                    srna_->functions.end(),
@@ -4568,16 +4777,27 @@ rna::FunctionBuilder rna::StructBuilder::add_function(const char *identifier_c_s
   return func;
 }
 
+rna::FunctionBuilder rna::StructBuilder::add_function(const char *identifier, const char *call)
+{
+  return add_function(UString(identifier), call);
+}
+
 #ifdef RNA_RUNTIME
-rna::FunctionBuilder rna::StructBuilder::add_function(const char *identifier, const CallFunc call)
+rna::FunctionBuilder rna::StructBuilder::add_function(const UString identifier,
+                                                      const CallFunc call)
 {
   FunctionRNA *func;
 
-  func = rna_def_function(srna_, UString(identifier));
+  func = rna_def_function(srna_, identifier);
 
   func->call = call;
 
   return func;
+}
+
+rna::FunctionBuilder rna::StructBuilder::add_function(const char *identifier, const CallFunc call)
+{
+  return add_function(UString(identifier), call);
 }
 #endif
 
