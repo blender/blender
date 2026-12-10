@@ -40,6 +40,8 @@ set(PACKAGE_DIR "${CMAKE_CURRENT_BINARY_DIR}/packages" CACHE PATH "default path 
 option(PACKAGE_USE_UPSTREAM_SOURCES "Use sources upstream to download the package sources, when OFF the blender mirror will be used" ON)
 option(PACKAGE_DOWNLOAD_ONLY "Only download the package sources, do not compile dependencies" OFF)
 
+option(WITH_STRICT_BUILD_OPTIONS "Error out when requirements for the build environment are not met" OFF)
+
 file(TO_CMAKE_PATH ${DOWNLOAD_DIR} DOWNLOAD_DIR)
 file(TO_CMAKE_PATH ${PACKAGE_DIR} PACKAGE_DIR)
 set(PATCH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/patches)

@@ -23,6 +23,8 @@ Blender Convenience Targets
    * ninja:         Use ninja build tool for faster builds.
    * ccache:        Use ccache for faster rebuilds.
    * test_gpu_draw: Enable EEVEE, Workbench, Grease Pencil, Compositor, GPU module and UI tests.
+   * strict         Enable strict check of build options and environment.
+                    Needs to be combined with a build target like "deps" or "release".
 
    Note: when passing in multiple targets their order is not important.
    For example, for a fast build you can run 'make lite ccache ninja'.
@@ -325,6 +327,10 @@ ifneq "$(filter test_gpu_draw, $(MAKECMDGOALS))" ""
 	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/blender_test_gpu_draw.cmake" $(CMAKE_CONFIG_ARGS)
 endif
 
+ifneq "$(filter strict, $(MAKECMDGOALS))" ""
+  CMAKE_CONFIG_ARGS := -DWITH_STRICT_BUILD_OPTIONS=ON $(CMAKE_CONFIG_ARGS)
+endif
+
 # -----------------------------------------------------------------------------
 # Build tool
 #
@@ -440,6 +446,7 @@ developer: all
 ninja: all
 ccache: all
 test_gpu_draw: all
+strict:
 
 
 # -----------------------------------------------------------------------------
@@ -451,13 +458,19 @@ ifneq "$(filter clean, $(MAKECMDGOALS))" ""
 	DEPS_TARGET = clean
 endif
 
+DEPS_CMAKE_CONFIG_ARGS =
+ifneq "$(filter strict, $(MAKECMDGOALS))" ""
+  DEPS_CMAKE_CONFIG_ARGS := -DWITH_STRICT_BUILD_OPTIONS=ON $(DEPS_CMAKE_CONFIG_ARGS)
+endif
+
 # Set the SOURCE_DATE_EPOCH to make builds reproducible (locks timestamps to the specified date).
 deps: export SOURCE_DATE_EPOCH = 1745584760
 deps: .FORCE
 	@echo
 	@echo Configuring dependencies in \"$(DEPS_BUILD_DIR)\", install to \"$(DEPS_INSTALL_DIR)\"
 
-	@cmake -S"$(DEPS_SOURCE_DIR)" \
+	@cmake $(DEPS_CMAKE_CONFIG_ARGS) \
+	       -S"$(DEPS_SOURCE_DIR)" \
 	       -B"$(DEPS_BUILD_DIR)" \
 	       -DHARVEST_TARGET=$(DEPS_INSTALL_DIR)
 
