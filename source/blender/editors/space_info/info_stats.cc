@@ -185,7 +185,7 @@ static void stats_object(Object *ob,
     case OB_MESH: {
       /* we assume evaluated mesh is already built, this strictly does stats now. */
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob);
-      if (!objects_gset.add(mesh_eval)) {
+      if ((ob->base_flag & BASE_FROM_DUPLI) && !objects_gset.add(mesh_eval)) {
         break;
       }
       stats_mesheval(mesh_eval, is_selected, stats);
