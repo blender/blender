@@ -182,7 +182,6 @@ void VKBuffer::clear(VKContext &context, uint32_t clear_value)
 
 void VKBuffer::async_flush_to_host(VKContext &context)
 {
-  BLI_assert(async_timeline_ == 0);
   context.rendering_end();
   context.render_graph().add_node(render_graph::VKSynchronizeReadbackNode::CreateInfo{resource()});
   async_timeline_ = context.flush_render_graph(RenderGraphFlushFlags::SUBMIT |

@@ -61,6 +61,11 @@ void GPU_storagebuf_clear(gpu::StorageBuf *ssbo, uint32_t clear_value);
 /**
  * Explicitly sync updated storage buffer contents back to host within the GPU command stream. This
  * ensures any changes made by the GPU are visible to the host.
+ *
+ * Calling this multiple times in a row cancels the earlier calls: only the last call is active. A
+ * subsequent GPU_storagebuf_read reads the data as of that last call. When there is no active
+ * sync, GPU_storagebuf_read performs a regular synchronous read of the buffer content.
+ *
  * NOTE: This command is only valid for host-visible storage buffers.
  */
 void GPU_storagebuf_sync_to_host(gpu::StorageBuf *ssbo);
@@ -69,9 +74,9 @@ void GPU_storagebuf_sync_to_host(gpu::StorageBuf *ssbo);
  * Read back content of the buffer to CPU for inspection.
  * Slow! Only use for inspection / debugging.
  *
- * NOTE: If GPU_storagebuf_sync_to_host is called, this command is synchronized against that call.
- * If pending GPU updates to the storage buffer are not yet visible to the host, the command will
- * stall until dependent GPU work has completed.
+ * NOTE: If GPU_storagebuf_sync_to_host was called, this command is synchronized against the last
+ * call to it. If pending GPU updates to the storage buffer are not yet visible to the host, the
+ * command will stall until dependent GPU work has completed.
  *
  * Otherwise, this command is synchronized against this call and will stall the CPU until the
  * buffer content can be read by the host.

@@ -230,4 +230,36 @@ static void test_storage_buffer_readback_ordering()
 }
 GPU_VULKAN_TEST(storage_buffer_readback_ordering);
 
+/* Check async read-back:
+ *
+ * - Calling it multiple times in a row cancels the earlier calls: only the last one is active.
+ * - Reading with no active async flush performs a regular synchronous read.
+ */
+static void test_storage_buffer_async_flush_last_call_wins()
+{
+  StorageBuf *ssbo = GPU_storagebuf_create(SIZE_IN_BYTES);
+  Vector<int32_t> result(SIZE);
+
+  /* Two async flushes in a row with a GPU write in between. The read must return the data as of
+   * the second call. */
+  GPU_storagebuf_clear(ssbo, 1);
+  GPU_storagebuf_sync_to_host(ssbo);
+  GPU_storagebuf_clear(ssbo, 2);
+  GPU_storagebuf_sync_to_host(ssbo);
+  GPU_storagebuf_read(ssbo, result.data());
+  for (const int32_t value : result) {
+    EXPECT_EQ(2, value);
+  }
+
+  /* Read with no active async flush: regular synchronous read of the current content. */
+  GPU_storagebuf_clear(ssbo, 3);
+  GPU_storagebuf_read(ssbo, result.data());
+  for (const int32_t value : result) {
+    EXPECT_EQ(3, value);
+  }
+
+  GPU_storagebuf_free(ssbo);
+}
+GPU_TEST(storage_buffer_async_flush_last_call_wins);
+
 }  // namespace blender::gpu::tests

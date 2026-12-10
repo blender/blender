@@ -84,6 +84,14 @@ class VKBuffer : public NonCopyable {
   void read_async(VKContext &context, void *data);
 
   /**
+   * Is there an async read-back in progress that has not been waited on yet?
+   */
+  bool is_async_readback_pending() const
+  {
+    return async_timeline_ != 0;
+  }
+
+  /**
    * Free the buffer.
    *
    * Discards the buffer so it can be destroyed safely later. Buffers can still be used when
