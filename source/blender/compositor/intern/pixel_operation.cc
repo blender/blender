@@ -42,6 +42,10 @@ PixelOperation::PixelOperation(Context &context,
 
 Domain PixelOperation::compute_domain()
 {
+  if (is_single_value_) {
+    return Domain::identity();
+  }
+
   /* The operation domain of the pixel operation is just the domain of the first node because it is
    * the node that first set the domain of the pixel compile unit during construction as can be
    * seen in NodeTreeEvaluator::add_node_to_pixel_compile_unit. */
