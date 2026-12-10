@@ -83,16 +83,16 @@ inline bool sample_tree(const AccessorT &accessor,
 {
   using ValueT = typename AccessorT::ValueType;
 
-  const openvdb::Vec3R sample_offset = openvdb::Vec3R(Kernel::sample_offset);
-  const openvdb::Coord index = openvdb::Coord(
-      openvdb::tools::local_util::floorVec3(coord + sample_offset));
   const openvdb::CoordBBox index_box = openvdb::CoordBBox(
-      index - openvdb::Coord(Kernel::samples_left - 1),
-      index + openvdb::Coord(Kernel::samples_right));
-  const openvdb::Vec3R uvw = coord - index;
+      openvdb::Coord::floor(coord - Kernel::support_range + 1.0f),
+      openvdb::Coord::floor(coord + Kernel::support_range));
+
+  const openvdb::Vec3R sample_offset = openvdb::Vec3R(Kernel::sample_offset);
+  const openvdb::Coord center = openvdb::Coord::floor(coord + sample_offset);
+  const openvdb::Vec3R uvw = coord - center;
 
   /* Retrieve the values of the voxels surrounding the fractional source coordinates. */
-  constexpr int N = Kernel::samples_left + Kernel::samples_right;
+  constexpr int N = 2.0f * Kernel::support_range;
   ValueT data[N][N][N];
   bool active = probe_values(accessor, index_box, data);
   interpolate_value_3d(data, uvw, Kernel::template sample_value<ValueT>, result);
@@ -106,16 +106,16 @@ inline typename AccessorT::ValueType sample_tree(const AccessorT &accessor,
 {
   using ValueT = typename AccessorT::ValueType;
 
-  const openvdb::Vec3R sample_offset = openvdb::Vec3R(Kernel::sample_offset);
-  const openvdb::Coord index = openvdb::Coord(
-      openvdb::tools::local_util::floorVec3(coord + sample_offset));
   const openvdb::CoordBBox index_box = openvdb::CoordBBox(
-      index - openvdb::Coord(Kernel::samples_left - 1),
-      index + openvdb::Coord(Kernel::samples_right));
-  const openvdb::Vec3R uvw = coord - index;
+      openvdb::Coord::floor(coord - Kernel::support_range + 1.0f),
+      openvdb::Coord::floor(coord + Kernel::support_range));
+
+  const openvdb::Vec3R sample_offset = openvdb::Vec3R(Kernel::sample_offset);
+  const openvdb::Coord center = openvdb::Coord::floor(coord + sample_offset);
+  const openvdb::Vec3R uvw = coord - center;
 
   /* Retrieve the values of the voxels surrounding the fractional source coordinates. */
-  constexpr int N = Kernel::samples_left + Kernel::samples_right;
+  constexpr int N = 2.0f * Kernel::support_range;
   ValueT data[N][N][N];
   get_values(accessor, index_box, data);
 
@@ -133,8 +133,8 @@ inline typename AccessorT::ValueType sample_tree(const AccessorT &accessor,
  * to [i-0.5, i+0.5]. On this interval only point i affects the sampling.
  */
 struct NearestPointKernel {
-  static constexpr int samples_left = 1;
-  static constexpr int samples_right = 0;
+  /* Range of non-zero values. */
+  static constexpr float support_range = 0.5f;
   /* Shift the sampling interval (round the coordinate), to use the value the closest point. */
   static constexpr float sample_offset = 0.5f;
 
@@ -169,8 +169,8 @@ struct NearestPointKernel {
  * Linear kernel function.
  */
 struct LinearKernel {
-  static constexpr int samples_left = 1;
-  static constexpr int samples_right = 1;
+  /* Range of non-zero values. */
+  static constexpr float support_range = 1.0f;
   static constexpr float sample_offset = 0.0f;
 
   static float weight(float x)
@@ -247,8 +247,8 @@ struct LinearKernel {
  *           +    (-1/2*A         + 1/2*C)
  */
 struct QuadraticBSplineKernel {
-  static constexpr int samples_left = 2;
-  static constexpr int samples_right = 1;
+  /* Range of non-zero values. */
+  static constexpr float support_range = 1.5f;
   /* Shift the sampling interval to simplify interpolation. */
   static constexpr float sample_offset = 0.5f;
 
@@ -340,8 +340,8 @@ struct QuadraticBSplineKernel {
  *        +     (-1/2*A         + 1/2*C)
  */
 struct CubicBSplineKernel {
-  static constexpr int samples_left = 2;
-  static constexpr int samples_right = 2;
+  /* Range of non-zero values. */
+  static constexpr float support_range = 2.0f;
   static constexpr float sample_offset = 0.0f;
 
   static float weight(float x)

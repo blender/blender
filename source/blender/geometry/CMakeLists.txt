@@ -172,9 +172,13 @@ if(WITH_GTESTS)
   set(TEST_INC
   )
   set(TEST_SRC
+    tests/GEO_grid_samplers_test.cc
     tests/GEO_interpolate_curves_test.cc
     tests/GEO_merge_curves_test.cc
+    tests/GEO_rasterize_points_test.cc
     tests/GEO_realize_instances_test.cc
+
+    tests/GEO_test_utils.hh
   )
   set(TEST_LIB
     PRIVATE bf::intern::clog

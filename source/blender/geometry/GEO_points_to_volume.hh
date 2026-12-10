@@ -91,6 +91,9 @@ struct MappedPointDataGrid {
  * Construct a point data grid from a positions array and optional attributes.
  * The resulting grid is of the \a VOLUME_GRID_POINTS type.
  *
+ * \note Points are mapped to the closest grid location: a grid node at index [i,j,k] will contain
+ * all points located within [i-0.5,j-0.5,k-0.5]..[i+0.5,j+0.5,k+0.5] in index space.
+ *
  * \param positions: Point positions array.
  * \param attributes: Attributes to store in the grid.
  * \param transform: Grid transform defining voxel size and offset.

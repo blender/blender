@@ -253,18 +253,12 @@ MappedPointDataGrid points_to_point_data_grid(const Span<float3> positions,
   SCOPED_TIMER(__func__);
 #  endif
   const PointAttributeSpan positions_wrapper(positions);
-  /* Note: The createPointIndexGrid function is expecting a cell-centered transform while the input
-   * transform is corner-centered! The internal PointPartitioner can be configured, but that
-   * argument is not exposed. */
-  const float4x4 transform_cell_centered = transform * math::from_location<float4x4>(float3(0.5f));
   const openvdb::math::Transform vdb_transform = BKE_volume_transform_to_openvdb(transform);
-  const openvdb::math::Transform vdb_transform_cell_centered = BKE_volume_transform_to_openvdb(
-      transform_cell_centered);
 
   /* Create point index grid in advance so it can be used for all attribute grids. */
   openvdb::tools::PointIndexGrid::Ptr point_index_grid =
-      openvdb::tools::createPointIndexGrid<openvdb::tools::PointIndexGrid>(
-          positions_wrapper, vdb_transform_cell_centered);
+      openvdb::tools::createPointIndexGrid<openvdb::tools::PointIndexGrid>(positions_wrapper,
+                                                                           vdb_transform);
 
   openvdb::points::PointDataGrid::Ptr point_data_grid;
   VectorSet<std::string> used_names;
@@ -273,9 +267,7 @@ MappedPointDataGrid points_to_point_data_grid(const Span<float3> positions,
    * #createPointDataGrid and #appendAttribute. Isolate to prevent a waiting thread from executing
    * another point conversion that tries to acquire the same non-recursive lock. */
   threading::isolate_task([&]() {
-    /* Convert the main positions array.
-     * Note: Use the corner-centered transform here so that position data in the points array is in
-     * the regular 0..1 sampling space. */
+    /* Convert the main positions array. */
     point_data_grid = openvdb::points::createPointDataGrid<openvdb::points::NullCodec,
                                                            openvdb::points::PointDataGrid>(
         *point_index_grid, positions_wrapper, vdb_transform);
@@ -349,30 +341,28 @@ MappedPointDataGrid points_to_point_data_grid(const VArray<float3> positions,
 
 namespace kernel_functions {
 
-/* Range of a kernel function in voxels.
- *
- * TODO currently this expands the search box uniformly in both directions.
- * Some kernel functions (nearest point, quadratic) only affect an odd number of voxels.
- * A smaller search box could be used by sorting the point data grid with a half-voxel offset.
- * This is equivalent to the offset applied to sampling positions,
- * see geometry::grid_sampling::sample_tree.
- */
-inline int kernel_range(const KernelType kernel_type)
+inline float support_range(const KernelType kernel_type)
 {
   using namespace geometry::grid_sampling;
 
   switch (kernel_type) {
     case KernelType::NearestPoint:
-      return std::max(NearestPointKernel::samples_left, NearestPointKernel::samples_right);
+      return NearestPointKernel::support_range;
     case KernelType::Linear:
-      return std::max(LinearKernel::samples_left, LinearKernel::samples_right);
+      return LinearKernel::support_range;
     case KernelType::Quadratic:
-      return std::max(QuadraticBSplineKernel::samples_left, QuadraticBSplineKernel::samples_right);
+      return QuadraticBSplineKernel::support_range;
     case KernelType::Cubic:
-      return std::max(CubicBSplineKernel::samples_left, CubicBSplineKernel::samples_right);
+      return CubicBSplineKernel::support_range;
   }
   BLI_assert_unreachable();
   return 0;
+}
+
+/* Range of point voxels around a target coordinate that may affect the target value. */
+inline int kernel_range(const KernelType kernel_type)
+{
+  return math::floor(support_range(kernel_type));
 }
 
 /* Evaluate a kernel weight function in one dimension. */
@@ -392,10 +382,11 @@ inline float kernel_eval_component(const KernelType kernel_type, const float t)
 }
 
 /* Evaluate a kernel weight function in three dimensions. */
-inline float kernel_eval(const KernelType kernel_type, const float3 &v)
+inline float3 kernel_eval(const KernelType kernel_type, const float3 &v)
 {
-  return kernel_eval_component(kernel_type, v.x) * kernel_eval_component(kernel_type, v.y) *
-         kernel_eval_component(kernel_type, v.z);
+  return {kernel_eval_component(kernel_type, v.x),
+          kernel_eval_component(kernel_type, v.y),
+          kernel_eval_component(kernel_type, v.z)};
 }
 
 }  // namespace kernel_functions
@@ -542,12 +533,18 @@ struct KernelTransferBase : public openvdb::points::TransformTransfer,
         for (c.y() = a.y(); c.y() <= b.y(); ++c.y()) {
           const openvdb::Index j = ((c.y() & (DIM - 1u)) << LOG2DIM);
           for (c.z() = a.z(); c.z() <= b.z(); ++c.z()) {
+            const openvdb::Index k = c.z() & (DIM - 1u);
             BLI_assert(target_bounds.isInside(c));
-            const openvdb::Index offset = i + j + /*k*/ (c.z() & (DIM - 1u));
+            const openvdb::Index offset = i + j + k;
             if (!mask.isOn(offset)) {
               continue;
             }
 
+            /* Note: Sign of the distance is important for the discontinuous nearest-point kernel:
+             * The kernel includes -0.5f but excludes +0.5f. Using "distance of the grid node"
+             * rather than "distance of the point" ensures that the exact same factor is added to
+             * the grid node that would result from computing influence of the point on this node.
+             */
             const float3 kernel_distance = float3(
                 openvdb::Vec3f(c.asVec3d() - target_position).asV());
             data[offset] += value_fn(point_index, kernel_distance);
@@ -590,8 +587,9 @@ struct ValueTransfer : public KernelTransferBase<AttributeT, GridValueT> {
         target_bounds,
         [&](const openvdb::Index point_index, const float3 &kernel_distance) {
           const AttributeType source_value = this->get_value(point_index);
-          const float weight = kernel_functions::kernel_eval(this->kernel_type(), kernel_distance);
-          return weight * source_value;
+          const float3 weight = kernel_functions::kernel_eval(this->kernel_type(),
+                                                              kernel_distance);
+          return (weight.x * weight.y * weight.z) * source_value;
         });
   }
 };
@@ -671,7 +669,7 @@ static bke::GVolumeGrid points_rasterize_with_static_type(
 #  ifdef DEBUG_TIME
     SCOPED_TIMER("    finalize_grid");
 #  endif
-    dst_grid->setGridClass(openvdb::GridClass::GRID_FOG_VOLUME);
+    dst_grid->setGridClass(openvdb::GridClass::GRID_UNKNOWN);
   }
 
   if (dst_grid) {
