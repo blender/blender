@@ -8,6 +8,9 @@
 
 #pragma once
 
+#include <optional>
+
+#include "BLI_bit_vector.hh"
 #include "BLI_compiler_attrs.hh"
 
 #include <Python.h>
@@ -38,12 +41,12 @@ struct EnumPropertyItem;
  * \param type_convert_sign: Maps signed to unsigned range,
  * needed when we want to use the full range of a signed short/char.
  */
-[[nodiscard]] unsigned int *pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
-                                                       PyObject *value,
-                                                       int type_size,
-                                                       bool type_convert_sign,
-                                                       int bitmap_size,
-                                                       const char *error_prefix);
+[[nodiscard]] std::optional<BitVector<>> pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
+                                                                    PyObject *value,
+                                                                    int type_size,
+                                                                    bool type_convert_sign,
+                                                                    int bitmap_size,
+                                                                    const char *error_prefix);
 
 /**
  * 'value' _must_ be a set type, error check before calling.

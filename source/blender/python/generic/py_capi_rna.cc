@@ -17,7 +17,6 @@
 
 #include "py_capi_rna.hh"
 
-#include "BLI_bitmap.hh"
 #include "BLI_dynstr.hh"
 
 #include "RNA_access.hh"
@@ -70,15 +69,15 @@ int pyrna_enum_value_from_id(const EnumPropertyItem *item,
   return 0;
 }
 
-BLI_bitmap *pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
-                                       PyObject *value,
-                                       int type_size,
-                                       bool type_convert_sign,
-                                       int bitmap_size,
-                                       const char *error_prefix)
+std::optional<BitVector<>> pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
+                                                      PyObject *value,
+                                                      int type_size,
+                                                      bool type_convert_sign,
+                                                      int bitmap_size,
+                                                      const char *error_prefix)
 {
   BLI_assert(PySet_Check(value));
-  BLI_bitmap *bitmap = BLI_BITMAP_NEW(bitmap_size, __func__);
+  BitVector<> bitmap(bitmap_size);
 
   if (PySet_GET_SIZE(value) > 0) {
     /* Set looping. */
@@ -126,13 +125,12 @@ BLI_bitmap *pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
         }
       }
       BLI_assert(index < bitmap_size);
-      BLI_BITMAP_ENABLE(bitmap, index);
+      bitmap[index].set();
     }
     Py_DECREF(it);
 
     if (key) {
-      MEM_delete(bitmap);
-      bitmap = nullptr;
+      return std::nullopt;
     }
   }
 
