@@ -399,16 +399,16 @@ void WM_window_IME_end(wmWindow *win);
  * - IME is enabled for regions that accept it.
  * - IME is disabled if the region no longer accepts it.
  *
- * \param keep_composing: Reposition instead of restarting the session, as restarting cancels
- * the composition. Only true for the draw-time refresh of the region which owns it,
- * elsewhere canceling is intended, e.g. when the active region changes.
+ * \param keep_session: Reposition instead of restarting the session, as restarting resets
+ * the IME (canceling any composition). Only true for the draw-time refresh of the region
+ * which owns it, elsewhere restarting is intended, e.g. when the active region changes.
  * \return The cursor evaluated here when a position was reported,
  * so a caller which needs it too doesn't run `cursor_ime` twice.
  */
 std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
                                                              const ScrArea *area,
                                                              const ARegion *region,
-                                                             bool keep_composing = false);
+                                                             bool keep_session);
 
 /**
  * Return the IME data `region` should preview, null when there is nothing to draw:

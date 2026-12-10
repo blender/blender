@@ -3559,7 +3559,7 @@ void WM_window_IME_end(wmWindow *win)
 std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
                                                              const ScrArea *area,
                                                              const ARegion *region,
-                                                             const bool keep_composing)
+                                                             const bool keep_session)
 {
   if (win->runtime->ime_owner == bke::wmIMEOwnerType::Button) {
     /* A text button owns the session, possibly in a popup over this region,
@@ -3579,17 +3579,17 @@ std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
     }
   }
 
-  /* NOTE: ending mid-composition cancels it, so the draw-time refresh opts out via
-   * `keep_composing`. Other callers keep end + begin so that the composition doesn't follow
+  /* NOTE: ending resets the IME (canceling any composition), so the draw-time refresh opts out
+   * via `keep_session`. Other callers keep end + begin so that the composition doesn't follow
    * the mouse into another editor.
    *
-   * Composing while the session has no `Region` owner is unlikely. Treat it as not composing
+   * A session without a `Region` owner (or no session) can't be kept. Treat it as not kept
    * so the end + begin below still runs, otherwise the candidate window is never positioned. */
-  const bool composing = keep_composing && win->runtime->ime_data_is_composing &&
-                         (win->runtime->ime_owner == bke::wmIMEOwnerType::Region) && region &&
-                         region->runtime->type->cursor_ime;
+  const bool reposition = keep_session &&
+                          (win->runtime->ime_owner == bke::wmIMEOwnerType::Region) && region &&
+                          region->runtime->type->cursor_ime;
 
-  if (!composing) {
+  if (!reposition) {
     WM_window_IME_end(win);
 
     if (!region || !region->runtime->type->cursor_ime) {
@@ -3601,9 +3601,9 @@ std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
   const std::optional<ARegionIMECursorState> cursor_state = region->runtime->type->cursor_ime(
       win, area, region, &cursor);
   if (!cursor_state) {
-    /* The region stopped accepting IME (e.g. exited edit mode), end the session when composing.
+    /* The region stopped accepting IME (e.g. exited edit mode), end the session when kept.
      * Leaving it open would keep the OS IME enabled with input silently dropped. */
-    if (composing) {
+    if (reposition) {
       WM_window_IME_end(win);
     }
     return std::nullopt;
@@ -3625,7 +3625,7 @@ std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
   const int w = 0;
   const int h = BLI_rcti_size_y(&cursor.rect);
 
-  if (composing) {
+  if (reposition) {
     WM_window_IME_reposition(win, x, y, w, h);
   }
   else {
