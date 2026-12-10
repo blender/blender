@@ -14,7 +14,6 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_fileops.hh"
-#include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_mutex.hh"
 #include "BLI_path_utils.hh"

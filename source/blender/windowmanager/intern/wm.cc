@@ -21,7 +21,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_resource_scope.hh"
 #include "BLI_string_utf8.hh"

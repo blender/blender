@@ -9,7 +9,6 @@
 #include "DNA_space_types.h"
 
 #include "BLI_function_ref.hh"
-#include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
 

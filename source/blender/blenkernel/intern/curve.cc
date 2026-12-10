@@ -14,7 +14,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base_safe.hh"

@@ -27,7 +27,6 @@
 #  include "DNA_anim_types.h"
 #  include "DNA_armature_types.h"
 
-#  include "BLI_ghash.hh"
 #  include "BLI_math_matrix_c.hh"
 
 #  include "ANIM_action.hh"

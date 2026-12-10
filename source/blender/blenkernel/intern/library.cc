@@ -19,7 +19,6 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_set.hh"

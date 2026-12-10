@@ -13,7 +13,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
 #include "BLI_linklist.hh"
 #include "BLI_path_utils.hh" /* Only for assertions. */
 #include "BLI_set.hh"

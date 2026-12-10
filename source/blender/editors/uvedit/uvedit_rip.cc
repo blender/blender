@@ -12,7 +12,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
 #include "BLI_linklist_stack.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"

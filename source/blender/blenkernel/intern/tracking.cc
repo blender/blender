@@ -24,7 +24,6 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_bitmap_draw_2d.hh"
-#include "BLI_ghash.hh"
 #include "BLI_hash.hh"
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"

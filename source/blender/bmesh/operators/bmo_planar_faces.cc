@@ -10,7 +10,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"
 

@@ -22,7 +22,6 @@
 #include "DNA_curve_types.h"
 
 #include "BLI_easing.hh"
-#include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_vector_c.hh"

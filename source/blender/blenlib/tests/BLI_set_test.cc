@@ -8,7 +8,6 @@
 #include "testing/testing.h"
 
 #include "BLI_exception_safety_test_utils.hh"
-#include "BLI_ghash.hh"
 #include "BLI_rand_c.hh"
 #include "BLI_set.hh"
 #include "BLI_set_algorithms.hh"
