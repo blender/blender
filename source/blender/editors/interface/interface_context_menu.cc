@@ -133,7 +133,8 @@ static const char *shortcut_get_operator_property(bContext *C, Button *but, IDPr
     if (rnaprop_type == PROP_ENUM) {
       /* `is_enum_menu` is true for expanded enum properties. It's to add shortcut to individual
        * enum item, see: !163600 */
-      const bool is_enum_menu = but->type == ButtonType::Menu;
+      const bool is_enum_menu = but->type == ButtonType::Menu ||
+                                (RNA_property_flag(but->rnaprop) & PROP_ENUM_FLAG);
       *r_prop = is_enum_menu ? shortcut_property_from_rna(C, but) :
                                shortcut_property_from_rna_for_enum(C, but, but);
       if (*r_prop == nullptr) {
