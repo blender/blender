@@ -223,6 +223,34 @@ float4 compatible_pow(float4 a, float4 b)
                 compatible_pow(a.w, b.w));
 }
 
+bool2 compatible_isnan(float2 a)
+{
+  return bool2(compatible_isnan(a.x), compatible_isnan(a.y));
+}
+bool3 compatible_isnan(float3 a)
+{
+  return bool3(compatible_isnan(a.x), compatible_isnan(a.y), compatible_isnan(a.z));
+}
+bool4 compatible_isnan(float4 a)
+{
+  return bool4(
+      compatible_isnan(a.x), compatible_isnan(a.y), compatible_isnan(a.z), compatible_isnan(a.w));
+}
+
+bool2 compatible_isinf(float2 a)
+{
+  return bool2(compatible_isinf(a.x), compatible_isinf(a.y));
+}
+bool3 compatible_isinf(float3 a)
+{
+  return bool3(compatible_isinf(a.x), compatible_isinf(a.y), compatible_isinf(a.z));
+}
+bool4 compatible_isinf(float4 a)
+{
+  return bool4(
+      compatible_isinf(a.x), compatible_isinf(a.y), compatible_isinf(a.z), compatible_isinf(a.w));
+}
+
 /**
  * Wrap the given value a to fall within the range [b, c].
  */

@@ -116,6 +116,22 @@ float compatible_mod(float a, float b)
 }
 
 /**
+ * A version of isnan that still works when fast math is enabled.
+ */
+bool compatible_isnan(float a)
+{
+  return (floatBitsToUint(a) & 0x7FFFFFFFu) > 0x7F800000u;
+}
+
+/**
+ * A version of isinf that still works when fast math is enabled.
+ */
+bool compatible_isinf(float a)
+{
+  return (floatBitsToUint(a) & 0x7FFFFFFFu) == 0x7F800000u;
+}
+
+/**
  * Wrap the given value a to fall within the range [b, c].
  */
 float wrap(float a, float b, float c)

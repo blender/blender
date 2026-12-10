@@ -25,6 +25,7 @@
 #include "gpu_shader_math_quaternion.bsl.hh"
 #include "gpu_shader_math_rotation.bsl.hh"
 #include "gpu_shader_math_rotation_conversion.bsl.hh"
+#include "gpu_shader_math_vector_safe.bsl.hh"
 #include "gpu_shader_utildefines.bsl.hh"
 
 [[compute, local_size(1)]]
@@ -350,6 +351,33 @@ void gpu_math_test_main([[resource_table]] const ShaderTestOutput & /*srt*/)
     EXPECT_LE(floatBitsToOrderedInt(-0.5f), floatBitsToOrderedInt(1.0f));
     EXPECT_GE(floatBitsToOrderedInt(0.5f), floatBitsToOrderedInt(-1.0f));
     EXPECT_LE(floatBitsToOrderedInt(-0.0f), floatBitsToOrderedInt(0.0f));
+  }
+
+  TEST(math_safe, CompatibleIsNan)
+  {
+    float nan = uintBitsToFloat(0x7FC00000u);
+    float infinity = uintBitsToFloat(0x7F800000u);
+
+    EXPECT_TRUE(compatible_isnan(nan));
+    EXPECT_TRUE(compatible_isnan(-nan));
+    EXPECT_FALSE(compatible_isnan(infinity));
+    EXPECT_FALSE(compatible_isnan(-infinity));
+    EXPECT_FALSE(compatible_isnan(1.0f));
+    EXPECT_TRUE(
+        all(equal(uint4(compatible_isnan(float4(nan, 1.0f, infinity, -nan))), uint4(1, 0, 0, 1))));
+  }
+
+  TEST(math_safe, CompatibleIsInf)
+  {
+    float nan = uintBitsToFloat(0x7FC00000u);
+    float infinity = uintBitsToFloat(0x7F800000u);
+
+    EXPECT_TRUE(compatible_isinf(infinity));
+    EXPECT_TRUE(compatible_isinf(-infinity));
+    EXPECT_FALSE(compatible_isinf(nan));
+    EXPECT_FALSE(compatible_isinf(FLT_MAX));
+    EXPECT_TRUE(all(equal(uint4(compatible_isinf(float4(1.0f, -infinity, nan, infinity))),
+                          uint4(0, 1, 0, 1))));
   }
 }
 
