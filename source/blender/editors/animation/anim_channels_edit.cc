@@ -6358,15 +6358,14 @@ void delete_datachannel_source(ed::animfilter::DataChannel &data_channel,
   switch (data_channel.data_type()) {
     case DataChannelType::DRIVER: {
       FCurve *fcurve = data_channel.get_source<FCurve>();
-      const ChannelTag *id_tag = data_channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
-      if (!id_tag) {
+      ID *id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
+      if (!id) {
         BLI_assert_unreachable();
         return;
       }
       if (!deleted_data.add(fcurve)) {
         return;
       }
-      ID *id = id_tag->source_data().owner_id;
       animrig::animdata_fcurve_delete(BKE_animdata_from_id(id), fcurve);
       DEG_id_tag_update(id, ID_RECALC_ANIMATION);
       break;
