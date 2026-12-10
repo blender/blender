@@ -32,10 +32,6 @@ void collect_channels_for_object(Object &obj, ChannelSourcingContext &ctx);
  */
 void setting_button_pushed(bContext *C, void *setting_key, void *arg2);
 
-void debug_stream_hierarchy(std::ostream &stream,
-                            const AnimationChannel &channel,
-                            StringRef indent = {});
-
 /* ----------------------------------------------------------------- */
 
 /* Context-like functions that do not use the context system.
