@@ -652,6 +652,38 @@ BLI_INLINE int DOWNSAMPLE_FLOAT_TO_16BIT(const float _val)
 }
 #endif
 
+static int upsample_8(const uchar value, const uint prec)
+{
+  switch (prec) {
+    case 8:
+      return value;
+    case 12:
+      return UPSAMPLE_8_TO_12(value);
+    case 16:
+      return UPSAMPLE_8_TO_16(value);
+    default:
+      BLI_assert_unreachable();
+      break;
+  }
+  return 0;
+}
+
+static int downsample_float(const float value, const uint prec)
+{
+  switch (prec) {
+    case 8:
+      return DOWNSAMPLE_FLOAT_TO_8BIT(value);
+    case 12:
+      return DOWNSAMPLE_FLOAT_TO_12BIT(value);
+    case 16:
+      return DOWNSAMPLE_FLOAT_TO_16BIT(value);
+    default:
+      BLI_assert_unreachable();
+      break;
+  }
+  return 0;
+}
+
 /*
  * 2048x1080 (2K) at 24 fps or 48 fps, or 4096x2160 (4K) at 24 fps;
  * 3x12 bits per pixel, XYZ color space
@@ -960,6 +992,7 @@ static opj_image_t *ibuftoimage(ImBuf *ibuf, opj_cparameters_t *parameters)
   /* set image data */
   rect_uchar = ibuf->byte_data_for_write();
   rect_float = ibuf->float_data_for_write();
+  const int channels_in_float = ibuf->channels ? ibuf->channels : 4;
 
   /* Set the destination channels. For gray + alpha (numcomps == 2), alpha is component 1. */
   r = image->comps[0].data;
@@ -973,9 +1006,48 @@ static opj_image_t *ibuftoimage(ImBuf *ibuf, opj_cparameters_t *parameters)
   }
 
   /* `g`, `b`, `a` are null for components not being written. */
-  if (rect_float) {
-    int channels_in_float = ibuf->channels ? ibuf->channels : 4;
-
+  if (numcomps <= 2) {
+    /* Gray-scale, write the luminance. */
+    if (rect_float) {
+      PIXEL_LOOPER_BEGIN_CHANNELS (rect_float, channels_in_float) {
+        float gray, alpha;
+        if (channels_in_float >= 3) {
+          float rgba[4];
+          if (channels_in_float == 4) {
+            premul_to_straight_v4_v4(rgba, rect_float);
+          }
+          else {
+            copy_v3_v3(rgba, rect_float);
+            rgba[3] = 1.0f;
+          }
+          for (int c = 0; c < 3; c++) {
+            rgba[c] = chanel_colormanage_cb(rgba[c]);
+          }
+          gray = IMB_colormanagement_get_luminance(rgba);
+          alpha = rgba[3];
+        }
+        else {
+          gray = chanel_colormanage_cb(rect_float[0]);
+          alpha = 1.0f;
+        }
+        r[i] = downsample_float(gray, prec);
+        if (a) {
+          a[i] = downsample_float(alpha, prec);
+        }
+      }
+      PIXEL_LOOPER_END;
+    }
+    else {
+      PIXEL_LOOPER_BEGIN (rect_uchar) {
+        r[i] = upsample_8(IMB_colormanagement_get_luminance_byte(rect_uchar), prec);
+        if (a) {
+          a[i] = upsample_8(rect_uchar[3], prec);
+        }
+      }
+      PIXEL_LOOPER_END;
+    }
+  }
+  else if (rect_float) {
     switch (prec) {
       case 8: /* Convert blenders float color channels to 8, 12 or 16bit ints */
         if (channels_in_float == 4) {
