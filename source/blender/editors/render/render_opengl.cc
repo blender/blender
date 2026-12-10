@@ -14,7 +14,7 @@
 #include "DNA_defs.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_fileops.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_color_blend.hh"
@@ -134,7 +134,7 @@ struct OGLRender : public RenderJobBase {
   int totvideos = 0;
 
   /* For only rendering frames that have a key in animation data. */
-  BLI_bitmap *render_frames = nullptr;
+  BitVector<> render_frames;
 
   /* quick lookup */
   int view_id = 0;
@@ -521,7 +521,7 @@ static void screen_opengl_render_apply(const bke::BlenderProject *project, OGLRe
   }
 }
 
-static void gather_frames_to_render_for_adt(const OGLRender *oglrender, const AnimData *adt)
+static void gather_frames_to_render_for_adt(OGLRender *oglrender, const AnimData *adt)
 {
   if (adt == nullptr || adt->action == nullptr) {
     return;
@@ -552,13 +552,12 @@ static void gather_frames_to_render_for_adt(const OGLRender *oglrender, const An
       if (frame_nr > frame_end) {
         break;
       }
-      BLI_BITMAP_ENABLE(oglrender->render_frames, frame_nr - frame_start);
+      oglrender->render_frames[frame_nr - frame_start].set();
     }
   }
 }
 
-static void gather_frames_to_render_for_grease_pencil(const OGLRender *oglrender,
-                                                      const bGPdata *gp)
+static void gather_frames_to_render_for_grease_pencil(OGLRender *oglrender, const bGPdata *gp)
 {
   if (gp == nullptr) {
     return;
@@ -572,7 +571,7 @@ static void gather_frames_to_render_for_grease_pencil(const OGLRender *oglrender
       if (gp_frame.framenum < frame_start || gp_frame.framenum > frame_end) {
         continue;
       }
-      BLI_BITMAP_ENABLE(oglrender->render_frames, gp_frame.framenum - frame_start);
+      oglrender->render_frames[gp_frame.framenum - frame_start].set();
     }
   }
 }
@@ -675,11 +674,11 @@ static void gather_frames_to_render(bContext *C, OGLRender *oglrender)
   const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(oglrender->scene);
 
   /* Will be freed in screen_opengl_render_end(). */
-  oglrender->render_frames = BLI_BITMAP_NEW(
-      playback_range.end_frame - playback_range.start_frame + 1, "OGLRender::render_frames");
+  oglrender->render_frames.resize(playback_range.end_frame - playback_range.start_frame + 1,
+                                  false);
 
   /* The first frame should always be rendered, otherwise there is nothing to write to file. */
-  BLI_BITMAP_ENABLE(oglrender->render_frames, 0);
+  oglrender->render_frames[0].set();
 
   CTX_DATA_BEGIN (C, Object *, ob, selected_objects) {
     ID *id = &ob->id;
@@ -906,7 +905,7 @@ static void screen_opengl_render_end(OGLRender *oglrender)
     oglrender->task_pool = nullptr;
   }
 
-  MEM_SAFE_DELETE(oglrender->render_frames);
+  oglrender->render_frames.clear_and_shrink();
 
   if (!oglrender->movie_writers.is_empty()) {
     if (BKE_imtype_is_movie(oglrender->scene->r.im_format.imtype)) {
@@ -1259,8 +1258,8 @@ static bool screen_opengl_render_anim_step(const bke::BlenderProject *project,
     BKE_scene_camera_switch_update(scene);
   }
 
-  if (oglrender->render_frames == nullptr ||
-      BLI_BITMAP_TEST_BOOL(oglrender->render_frames, scene->r.cfra - scene->playback_start()))
+  if (oglrender->render_frames.is_empty() ||
+      oglrender->render_frames[scene->r.cfra - scene->playback_start()])
   {
     /* render into offscreen buffer */
     screen_opengl_render_apply(project, oglrender);

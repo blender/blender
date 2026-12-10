@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 
 #include "DNA_listBase.h"
 
@@ -34,7 +34,7 @@ struct SpaceProperties_Runtime {
    * Bit-field (in the same order as the tabs) for whether each tab has properties
    * that match the search filter. Only valid when #search_string is set.
    */
-  BLI_bitmap *tab_search_results;
+  BitVector<> tab_search_results;
 };
 
 /* context data */
