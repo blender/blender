@@ -14,7 +14,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils_c.hh"
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_bitmap_draw_2d.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_rect.hh"
@@ -134,12 +134,14 @@ uint *DRW_select_buffer_read(
 /** \name Select Bitmap from ID's
  *
  * Given a buffer of select ID's, fill in a booleans (true/false) per index.
- * #BLI_bitmap is used for memory efficiency.
+ * #BitVector is used for memory efficiency.
  *
  * \{ */
 
-uint *DRW_select_buffer_bitmap_from_rect(
-    Depsgraph *depsgraph, ARegion *region, View3D *v3d, const rcti *rect, uint *r_bitmap_len)
+BitVector<> DRW_select_buffer_bitmap_from_rect(Depsgraph *depsgraph,
+                                               ARegion *region,
+                                               View3D *v3d,
+                                               const rcti *rect)
 {
   SELECTID_Context *select_ctx = DRW_select_engine_context_get();
 
@@ -150,36 +152,28 @@ uint *DRW_select_buffer_bitmap_from_rect(
   uint buf_len;
   uint *buf = DRW_select_buffer_read(depsgraph, region, v3d, &rect_px, &buf_len);
   if (buf == nullptr) {
-    return nullptr;
+    return {};
   }
 
   BLI_assert(select_ctx->max_index_drawn_len > 0);
   const uint bitmap_len = select_ctx->max_index_drawn_len - 1;
 
-  BLI_bitmap *bitmap_buf = BLI_BITMAP_NEW(bitmap_len, __func__);
+  BitVector<> bitmap_buf(bitmap_len);
   const uint *buf_iter = buf;
   while (buf_len--) {
     const uint index = *buf_iter - 1;
     if (index < bitmap_len) {
-      BLI_BITMAP_ENABLE(bitmap_buf, index);
+      bitmap_buf[index].set();
     }
     buf_iter++;
   }
   MEM_delete(buf);
 
-  if (r_bitmap_len) {
-    *r_bitmap_len = bitmap_len;
-  }
-
   return bitmap_buf;
 }
 
-uint *DRW_select_buffer_bitmap_from_circle(Depsgraph *depsgraph,
-                                           ARegion *region,
-                                           View3D *v3d,
-                                           const int center[2],
-                                           const int radius,
-                                           uint *r_bitmap_len)
+BitVector<> DRW_select_buffer_bitmap_from_circle(
+    Depsgraph *depsgraph, ARegion *region, View3D *v3d, const int center[2], const int radius)
 {
   SELECTID_Context *select_ctx = DRW_select_engine_context_get();
 
@@ -192,13 +186,13 @@ uint *DRW_select_buffer_bitmap_from_circle(Depsgraph *depsgraph,
   const uint *buf = DRW_select_buffer_read(depsgraph, region, v3d, &rect, nullptr);
 
   if (buf == nullptr) {
-    return nullptr;
+    return {};
   }
 
   BLI_assert(select_ctx->max_index_drawn_len > 0);
   const uint bitmap_len = select_ctx->max_index_drawn_len - 1;
 
-  BLI_bitmap *bitmap_buf = BLI_BITMAP_NEW(bitmap_len, __func__);
+  BitVector<> bitmap_buf(bitmap_len);
   const uint *buf_iter = buf;
   const int radius_sq = radius * radius;
   for (int yc = -radius; yc <= radius; yc++) {
@@ -207,42 +201,34 @@ uint *DRW_select_buffer_bitmap_from_circle(Depsgraph *depsgraph,
         /* Intentionally wrap to max value if this is zero. */
         const uint index = *buf_iter - 1;
         if (index < bitmap_len) {
-          BLI_BITMAP_ENABLE(bitmap_buf, index);
+          bitmap_buf[index].set();
         }
       }
     }
   }
   MEM_delete(buf);
 
-  if (r_bitmap_len) {
-    *r_bitmap_len = bitmap_len;
-  }
-
   return bitmap_buf;
 }
 
 struct PolyMaskData {
-  BLI_bitmap *px;
+  MutableBitSpan px;
   int width;
 };
 
 static void drw_select_mask_px_cb(int x, int x_end, int y, void *user_data)
 {
   PolyMaskData *data = static_cast<PolyMaskData *>(user_data);
-  BLI_bitmap *px = data->px;
+  MutableBitSpan px = data->px;
   int i = (y * data->width) + x;
   do {
-    BLI_BITMAP_ENABLE(px, i);
+    px[i].set();
     i++;
   } while (++x != x_end);
 }
 
-uint *DRW_select_buffer_bitmap_from_poly(Depsgraph *depsgraph,
-                                         ARegion *region,
-                                         View3D *v3d,
-                                         const Span<int2> poly,
-                                         const rcti *rect,
-                                         uint *r_bitmap_len)
+BitVector<> DRW_select_buffer_bitmap_from_poly(
+    Depsgraph *depsgraph, ARegion *region, View3D *v3d, const Span<int2> poly, const rcti *rect)
 {
   SELECTID_Context *select_ctx = DRW_select_engine_context_get();
 
@@ -253,10 +239,10 @@ uint *DRW_select_buffer_bitmap_from_poly(Depsgraph *depsgraph,
   uint buf_len;
   uint *buf = DRW_select_buffer_read(depsgraph, region, v3d, &rect_px, &buf_len);
   if (buf == nullptr) {
-    return nullptr;
+    return {};
   }
 
-  BLI_bitmap *buf_mask = BLI_BITMAP_NEW(buf_len, __func__);
+  BitVector<> buf_mask(buf_len);
 
   PolyMaskData poly_mask_data;
   poly_mask_data.px = buf_mask;
@@ -273,23 +259,18 @@ uint *DRW_select_buffer_bitmap_from_poly(Depsgraph *depsgraph,
   BLI_assert(select_ctx->max_index_drawn_len > 0);
   const uint bitmap_len = select_ctx->max_index_drawn_len - 1;
 
-  BLI_bitmap *bitmap_buf = BLI_BITMAP_NEW(bitmap_len, __func__);
+  BitVector<> bitmap_buf(bitmap_len);
   const uint *buf_iter = buf;
   int i = 0;
   while (buf_len--) {
     const uint index = *buf_iter - 1;
-    if (index < bitmap_len && BLI_BITMAP_TEST(buf_mask, i)) {
-      BLI_BITMAP_ENABLE(bitmap_buf, index);
+    if (index < bitmap_len && buf_mask[i]) {
+      bitmap_buf[index].set();
     }
     buf_iter++;
     i++;
   }
   MEM_delete(buf);
-  MEM_delete(buf_mask);
-
-  if (r_bitmap_len) {
-    *r_bitmap_len = bitmap_len;
-  }
 
   return bitmap_buf;
 }
