@@ -2252,6 +2252,9 @@ void DepsgraphNodeBuilder::build_nodetree(bNodeTree *ntree)
     else if (id_type == ID_VF) {
       build_vfont(id_cast<VFont *>(id));
     }
+    else if (id_type == ID_SO) {
+      build_sound(id_cast<bSound *>(id));
+    }
     else if (id_type == ID_GR) {
       build_collection(nullptr, reinterpret_cast<Collection *>(id));
     }

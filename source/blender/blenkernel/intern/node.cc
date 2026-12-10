@@ -4473,6 +4473,10 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
     node.id = *static_cast<ID *const *>(value);
     return true;
   }
+  if (node.is_type("GeometryNodeInputSound"_ustr)) {
+    node.id = *static_cast<ID *const *>(value);
+    return true;
+  }
   if (node.is_type("FunctionNodeInputMenu"_ustr)) {
     reinterpret_cast<NodeInputMenu *>(node.storage)->value = *static_cast<const int *>(value);
     return true;

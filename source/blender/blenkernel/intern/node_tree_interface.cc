@@ -1400,7 +1400,6 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_SCENE:
     case SOCK_TEXT_ID:
     case SOCK_MASK:
-    case SOCK_SOUND:
     case SOCK_DYNAMIC:
       return nullptr;
 
@@ -1549,6 +1548,14 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
       node->id = ptr ? &ptr->id : nullptr;
       id_us_plus(node->id);
       anim_basepaths.append({src_property_path, get_node_property_path(dst_tree, *node, "font")});
+      return node;
+    }
+    case SOCK_SOUND: {
+      bNode *node = bke::node_add_node(&C, dst_tree, "GeometryNodeInputSound"_ustr);
+      bSound *ptr = static_cast<const bNodeSocketValueSound *>(value)->value;
+      node->id = ptr ? &ptr->id : nullptr;
+      id_us_plus(node->id);
+      anim_basepaths.append({src_property_path, get_node_property_path(dst_tree, *node, "sound")});
       return node;
     }
   }

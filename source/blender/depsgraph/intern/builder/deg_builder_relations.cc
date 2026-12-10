@@ -3274,6 +3274,11 @@ void DepsgraphRelationBuilder::build_nodetree(bNodeTree *ntree)
       ComponentKey vfont_key(id, NodeType::PARAMETERS);
       add_relation(vfont_key, ntree_output_key, "VFont -> Node");
     }
+    else if (id_type == ID_SO) {
+      build_sound(id_cast<bSound *>(id));
+      ComponentKey sound_key(id, NodeType::AUDIO);
+      add_relation(sound_key, ntree_output_key, "Sound -> Node");
+    }
     else if (id_type == ID_GR) {
       /* Build relations in the collection itself, but don't hook it up to the tree.
        * Relations from the collection to the tree are handled by the modifier's update_depsgraph()
