@@ -37,7 +37,7 @@ namespace blender::ed::object::shapekey {
 
 static bool is_shapekey_editable(Object *ob)
 {
-  if (!ob || !ob->data || ob->mode == OB_MODE_EDIT) {
+  if (!ob || !ob->data) {
     return false;
   }
 
@@ -233,7 +233,13 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   void build_row(ui::Layout &row) override
   {
-    row.active_set(is_shapekey_editable(shape_key_.object));
+    Object *ob = shape_key_.object;
+    if (!is_shapekey_editable(ob) ||
+        (ob->mode == OB_MODE_EDIT &&
+         !(ob->type == OB_MESH && (ob->shapeflag & OB_SHAPE_EDIT_MODE))))
+    {
+      row.active_set(false);
+    }
     uiItemL_ex(&row, this->label_, ICON_SHAPEKEY_DATA, false, false);
     ui::Layout &sub = row.row(true);
     sub.alignment_set(ui::LayoutAlign::Right);
@@ -310,13 +316,14 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   void delete_item(bContext *C) override
   {
-    if (!is_shapekey_editable(shape_key_.object)) {
+    Object *ob = shape_key_.object;
+    if (ob->mode == OB_MODE_EDIT || !is_shapekey_editable(ob)) {
       return;
     }
 
     Main *bmain = CTX_data_main(C);
-    BKE_object_shapekey_remove(bmain, shape_key_.object, shape_key_.kb);
-    DEG_id_tag_update(&shape_key_.object->id, ID_RECALC_GEOMETRY);
+    BKE_object_shapekey_remove(bmain, ob, shape_key_.kb);
+    DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
     DEG_relations_tag_update(CTX_data_main(C));
     WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, nullptr);
     ED_undo_grouped_push(C, "Delete Shape Key");
@@ -333,7 +340,7 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   std::unique_ptr<ui::AbstractViewItemDragController> create_drag_controller() const override
   {
-    if (!is_shapekey_editable(shape_key_.object)) {
+    if (shape_key_.object->mode == OB_MODE_EDIT || !is_shapekey_editable(shape_key_.object)) {
       return nullptr;
     }
     return std::make_unique<ShapeKeyDragController>(
