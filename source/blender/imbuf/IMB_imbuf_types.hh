@@ -325,8 +325,8 @@ struct ImBuf {
   }
 };
 
-/** Return default color mode for the give number of channels. */
-[[nodiscard]] ImColorMode IMB_color_mode_from_channels(int channels);
+/** Return default color mode for the given number of channels & channel names. */
+[[nodiscard]] ImColorMode IMB_color_mode_from_channels(int channels, StringRef chan_id);
 
 /** Test if channel names indicate colors or data. */
 [[nodiscard]] bool IMB_chan_id_is_color(StringRef chan_id);

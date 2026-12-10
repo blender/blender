@@ -503,13 +503,18 @@ size_t IMB_get_size_in_memory(const ImBuf *ibuf)
   return size;
 }
 
-ImColorMode IMB_color_mode_from_channels(const int channels)
+ImColorMode IMB_color_mode_from_channels(const int channels, const StringRef chan_id)
 {
   switch (channels) {
     case 1:
       return ImColorMode::BW;
     case 2:
-      return ImColorMode::BW_A;
+      if (IMB_chan_id_is_color(chan_id)) {
+        return ImColorMode::BW_A;
+      }
+      /* Data such as an `XY` vector. RGB is used since #ImColorMode::BW has too few channels
+       * and the other color modes include alpha. */
+      return ImColorMode::RGB;
     case 3:
       return ImColorMode::RGB;
     case 4:

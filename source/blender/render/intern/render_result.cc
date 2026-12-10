@@ -197,7 +197,7 @@ static void render_layer_allocate_pass(RenderResult *rr, RenderPass *rp)
   float *buffer_data = MEM_new_array_zeroed<float>(rectsize, rp->name);
 
   rp->ibuf = IMB_allocImBuf(rr->rectx, rr->recty, ImBufFlags::Zero);
-  rp->ibuf->color_mode = IMB_color_mode_from_channels(rp->channels);
+  rp->ibuf->color_mode = IMB_color_mode_from_channels(rp->channels, rp->chan_id);
   rp->ibuf->channels = rp->channels;
   rp->ibuf->meta = rr->meta;
   rp->ibuf->assign_float_data(buffer_data);
@@ -1268,7 +1268,8 @@ ImBuf *RE_RenderPassEnsureImBuf(RenderPass *render_pass)
 {
   if (!render_pass->ibuf) {
     render_pass->ibuf = IMB_allocImBuf(render_pass->rectx, render_pass->recty, ImBufFlags::Zero);
-    render_pass->ibuf->color_mode = IMB_color_mode_from_channels(render_pass->channels);
+    render_pass->ibuf->color_mode = IMB_color_mode_from_channels(render_pass->channels,
+                                                                 render_pass->chan_id);
     render_pass->ibuf->channels = render_pass->channels;
     assign_render_pass_ibuf_colorspace(*render_pass);
   }

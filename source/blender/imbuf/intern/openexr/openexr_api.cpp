@@ -1470,7 +1470,7 @@ void IMB_exr_read_passes(ExrReadHandle *handle,
           if (entry.ibuf == nullptr) {
             break;
           }
-          entry.ibuf->color_mode = IMB_color_mode_from_channels(pass.totchan);
+          entry.ibuf->color_mode = IMB_color_mode_from_channels(pass.totchan, entry.chan_id);
           if (!IMB_alloc_float_pixels(entry.ibuf, pass.totchan)) {
             IMB_freeImBuf(entry.ibuf);
             entry.ibuf = nullptr;
@@ -1573,7 +1573,7 @@ static bool imb_exr_multi_read_single_pass(ExrReadHandle *handle, ImBuf *ibuf)
   if (!IMB_alloc_float_pixels(ibuf, channels)) {
     return false;
   }
-  ibuf->color_mode = IMB_color_mode_from_channels(channels);
+  ibuf->color_mode = IMB_color_mode_from_channels(channels, chosen->chan_id);
   chosen->ibuf = ibuf;
 
   MutableSpan<ExrPassInfo> single(chosen, 1);
