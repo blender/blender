@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_kdtree_new.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
@@ -985,7 +985,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
     BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
     int cd_dvert_offset = -1;
     int cd_crease_offset = -1;
-    BLI_bitmap *defbase_selected = nullptr;
+    BitVector<> defbase_selected;
     int defbase_len = 0;
 
     invert_m4_m4(ob->runtime->world_to_object.ptr(), ob->object_to_world().ptr());
@@ -1003,7 +1003,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       if (defbase_len == 0) {
         continue;
       }
-      defbase_selected = BLI_BITMAP_NEW(defbase_len, __func__);
+      defbase_selected.resize(defbase_len);
     }
     else if (type == SIMVERT_CREASE) {
       if (!CustomData_has_layer_named(&bm->vdata, CD_PROP_FLOAT, "crease_vert")) {
@@ -1042,7 +1042,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
             for (int i = 0; i < dvert->totweight; i++, dw++) {
               if (dw->weight > 0.0f) {
                 if (dw->def_nr < defbase_len) [[likely]] {
-                  BLI_BITMAP_ENABLE(defbase_selected, dw->def_nr);
+                  defbase_selected[dw->def_nr].set();
                 }
               }
             }
@@ -1065,12 +1065,11 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
 
       int i = 0;
       for (bDeformGroup &dg : *defbase) {
-        if (BLI_BITMAP_TEST(defbase_selected, i)) {
+        if (defbase_selected[i]) {
           selected_vertex_groups.add_as(dg.name);
         }
         i += 1;
       }
-      MEM_delete(defbase_selected);
     }
   }
 
@@ -1105,7 +1104,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
     bool has_crease_layer = false;
     int cd_dvert_offset = -1;
     int cd_crease_offset = -1;
-    BLI_bitmap *defbase_selected = nullptr;
+    BitVector<> defbase_selected;
     int defbase_len = 0;
 
     if (type == SIMVERT_VGROUP) {
@@ -1122,17 +1121,16 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       /* We map back the names of the vertex groups to their corresponding indices
        * for this object. This is fast, and keep the logic for each vertex very simple. */
 
-      defbase_selected = BLI_BITMAP_NEW(defbase_len, __func__);
+      defbase_selected.resize(defbase_len);
       bool found_any = false;
       for (const StringRef name : selected_vertex_groups) {
         int vgroup_id = BKE_defgroup_name_index(defbase, name);
         if (vgroup_id != -1) {
-          BLI_BITMAP_ENABLE(defbase_selected, vgroup_id);
+          defbase_selected[vgroup_id].set();
           found_any = true;
         }
       }
       if (found_any == false) {
-        MEM_delete(defbase_selected);
         continue;
       }
     }
@@ -1202,7 +1200,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
             for (int i = 0; i < dvert->totweight; i++, dw++) {
               if (dw->weight > 0.0f) {
                 if (dw->def_nr < defbase_len) [[likely]] {
-                  if (BLI_BITMAP_TEST(defbase_selected, dw->def_nr)) {
+                  if (defbase_selected[dw->def_nr]) {
                     select = true;
                     break;
                   }
@@ -1231,10 +1229,6 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
           changed = true;
         }
       }
-    }
-
-    if (type == SIMVERT_VGROUP) {
-      MEM_delete(defbase_selected);
     }
 
     if (changed) {

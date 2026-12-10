@@ -20,7 +20,7 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_array.hh"
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_heap_simple.hh"
 #include "BLI_linklist.hh"
 #include "BLI_linklist_stack.hh"
@@ -9754,7 +9754,7 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
 
     BM_data_layer_ensure_named(bm, &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
     BM_mesh_elem_index_ensure(bm, BM_LOOP);
-    BLI_bitmap *loop_set = BLI_BITMAP_NEW(bm->totloop, __func__);
+    BitVector<> loop_set(bm->totloop);
     const int cd_clnors_offset = CustomData_get_offset_named(
         &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
 
@@ -9774,12 +9774,12 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
                   bm->lnor_spacearr->lspacearr[l_index], vert_normals[v_index], clnors);
 
               if (bm->lnor_spacearr->lspacearr[l_index]->flags & MLNOR_SPACE_IS_SINGLE) {
-                BLI_BITMAP_ENABLE(loop_set, l_index);
+                loop_set[l_index].set();
               }
               else {
                 LinkNode *loops = bm->lnor_spacearr->lspacearr[l_index]->loops;
                 for (; loops; loops = loops->next) {
-                  BLI_BITMAP_ENABLE(loop_set, BM_elem_index_get((BMLoop *)loops->link));
+                  loop_set[BM_elem_index_get((BMLoop *)loops->link)].set();
                 }
               }
             }
@@ -9791,7 +9791,7 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
     int v_index;
     BM_ITER_MESH_INDEX (v, &viter, bm, BM_VERTS_OF_MESH, v_index) {
       BM_ITER_ELEM (l, &liter, v, BM_LOOPS_OF_VERT) {
-        if (BLI_BITMAP_TEST(loop_set, BM_elem_index_get(l))) {
+        if (loop_set[BM_elem_index_get(l)]) {
           const int loop_index = BM_elem_index_get(l);
           short *clnors = static_cast<short *>(BM_ELEM_CD_GET_VOID_P(l, cd_clnors_offset));
           BKE_lnor_space_custom_normal_to_data(
@@ -9800,7 +9800,6 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
       }
     }
 
-    MEM_delete(loop_set);
     MEM_delete(vert_normals);
     EDBMUpdate_Params params{};
     params.calc_looptris = true;
