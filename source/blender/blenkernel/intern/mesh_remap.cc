@@ -1222,7 +1222,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
     bool use_islands = false;
 
     BLI_AStarGraph *as_graphdata = nullptr;
-    BLI_AStarSolution as_solution = {0};
+    BLI_AStarSolution as_solution{};
     const int isld_steps_src = (islands_precision_src ?
                                     max_ii(int(ASTAR_STEPS_MAX * islands_precision_src + 0.499f),
                                            1) :

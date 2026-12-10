@@ -87,7 +87,7 @@ void BLI_astar_solution_init(BLI_AStarGraph *as_graph,
 
   as_solution->custom_data = custom_data;
 
-  as_solution->done_nodes = BLI_BITMAP_NEW_MEMARENA(mem, node_num);
+  as_solution->done_nodes.resize(node_num);
   as_solution->g_costs = BLI_memarena_alloc<float>(mem, node_num);
   as_solution->g_steps = BLI_memarena_alloc<int>(mem, node_num);
 }
@@ -104,13 +104,14 @@ void BLI_astar_solution_clear(BLI_AStarSolution *as_solution)
 
   as_solution->custom_data = nullptr;
 
-  as_solution->done_nodes = nullptr;
+  as_solution->done_nodes.clear();
   as_solution->g_costs = nullptr;
   as_solution->g_steps = nullptr;
 }
 
 void BLI_astar_solution_free(BLI_AStarSolution *as_solution)
 {
+  as_solution->done_nodes.clear_and_shrink();
   if (as_solution->mem) {
     BLI_memarena_free(as_solution->mem);
     as_solution->mem = nullptr;
@@ -150,7 +151,7 @@ bool BLI_astar_graph_solve(BLI_AStarGraph *as_graph,
 {
   HeapSimple *todo_nodes;
 
-  BLI_bitmap *done_nodes = r_solution->done_nodes;
+  MutableBitSpan done_nodes = r_solution->done_nodes;
   int *prev_nodes = r_solution->prev_nodes;
   BLI_AStarGNLink **prev_links = r_solution->prev_links;
   float *g_costs = r_solution->g_costs;
@@ -158,7 +159,7 @@ bool BLI_astar_graph_solve(BLI_AStarGraph *as_graph,
 
   r_solution->steps = 0;
   prev_nodes[node_index_src] = -1;
-  BLI_bitmap_set_all(done_nodes, false, as_graph->node_num);
+  done_nodes.reset_all();
   std::fill_n(g_costs, as_graph->node_num, FLT_MAX);
   g_costs[node_index_src] = 0.0f;
   g_steps[node_index_src] = 0;
@@ -178,7 +179,7 @@ bool BLI_astar_graph_solve(BLI_AStarGraph *as_graph,
     BLI_AStarGNode *node_curr = &as_graph->nodes[node_curr_idx];
     LinkData *ld;
 
-    if (BLI_BITMAP_TEST(done_nodes, node_curr_idx)) {
+    if (done_nodes[node_curr_idx]) {
       /* Might happen, because we always add nodes to heap when evaluating them,
        * without ever removing them. */
       continue;
@@ -197,13 +198,13 @@ bool BLI_astar_graph_solve(BLI_AStarGraph *as_graph,
       return true;
     }
 
-    BLI_BITMAP_ENABLE(done_nodes, node_curr_idx);
+    done_nodes[node_curr_idx].set();
 
     for (ld = node_curr->neighbor_links.first(); ld; ld = ld->next) {
       BLI_AStarGNLink *link = static_cast<BLI_AStarGNLink *>(ld->data);
       const int node_next_idx = BLI_astar_node_link_other_node(link, node_curr_idx);
 
-      if (!BLI_BITMAP_TEST(done_nodes, node_next_idx)) {
+      if (!done_nodes[node_next_idx]) {
         float g_cst = g_costs[node_curr_idx] + link->cost;
 
         if (g_cst < g_costs[node_next_idx]) {

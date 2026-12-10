@@ -11,7 +11,7 @@
 
 #include "DNA_listBase.h"
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 
 namespace blender {
 
@@ -36,20 +36,20 @@ struct BLI_AStarSolution {
    * Number of steps (i.e. walked links) in path
    * (nodes num, including start and end, is steps + 1).
    */
-  int steps;
+  int steps = 0;
   /** Store the path, in reversed order (from destination to source node), as indices. */
-  int *prev_nodes;
+  int *prev_nodes = nullptr;
   /** Indices are nodes' ones, as prev_nodes, but they map to relevant link. */
-  BLI_AStarGNLink **prev_links;
+  BLI_AStarGNLink **prev_links = nullptr;
 
-  void *custom_data;
+  void *custom_data = nullptr;
 
   /* Mostly runtime data. */
-  BLI_bitmap *done_nodes;
-  float *g_costs;
-  int *g_steps;
+  BitVector<> done_nodes;
+  float *g_costs = nullptr;
+  int *g_steps = nullptr;
 
-  struct MemArena *mem; /* Memory arena. */
+  struct MemArena *mem = nullptr; /* Memory arena. */
 };
 
 struct BLI_AStarGraph {
