@@ -949,6 +949,7 @@ static wmOperatorStatus apply_objects_internal(bContext *C,
 
               curves.transform(object_to_layer * float4x4(mat) * layer_to_object);
               curves.calculate_bezier_auto_handles();
+              drawing.tag_positions_changed();
             });
       }
     }
