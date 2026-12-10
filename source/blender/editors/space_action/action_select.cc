@@ -2385,20 +2385,15 @@ static wmOperatorStatus select_by_type_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-  const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
-                                    ANIMFILTER_NODUPLIS | ANIMFILTER_FOREDIT |
-                                    ANIMFILTER_FCURVESONLY);
-  ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, ac.datatype);
   const eBezTriple_KeyframeType key_type = RNA_enum_get<eBezTriple_KeyframeType>(op->ptr, "type");
   const bool extend = RNA_boolean_get(op->ptr, "extend");
-  for (bAnimListElem &elem : anim_data) {
-    FCurve *fcurve = static_cast<FCurve *>(elem.data);
-    if (!fcurve->bezt) {
-      continue;
+
+  auto do_key_selection_on_fcurve = [&](FCurve &fcurve) {
+    if (fcurve.bezt == nullptr) {
+      return;
     }
-    for (int i = 0; i < fcurve->totvert; i++) {
-      BezTriple &key = fcurve->bezt[i];
+    for (int i = 0; i < fcurve.totvert; i++) {
+      BezTriple &key = fcurve.bezt[i];
       if (BEZKEYTYPE(&key) == key_type) {
         BEZT_SEL_ALL(&key);
       }
@@ -2406,11 +2401,50 @@ static wmOperatorStatus select_by_type_exec(bContext *C, wmOperator *op)
         BEZT_DESEL_ALL(&key);
       }
     }
+  };
+
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
+      return OPERATOR_CANCELLED;
+    }
+    if (SummaryChannel *root = arena->root()) {
+      const ChannelVisitRule visit_rule = ChannelVisitRule::DATACHANNEL |
+                                          ChannelVisitRule::DATA_EDITABLE;
+      foreach_channel(*root, visit_rule, [&](AnimationChannel &channel) {
+        BLI_assert(channel.type() == AnimationChannelType::DATA);
+        DataChannel &data_channel = static_cast<DataChannel &>(channel);
+
+        if (data_channel.data_type() != DataChannelType::FCURVE) {
+          return;
+        }
+        FCurve *fcurve = data_channel.get_source<FCurve>();
+        if (fcurve == nullptr) {
+          BLI_assert_unreachable();
+          return;
+        }
+
+        do_key_selection_on_fcurve(*fcurve);
+      });
+    }
+  }
+  else {
+    ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+    const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
+                                      ANIMFILTER_NODUPLIS | ANIMFILTER_FOREDIT |
+                                      ANIMFILTER_FCURVESONLY);
+    ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, ac.datatype);
+
+    for (bAnimListElem &elem : anim_data) {
+      FCurve *fcurve = static_cast<FCurve *>(elem.data);
+      do_key_selection_on_fcurve(*fcurve);
+    }
+
+    ANIM_animdata_freelist(&anim_data);
   }
 
   WM_event_add_notifier(C, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
-  ANIM_animdata_freelist(&anim_data);
-
   return OPERATOR_FINISHED;
 }
 
