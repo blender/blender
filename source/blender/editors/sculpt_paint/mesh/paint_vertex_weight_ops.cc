@@ -8,7 +8,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
@@ -577,7 +577,7 @@ struct WPGradient_userData {
   bool is_init;
   WPGradient_vertStoreBase *vert_cache;
   /* only for init */
-  BLI_bitmap *vert_visit;
+  BitVector<> vert_visit;
 
   /* options */
   bool use_select;
@@ -677,7 +677,7 @@ static void gradientVertInit__mapFunc(void *user_data,
   /* run first pass only,
    * the screen coords of the verts need to be cached because
    * updating the mesh may move them about (entering feedback loop) */
-  if (BLI_BITMAP_TEST(grad_data->vert_visit, index)) {
+  if (grad_data->vert_visit[index]) {
     /* Do not copy FLT_MAX here, for generative modifiers we are getting here
      * multiple times with the same orig index. */
     return;
@@ -701,7 +701,7 @@ static void gradientVertInit__mapFunc(void *user_data,
     vs->weight_orig = 0.0f;
     vs->flag = WPGradient_vertStore::VGRAD_STORE_NOP;
   }
-  BLI_BITMAP_ENABLE(grad_data->vert_visit, index);
+  grad_data->vert_visit[index].set();
   gradientVert_update(grad_data, index);
 }
 
@@ -821,7 +821,6 @@ static wmOperatorStatus paint_weight_gradient_exec(bContext *C, wmOperator *op)
   data.def_nr = BKE_object_defgroup_active_index_get(ob) - 1;
   data.use_select = (mesh->editflag & (ME_EDIT_PAINT_FACE_SEL | ME_EDIT_PAINT_VERT_SEL)) != 0;
   data.vert_cache = vert_cache;
-  data.vert_visit = nullptr;
   data.type = RNA_enum_get(op->ptr, "type");
 
   {
@@ -841,12 +840,9 @@ static wmOperatorStatus paint_weight_gradient_exec(bContext *C, wmOperator *op)
   const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
   const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
   if (data.is_init) {
-    data.vert_visit = BLI_BITMAP_NEW(mesh->verts_num, __func__);
+    data.vert_visit.resize(mesh->verts_num);
 
     BKE_mesh_foreach_mapped_vert(mesh_eval, gradientVertInit__mapFunc, &data, MESH_FOREACH_NOP);
-
-    MEM_delete(data.vert_visit);
-    data.vert_visit = nullptr;
   }
   else {
     BKE_mesh_foreach_mapped_vert(mesh_eval, gradientVertUpdate__mapFunc, &data, MESH_FOREACH_NOP);

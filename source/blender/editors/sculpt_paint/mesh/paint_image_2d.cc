@@ -15,7 +15,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_space_types.h"
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_color_blend.hh"
 #include "BLI_math_color_c.hh"
@@ -1812,7 +1812,7 @@ static void paint_2d_fill_add_pixel_byte(const int x_px,
                                          const int y_px,
                                          ImBuf *ibuf,
                                          BLI_Stack *stack,
-                                         BLI_bitmap *touched,
+                                         MutableBitSpan touched,
                                          const float color[4],
                                          float threshold_sq)
 {
@@ -1824,7 +1824,7 @@ static void paint_2d_fill_add_pixel_byte(const int x_px,
 
   coordinate = size_t(y_px) * ibuf->x + x_px;
 
-  if (!BLI_BITMAP_TEST(touched, coordinate)) {
+  if (!touched[coordinate]) {
     float color_f[4];
     const uchar *color_b = ibuf->byte_data() + 4 * coordinate;
     rgba_uchar_to_float(color_f, color_b);
@@ -1833,7 +1833,7 @@ static void paint_2d_fill_add_pixel_byte(const int x_px,
     if (len_squared_v4v4(color_f, color) <= threshold_sq) {
       BLI_stack_push(stack, &coordinate);
     }
-    BLI_BITMAP_SET(touched, coordinate, true);
+    touched[coordinate].set();
   }
 }
 
@@ -1841,7 +1841,7 @@ static void paint_2d_fill_add_pixel_float(const int x_px,
                                           const int y_px,
                                           ImBuf *ibuf,
                                           BLI_Stack *stack,
-                                          BLI_bitmap *touched,
+                                          MutableBitSpan touched,
                                           const float color[4],
                                           float threshold_sq)
 {
@@ -1853,11 +1853,11 @@ static void paint_2d_fill_add_pixel_float(const int x_px,
 
   coordinate = size_t(y_px) * ibuf->x + x_px;
 
-  if (!BLI_BITMAP_TEST(touched, coordinate)) {
+  if (!touched[coordinate]) {
     if (len_squared_v4v4(ibuf->float_data() + 4 * coordinate, color) <= threshold_sq) {
       BLI_stack_push(stack, &coordinate);
     }
-    BLI_BITMAP_SET(touched, coordinate, true);
+    touched[coordinate].set();
   }
 }
 
@@ -1970,7 +1970,6 @@ void paint_2d_bucket_fill(const bContext *C,
     /* second case, start sweeping the neighboring pixels, looking for pixels whose
      * value is within the brush fill threshold from the fill color */
     BLI_Stack *stack;
-    BLI_bitmap *touched;
     size_t coordinate;
     int width = ibuf->x;
     float pixel_color[4];
@@ -1990,7 +1989,7 @@ void paint_2d_bucket_fill(const bContext *C,
     ED_imapaint_dirty_region(ima, ibuf, iuser, 0, 0, ibuf->x, ibuf->y);
 
     stack = BLI_stack_new(sizeof(size_t), __func__);
-    touched = BLI_BITMAP_NEW(size_t(ibuf->x) * ibuf->y, "bucket_fill_bitmap");
+    BitVector<> touched(int64_t(ibuf->x) * ibuf->y);
 
     coordinate = (size_t(y_px) * ibuf->x + x_px);
 
@@ -2004,7 +2003,7 @@ void paint_2d_bucket_fill(const bContext *C,
     }
 
     BLI_stack_push(stack, &coordinate);
-    BLI_BITMAP_SET(touched, coordinate, true);
+    touched[coordinate].set();
 
     if (do_float) {
       while (!BLI_stack_is_empty(stack)) {
@@ -2069,7 +2068,6 @@ void paint_2d_bucket_fill(const bContext *C,
       }
     }
 
-    MEM_delete(touched);
     BLI_stack_free(stack);
   }
 
