@@ -11,9 +11,9 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blender::tests {
 
-class GreasePencilInterpolate : public BlenderGTestBase {
+class GreasePencilInterpolate : public bke::BlenderGTestBase {
  public:
   enum class TestCurveShape {
     Zero,
@@ -73,7 +73,7 @@ class GreasePencilInterpolate : public BlenderGTestBase {
     }
 
     /* Attribute storing original indices to test point remapping. */
-    SpanAttributeWriter<int> test_indices_writer =
+    bke::SpanAttributeWriter<int> test_indices_writer =
         curves.attributes_for_write().ensure_for_write_span<int>(
             "test_index", bke::AttrDomain::Point, bke::AttributeInitConstruct());
     array_utils::fill_index_range(test_indices_writer.span);
@@ -288,4 +288,4 @@ TEST_F(GreasePencilInterpolate, sample_zero_length_curve)
                     {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f});
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blender::tests
