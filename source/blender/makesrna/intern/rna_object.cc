@@ -2069,8 +2069,6 @@ static void rna_VertexGroup_vertex_remove(
     return;
   }
 
-  const int list_len = index_num;
-
   /* Sanity check first (all indices need to be in bounds). */
   MDeformVert *dvert = nullptr;
   int tot;
