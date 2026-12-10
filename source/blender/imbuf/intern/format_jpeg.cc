@@ -716,7 +716,7 @@ static void write_jpeg(jpeg_compress_struct *cinfo, ImBuf *ibuf)
         break;
       case JCS_GRAYSCALE:
         for (x = 0; x < ibuf->x; x++) {
-          *buffer++ = rect[0];
+          *buffer++ = IMB_colormanagement_get_luminance_byte(rect);
           rect += 4;
         }
         break;
