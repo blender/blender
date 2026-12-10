@@ -19,6 +19,7 @@ args = None
 TEMPLATE_RGBA08 = "template-rgba08.png"
 TEMPLATE_RGBA32 = "template-rgba32.exr"
 TEMPLATE_HIGH_VALUES = "extreme_values/template-high-values.exr"
+TEMPLATE_MULTILAYER_XY = "multilayer/xy.exr"
 
 
 class ImBufTest(AbstractImBufTest):
@@ -35,6 +36,10 @@ class ImBufTest(AbstractImBufTest):
         img = bpy.data.images[pathlib.Path(template_name).name]
         img.name = name
         return img
+
+    @staticmethod
+    def _image_name(prefix, src, ext):
+        return "{:s}__from__{:s}.{:s}".format(prefix, src, ext)
 
     def _setup_image(self, src, ext, settings):
         scene = bpy.data.scenes[0]
@@ -53,15 +58,20 @@ class ImBufTest(AbstractImBufTest):
 
             setattr(image_settings, s, settings[s])
 
-        image_name = name[:-1].lower() + "__from__" + src + "." + ext
+        image_name = self._image_name(name[:-1].lower(), src, ext)
 
         return image_name
 
-    def _save_image(self, src, image_name):
+    def _save_image(self, src, image_name, use_render=True):
+        """
+        Disable ``use_render`` to test saving with the color mode of the image,
+        since ``Image.save_render`` always uses the color mode of the scene.
+        """
         loaders = {
             "rgba08": lambda name: self._load_template_image(name, TEMPLATE_RGBA08),
             "rgba32": lambda name: self._load_template_image(name, TEMPLATE_RGBA32),
             "high-values": lambda name: self._load_template_image(name, TEMPLATE_HIGH_VALUES),
+            "multilayer-xy": lambda name: self._load_template_image(name, TEMPLATE_MULTILAYER_XY),
         }
 
         # Load the template image and assign it the image name
@@ -75,7 +85,10 @@ class ImBufTest(AbstractImBufTest):
 
         ref_image_path = self.reference_dir.joinpath(img.name)
         out_image_path = self.output_dir.joinpath(img.name)
-        img.save_render(str(out_image_path), scene=scene)
+        if use_render:
+            img.save_render(filepath=str(out_image_path), scene=scene)
+        else:
+            img.save(filepath=str(out_image_path), save_copy=True)
 
         # Completely remove image in case it was modified during save
         img.user_clear()
@@ -90,13 +103,23 @@ class ImBufTest(AbstractImBufTest):
         print_message(image_name, 'SUCCESS', 'RUN')
 
         ref_image_path, out_image_path = self._save_image(src, image_name)
+        self._check_result(ref_image_path, out_image_path)
 
+    def _check_result(self, ref_image_path, out_image_path):
         if not self._validate(ref_image_path, out_image_path):
             self.errors += 1
             print_message("Save result is different from reference image")
             print_message(ref_image_path.name, 'FAILURE', 'FAILED')
         else:
             print_message(ref_image_path.name, 'SUCCESS', 'OK')
+
+    def check_image_save(self, src):
+        # Use the color mode & format of the image instead of the scene (expected to be PNG).
+        image_name = self._image_name("png", src, "png")
+        print_message(image_name, 'SUCCESS', 'RUN')
+
+        ref_image_path, out_image_path = self._save_image(src, image_name, use_render=False)
+        self._check_result(ref_image_path, out_image_path)
 
 
 # autopep8: off
@@ -150,6 +173,11 @@ class ImBufSaveTest(ImBufTest):
         self.check(src="high-values", ext="exr", settings={"file_format": "OPEN_EXR", "color_mode": "RGB", "color_depth": "16", "exr_codec": "DWAA", "quality": 90})
         self.check(src="high-values", ext="exr", settings={"file_format": "OPEN_EXR", "color_mode": "RGB", "color_depth": "16", "exr_codec": "DWAA", "quality": 75})
         self.check(src="high-values", ext="exr", settings={"file_format": "OPEN_EXR", "color_mode": "RGB", "color_depth": "16", "exr_codec": "DWAA", "quality": 50})
+
+    def test_save_multilayer(self):
+        # Vectors must not be saved as gray-scale and alpha.
+        # Use `Image.save` since `Image.save_render` overrides the color mode with the scene's.
+        self.check_image_save(src="multilayer-xy")
 
     def test_save_hdr(self):
         self.check(src="rgba08", ext="hdr", settings={"file_format": "HDR", "color_mode": "BW"})

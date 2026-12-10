@@ -112,3 +112,10 @@ oiiotool \
   --chappend \
   -d float -o 124217.exr
 # exrinfo 124217.exr
+
+# Generate file with a 2 channel vector pass.
+echo "==> Generating xy.exr"
+oiiotool \
+  --pattern fill:topleft=0,0:topright=1,0:bottomleft=0,1:bottomright=1,1 128x128 2 --chnames "Pass.X,Pass.Y" \
+  -d float -o xy.exr
+# exrinfo xy.exr
