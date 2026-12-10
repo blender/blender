@@ -1368,5 +1368,10 @@ void sync_region_sizes(const ListBaseT<ARegion> &from, ListBaseT<ARegion> &to);
  */
 void delete_datachannel_source(DataChannel &data_channel, Set<void *> &deleted_data);
 
+/**
+ * Tags the depsgraph to update the ID relevant for the given channel.
+ */
+void tag_id_for_update(AnimationChannel &channel);
+
 }  // namespace ed::animfilter
 }  // namespace blender

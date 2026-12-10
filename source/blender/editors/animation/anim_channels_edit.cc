@@ -3317,7 +3317,40 @@ static wmOperatorStatus animchannels_setflag_exec(bContext *C, wmOperator *op)
     if (!key) {
       return OPERATOR_CANCELLED;
     }
-    set_setting_anim_channels(*arena, mode, *key);
+    const ScrArea *area = CTX_wm_area(C);
+    const ARegion *region = CTX_wm_region(C);
+    const bool is_graph_main_region = area && region && area->spacetype == SPACE_GRAPH &&
+                                      region->regiontype != RGN_TYPE_CHANNELS;
+    if (is_graph_main_region) {
+      /* The operator also runs in the graph editor main region for which the channel expansion
+       * states don't matter, but we have to check editor visibility. */
+      if (mode == ACHANNEL_SETFLAG_TOGGLE) {
+        mode = ACHANNEL_SETFLAG_CLEAR;
+        for (DataChannel *data_channel : arena->data_channels) {
+          if (!data_channel->is_selected()) {
+            continue;
+          }
+          if (!data_channel->is_setting_on(ChannelSettingKey::VISIBLE_ANIM_EDITOR)) {
+            continue;
+          }
+          if (data_channel->channel_settings().get_state(*key).value == ChannelSettingValue::OFF) {
+            mode = ACHANNEL_SETFLAG_ADD;
+          }
+        }
+      }
+      for (DataChannel *data_channel : arena->data_channels) {
+        if (!data_channel->is_selected()) {
+          continue;
+        }
+        if (!data_channel->is_setting_on(ChannelSettingKey::VISIBLE_ANIM_EDITOR)) {
+          continue;
+        }
+        data_channel->set_setting(*key, mode == ACHANNEL_SETFLAG_ADD);
+      }
+    }
+    else {
+      set_setting_anim_channels(*arena, mode, *key);
+    }
   }
   else {
     bAnimContext ac;
@@ -6351,10 +6384,8 @@ void setting_button_pushed(bContext *C, void *setting_key, void * /*arg2*/)
   WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
 }
 
-void delete_datachannel_source(ed::animfilter::DataChannel &data_channel,
-                               Set<void *> &deleted_data)
+void delete_datachannel_source(DataChannel &data_channel, Set<void *> &deleted_data)
 {
-  using namespace ed::animfilter;
   switch (data_channel.data_type()) {
     case DataChannelType::DRIVER: {
       FCurve *fcurve = data_channel.get_source<FCurve>();
@@ -6406,6 +6437,20 @@ void delete_datachannel_source(ed::animfilter::DataChannel &data_channel,
 
     case DataChannelType::SENTINEL:
       break;
+  }
+}
+
+void tag_id_for_update(AnimationChannel &channel)
+{
+  const ChannelTagSet &tags = channel.tags();
+  /* We check for the ACTION tag first which exists on FCurve channels. That will also update any
+   * ID using that action. */
+  ID *owner_id = tags.data_of_first_tag<ID>(ChannelTagType::ACTION);
+  if (!owner_id) {
+    owner_id = tags.data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
+  }
+  if (owner_id) {
+    DEG_id_tag_update(owner_id, ID_RECALC_ANIMATION);
   }
 }
 

@@ -1228,6 +1228,9 @@ static bool delete_selected_keys(ed::animfilter::DataChannel &data_channel)
     case DataChannelType::FCURVE: {
       FCurve *fcurve = data_channel.get_source<FCurve>();
       changed = BKE_fcurve_delete_keys_selected(*fcurve);
+      if (changed) {
+        BKE_fcurve_handles_recalc(*fcurve);
+      }
       break;
     }
     case DataChannelType::GREASE_PENCIL: {
@@ -1268,10 +1271,12 @@ static bool delete_action_keys(bContext &C)
     foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
       BLI_assert(channel.type() == AnimationChannelType::DATA);
       DataChannel &data_channel = static_cast<DataChannel &>(channel);
-      if (delete_selected_keys(data_channel)) {
-        modified_channels.append(&data_channel);
-        changed_final = true;
+      if (!delete_selected_keys(data_channel)) {
+        return;
       }
+      modified_channels.append(&data_channel);
+      changed_final = true;
+      tag_id_for_update(channel);
     });
 
     /* Cleanup stage for empty FCurves. */
