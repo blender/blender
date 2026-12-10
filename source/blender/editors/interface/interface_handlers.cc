@@ -3661,7 +3661,7 @@ static void textedit_ime_begin(wmWindow *win, Button *but)
   int x, y;
 
   /* If we were in an IME elsewhere, end it so we can start fresh. */
-  WM_window_IME_end(win);
+  WM_window_IME_end_if_needed(win);
 
   /* enable IME and position to cursor, it's a trick */
   x = win->runtime->eventstate->xy[0];
@@ -3677,7 +3677,7 @@ static void textedit_ime_end(wmWindow *win, Button *but)
   if (ELEM(but->type, ButtonType::Num, ButtonType::NumSlider)) {
     return;
   }
-  WM_window_IME_end(win);
+  WM_window_IME_end_if_needed(win);
 }
 
 void button_ime_reposition(Button *but, int x, int y)
@@ -3697,7 +3697,7 @@ void button_ime_reposition(Button *but, int x, int y)
   else {
     /* The session ended or a region took it while editing, e.g. because a popup opened.
      * Begin again for IME to recover, ending first as #textedit_ime_begin does. */
-    WM_window_IME_end(win);
+    WM_window_IME_end_if_needed(win);
     WM_window_IME_begin(win, x, y, 0, 0, bke::wmIMEOwnerType::Button);
   }
 }
@@ -4663,7 +4663,7 @@ static void numedit_begin_set_values(Button *but, HandleButtonData *data)
 static void numedit_begin(Button *but, HandleButtonData *data)
 {
 #ifdef WITH_INPUT_IME
-  WM_window_IME_end(data->window);
+  WM_window_IME_end_if_needed(data->window);
 #endif
 
   if (but->type == ButtonType::Curve) {

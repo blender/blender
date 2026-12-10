@@ -2948,7 +2948,7 @@ void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_regi
     /* Will be null for newly opened windows (file selector for e.g.). */
     if (win->runtime && win->runtime->ghostwin) {
       /* End any active IME session - the old space type's cursor_ime is no longer valid. */
-      WM_window_IME_end(win);
+      WM_window_IME_end_if_needed(win);
     }
 #endif
 

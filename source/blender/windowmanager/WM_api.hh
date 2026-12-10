@@ -388,10 +388,21 @@ bool WM_window_is_maximized(const wmWindow *win);
 void WM_window_IME_begin(wmWindow *win, int x, int y, int w, int h, bke::wmIMEOwnerType owner);
 /**
  * Move the candidate window, keeping the session, its owner and any composition.
- * Callers must only use this on a session they know exists.
+ * Callers must only use this on a session they know exists (see #bke::WindowRuntime::ime_owner).
  */
 void WM_window_IME_reposition(wmWindow *win, int x, int y, int w, int h);
+/**
+ * End the session, canceling any composition.
+ * Callers must only use this on a session they know exists (see #bke::WindowRuntime::ime_owner).
+ */
 void WM_window_IME_end(wmWindow *win);
+/**
+ * End the session when one exists, for callers which need IME disabled
+ * without knowing if a session was begun.
+ *
+ * \return True when a session was ended.
+ */
+bool WM_window_IME_end_if_needed(wmWindow *win);
 
 /**
  * Re-evaluate the IME status for regions with IME positioning (a `cursor_ime` callback).

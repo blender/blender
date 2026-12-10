@@ -3526,6 +3526,8 @@ void WM_window_IME_end(wmWindow *win)
   }
 
   BLI_assert(win);
+  /* Callers only end a session they know exists. */
+  BLI_assert(win->runtime->ime_owner.has_value());
 
   if (win->runtime->ime_data_is_composing) {
     /* NOTE: ending cancels the composition, however editors have no reliable signal to erase
@@ -3556,6 +3558,15 @@ void WM_window_IME_end(wmWindow *win)
   win->runtime->ime_data_is_composing = false;
 }
 
+bool WM_window_IME_end_if_needed(wmWindow *win)
+{
+  if (!win->runtime->ime_owner.has_value()) {
+    return false;
+  }
+  WM_window_IME_end(win);
+  return true;
+}
+
 std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
                                                              const ScrArea *area,
                                                              const ARegion *region,
@@ -3564,6 +3575,15 @@ std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
   if (win->runtime->ime_owner == bke::wmIMEOwnerType::Button) {
     /* A text button owns the session, possibly in a popup over this region,
      * see #textedit_ime_begin. */
+    return std::nullopt;
+  }
+
+  /* Any session is owned by a region (checked above). */
+  const bool use_ime_prev = win->runtime->ime_owner.has_value();
+  const bool use_ime_next = region && region->runtime->type->cursor_ime;
+
+  /* Nothing to end or begin, the common case when moving between regions. */
+  if (!use_ime_prev && !use_ime_next) {
     return std::nullopt;
   }
 
@@ -3584,15 +3604,14 @@ std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
    * the mouse into another editor.
    *
    * A session without a `Region` owner (or no session) can't be kept. Treat it as not kept
-   * so the end + begin below still runs, otherwise the candidate window is never positioned. */
-  const bool reposition = keep_session &&
-                          (win->runtime->ime_owner == bke::wmIMEOwnerType::Region) && region &&
-                          region->runtime->type->cursor_ime;
+   * so the begin below still runs, otherwise the candidate window is never positioned. */
+  const bool reposition = keep_session && use_ime_prev && use_ime_next;
 
   if (!reposition) {
-    WM_window_IME_end(win);
-
-    if (!region || !region->runtime->type->cursor_ime) {
+    if (use_ime_prev) {
+      WM_window_IME_end(win);
+    }
+    if (!use_ime_next) {
       return std::nullopt;
     }
   }
