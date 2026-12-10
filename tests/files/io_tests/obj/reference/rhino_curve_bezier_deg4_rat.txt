@@ -1,16 +1,26 @@
-==== Curves: 1
-- Curve 'rhino_curve_bezier_deg4_rat' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:9x1 order:5x5 cyclic:False,False endp:True,False
-    - (8.225, 0.000, 4.462) w:1.000
-    - (12.103, 0.000, 0.023) w:0.943
-    - (12.855, 0.000, -4.956) w:0.925
+==== Curves(new): 1
+- Curve 'rhino_curve_bezier_deg4_rat' splines:1 control-points:9
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 3 
+  - attr 'nurbs_order' INT8 CURVE
+    - 5 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 0.943 0.925 0.943 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (8.225, 0.000, 4.462)
+    - (12.103, 0.000, 0.023)
+    - (12.855, 0.000, -4.956)
       ...
-    - (-2.991, 0.000, 1.965) w:1.000
-    - (-4.901, 0.000, -1.010) w:1.000
-    - (-5.653, 0.000, -8.056) w:1.000
+    - (-2.991, 0.000, 1.965)
+    - (-4.901, 0.000, -1.010)
+    - (-5.653, 0.000, -8.056)
 
 ==== Objects: 1
-- Obj 'rhino_curve_bezier_deg4_rat' CURVE data:'rhino_curve_bezier_deg4_rat'
+- Obj 'rhino_curve_bezier_deg4_rat' CURVES data:'rhino_curve_bezier_deg4_rat'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000

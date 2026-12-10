@@ -1,16 +1,26 @@
-==== Curves: 1
-- Curve 'nurbs' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:9x1 order:4x4 cyclic:True,False endp:False,False
-    - (3.000, 0.000, 0.000) w:1.000
-    - (0.260, 1.477, 0.866) w:1.000
-    - (-1.410, 0.513, -0.866) w:1.000
+==== Curves(new): 1
+- Curve 'nurbs' splines:1 control-points:9
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 1 
+  - attr 'knots_mode' INT8 CURVE
+    - 0 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (3.000, 0.000, 0.000)
+    - (0.260, 1.477, 0.866)
+    - (-1.410, 0.513, -0.866)
       ...
-    - (-1.500, 2.598, 0.000) w:1.000
-    - (-1.410, -0.513, 0.866) w:1.000
-    - (0.260, -1.477, -0.866) w:1.000
+    - (-1.500, 2.598, 0.000)
+    - (-1.410, -0.513, 0.866)
+    - (0.260, -1.477, -0.866)
 
 ==== Objects: 1
-- Obj 'nurbs' CURVE data:'nurbs'
+- Obj 'nurbs' CURVES data:'nurbs'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000

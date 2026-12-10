@@ -54,61 +54,131 @@
     - (12.813, 0.000, 14.125)
     - (12.066, 0.000, 14.493)
 
-==== Curves: 7
-- Curve 'NurbsCircle' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:8x1 order:4x4 cyclic:True,False endp:False,False
-    - (11.463, 0.000, 1.000) w:1.000
-    - (10.463, 0.000, 1.000) w:1.000
-    - (10.463, 0.000, 0.000) w:1.000
+==== Curves(new): 7
+- Curve 'NurbsCircle' splines:1 control-points:8
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 1 
+  - attr 'knots_mode' INT8 CURVE
+    - 0 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (11.463, 0.000, 1.000)
+    - (10.463, 0.000, 1.000)
+    - (10.463, 0.000, 0.000)
       ...
-    - (12.463, 0.000, -1.000) w:1.000
-    - (12.463, 0.000, 0.000) w:1.000
-    - (12.463, 0.000, 1.000) w:1.000
+    - (12.463, 0.000, -1.000)
+    - (12.463, 0.000, 0.000)
+    - (12.463, 0.000, 1.000)
 
-- Curve 'NurbsCurve' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:4x1 order:4x4 cyclic:False,False endp:False,False
-    - (7.143, 0.000, 2.752) w:1.000
-    - (7.447, 0.000, -1.000) w:1.000
-    - (9.447, 0.000, -1.000) w:1.000
-    - (9.947, 0.000, 0.000) w:1.000
+- Curve 'NurbsCurve' splines:1 control-points:4
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 0 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (7.143, 0.000, 2.752)
+    - (7.447, 0.000, -1.000)
+    - (9.447, 0.000, -1.000)
+    - (9.947, 0.000, 0.000)
 
-- Curve 'NurbsCurve2' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:7x1 order:4x4 cyclic:False,False endp:False,False
-    - (7.084, 0.000, 7.142) w:1.000
-    - (5.304, 0.000, 5.296) w:1.000
-    - (6.842, 0.000, 2.942) w:1.000
+- Curve 'NurbsCurve2' splines:1 control-points:7
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 0 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (7.084, 0.000, 7.142)
+    - (5.304, 0.000, 5.296)
+    - (6.842, 0.000, 2.942)
       ...
-    - (8.725, 0.000, 2.825) w:1.000
-    - (9.873, 0.000, 3.403) w:1.000
-    - (9.772, 0.000, 6.791) w:1.000
+    - (8.725, 0.000, 2.825)
+    - (9.873, 0.000, 3.403)
+    - (9.772, 0.000, 6.791)
 
-- Curve 'NurbsPathCurve' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:5x1 order:4x4 cyclic:False,False endp:True,False
-    - (13.691, 0.000, 0.000) w:1.000
-    - (14.671, 0.000, 1.288) w:1.000
-    - (15.691, 0.000, 0.000) w:1.000
-    - (16.632, 0.000, 1.854) w:1.000
-    - (17.691, 0.000, 0.000) w:1.000
+- Curve 'NurbsPathCurve' splines:1 control-points:5
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 1 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (13.691, 0.000, 0.000)
+    - (14.671, 0.000, 1.288)
+    - (15.691, 0.000, 0.000)
+    - (16.632, 0.000, 1.854)
+    - (17.691, 0.000, 0.000)
 
-- Curve 'NurbsPathCurve.001' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:4x1 order:4x4 cyclic:False,False endp:False,False
-    - (14.193, 0.000, 0.000) w:1.000
-    - (14.693, 0.000, -1.000) w:1.000
-    - (16.693, 0.000, -1.000) w:1.000
-    - (17.115, 0.000, 2.127) w:1.000
+- Curve 'NurbsPathCurve.001' splines:1 control-points:4
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 0 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (14.193, 0.000, 0.000)
+    - (14.693, 0.000, -1.000)
+    - (16.693, 0.000, -1.000)
+    - (17.115, 0.000, 2.127)
 
-- Curve 'PolyCircle' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:4x1 order:2x2 cyclic:True,False endp:True,False
-    - (3.090, 0.000, -4.488) w:1.000
-    - (4.090, 0.000, -5.488) w:1.000
-    - (5.090, 0.000, -4.488) w:1.000
-    - (4.090, 0.000, -3.488) w:1.000
+- Curve 'PolyCircle' splines:1 control-points:4
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 1 
+  - attr 'knots_mode' INT8 CURVE
+    - 1 
+  - attr 'nurbs_order' INT8 CURVE
+    - 2 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (3.090, 0.000, -4.488)
+    - (4.090, 0.000, -5.488)
+    - (5.090, 0.000, -4.488)
+    - (4.090, 0.000, -3.488)
 
-- Curve 'PolyCurve' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:3x1 order:2x2 cyclic:False,False endp:True,False
-    - (-1.000, 0.000, -4.488) w:1.000
-    - (0.371, 0.000, -5.659) w:1.000
-    - (1.000, 0.000, -4.488) w:1.000
+- Curve 'PolyCurve' splines:1 control-points:3
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 1 
+  - attr 'nurbs_order' INT8 CURVE
+    - 2 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (-1.000, 0.000, -4.488)
+    - (0.371, 0.000, -5.659)
+    - (1.000, 0.000, -4.488)
 
 ==== Objects: 12
 - Obj 'BezierCircle' MESH data:'BezierCircle'
@@ -131,31 +201,31 @@
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'NurbsCircle' CURVE data:'NurbsCircle'
+- Obj 'NurbsCircle' CURVES data:'NurbsCircle'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'NurbsCurve' CURVE data:'NurbsCurve'
+- Obj 'NurbsCurve' CURVES data:'NurbsCurve'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'NurbsCurve2' CURVE data:'NurbsCurve2'
+- Obj 'NurbsCurve2' CURVES data:'NurbsCurve2'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'NurbsPathCurve' CURVE data:'NurbsPathCurve'
+- Obj 'NurbsPathCurve' CURVES data:'NurbsPathCurve'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'NurbsPathCurve.001' CURVE data:'NurbsPathCurve.001'
+- Obj 'NurbsPathCurve.001' CURVES data:'NurbsPathCurve.001'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'PolyCircle' CURVE data:'PolyCircle'
+- Obj 'PolyCircle' CURVES data:'PolyCircle'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'PolyCurve' CURVE data:'PolyCurve'
+- Obj 'PolyCurve' CURVES data:'PolyCurve'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000

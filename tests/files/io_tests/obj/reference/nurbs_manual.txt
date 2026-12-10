@@ -1,49 +1,89 @@
-==== Curves: 4
-- Curve 'Curve_Cyclic' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:4x1 order:4x4 cyclic:True,False endp:False,False
-    - (-2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, -2.000) w:1.000
-    - (-2.000, 0.000, -2.000) w:1.000
+==== Curves(new): 4
+- Curve 'Curve_Cyclic' splines:1 control-points:4
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 1 
+  - attr 'knots_mode' INT8 CURVE
+    - 0 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (-2.000, 0.000, 2.000)
+    - (2.000, 0.000, 2.000)
+    - (2.000, 0.000, -2.000)
+    - (-2.000, 0.000, -2.000)
 
-- Curve 'Curve_Endpoints' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:5x1 order:4x4 cyclic:False,False endp:True,False
-    - (-2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, -2.000) w:1.000
-    - (-2.000, 0.000, -2.000) w:1.000
-    - (2.000, 0.000, 2.000) w:1.000
+- Curve 'Curve_Endpoints' splines:1 control-points:5
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 3 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (-2.000, 0.000, 2.000)
+    - (2.000, 0.000, 2.000)
+    - (2.000, 0.000, -2.000)
+    - (-2.000, 0.000, -2.000)
+    - (2.000, 0.000, 2.000)
 
-- Curve 'Curve_NonUniform_Parm' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:5x1 order:4x4 cyclic:False,False endp:False,False
-    - (-2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, -2.000) w:1.000
-    - (-2.000, 0.000, -2.000) w:1.000
-    - (-2.000, 0.000, 2.000) w:1.000
+- Curve 'Curve_NonUniform_Parm' splines:1 control-points:5
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 4 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (-2.000, 0.000, 2.000)
+    - (2.000, 0.000, 2.000)
+    - (2.000, 0.000, -2.000)
+    - (-2.000, 0.000, -2.000)
+    - (-2.000, 0.000, 2.000)
 
-- Curve 'Curve_Uniform_Parm' dim:3D resu:12 resv:12 splines:1
-  - spline type:NURBS pts:5x1 order:4x4 cyclic:False,False endp:False,False
-    - (-2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, 2.000) w:1.000
-    - (2.000, 0.000, -2.000) w:1.000
-    - (-2.000, 0.000, -2.000) w:1.000
-    - (-2.000, 0.000, 2.000) w:1.000
+- Curve 'Curve_Uniform_Parm' splines:1 control-points:5
+  - attr 'curve_type' INT8 CURVE
+    - 3 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 0 
+  - attr 'knots_mode' INT8 CURVE
+    - 0 
+  - attr 'nurbs_order' INT8 CURVE
+    - 4 
+  - attr 'nurbs_weight' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (-2.000, 0.000, 2.000)
+    - (2.000, 0.000, 2.000)
+    - (2.000, 0.000, -2.000)
+    - (-2.000, 0.000, -2.000)
+    - (-2.000, 0.000, 2.000)
 
 ==== Objects: 4
-- Obj 'Curve_Cyclic' CURVE data:'Curve_Cyclic'
+- Obj 'Curve_Cyclic' CURVES data:'Curve_Cyclic'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'Curve_Endpoints' CURVE data:'Curve_Endpoints'
+- Obj 'Curve_Endpoints' CURVES data:'Curve_Endpoints'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'Curve_NonUniform_Parm' CURVE data:'Curve_NonUniform_Parm'
+- Obj 'Curve_NonUniform_Parm' CURVES data:'Curve_NonUniform_Parm'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
-- Obj 'Curve_Uniform_Parm' CURVE data:'Curve_Uniform_Parm'
+- Obj 'Curve_Uniform_Parm' CURVES data:'Curve_Uniform_Parm'
   - pos 0.000, 0.000, 0.000
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
