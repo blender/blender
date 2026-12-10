@@ -94,30 +94,46 @@ if(UNIX AND NOT APPLE)
 endif()
 
 if(NOT APPLE)
+  set(WITH_CYCLES_DEVICE_CUDA     ON  CACHE BOOL "" FORCE)
   set(WITH_CYCLES_DEVICE_OPTIX    ON  CACHE BOOL "" FORCE)
   set(WITH_CYCLES_CUDA_BINARIES   ON  CACHE BOOL "" FORCE)
   set(WITH_DLSS                   ON  CACHE BOOL "" FORCE)
 
-  set(_is_win32_arm64_target OFF)
+  # Can't use `CMAKE_SYSTEM_PROCESSOR` here as it's not set yet.
+  # Fall back to platform-dependent checks.
+  set(_is_win32_arm64_target FALSE)
+  set(_is_linux_arm64_target FALSE)
   if(WIN32)
     if(DEFINED ENV{VSCMD_ARG_TGT_ARCH})
       if("$ENV{VSCMD_ARG_TGT_ARCH}" STREQUAL "arm64")
-        # Can't use `CMAKE_SYSTEM_PROCESSOR` here as it's not set yet,
-        # so fall back to checking the environment for vcvarsall's `VSCMD_ARG_TGT_ARCH`.
-        set(_is_win32_arm64_target ON)
+        set(_is_win32_arm64_target TRUE)
       endif()
     endif()
+  else()
+    execute_process(COMMAND uname -m
+                    OUTPUT_VARIABLE _linux_host_arch
+                    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(_linux_host_arch STREQUAL "aarch64")
+      set(_is_linux_arm64_target TRUE)
+    endif()
+    unset(_linux_host_arch)
   endif()
+
   if(_is_win32_arm64_target)
+    set(CYCLES_CUDA_BINARIES_ARCH   sm_121 compute_75 CACHE STRING "" FORCE)
+  elseif(_is_linux_arm64_target)
     set(CYCLES_CUDA_BINARIES_ARCH   sm_121 compute_75 CACHE STRING "" FORCE)
   else()
     if(WIN32)
       set(WITH_TBB_MALLOC_PROXY     ON  CACHE BOOL "" FORCE)
     endif()
+    set(WITH_CYCLES_DEVICE_HIP      ON  CACHE BOOL "" FORCE)
     set(WITH_CYCLES_DEVICE_HIPRT    ON  CACHE BOOL "" FORCE)
     set(WITH_CYCLES_HIP_BINARIES    ON  CACHE BOOL "" FORCE)
     set(WITH_CYCLES_DEVICE_ONEAPI   ON  CACHE BOOL "" FORCE)
     set(WITH_CYCLES_ONEAPI_BINARIES ON  CACHE BOOL "" FORCE)
   endif()
+
   unset(_is_win32_arm64_target)
+  unset(_is_linux_arm64_target)
 endif()

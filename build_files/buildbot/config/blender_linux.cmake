@@ -55,8 +55,10 @@ set(DLSS_SDK_ROOT "${BUILDBOT_DLSS_TOOLKITS_ROOT_DIR}/dlss-sdk-${DLSS_VERSION}" 
 buildbot_assert_path_exists("${DLSS_SDK_ROOT}" "DLSS root directory")
 
 # HIP configuration.
-set(HIP_ROOT_DIR "${BUILDBOT_HIP_TOOLKITS_ROOT_DIR}/rocm-${HIP_VERSION}" CACHE PATH "" FORCE)
-buildbot_assert_path_exists("${HIP_ROOT_DIR}" "HIP root directory")
+if(NOT BUILDBOT_HOST_ARCH STREQUAL "aarch64")
+  set(HIP_ROOT_DIR "${BUILDBOT_HIP_TOOLKITS_ROOT_DIR}/rocm-${HIP_VERSION}" CACHE PATH "" FORCE)
+  buildbot_assert_path_exists("${HIP_ROOT_DIR}" "HIP root directory")
+endif()
 
 # OptiX configuration.
 if(EXISTS "${BUILDBOT_OPTIX_TOOLKITS_ROOT_DIR}/optix-sdk-${OPTIX_VERSION}")

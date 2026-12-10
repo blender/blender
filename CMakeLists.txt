@@ -707,7 +707,9 @@ When set, this path will be used at runtime to compile OptiX kernels."
 endif()
 
 # AMD HIP
-if(NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
+if(NOT APPLE AND
+   NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64") AND
+   NOT (UNIX AND CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64"))
   option(WITH_CYCLES_DEVICE_HIP "Enable Cycles AMD HIP support" ON)
   option(WITH_CYCLES_HIP_BINARIES "Build Cycles AMD HIP binaries" OFF)
   # We only support RDNA1 (gfx101X) and newer.
@@ -733,7 +735,9 @@ if(APPLE)
 endif()
 
 # oneAPI
-if(NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
+if(NOT APPLE AND
+   NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64") AND
+   NOT (UNIX AND CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64"))
   option(WITH_CYCLES_DEVICE_ONEAPI "Enable Cycles oneAPI compute support" OFF)
   option(WITH_CYCLES_ONEAPI_BINARIES "\
 Enable Ahead-Of-Time compilation for Cycles oneAPI device"
