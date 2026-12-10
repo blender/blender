@@ -304,7 +304,7 @@ void trace([[resource_table]] Resources &srt,
   ray_view.origin = transform_point(planar.viewmat, ray.origin);
   ray_view.direction = transform_direction(planar.viewmat, ray.direction);
   /* Extend the ray to cover the whole view. */
-  ray_view.max_time = 1000.0f;
+  ray_view.max_time = abs(view.far() - view.near());
 
   ScreenTraceHitData hit = raytrace_planar(
       view, uni.raytrace_buf, lightprobe_planes.planar_depth_tx, planar, rand_trace, ray_view);
