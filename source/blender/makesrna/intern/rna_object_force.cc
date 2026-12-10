@@ -260,6 +260,39 @@ static void rna_Cache_change(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *pt
   }
 }
 
+static int rna_Cache_use_disk_cache_editable(const PointerRNA *ptr, const char **r_info)
+{
+  Object *ob = nullptr;
+  Scene *scene = nullptr;
+
+  if (!ptr->data || !rna_Cache_get_valid_owner_ID(ptr, &ob, &scene)) {
+    return PROP_EDITABLE;
+  }
+
+  PointCache *cache = static_cast<PointCache *>(ptr->data);
+  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+
+  if (!pid.cache) {
+    return PROP_EDITABLE;
+  }
+
+  if (pid.type == PTCACHE_TYPE_RIGIDBODY && !(cache->flag & PTCACHE_DISK_CACHE)) {
+    if (r_info) {
+      *r_info = N_("Rigid body worlds only support memory cache");
+    }
+    return 0;
+  }
+
+  if (pid.type == PTCACHE_TYPE_SMOKE_DOMAIN && (cache->flag & PTCACHE_DISK_CACHE)) {
+    if (r_info) {
+      *r_info = N_("Smoke domains only support disk cache");
+    }
+    return 0;
+  }
+
+  return PROP_EDITABLE;
+}
+
 static void rna_Cache_toggle_disk_cache(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   Object *ob = nullptr;
@@ -273,13 +306,24 @@ static void rna_Cache_toggle_disk_cache(Main * /*bmain*/, Scene * /*scene*/, Poi
 
   PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
 
-  /* smoke can only use disk cache */
-  if (pid.cache && pid.type != PTCACHE_TYPE_SMOKE_DOMAIN) {
-    BKE_ptcache_toggle_disk_cache(&pid);
-  }
-  else {
+  if (!pid.cache) {
     cache->flag ^= PTCACHE_DISK_CACHE;
+    return;
   }
+
+  if (pid.type == PTCACHE_TYPE_RIGIDBODY) {
+    /* Rigid body worlds only support memory cache. */
+    cache->flag &= ~PTCACHE_DISK_CACHE;
+    return;
+  }
+
+  if (pid.type == PTCACHE_TYPE_SMOKE_DOMAIN) {
+    /* Smoke domains only support disk cache. */
+    cache->flag |= PTCACHE_DISK_CACHE;
+    return;
+  }
+
+  BKE_ptcache_toggle_disk_cache(&pid);
 }
 
 bool rna_Cache_use_disk_cache_override_apply(Main * /*bmain*/,
@@ -1035,6 +1079,7 @@ static void rna_def_pointcache_common(StructRNA *srna)
 
   prop = RNA_def_property(srna, "use_disk_cache", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", PTCACHE_DISK_CACHE);
+  RNA_def_property_editable_func(prop, "rna_Cache_use_disk_cache_editable");
   RNA_def_property_ui_text(
       prop, "Disk Cache", "Save cache files to disk (.blend file must be saved first)");
   RNA_def_property_update(prop, NC_OBJECT, "rna_Cache_toggle_disk_cache");
