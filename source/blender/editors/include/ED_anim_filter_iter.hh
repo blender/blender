@@ -45,6 +45,9 @@ ENUM_OPERATORS(ChannelVisitRule);
  * Iterate the child channels of `root` in depth-first order.
  *
  * \param visit_rule determines if the callback is called on a channel or not.
+ *
+ * \warning Do not free source data structs in this loop as the same data may be referenced by
+ * multiple channels meaning it will be read in subsequent loops.
  */
 void foreach_channel(AnimationChannel &root,
                      ChannelVisitRule visit_rule,

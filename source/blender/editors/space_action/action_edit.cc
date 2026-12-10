@@ -1219,6 +1219,38 @@ void ACTION_OT_duplicate(wmOperatorType *ot)
 /** \name Keyframes: Delete Operator
  * \{ */
 
+static bool delete_selected_keys(ed::animfilter::DataChannel &data_channel)
+{
+  using namespace ed::animfilter;
+  bool changed = false;
+  switch (data_channel.data_type()) {
+    case DataChannelType::DRIVER:
+    case DataChannelType::FCURVE: {
+      FCurve *fcurve = data_channel.get_source<FCurve>();
+      changed = BKE_fcurve_delete_keys_selected(*fcurve);
+      break;
+    }
+    case DataChannelType::GREASE_PENCIL: {
+      using namespace blender::bke::greasepencil;
+      const ChannelTag *id_tag = data_channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
+      if (!id_tag) {
+        BLI_assert_unreachable();
+        break;
+      }
+      Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
+      GreasePencil *grease_pencil = id_cast<GreasePencil *>(id_tag->source_data().owner_id);
+      changed = ed::greasepencil::remove_all_selected_frames(*grease_pencil, layer);
+      if (changed) {
+        DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
+      }
+      break;
+    }
+    case DataChannelType::SENTINEL:
+      break;
+  }
+  return changed;
+}
+
 static bool delete_action_keys(bContext &C)
 {
   bool changed_final = false;
@@ -1232,45 +1264,37 @@ static bool delete_action_keys(bContext &C)
      * up to the summary so it will be visible to the user. */
     const ChannelVisitRule visit_rule = ChannelVisitRule::DATACHANNEL |
                                         ChannelVisitRule::DATA_EDITABLE;
-    Set<void *> deleted_data;
+    Vector<DataChannel *> modified_channels;
     foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
       BLI_assert(channel.type() == AnimationChannelType::DATA);
       DataChannel &data_channel = static_cast<DataChannel &>(channel);
-      switch (data_channel.data_type()) {
+      if (delete_selected_keys(data_channel)) {
+        modified_channels.append(&data_channel);
+        changed_final = true;
+      }
+    });
+
+    /* Cleanup stage for empty FCurves. */
+    Set<void *> deleted_data;
+    for (DataChannel *data_channel : modified_channels) {
+      switch (data_channel->data_type()) {
         case DataChannelType::DRIVER:
         case DataChannelType::FCURVE: {
-          FCurve *fcurve = data_channel.get_source<FCurve>();
+          FCurve *fcurve = data_channel->get_source<FCurve>();
           if (deleted_data.contains(fcurve)) {
-            return;
+            break;
           }
-          const bool changed = BKE_fcurve_delete_keys_selected(*fcurve);
-          if (changed && BKE_fcurve_is_empty(fcurve)) {
-            ed::animfilter::delete_datachannel_source(data_channel, deleted_data);
+          if (BKE_fcurve_is_empty(fcurve)) {
+            ed::animfilter::delete_datachannel_source(*data_channel, deleted_data);
           }
-          changed_final |= changed;
           break;
         }
-        case DataChannelType::GREASE_PENCIL: {
-          using namespace blender::bke::greasepencil;
-          const ChannelTag *id_tag = data_channel.tags().first_by_type(
-              ChannelTagType::ANIMATED_ID);
-          if (!id_tag) {
-            BLI_assert_unreachable();
-            return;
-          }
-          Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
-          GreasePencil *grease_pencil = id_cast<GreasePencil *>(id_tag->source_data().owner_id);
-          const bool changed = ed::greasepencil::remove_all_selected_frames(*grease_pencil, layer);
-          if (changed) {
-            DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
-          }
-          changed_final |= changed;
-          break;
-        }
+
+        case DataChannelType::GREASE_PENCIL:
         case DataChannelType::SENTINEL:
           break;
       }
-    });
+    }
   }
   else {
     bAnimContext ac;
