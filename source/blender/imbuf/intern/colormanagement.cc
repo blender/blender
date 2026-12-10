@@ -2371,7 +2371,7 @@ void IMB_colormanagement_imbuf_to_float_texture(float *out_buffer,
             out[0] = in[0];
             out[1] = in[0];
             out[2] = in[0];
-            out[3] = in[0];
+            out[3] = 1.0f;
           }
         }
         else if (in_channels == 3) {

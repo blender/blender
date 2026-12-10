@@ -63,7 +63,8 @@ void IMB_buffer_byte_from_float(uchar *dest,
     if (src_channels == 1) {
       /* single channel input */
       for (int x = 0; x < width; x++, from++, to += 4) {
-        to[0] = to[1] = to[2] = to[3] = unit_float_to_uchar_clamp(from[0]);
+        to[0] = to[1] = to[2] = unit_float_to_uchar_clamp(from[0]);
+        to[3] = 255;
       }
     }
     else if (src_channels == 3) {
@@ -116,7 +117,8 @@ void IMB_buffer_byte_from_float_mask(uchar *dest,
       /* single channel input */
       for (int x = 0; x < width; x++, from++, to += 4) {
         if (*mask++ == FILTER_MASK_USED) {
-          to[0] = to[1] = to[2] = to[3] = unit_float_to_uchar_clamp(from[0]);
+          to[0] = to[1] = to[2] = unit_float_to_uchar_clamp(from[0]);
+          to[3] = 255;
         }
       }
     }
@@ -172,7 +174,8 @@ void IMB_buffer_float_rgba_from_float(
       float *to = dest + size_t(width) * y * 4;
 
       for (int x = 0; x < width; x++, from++, to += 4) {
-        to[0] = to[1] = to[2] = to[3] = from[0];
+        to[0] = to[1] = to[2] = from[0];
+        to[3] = 1.0f;
       }
     }
   }
@@ -209,7 +212,8 @@ void IMB_buffer_float_rgba_from_float_mask(
 
       for (int x = 0; x < width; x++, from++, to += 4) {
         if (*mask++ == FILTER_MASK_USED) {
-          to[0] = to[1] = to[2] = to[3] = from[0];
+          to[0] = to[1] = to[2] = from[0];
+          to[3] = 1.0f;
         }
       }
     }
