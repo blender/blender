@@ -24,6 +24,7 @@ ALLOWED_LIBS = [
     # Core C/C++ libraries:
     "ld-linux.so",
     "ld-linux-x86-64.so",
+    "ld-linux-aarch64.so",
     "libc.so",
     "libm.so",
     "libstdc++.so",
