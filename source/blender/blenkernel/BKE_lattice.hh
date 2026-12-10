@@ -11,6 +11,7 @@
 #include <optional>
 
 #include "BLI_array.hh"
+#include "BLI_bit_span.hh"
 #include "BLI_bounds_types.hh"
 #include "BLI_compiler_attrs.hh"
 #include "BLI_math_matrix_types.hh"
@@ -59,7 +60,7 @@ int BKE_lattice_index_from_uvw(const Lattice *lt, int u, int v, int w);
 void BKE_lattice_index_to_uvw(const Lattice *lt, int index, int *r_u, int *r_v, int *r_w);
 int BKE_lattice_index_flip(const Lattice *lt, int index, bool flip_u, bool flip_v, bool flip_w);
 void BKE_lattice_bitmap_from_flag(
-    const Lattice *lt, unsigned int *bitmap, uint8_t flag, bool clear, bool respecthide);
+    const Lattice *lt, MutableBitSpan bitmap, uint8_t flag, bool clear, bool respecthide);
 
 /* **** Depsgraph evaluation **** */
 

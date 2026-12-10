@@ -12,7 +12,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -239,7 +238,7 @@ int BKE_lattice_index_flip(
 }
 
 void BKE_lattice_bitmap_from_flag(const Lattice *lt,
-                                  BLI_bitmap *bitmap,
+                                  MutableBitSpan bitmap,
                                   const uint8_t flag,
                                   const bool clear,
                                   const bool respecthide)
@@ -250,11 +249,11 @@ void BKE_lattice_bitmap_from_flag(const Lattice *lt,
   bp = lt->def;
   for (int i = 0; i < tot; i++, bp++) {
     if ((bp->f1 & flag) && (!respecthide || !bp->hide)) {
-      BLI_BITMAP_ENABLE(bitmap, i);
+      bitmap[i].set();
     }
     else {
       if (clear) {
-        BLI_BITMAP_DISABLE(bitmap, i);
+        bitmap[i].reset();
       }
     }
   }
