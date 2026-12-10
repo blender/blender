@@ -304,7 +304,7 @@ class BitVector {
    * Make sure that the capacity of the vector is large enough to hold the given amount of bits.
    * The actual size is not changed.
    */
-  void reserve(const int new_capacity_in_bits)
+  void reserve(const int64_t new_capacity_in_bits)
   {
     this->realloc_to_at_least(new_capacity_in_bits);
   }
