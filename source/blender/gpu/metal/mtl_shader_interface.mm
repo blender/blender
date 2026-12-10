@@ -8,8 +8,6 @@
  * GPU shader interface (C --> GLSL)
  */
 
-#include "BLI_bitmap.hh"
-
 #include "GPU_capabilities.hh"
 
 #include "mtl_common.hh"
