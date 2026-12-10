@@ -1106,6 +1106,12 @@ static void do_render_compositor_scene(Render *re, Scene *sce, int cfra)
   RE_display_free(resc);
 }
 
+static bool group_input_node_needs_scene_render(const bNode &group_input_node)
+{
+  /* Only the first input socket comes from the scene render. */
+  return group_input_node.output_socket(0).is_directly_linked();
+}
+
 /* Get the set of all scenes that needs to be rendered by the given compositor node group in the
  * given pipeline scene. If the node group is that of the first enabled compositor effect,
  * is_first_enabled_effect will be true. */
@@ -1121,7 +1127,7 @@ static VectorSet<Scene *> get_scenes_that_needs_render_by_node_group(
   /* Group Input nodes. */
   if (is_first_enabled_effect) {
     for (const bNode *node : node_group.group_input_nodes()) {
-      if (!node->is_muted()) {
+      if (!node->is_muted() && group_input_node_needs_scene_render(*node)) {
         needed_scenes_to_render.add(&pipeline_scene);
       }
     }
