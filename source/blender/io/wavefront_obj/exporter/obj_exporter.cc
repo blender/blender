@@ -157,6 +157,20 @@ filter_supported_objects(Depsgraph *depsgraph, const OBJExportParams &export_par
         }
         break;
       }
+      case OB_CURVES: {
+        const bke::CurvesGeometry &curves = id_cast<const Curves *>(object->data)->geometry.wrap();
+        if (curves.is_empty()) {
+          break;
+        }
+        if (export_params.export_curves_as_nurbs) {
+          r_exportable_nurbs.append(
+              std::make_unique<OBJCurves>(curves, object->object_to_world(), object->id.name + 2));
+        }
+        else {
+          r_exportable_meshes.append(std::make_unique<OBJMesh>(depsgraph, export_params, object));
+        }
+        break;
+      }
       default:
         /* Other object types are not supported. */
         break;

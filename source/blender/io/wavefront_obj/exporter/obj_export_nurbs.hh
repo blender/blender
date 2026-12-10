@@ -31,7 +31,8 @@ Span<float> valid_nurb_control_point_range(int8_t order,
                                            IndexRange &point_range);
 
 /**
- * Curves written in parameter form. Only NURBS and poly curves are supported.
+ * Curves written in parameter form. Bezier and Catmull Rom curves are converted to NURBS curves
+ * with the same shape, so only NURBS and poly curves remain.
  */
 struct OBJCurves : NonCopyable, NonMovable {
   bke::CurvesGeometry curves;

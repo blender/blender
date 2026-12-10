@@ -8,7 +8,10 @@
 
 #include <numeric>
 
+#include "BKE_attribute_filters.hh"
 #include "BKE_curves.hh"
+
+#include "GEO_set_curve_type.hh"
 
 #include "obj_export_nurbs.hh"
 
@@ -78,10 +81,31 @@ Span<float> valid_nurb_control_point_range(const int8_t order,
 
 /** \} */
 
+/**
+ * OBJ files only store B-spline curves, so convert curve types that can't be written directly.
+ */
+static bke::CurvesGeometry convert_to_nurbs_or_poly(const bke::CurvesGeometry &curves)
+{
+  if (!curves.has_curve_with_type({CURVE_TYPE_BEZIER, CURVE_TYPE_CATMULL_ROM})) {
+    return curves;
+  }
+  IndexMaskMemory memory;
+  const IndexMask selection = IndexMask::from_union(
+      curves.indices_for_curve_type(CURVE_TYPE_BEZIER, memory),
+      curves.indices_for_curve_type(CURVE_TYPE_CATMULL_ROM, memory),
+      memory);
+  /* Positions are the only point attribute written to the file. */
+  const bke::AttributeFilterFromFunc attribute_filter([](const StringRef name) {
+    return name == "position" ? bke::AttributeFilter::Result::Process :
+                                bke::AttributeFilter::Result::AllowSkip;
+  });
+  return geometry::convert_curves(curves, selection, CURVE_TYPE_NURBS, attribute_filter);
+}
+
 OBJCurves::OBJCurves(const bke::CurvesGeometry &curves,
                      const float4x4 &transform,
                      std::string name)
-    : curves(curves), transform(transform), name(std::move(name))
+    : curves(convert_to_nurbs_or_poly(curves)), transform(transform), name(std::move(name))
 {
 }
 

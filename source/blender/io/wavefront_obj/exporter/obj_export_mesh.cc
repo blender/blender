@@ -7,6 +7,8 @@
  */
 
 #include "BKE_attribute.hh"
+#include "BKE_curve_to_mesh.hh"
+#include "BKE_curves.hh"
 #include "BKE_customdata.hh"
 #include "BKE_deform.hh"
 #include "BKE_lib_id.hh"
@@ -53,6 +55,10 @@ OBJMesh::OBJMesh(Depsgraph *depsgraph, const OBJExportParams &export_params, Obj
     mesh_corner_verts_ = export_mesh_->corner_verts();
     sharp_faces_ = *export_mesh_->attributes().lookup_or_default<bool>(
         "sharp_face", bke::AttrDomain::Face, false);
+  }
+  else if (obj_eval->type == OB_CURVES) {
+    const Curves &curves_id = *id_cast<const Curves *>(obj_eval->data);
+    this->set_mesh(bke::curve_to_wire_mesh(curves_id.geometry.wrap()));
   }
   else {
     /* Curves and NURBS surfaces need a new mesh when they're

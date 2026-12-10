@@ -56,6 +56,7 @@ set(LIB
   PRIVATE bf::intern::guardedalloc
   bf_io_common
   PRIVATE bf::extern::fast_float
+  PRIVATE bf::geometry
   PRIVATE bf::nodes
   PRIVATE bf::windowmanager
 )

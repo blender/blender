@@ -639,6 +639,56 @@ TEST_F(OBJCurvesTest, curves_io_skip_single_point)
   EXPECT_NEAR_ARRAY_ND(position_data.data() + 1, dst.positions().data(), 3, 3, 1e-4);
 }
 
+TEST_F(OBJCurvesTest, curves_io_bezier)
+{
+  const Span<float3> positions = position_data.slice(0, 3);
+  const Span<float3> handles_left = position_data.slice(3, 3);
+  const Span<float3> handles_right = position_data.slice(6, 3);
+  bke::CurvesGeometry src = create_curves(positions, false, CURVE_TYPE_BEZIER);
+  src.handle_types_left_for_write().fill(BEZIER_HANDLE_FREE);
+  src.handle_types_right_for_write().fill(BEZIER_HANDLE_FREE);
+  src.handle_positions_left_for_write().copy_from(handles_left);
+  src.handle_positions_right_for_write().copy_from(handles_right);
+
+  const Vector<bke::GeometrySet> result = write_and_read(src);
+  ASSERT_EQ(result.size(), 1);
+  const bke::CurvesGeometry &dst = result[0].get_curves()->geometry.wrap();
+  EXPECT_EQ(dst.curve_types()[0], CURVE_TYPE_NURBS);
+  EXPECT_EQ(dst.nurbs_orders()[0], 4);
+  EXPECT_EQ(dst.nurbs_knots_modes()[0], NURBS_KNOT_MODE_ENDPOINT_BEZIER);
+
+  /* The unused outer handles are not written. */
+  const std::array<float3, 7> expected{positions[0],
+                                       handles_right[0],
+                                       handles_left[1],
+                                       positions[1],
+                                       handles_right[1],
+                                       handles_left[2],
+                                       positions[2]};
+  ASSERT_EQ(dst.points_num(), expected.size());
+  EXPECT_NEAR_ARRAY_ND(expected.data(), dst.positions().data(), expected.size(), 3, 1e-4);
+}
+
+TEST_F(OBJCurvesTest, curves_io_catmull_rom)
+{
+  const Span<float3> positions = position_data.slice(0, 4);
+  const bke::CurvesGeometry src = create_curves(positions, false, CURVE_TYPE_CATMULL_ROM);
+
+  const Vector<bke::GeometrySet> result = write_and_read(src);
+  ASSERT_EQ(result.size(), 1);
+  const bke::CurvesGeometry &dst = result[0].get_curves()->geometry.wrap();
+  EXPECT_EQ(dst.curve_types()[0], CURVE_TYPE_NURBS);
+  EXPECT_EQ(dst.nurbs_orders()[0], 4);
+  EXPECT_EQ(dst.nurbs_knots_modes()[0], NURBS_KNOT_MODE_ENDPOINT_BEZIER);
+
+  /* The curve passes through every original point. */
+  const Span<float3> dst_positions = dst.positions();
+  ASSERT_EQ(dst_positions.size(), positions.size() * 3 - 2);
+  for (const int i : positions.index_range()) {
+    EXPECT_V3_NEAR(dst_positions[i * 3], positions[i], 1e-4);
+  }
+}
+
 /** \} */
 
 }  // namespace blender::io::obj
