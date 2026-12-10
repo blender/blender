@@ -339,8 +339,14 @@ void VKTexturePool::AllocationHandle::free()
 VKTexturePool::VKTexturePool()
 {
   /* VKImageCache causes sporadic crashes on many RDNA2 Mesa configs (dGPU, iGPU; #154768,
-   * #155202). As Mesa has fast VkImage handle creation, it is simply not instantiated there. */
-  if (!GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_UNIX, GPU_DRIVER_OPENSOURCE)) {
+   * #155202). As Mesa has fast VkImage handle creation, it is simply not instantiated there.
+   *
+   * The Adreno Vulkan driver misrenders EEVEE viewport animation playback when VkImage handles
+   * are re-issued from the cache. Synchronization and core validation stay silent.
+   */
+  if (!GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_UNIX, GPU_DRIVER_OPENSOURCE) &&
+      !GPU_type_matches(GPU_DEVICE_QUALCOMM, GPU_OS_ANY, GPU_DRIVER_ANY))
+  {
     image_cache_ = VKImageCache();
   }
 }
