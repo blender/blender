@@ -1177,28 +1177,10 @@ void BKE_pose_copy_data(bPose **dst, const bPose *src, const bool copy_constrain
   BKE_pose_copy_data_ex(dst, src, 0, copy_constraints);
 }
 
-void BKE_pose_itasc_init(bItasc *itasc)
-{
-  if (itasc) {
-    itasc->iksolver = IKSOLVER_ITASC;
-    itasc->minstep = 0.01f;
-    itasc->maxstep = 0.06f;
-    itasc->numiter = 100;
-    itasc->numstep = 4;
-    itasc->precision = 0.005f;
-    itasc->flag = ITASC_AUTO_STEP | ITASC_INITIAL_REITERATION;
-    itasc->feedback = 20.0f;
-    itasc->maxvel = 50.0f;
-    itasc->solver = ITASC_SOLVER_SDLS;
-    itasc->dampmax = 0.5;
-    itasc->dampeps = 0.15;
-  }
-}
 void BKE_pose_ikparam_init(bPose *pose)
 {
   if (pose->iksolver == IKSOLVER_ITASC) {
     pose->ikparam = MEM_new<bItasc>("itasc");
-    BKE_pose_itasc_init(pose->ikparam);
   }
 }
 

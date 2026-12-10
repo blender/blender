@@ -239,11 +239,6 @@ const char *BKE_pose_ikparam_get_name(bPose *pose) ATTR_WARN_UNUSED_RESULT;
 void BKE_pose_ikparam_init(bPose *pose) ATTR_NONNULL(1);
 
 /**
- * Initialize a #bItasc structure with default value.
- */
-void BKE_pose_itasc_init(bItasc *itasc);
-
-/**
  * Checks if a bone is part of an IK chain or not.
  */
 bool BKE_pose_channel_in_IK_chain(Object *ob, bPoseChannel *pchan);

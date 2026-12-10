@@ -962,21 +962,21 @@ struct bIKParam {
 
 /* bPose->ikparam when bPose->iksolver=1 */
 struct bItasc {
-  ePose_IKSolverType iksolver = {};
-  float precision = 0;
-  short numiter = 0;
-  short numstep = 0;
-  float minstep = 0;
-  float maxstep = 0;
+  ePose_IKSolverType iksolver = IKSOLVER_ITASC;
+  float precision = 0.005f;
+  short numiter = 100;
+  short numstep = 4;
+  float minstep = 0.01f;
+  float maxstep = 0.06f;
   eItasc_Solver solver = {};
-  eItasc_Flags flag = {};
-  float feedback = 0;
+  eItasc_Flags flag = ITASC_AUTO_STEP | ITASC_INITIAL_REITERATION;
+  float feedback = 20.0f;
   /** Max velocity to SDLS solver. */
-  float maxvel = 0;
+  float maxvel = 50.0f;
   /** Maximum damping for DLS solver. */
-  float dampmax = 0;
+  float dampmax = 0.5f;
   /** Threshold of singular value from which the damping start progressively. */
-  float dampeps = 0;
+  float dampeps = 0.15f;
 };
 
 /* ************************************************ */

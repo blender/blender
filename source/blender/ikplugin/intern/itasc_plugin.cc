@@ -427,11 +427,6 @@ static IK_Data *get_ikdata(bPose *pose)
     return static_cast<IK_Data *>(pose->runtime->ikdata);
   }
   pose->runtime->ikdata = MEM_new_zeroed<IK_Data>("iTaSC ikdata");
-  /* here init ikdata if needed
-   * now that we have scene, make sure the default param are initialized */
-  if (!DefIKParam.iksolver) {
-    BKE_pose_itasc_init(&DefIKParam);
-  }
 
   return static_cast<IK_Data *>(pose->runtime->ikdata);
 }
