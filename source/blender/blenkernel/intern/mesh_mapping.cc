@@ -14,7 +14,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array.hh"
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_function_ref.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -394,13 +394,13 @@ static void face_edge_loop_islands_calc(const int totedge,
                                         MeshRemap_CheckIslandBoundary edge_boundary_check,
                                         int **r_face_groups,
                                         int *r_totgroup,
-                                        BLI_bitmap **r_edge_boundaries,
+                                        BitVector<> *r_edge_boundaries,
                                         int *r_totedgeboundaries)
 {
   int *face_groups;
   int *face_stack;
 
-  BLI_bitmap *edge_boundaries = nullptr;
+  BitVector<> edge_boundaries;
   int num_edgeboundaries = 0;
 
   int face_prev = 0;
@@ -417,14 +417,14 @@ static void face_edge_loop_islands_calc(const int totedge,
     *r_totgroup = 0;
     *r_face_groups = nullptr;
     if (r_edge_boundaries) {
-      *r_edge_boundaries = nullptr;
+      r_edge_boundaries->clear();
       *r_totedgeboundaries = 0;
     }
     return;
   }
 
   if (r_edge_boundaries) {
-    edge_boundaries = BLI_BITMAP_NEW(totedge, __func__);
+    edge_boundaries.resize(totedge, false);
     *r_totedgeboundaries = 0;
   }
 
@@ -491,8 +491,8 @@ static void face_edge_loop_islands_calc(const int totedge,
           }
         }
         else {
-          if (edge_boundaries && !BLI_BITMAP_TEST(edge_boundaries, edge)) {
-            BLI_BITMAP_ENABLE(edge_boundaries, edge);
+          if (!edge_boundaries.is_empty() && !edge_boundaries[edge]) {
+            edge_boundaries[edge].set();
             num_edgeboundaries++;
           }
           if (use_bitflags) {
@@ -589,7 +589,7 @@ static void face_edge_loop_islands_calc(const int totedge,
   *r_totgroup = tot_group;
   *r_face_groups = face_groups;
   if (r_edge_boundaries) {
-    *r_edge_boundaries = edge_boundaries;
+    *r_edge_boundaries = std::move(edge_boundaries);
     *r_totedgeboundaries = num_edgeboundaries;
   }
 }
@@ -811,7 +811,7 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
   /* Those are used to detect 'inner cuts', i.e. edges that are boundaries,
    * and yet have two or more faces of a same group using them
    * (typical case: seam used to unwrap properly a cylinder). */
-  BLI_bitmap *edge_boundaries = nullptr;
+  BitVector<> edge_boundaries;
   int num_edge_boundaries = 0;
   char *edge_boundary_count = nullptr;
   int *edge_innercut_indices = nullptr;
@@ -862,7 +862,6 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
                               &num_edge_boundaries);
 
   if (!num_face_groups) {
-    MEM_delete(edge_boundaries);
     return false;
   }
 
@@ -891,9 +890,7 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
       for (const int64_t corner : faces[p_idx]) {
         const int edge_i = corner_edges[corner];
         loop_indices[num_lidx++] = int(corner);
-        if (num_edge_boundaries && BLI_BITMAP_TEST(edge_boundaries, edge_i) &&
-            (edge_boundary_count[edge_i] < 2))
-        {
+        if (num_edge_boundaries && edge_boundaries[edge_i] && (edge_boundary_count[edge_i] < 2)) {
           edge_boundary_count[edge_i]++;
           if (edge_boundary_count[edge_i] == 2) {
             edge_innercut_indices[num_einnercuts++] = edge_i;
@@ -914,7 +911,6 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
   MEM_delete(face_indices);
   MEM_delete(loop_indices);
   MEM_delete(face_groups);
-  MEM_delete(edge_boundaries);
 
   if (num_edge_boundaries) {
     MEM_delete(edge_boundary_count);

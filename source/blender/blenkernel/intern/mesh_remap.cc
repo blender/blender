@@ -1002,7 +1002,7 @@ static void mesh_island_to_astar_graph_edge_process(MeshIslandStore *islands,
                                                     const OffsetIndices<int> faces,
                                                     const Span<int> corner_verts,
                                                     const int edge_idx,
-                                                    BLI_bitmap *done_edges,
+                                                    MutableBitSpan done_edges,
                                                     const GroupedSpan<int> edge_to_face_map,
                                                     const bool is_edge_innercut,
                                                     const int *face_island_index_map,
@@ -1051,7 +1051,7 @@ static void mesh_island_to_astar_graph_edge_process(MeshIslandStore *islands,
     face_island_indices[i] = pidx_isld;
   }
 
-  BLI_BITMAP_ENABLE(done_edges, edge_idx);
+  done_edges[edge_idx].set();
 }
 
 static void mesh_island_to_astar_graph(MeshIslandStore *islands,
@@ -1068,7 +1068,7 @@ static void mesh_island_to_astar_graph(MeshIslandStore *islands,
   MeshElemMap *island_einnercut_map = islands ? islands->innercuts[island_index] : nullptr;
 
   int *face_island_index_map = nullptr;
-  BLI_bitmap *done_edges = BLI_BITMAP_NEW(numedges, __func__);
+  BitVector<> done_edges(numedges);
 
   const int node_num = islands ? island_face_map->count : int(faces.size());
   uchar *face_status = MEM_new_array_zeroed<uchar>(size_t(node_num), __func__);
@@ -1117,7 +1117,7 @@ static void mesh_island_to_astar_graph(MeshIslandStore *islands,
     }
 
     for (const int edge : corner_edges.slice(faces[pidx])) {
-      if (BLI_BITMAP_TEST(done_edges, edge)) {
+      if (done_edges[edge]) {
         continue;
       }
 
@@ -1138,7 +1138,6 @@ static void mesh_island_to_astar_graph(MeshIslandStore *islands,
     face_status[pidx_isld] = POLY_COMPLETE;
   }
 
-  MEM_delete(done_edges);
   MEM_delete(face_status);
 }
 

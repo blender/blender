@@ -14,10 +14,8 @@
 #include "BKE_mesh.hh"
 #include "BKE_mesh_iterators.hh"
 
-#include "BLI_bitmap.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_math_vector_c.hh"
-
-#include "MEM_guardedalloc.h"
 
 namespace blender {
 
@@ -350,7 +348,7 @@ void BKE_mesh_foreach_mapped_subdiv_face_center(
 
 struct MappedVCosData {
   float (*vertexcos)[3];
-  BLI_bitmap *vertex_visit;
+  BitVector<> vertex_visit;
 };
 
 static void get_vertexcos__mapFunc(void *user_data,
@@ -360,12 +358,12 @@ static void get_vertexcos__mapFunc(void *user_data,
 {
   MappedVCosData *mapped_vcos_data = static_cast<MappedVCosData *>(user_data);
 
-  if (BLI_BITMAP_TEST(mapped_vcos_data->vertex_visit, index) == 0) {
+  if (!mapped_vcos_data->vertex_visit[index]) {
     /* We need coord from prototype vertex, not from copies,
      * we assume they stored in the beginning of vertex array stored in evaluated mesh
      * (mirror modifier for eg does this). */
     copy_v3_v3(mapped_vcos_data->vertexcos[index], co);
-    BLI_BITMAP_ENABLE(mapped_vcos_data->vertex_visit, index);
+    mapped_vcos_data->vertex_visit[index].set();
   }
 }
 
@@ -376,9 +374,8 @@ void BKE_mesh_foreach_mapped_vert_coords_get(const Mesh *mesh_eval,
   MappedVCosData user_data;
   memset(r_cos, 0, sizeof(*r_cos) * totcos);
   user_data.vertexcos = r_cos;
-  user_data.vertex_visit = BLI_BITMAP_NEW(totcos, __func__);
+  user_data.vertex_visit.resize(totcos);
   BKE_mesh_foreach_mapped_vert(mesh_eval, get_vertexcos__mapFunc, &user_data, MESH_FOREACH_NOP);
-  MEM_delete(user_data.vertex_visit);
 }
 
 }  // namespace blender
