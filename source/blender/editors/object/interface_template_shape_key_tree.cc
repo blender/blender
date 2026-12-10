@@ -286,7 +286,10 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   bool supports_renaming() const override
   {
-    return true;
+    PointerRNA shapekey_ptr = RNA_pointer_create_discrete(
+        &shape_key_.key->id, RNA_ShapeKey, shape_key_.kb);
+    PropertyRNA *prop = RNA_struct_find_property(&shapekey_ptr, "name");
+    return RNA_property_editable(&shapekey_ptr, prop);
   }
 
   bool rename(const bContext &C, StringRefNull new_name) override
