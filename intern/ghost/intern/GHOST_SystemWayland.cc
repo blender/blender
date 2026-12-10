@@ -7438,10 +7438,13 @@ static void text_input_handle_done(void *data,
   else if (seat->ime.has_preedit_string_callback) {
     const bool is_end = seat->ime.composite_is_null;
     if (is_end) {
-      /* `preedit_string` (end). */
-      seat->ime.has_preedit = false;
-      system->pushEvent_maybe_pending(std::make_unique<GHOST_EventIME>(
-          event_ms, GHOST_kEventImeCompositionEnd, win, &seat->ime.event_ime_data));
+      /* `preedit_string` (end), skip when not composing, IME's (IBUS for e.g.) clear
+       * the pre-edit on enable/disable, an unmatched end causes a redraw feedback loop. */
+      if (seat->ime.has_preedit) {
+        seat->ime.has_preedit = false;
+        system->pushEvent_maybe_pending(std::make_unique<GHOST_EventIME>(
+            event_ms, GHOST_kEventImeCompositionEnd, win, &seat->ime.event_ime_data));
+      }
     }
     else {
       const bool is_start = seat->ime.has_preedit == false;
