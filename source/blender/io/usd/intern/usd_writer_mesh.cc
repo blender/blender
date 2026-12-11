@@ -38,6 +38,7 @@
 
 #include "DEG_depsgraph.hh"
 
+#include "DNA_armature_types.h"
 #include "DNA_key_types.h"
 #include "DNA_material_types.h"
 #include "DNA_modifier_types.h"
@@ -760,13 +761,18 @@ void USDMeshWriter::init_skinned_mesh(Object &object_eval)
     return;
   }
 
-  const Object *arm_obj = get_armature_modifier_obj(object_eval, usd_export_context_.depsgraph);
-
+  const ArmatureModifierData *arm_mod = get_armature_modifier(object_eval,
+                                                              usd_export_context_.depsgraph);
+  const Object *arm_obj = arm_mod ? arm_mod->object : nullptr;
   if (!arm_obj) {
     CLOG_WARN(&LOG,
-              "Couldn't get armature modifier object for skinned mesh %s",
+              "Couldn't get armature modifier data for skinned mesh %s",
               usd_export_context_.usd_path.GetAsString().c_str());
     return;
+  }
+
+  if (arm_mod->deformflag & ARM_DEF_QUATERNION) {
+    skel_api.CreateSkinningMethodAttr().Set(pxr::UsdSkelTokens->dualQuaternion);
   }
 
   Vector<StringRef> bone_names;

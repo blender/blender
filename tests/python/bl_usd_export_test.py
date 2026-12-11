@@ -1139,6 +1139,14 @@ class USDExportTest(AbstractUSDTest):
         self.assertEqual(rot_samples, [1.0, 2.0, 3.0])
         self.assertEqual(scale_samples, [])
 
+        # Validate skinning method
+        prim_side_a = stage.GetPrimAtPath("/root/Armature2/side_a/side_a")
+        prim_side_b = stage.GetPrimAtPath("/root/Armature2/side_b/side_b")
+        prim_skel_side_a = UsdSkel.BindingAPI(prim_side_a)
+        prim_skel_side_b = UsdSkel.BindingAPI(prim_side_b)
+        self.assertEqual(prim_skel_side_a.GetSkinningMethodAttr().Get(), "classicLinear")
+        self.assertEqual(prim_skel_side_b.GetSkinningMethodAttr().Get(), "dualQuaternion")
+
         # Validate the shape key animation
         prim = stage.GetPrimAtPath("/root/cube_anim_keys")
         self.assertEqual(prim.GetTypeName(), "SkelRoot")

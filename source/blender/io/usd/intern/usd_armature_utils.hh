@@ -87,16 +87,14 @@ void create_pose_joints(pxr::UsdSkelAnimation &skel_anim,
                         bool allow_unicode);
 
 /**
- * Return the modifier of the given type enabled for the given dependency graph's
- * evaluation mode (viewport or render).
+ * Return the armature modifier on the given object. Return null if no armature modifier can be
+ * found.
  *
  * \param obj: Object to query for the modifier
  * \param depsgraph: The dependency graph where the object was evaluated
  * \return The modifier.
  */
-const ModifierData *get_enabled_modifier(const Object &obj,
-                                         ModifierType type,
-                                         const Depsgraph *depsgraph);
+const ArmatureModifierData *get_armature_modifier(const Object &obj, const Depsgraph *depsgraph);
 
 /**
  * If the given object has an enabled armature modifier, return the

@@ -787,6 +787,11 @@ class USDImportTest(AbstractUSDTest):
         ob_arm2_side_b = bpy.data.objects["side_b"]
         self.assertEqual(bpy.data.objects["Armature.001"].animation_data.action.name, "ArmatureAction_001")
 
+        arm2_side_a_mod = ob_arm2_side_a.modifiers[0]
+        arm2_side_b_mod = ob_arm2_side_b.modifiers[0]
+        self.assertFalse(arm2_side_a_mod.use_deform_preserve_volume)
+        self.assertTrue(arm2_side_b_mod.use_deform_preserve_volume)
+
         bpy.context.scene.frame_set(1)
         self.assertEqual(len(ob_xform.constraints), 1)
         self.assertEqual(len(ob_xform_child.constraints), 1)

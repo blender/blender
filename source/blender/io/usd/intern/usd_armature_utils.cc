@@ -58,9 +58,13 @@ static void visit_bones(const Bone &bone, FunctionRef<void(const Bone &)> visito
   }
 }
 
-const ModifierData *get_enabled_modifier(const Object &obj,
-                                         ModifierType type,
-                                         const Depsgraph *depsgraph)
+/*
+ * Return the modifier of the given type enabled for the given dependency graph's
+ * evaluation mode (viewport or render).
+ */
+static const ModifierData *get_enabled_modifier(const Object &obj,
+                                                ModifierType type,
+                                                const Depsgraph *depsgraph)
 {
   BLI_assert(depsgraph);
 
@@ -76,10 +80,7 @@ const ModifierData *get_enabled_modifier(const Object &obj,
   return nullptr;
 }
 
-/* Return the armature modifier on the given object.  Return null if no armature modifier
- * can be found. */
-static const ArmatureModifierData *get_armature_modifier(const Object &obj,
-                                                         const Depsgraph *depsgraph)
+const ArmatureModifierData *get_armature_modifier(const Object &obj, const Depsgraph *depsgraph)
 {
   return reinterpret_cast<const ArmatureModifierData *>(
       get_enabled_modifier(obj, eModifierType_Armature, depsgraph));

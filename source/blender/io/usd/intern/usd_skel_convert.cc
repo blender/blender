@@ -1161,6 +1161,23 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
   /* Add the armature modifier, if one doesn't exist. */
   if (!BKE_modifiers_findby_type(mesh_obj, eModifierType_Armature)) {
     ModifierData *md = BKE_modifier_new(eModifierType_Armature);
+
+    if (pxr::UsdAttribute skinning_attr = skel_api.GetSkinningMethodAttr()) {
+      pxr::UsdGeomPrimvarsAPI pv_api = pxr::UsdGeomPrimvarsAPI(prim);
+      pxr::UsdGeomPrimvar skinning_pv = pv_api.FindPrimvarWithInheritance(skinning_attr.GetName());
+
+      pxr::TfToken skinning_method;
+      if (skinning_pv.Get(&skinning_method)) {
+        ArmatureModifierData *mod_arm = reinterpret_cast<ArmatureModifierData *>(md);
+        if (skinning_method == pxr::UsdSkelTokens->dualQuaternion) {
+          mod_arm->deformflag |= ARM_DEF_QUATERNION;
+        }
+        else {
+          mod_arm->deformflag &= ~ARM_DEF_QUATERNION;
+        }
+      }
+    }
+
     BLI_addtail(&mesh_obj->modifiers, md);
     BKE_modifiers_persistent_uid_init(*mesh_obj, *md);
   }
