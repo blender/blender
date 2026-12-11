@@ -11930,7 +11930,9 @@ static int handle_menu_event(bContext *C,
             if (dy != 0.0f) {
               menu_scroll_apply_offset_y(region, block, dy);
 
-              if (but) {
+              /* Keep highlighted button active, othetwise it flickers every redraw during trackpad
+               * scrolling, see: #110834. */
+              if (but && but->active->state != BUTTON_STATE_HIGHLIGHT) {
                 but->active->cancel = true;
                 button_activate_exit(C, but, but->active, false, false);
               }
