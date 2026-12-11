@@ -283,6 +283,7 @@ class VKRenderGraph : public NonCopyable {
   ADD_NODE(VKUpdateMipmapsNode)
   ADD_NODE(VKSynchronizationNode)
   ADD_NODE(VKSynchronizeReadbackNode)
+  ADD_NODE(VKSynchronizeHostWriteNode)
 #undef ADD_NODE
 
   /**

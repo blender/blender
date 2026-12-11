@@ -135,7 +135,14 @@ bool VKBuffer::create(size_t size_in_bytes,
                                 (VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT |
                                  VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT));
   if (is_mappable) {
-    return map();
+    /* When HOST_ACCESS_ALLOW_TRANSFER_INSTEAD was requested, VMA may have selected a memory
+     * type that is not HOST_VISIBLE. */
+    VkMemoryPropertyFlags memory_properties = 0;
+    vmaGetAllocationMemoryProperties(allocator, allocation_, &memory_properties);
+    if (memory_properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) {
+      return map();
+    }
+    return true;
   }
 
   return true;
@@ -152,6 +159,13 @@ void VKBuffer::update_sub_immediately(size_t start_offset,
 {
   BLI_assert_msg(is_mapped(), "Cannot update a non-mapped buffer.");
   memcpy(static_cast<uint8_t *>(mapped_memory_) + start_offset, data, data_size);
+  VKContext *context = VKContext::get();
+  /* VKDevice::dummy_buffer is created before any context is initialized. */
+  if (context != nullptr) {
+    render_graph::VKSynchronizeHostWriteNode::CreateInfo synchronize_host_write = {};
+    synchronize_host_write.buffer = resource_;
+    context->render_graph().add_node(synchronize_host_write);
+  }
 }
 
 void VKBuffer::update_render_graph(VKContext &context, void *data) const

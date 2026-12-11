@@ -5,6 +5,7 @@
 /** \file
  * \ingroup gpu
  */
+#include "render_graph/nodes/vk_synchronize_host_write_node.hh"
 #include "vk_shader.hh"
 #include "vk_shader_interface.hh"
 #include "vk_staging_buffer.hh"
@@ -50,6 +51,16 @@ void VKStorageBuffer::update(const void *data)
     VKStreamingBuffer &streaming_buffer = *context.get_or_create_streaming_buffer(
         buffer_, device.physical_device_properties_get().limits.minStorageBufferOffsetAlignment);
     offset_ = streaming_buffer.update(context, data, usage_size_in_bytes_);
+    data_uploaded_ = true;
+    return;
+  }
+
+  /* Unused buffers can be updated immediately. */
+  if (buffer_.is_mapped() && !data_uploaded_) {
+    CLOG_INFO(&LOG, "Storage buffer directly uploaded");
+    buffer_.update_immediately(data);
+    buffer_.flush();
+    data_uploaded_ = true;
     return;
   }
 
@@ -57,8 +68,10 @@ void VKStorageBuffer::update(const void *data)
       buffer_, VKStagingBuffer::Direction::HostToDevice, 0, usage_size_in_bytes_);
   VKBuffer &buffer = staging_buffer.host_buffer_get();
   if (buffer.is_allocated()) {
+    CLOG_INFO(&LOG, "Storage buffer uploaded via staging buffer");
     buffer.update_immediately(data);
     staging_buffer.copy_to_device(context);
+    data_uploaded_ = true;
   }
   else {
     CLOG_ERROR(
@@ -86,10 +99,12 @@ void VKStorageBuffer::allocate()
   buffer_.create(size_in_bytes_,
                  buffer_usage_flags,
                  VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
-                 VmaAllocationCreateFlags(0),
+                 VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT |
+                     VMA_ALLOCATION_CREATE_HOST_ACCESS_ALLOW_TRANSFER_INSTEAD_BIT,
                  0.8f,
                  false,
                  name_);
+  data_uploaded_ = false;
 }
 
 void VKStorageBuffer::bind(int slot)
@@ -116,6 +131,7 @@ void VKStorageBuffer::clear(uint32_t clear_value)
   }
   VKContext &context = *VKContext::get();
   buffer_.clear(context, clear_value);
+  data_uploaded_ = true;
 }
 
 void VKStorageBuffer::copy_sub(VertBuf *src, uint dst_offset, uint src_offset, uint copy_size)
@@ -139,6 +155,7 @@ void VKStorageBuffer::copy_sub(VertBuf *src, uint dst_offset, uint src_offset, u
   node.data.regions.append(
       VkBufferCopy{.srcOffset = src_offset, .dstOffset = dst_offset, .size = copy_size});
   node.finalize(render_graph, node.data);
+  data_uploaded_ = true;
 }
 
 void VKStorageBuffer::async_flush_to_host()

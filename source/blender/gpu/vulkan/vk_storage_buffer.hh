@@ -27,6 +27,14 @@ class VKStorageBuffer : public StorageBuf {
   VKStagingBuffer *async_read_buffer_ = nullptr;
   VkDeviceSize offset_ = 0;
 
+  /**
+   * Is there data uploaded to the GPU buffer.
+   *
+   * Is used to determine if the buffer could be uploaded directly from the CPU without a staging
+   * buffer.
+   */
+  bool data_uploaded_ = false;
+
  public:
   VKStorageBuffer(size_t size, GPUUsageType usage, const char *name);
   ~VKStorageBuffer();

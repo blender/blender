@@ -44,30 +44,32 @@ void VKIndexBuffer::ensure_updated()
     return;
   }
 
+  /* Unused buffers can be updated immediately. */
   if (!data_uploaded_ && buffer_.is_mapped()) {
     buffer_.update_immediately(data_);
+    buffer_.flush();
     MEM_SAFE_DELETE_VOID(data_);
-  }
-  else {
-    VKContext &context = *VKContext::get();
-    VKStagingBuffer staging_buffer(buffer_, VKStagingBuffer::Direction::HostToDevice);
-    VKBuffer &buffer = staging_buffer.host_buffer_get();
-    if (buffer.is_allocated()) {
-      staging_buffer.host_buffer_get().update_immediately(data_);
-      staging_buffer.copy_to_device(context);
-    }
-    else {
-      buffer_.clear(context, 0u);
-      CLOG_ERROR(
-          &LOG,
-          "Unable to upload data to index buffer via a staging buffer as the staging buffer "
-          "could not be allocated. Index buffer will be filled with on zeros to reduce "
-          "drawing artifacts due to read from uninitialized memory.");
-      buffer_.clear(context, 0u);
-    }
-    MEM_SAFE_DELETE_VOID(data_);
+    data_uploaded_ = true;
+    return;
   }
 
+  /* Upload via staging buffer. */
+  VKContext &context = *VKContext::get();
+  VKStagingBuffer staging_buffer(buffer_, VKStagingBuffer::Direction::HostToDevice);
+  VKBuffer &buffer = staging_buffer.host_buffer_get();
+  if (buffer.is_allocated()) {
+    staging_buffer.host_buffer_get().update_immediately(data_);
+    staging_buffer.copy_to_device(context);
+  }
+  else {
+    buffer_.clear(context, 0u);
+    CLOG_ERROR(&LOG,
+               "Unable to upload data to index buffer via a staging buffer as the staging buffer "
+               "could not be allocated. Index buffer will be filled with on zeros to reduce "
+               "drawing artifacts due to read from uninitialized memory.");
+    buffer_.clear(context, 0u);
+  }
+  MEM_SAFE_DELETE_VOID(data_);
   data_uploaded_ = true;
 }
 
@@ -199,7 +201,8 @@ void VKIndexBuffer::allocate()
   buffer_.create(size_get(),
                  vk_buffer_usage,
                  VMA_MEMORY_USAGE_AUTO,
-                 VmaAllocationCreateFlags(0),
+                 VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT |
+                     VMA_ALLOCATION_CREATE_HOST_ACCESS_ALLOW_TRANSFER_INSTEAD_BIT,
                  0.8f,
                  false,
                  "IndexBuffer");
