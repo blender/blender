@@ -32,13 +32,19 @@ constexpr int SCRATCH_TILE_BITS = 6;
 constexpr int SCRATCH_TILE_SIZE = (1 << SCRATCH_TILE_BITS);
 constexpr int SCRATCH_TILE_AREA = SCRATCH_TILE_SIZE * SCRATCH_TILE_SIZE;
 
+/** Per image tile buffers, created in parallel while painting. */
+struct ScratchTiles {
+  /** Non-zero once the tile buffers are allocated. Accessed atomically. */
+  Array<uint32_t> allocated;
+
+  explicit ScratchTiles(const int64_t tiles_num) : allocated(tiles_num, 0) {}
+};
+
 /**
  * The per image tile buffers of brushes that read other pixels, which have to finish reading
  * before anything is written.
  */
-struct ScratchTiles {
-  Array<uint32_t> allocated;
-
+struct SmearScratchTiles : ScratchTiles {
   /**
    * Intermediate tracking for tiles that have been modified to perform final blending without
    * needing to refer to the BVH nodes being processed.
@@ -61,8 +67,8 @@ struct ScratchTiles {
    */
   Vector<Vector<float3>, 0> positions;
 
-  explicit ScratchTiles(const int64_t tiles_num)
-      : allocated(tiles_num, 0),
+  explicit SmearScratchTiles(const int64_t tiles_num)
+      : ScratchTiles(tiles_num),
         modified(tiles_num, false),
         colors(tiles_num),
         factors(tiles_num),
@@ -70,6 +76,25 @@ struct ScratchTiles {
   {
   }
 };
+
+/**
+ * Pre-stroke pixels and stroke color of undo tiles. Used for brushes that don't accumulate
+ * (see #BRUSH_ACCUMULATE).
+ */
+struct StrokeTiles : ScratchTiles {
+  /** Pre-stroke pixels in scene linear space, zero outside the image. */
+  Vector<Vector<float4>, 0> orig_pixels;
+  /** Premultiplied color painted by the stroke so far, see #paint_blend_stroke_pixels. */
+  Vector<Vector<float4>, 0> colors;
+
+  explicit StrokeTiles(const int64_t tiles_num)
+      : ScratchTiles(tiles_num), orig_pixels(tiles_num), colors(tiles_num)
+  {
+  }
+};
+/* The #StrokeTiles get the original pixels from #ED_image_paint_tile_push so make sure these match
+ * at compile time. */
+static_assert(SCRATCH_TILE_BITS == ED_IMAGE_UNDO_TILE_BITS);
 
 struct ImageData : NonCopyable {
   Image *image = nullptr;
@@ -83,13 +108,16 @@ struct ImageData : NonCopyable {
 
   /** Per undo tile, to quickly check if it was already pushed. */
   Map<bke::image::TileNumber, Array<uint32_t>> undo_tile_pushed = {};
+  /** Per undo tile, set when it is pushed. Used when #limit_stroke_opacity is true. */
+  Map<bke::image::TileNumber, StrokeTiles> stroke_tiles = {};
+  Mutex stroke_tiles_mutex;
 
   /** Per seam tile modified state, to only do seam bleeding where needed. */
   Map<bke::image::TileNumber, Array<bool>> seam_tile_modified = {};
 
   /** Intermediate storage helper to allow creating scratch tiles in parallel. */
   Mutex scratch_mutex;
-  Map<bke::image::TileNumber, ScratchTiles> scratch_tiles = {};
+  Map<bke::image::TileNumber, SmearScratchTiles> scratch_tiles = {};
 
   ~ImageData();
 
@@ -110,6 +138,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const Brush &brush,
                              Object &ob,
                              ImageData &image_data,
+                             bool limit_stroke_opacity,
                              ImageData *mask_data,
                              const IndexMask &node_mask);
 
@@ -118,6 +147,7 @@ void do_3d_image_mask_brush(const Depsgraph &depsgraph,
                             const Brush &brush,
                             Object &ob,
                             ImageData &mask_image,
+                            bool limit_stroke_opacity,
                             const IndexMask &node_mask);
 
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
