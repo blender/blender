@@ -21,6 +21,7 @@
 #include "BLI_virtual_array.hh"
 
 #include "BKE_attribute.hh"
+#include "BKE_mesh.h"
 #include "BKE_mesh.hh"
 
 namespace blender {
@@ -708,6 +709,120 @@ void mesh_select_edge_flush(Mesh &mesh)
   }
   select_vert.finish();
   select_poly.finish();
+}
+
+StringRef mesh_select_attr_name(const AttrDomain domain)
+{
+  switch (domain) {
+    case AttrDomain::Point:
+      return ".select_vert";
+    case AttrDomain::Edge:
+      return ".select_edge";
+    case AttrDomain::Face:
+      return ".select_poly";
+    default:
+      BLI_assert_unreachable();
+      return "";
+  }
+}
+
+StringRef mesh_hide_attr_name(const AttrDomain domain)
+{
+  switch (domain) {
+    case AttrDomain::Point:
+      return ".hide_vert";
+    case AttrDomain::Edge:
+      return ".hide_edge";
+    case AttrDomain::Face:
+      return ".hide_poly";
+    default:
+      BLI_assert_unreachable();
+      return "";
+  }
+}
+
+bool mesh_select_all(Mesh &mesh)
+{
+  MutableAttributeAccessor attributes = mesh.attributes_for_write();
+  bool changed = false;
+  for (const AttrDomain domain : {AttrDomain::Point, AttrDomain::Edge, AttrDomain::Face}) {
+    const int domain_size = attributes.domain_size(domain);
+    if (domain_size == 0) {
+      continue;
+    }
+    const StringRef hide_name = mesh_hide_attr_name(domain);
+    const StringRef select_name = mesh_select_attr_name(domain);
+
+    const VArray<bool> hide = *attributes.lookup_or_default<bool>(hide_name, domain, false);
+    IndexMaskMemory memory;
+    const IndexMask hidden = IndexMask::from_bools(hide, memory);
+    const IndexMask visible = hidden.complement(hide.index_range(), memory);
+
+    changed |= array_utils::contains(
+        *attributes.lookup_or_default<bool>(select_name, domain, false), visible, false);
+
+    if (hidden.is_empty()) {
+      attributes.add_override(select_name, domain, AttrType::Bool, AttributeInitValue(true));
+    }
+    else {
+      SpanAttributeWriter<bool> select = attributes.ensure_for_write_only_span<bool>(select_name,
+                                                                                     domain);
+      index_mask::masked_fill(select.span, true, visible);
+      index_mask::masked_fill(select.span, false, hidden);
+      select.finish();
+    }
+  }
+  return changed;
+}
+
+bool mesh_deselect_all(Mesh &mesh)
+{
+  MutableAttributeAccessor attributes = mesh.attributes_for_write();
+  bool changed = false;
+  for (const AttrDomain domain : {AttrDomain::Point, AttrDomain::Edge, AttrDomain::Face}) {
+    const StringRef select_name = mesh_select_attr_name(domain);
+    if (const VArray<bool> select = *attributes.lookup<bool>(select_name, domain)) {
+      changed |= array_utils::contains(select, select.index_range(), true);
+      attributes.remove(select_name);
+    }
+  }
+  if (changed) {
+    BKE_mesh_mselect_clear(&mesh);
+  }
+  return changed;
+}
+
+bool mesh_select_invert(Mesh &mesh, const AttrDomain domain)
+{
+  MutableAttributeAccessor attributes = mesh.attributes_for_write();
+  const int domain_size = attributes.domain_size(domain);
+  if (domain_size == 0) {
+    return false;
+  }
+  const StringRef hide_name = mesh_hide_attr_name(domain);
+  const StringRef select_name = mesh_select_attr_name(domain);
+
+  const VArray<bool> hide = *attributes.lookup_or_default<bool>(hide_name, domain, false);
+  IndexMaskMemory memory;
+  const IndexMask visible = IndexMask::from_bools_inverse(hide, memory);
+  if (visible.size() == domain_size) {
+    /* Keep complete and empty selections as a single value. */
+    const std::optional<bool> value =
+        attributes.lookup_or_default<bool>(select_name, domain, false).varray.get_if_single();
+    if (value) {
+      if (*value) {
+        attributes.remove(select_name);
+      }
+      else {
+        attributes.add_override(select_name, domain, AttrType::Bool, AttributeInitValue(true));
+      }
+      return true;
+    }
+  }
+  SpanAttributeWriter<bool> select = attributes.ensure_for_write_span<bool>(select_name, domain);
+  array_utils::invert_booleans(select.span, visible);
+  select.finish();
+  return !visible.is_empty();
 }
 
 std::optional<int> mesh_active_face_get(const Mesh &mesh,

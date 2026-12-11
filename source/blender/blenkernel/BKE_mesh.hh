@@ -445,6 +445,28 @@ void mesh_select_edge_flush(Mesh &mesh);
 /** Make vertex and edge selection consistent with faces. */
 void mesh_select_face_flush(Mesh &mesh);
 
+/** The name of the selection attribute of a vertex, edge or face domain. */
+StringRef mesh_select_attr_name(AttrDomain domain);
+/** The name of the hide attribute of a vertex, edge or face domain. */
+StringRef mesh_hide_attr_name(AttrDomain domain);
+
+/**
+ * Select every visible vertex, edge and face, and de-select the hidden ones.
+ * \return True when a visible element was not selected before.
+ */
+bool mesh_select_all(Mesh &mesh);
+/**
+ * De-select every vertex, edge and face, and clear the selection history.
+ * \return True when any element was selected before.
+ */
+bool mesh_deselect_all(Mesh &mesh);
+/**
+ * Invert the selection of the visible elements of \a domain. The other domains are not changed,
+ * so the selection is expected to be flushed from \a domain afterwards.
+ * \return True when \a domain has any visible elements.
+ */
+bool mesh_select_invert(Mesh &mesh, AttrDomain domain);
+
 /**
  * The vertex positions edit mode is currently editing.
  *

@@ -1848,6 +1848,9 @@ if(WITH_UI_TESTS)
     test_edit_mesh_select.view3d_mesh_edit_select_pick_extend
     test_edit_mesh_select.view3d_mesh_edit_select_pick_flushes
     test_edit_mesh_select.view3d_mesh_edit_select_pick_active_element
+    test_paint_mask_select.view3d_paint_face_mask_select_pick
+    test_paint_mask_select.view3d_paint_vert_mask_select_pick
+    test_paint_mask_select.view3d_paint_mask_box_select
     test_transform.view3d_mesh_edit_snap_to_self
     test_transform.view3d_mesh_edit_snap_to_self_shape_key
     test_transform.view3d_mesh_edit_snap_skips_hidden

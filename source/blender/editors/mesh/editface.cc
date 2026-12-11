@@ -6,6 +6,7 @@
  * \ingroup edmesh
  */
 
+#include "BLI_array_utils.hh"
 #include "BLI_atomic_disjoint_set.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector.hh"
@@ -608,6 +609,21 @@ void paintface_select_less(Mesh *mesh, const bool face_step)
   select_poly.finish();
 }
 
+/** Whether any visible element of a domain has a true or false selection state. */
+static bool visible_selection_contains(const Mesh &mesh,
+                                       const bke::AttrDomain domain,
+                                       const bool value)
+{
+  const bke::AttributeAccessor attributes = mesh.attributes();
+  const VArray<bool> hide = *attributes.lookup_or_default<bool>(
+      bke::mesh_hide_attr_name(domain), domain, false);
+  const VArray<bool> select = *attributes.lookup_or_default<bool>(
+      bke::mesh_select_attr_name(domain), domain, false);
+  IndexMaskMemory memory;
+  const IndexMask visible = IndexMask::from_bools_inverse(hide, memory);
+  return array_utils::contains(select, visible, value);
+}
+
 bool paintface_deselect_all_visible(Depsgraph &depsgraph, Object *ob, int action, bool flush_flags)
 {
   Mesh *mesh = BKE_mesh_from_object(ob);
@@ -615,48 +631,28 @@ bool paintface_deselect_all_visible(Depsgraph &depsgraph, Object *ob, int action
     return false;
   }
 
-  bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  const VArray<bool> hide_poly = *attributes.lookup_or_default<bool>(
-      ".hide_poly", bke::AttrDomain::Face, false);
-  bke::SpanAttributeWriter<bool> select_poly = attributes.ensure_for_write_span<bool>(
-      ".select_poly", bke::AttrDomain::Face);
-
   if (action == SEL_TOGGLE) {
-    action = SEL_SELECT;
-
-    for (int i = 0; i < mesh->faces_num; i++) {
-      if (!hide_poly[i] && select_poly.span[i]) {
-        action = SEL_DESELECT;
-        break;
-      }
-    }
+    action = visible_selection_contains(*mesh, bke::AttrDomain::Face, true) ? SEL_DESELECT :
+                                                                              SEL_SELECT;
   }
 
   bool changed = false;
-
-  for (int i = 0; i < mesh->faces_num; i++) {
-    if (hide_poly[i]) {
-      continue;
-    }
-    const bool old_selection = select_poly.span[i];
-    switch (action) {
-      case SEL_SELECT:
-        select_poly.span[i] = true;
-        break;
-      case SEL_DESELECT:
-        select_poly.span[i] = false;
-        break;
-      case SEL_INVERT:
-        select_poly.span[i] = !select_poly.span[i];
-        changed = true;
-        break;
-    }
-    if (old_selection != select_poly.span[i]) {
-      changed = true;
-    }
+  switch (action) {
+    case SEL_SELECT:
+      /* Selecting all also selects loose vertices and edges, which flushing from faces then
+       * de-selects again, so only faces decide whether anything changed. */
+      changed = visible_selection_contains(*mesh, bke::AttrDomain::Face, false);
+      if (changed) {
+        bke::mesh_select_all(*mesh);
+      }
+      break;
+    case SEL_DESELECT:
+      changed = bke::mesh_deselect_all(*mesh);
+      break;
+    case SEL_INVERT:
+      changed = bke::mesh_select_invert(*mesh, bke::AttrDomain::Face);
+      break;
   }
-
-  select_poly.finish();
 
   if (changed) {
     if (flush_flags) {
@@ -720,8 +716,6 @@ bool paintface_mouse_select(bContext *C,
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
   const VArray<bool> hide_poly = *attributes.lookup_or_default<bool>(
       ".hide_poly", bke::AttrDomain::Face, false);
-  bke::AttributeWriter<bool> select_poly = attributes.ensure_for_write<bool>(
-      ".select_poly", bke::AttrDomain::Face);
 
   if (ED_mesh_pick_face(C, ob, mval, ED_MESH_PICK_DEFAULT_FACE_DIST, &index)) {
     if (index < mesh->faces_num) {
@@ -732,7 +726,9 @@ bool paintface_mouse_select(bContext *C,
   }
 
   if (params.sel_op == SEL_OP_SET) {
-    if ((found && params.select_passthrough) && select_poly.varray[index]) {
+    const VArray<bool> select_poly = *attributes.lookup_or_default<bool>(
+        ".select_poly", bke::AttrDomain::Face, false);
+    if ((found && params.select_passthrough) && select_poly[index]) {
       found = false;
     }
     else if (found || params.deselect_all) {
@@ -743,6 +739,10 @@ bool paintface_mouse_select(bContext *C,
 
   if (found) {
     mesh->act_face = int(index);
+
+    /* Retrieved after de-selecting, which removes the attribute. */
+    bke::AttributeWriter<bool> select_poly = attributes.ensure_for_write<bool>(
+        ".select_poly", bke::AttrDomain::Face);
 
     switch (params.sel_op) {
       case SEL_OP_SET:
@@ -759,6 +759,7 @@ bool paintface_mouse_select(bContext *C,
         BLI_assert_unreachable(); /* Doesn't make sense for picking. */
         break;
     }
+    select_poly.finish();
 
     /* image window redraw */
 
@@ -766,7 +767,6 @@ bool paintface_mouse_select(bContext *C,
     ED_region_tag_redraw(CTX_wm_region(C)); /* XXX: should redraw all 3D views. */
     changed = true;
   }
-  select_poly.finish();
   return changed || found;
 }
 
@@ -1032,59 +1032,29 @@ bool paintvert_deselect_all_visible(Object *ob, int action, bool flush_flags)
     return false;
   }
 
-  bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  const VArray<bool> hide_vert = *attributes.lookup_or_default<bool>(
-      ".hide_vert", bke::AttrDomain::Point, false);
-  bke::SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_span<bool>(
-      ".select_vert", bke::AttrDomain::Point);
-
   if (action == SEL_TOGGLE) {
-    action = SEL_SELECT;
-
-    for (int i = 0; i < mesh->verts_num; i++) {
-      if (!hide_vert[i] && select_vert.span[i]) {
-        action = SEL_DESELECT;
-        break;
-      }
-    }
+    action = visible_selection_contains(*mesh, bke::AttrDomain::Point, true) ? SEL_DESELECT :
+                                                                               SEL_SELECT;
   }
 
   bool changed = false;
-  for (int i = 0; i < mesh->verts_num; i++) {
-    if (hide_vert[i]) {
-      continue;
-    }
-    const bool old_selection = select_vert.span[i];
-    switch (action) {
-      case SEL_SELECT:
-        select_vert.span[i] = true;
-        break;
-      case SEL_DESELECT:
-        select_vert.span[i] = false;
-        break;
-      case SEL_INVERT:
-        select_vert.span[i] = !select_vert.span[i];
-        break;
-    }
-    if (old_selection != select_vert.span[i]) {
-      changed = true;
-    }
+  switch (action) {
+    case SEL_SELECT:
+      changed = bke::mesh_select_all(*mesh);
+      break;
+    case SEL_DESELECT:
+      /* This clears the selection history too. */
+      changed = bke::mesh_deselect_all(*mesh);
+      break;
+    case SEL_INVERT:
+      changed = bke::mesh_select_invert(*mesh, bke::AttrDomain::Point);
+      if (changed) {
+        BKE_mesh_mselect_clear(mesh);
+      }
+      break;
   }
 
-  select_vert.finish();
-
   if (changed) {
-    /* handle mselect */
-    if (action == SEL_SELECT) {
-      /* pass */
-    }
-    else if (ELEM(action, SEL_DESELECT, SEL_INVERT)) {
-      BKE_mesh_mselect_clear(mesh);
-    }
-    else {
-      BKE_mesh_mselect_validate(mesh);
-    }
-
     if (flush_flags) {
       paintvert_flush_flags(ob);
     }

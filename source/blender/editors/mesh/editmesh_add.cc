@@ -52,17 +52,6 @@ namespace blender {
 
 /* ********* add primitive operators ************* */
 
-static void mesh_select_all(Mesh &mesh)
-{
-  bke::MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  for (const auto &[name, domain] : {std::pair(".select_vert", bke::AttrDomain::Point),
-                                     std::pair(".select_edge", bke::AttrDomain::Edge),
-                                     std::pair(".select_poly", bke::AttrDomain::Face)})
-  {
-    attributes.add_override(name, domain, bke::AttrType::Bool, bke::AttributeInitValue(true));
-  }
-}
-
 static void primitive_face_set_init(const Mesh *object_mesh, Mesh *primitive_mesh)
 {
   bke::AttributeAccessor object_attributes = object_mesh->attributes();
@@ -141,7 +130,7 @@ static void mesh_join_editmesh(Object &ob, Mesh *primitive_mesh)
   /* Merging also applies the primitive's active face (0 by default), keep the object's. */
   primitive_mesh->act_face = -1;
   /* Selection is applied when merging into the BMesh, so the new geometry ends up selected. */
-  mesh_select_all(*primitive_mesh);
+  bke::mesh_select_all(*primitive_mesh);
 
   BM_mesh_elem_hflag_disable_all(bm, BM_VERT | BM_EDGE | BM_FACE, BM_ELEM_SELECT, false);
   BMeshFromMeshParams convert_params{};
@@ -168,7 +157,7 @@ static void mesh_assign(Object &ob, Mesh *primitive_mesh)
   Mesh *object_mesh = id_cast<Mesh *>(ob.data);
 
   /* Primitives are added selected, as expected when entering edit-mode. */
-  mesh_select_all(*primitive_mesh);
+  bke::mesh_select_all(*primitive_mesh);
   bke::mesh_ensure_active_uv_map(*primitive_mesh);
   bke::mesh_ensure_default_uv_map(*primitive_mesh);
   BKE_mesh_nomain_to_mesh(primitive_mesh, object_mesh, &ob);

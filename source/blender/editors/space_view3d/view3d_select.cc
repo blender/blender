@@ -3067,22 +3067,24 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
   bool found = ED_mesh_pick_vert(C, obact, mval, ED_MESH_PICK_DEFAULT_VERT_DIST, use_zbuf, &index);
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  bke::AttributeWriter<bool> select_vert = attributes.ensure_for_write<bool>(
-      ".select_vert", bke::AttrDomain::Point);
 
   if (params.sel_op == SEL_OP_SET) {
-    if ((found && params.select_passthrough) && select_vert.varray[index]) {
+    const VArray<bool> select_vert = *attributes.lookup_or_default<bool>(
+        ".select_vert", bke::AttrDomain::Point, false);
+    if ((found && params.select_passthrough) && select_vert[index]) {
       found = false;
     }
     else if (found || params.deselect_all) {
       /* Deselect everything. */
-      changed |= paintface_deselect_all_visible(
-          *CTX_data_ensure_evaluated_depsgraph(C), obact, SEL_DESELECT, false);
+      changed |= paintvert_deselect_all_visible(obact, SEL_DESELECT, false);
     }
   }
 
   if (found) {
+    bke::AttributeWriter<bool> select_vert = attributes.ensure_for_write<bool>(
+        ".select_vert", bke::AttrDomain::Point);
     switch (params.sel_op) {
+      case SEL_OP_SET:
       case SEL_OP_ADD: {
         select_vert.varray.set(index, true);
         break;
@@ -3093,11 +3095,6 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
       }
       case SEL_OP_XOR: {
         select_vert.varray.set(index, !select_vert.varray[index]);
-        break;
-      }
-      case SEL_OP_SET: {
-        paintvert_deselect_all_visible(obact, SEL_DESELECT, false);
-        select_vert.varray.set(index, true);
         break;
       }
       case SEL_OP_AND: {
@@ -3119,9 +3116,6 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
     paintvert_flush_flags(obact);
 
     changed = true;
-  }
-  else {
-    select_vert.finish();
   }
 
   if (changed) {
