@@ -2676,14 +2676,20 @@ static void node_set_typeinfo(const bContext *C,
   BKE_ntree_update_tag_node_type(ntree, node);
 }
 
-/* WARNING: default_value must either be null or match the typeinfo at this point.
- * This function is called both for initializing new sockets and after loading files.
+/* This function is called both for initializing new sockets and after loading files.
+ * When set, default_value is expected to match the existing #bNodeSocket::type.
  */
 static void node_socket_set_typeinfo(bNodeTree *ntree,
                                      bNodeSocket *sock,
                                      bNodeSocketType *typeinfo)
 {
   if (typeinfo) {
+    if (sock->default_value && sock->type != typeinfo->type) {
+      /* Clear the default value if the socket type doesn't match the typeinfo from the idname.
+       * ID users aren't changed because they aren't counted yet when reading files. */
+      socket_value_free(sock->type, sock->default_value, false);
+      sock->default_value = nullptr;
+    }
     sock->typeinfo = typeinfo;
 
     /* deprecated integer type */
