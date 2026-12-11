@@ -21,12 +21,6 @@
 
 namespace blender::seq {
 
-static void echomodifier_init_data(StripModifierData *smd)
-{
-  EchoModifierData *emd = reinterpret_cast<EchoModifierData *>(smd);
-  INIT_DEFAULT_STRUCT_AFTER(emd, modifier);
-}
-
 static void echomodifier_draw(const bContext * /*C*/, Panel *panel)
 {
   ui::Layout &layout = *panel->layout;
@@ -51,9 +45,9 @@ StripModifierTypeInfo seqModifierType_Echo = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "Echo"),
     /*struct_name*/ "EchoModifierData",
     /*struct_size*/ sizeof(EchoModifierData),
-    /*init_data*/ echomodifier_init_data,
+    /*new_data*/ modifier_new_data_default<EchoModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<EchoModifierData>,
     /*apply*/ nullptr,
     /*panel_register*/ echomodifier_register,
     /*blend_write*/ nullptr,

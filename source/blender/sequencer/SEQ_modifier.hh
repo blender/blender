@@ -41,11 +41,14 @@ struct StripModifierTypeInfo {
   /* DNA structure name used on load/save filed */
   char struct_name[/*MAX_NAME*/ 64];
 
-  /* size of modifier data structure, used by allocation */
+  /* size of modifier data structure */
   int struct_size;
 
-  /* data initialization */
-  void (*init_data)(StripModifierData *smd);
+  /**
+   * Allocate a new instance of this modifier type's data and set its type-specific settings to
+   * their default values. Generic #StripModifierData settings are initialized by the caller.
+   */
+  StripModifierData *(*new_data)();
 
   /* free data used by modifier,
    * only modifier-specific data should be freed, modifier descriptor would
@@ -53,8 +56,11 @@ struct StripModifierTypeInfo {
    */
   void (*free_data)(StripModifierData *smd);
 
-  /* copy data from one modifier to another */
-  void (*copy_data)(StripModifierData *smd, StripModifierData *target);
+  /**
+   * Allocate a copy of the modifier, including any type-specific data that is allocated
+   * separately. Generic #StripModifierData runtime data is handled by the caller.
+   */
+  StripModifierData *(*copy_data)(const StripModifierData *src);
 
   /* Apply modifier on an image buffer. */
   void (*apply)(ModifierApplyContext &context, StripModifierData *smd);

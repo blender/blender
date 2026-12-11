@@ -240,12 +240,6 @@ struct ColorBalanceApplyOp {
   }
 };
 
-static void colorBalance_init_data(StripModifierData *smd)
-{
-  ColorBalanceModifierData *cbmd = reinterpret_cast<ColorBalanceModifierData *>(smd);
-  INIT_DEFAULT_STRUCT_AFTER(cbmd, modifier);
-}
-
 static void colorBalance_apply(ModifierApplyContext &context, StripModifierData *smd)
 {
   PRF_scope_with_name("SeqModColorBalance", ProfileCategory::Draw);
@@ -373,9 +367,9 @@ StripModifierTypeInfo seqModifierType_ColorBalance = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "Color Balance"),
     /*struct_name*/ "ColorBalanceModifierData",
     /*struct_size*/ sizeof(ColorBalanceModifierData),
-    /*init_data*/ colorBalance_init_data,
+    /*new_data*/ modifier_new_data_default<ColorBalanceModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<ColorBalanceModifierData>,
     /*apply*/ colorBalance_apply,
     /*panel_register*/ colorBalance_register,
     /*blend_write*/ nullptr,

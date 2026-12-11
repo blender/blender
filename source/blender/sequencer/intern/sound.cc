@@ -243,11 +243,12 @@ EQCurveMappingData *sound_equalizermodifier_add_graph(SoundEqualizerModifierData
   return sound_equalizer_add(semd, min_freq, max_freq);
 }
 
-void sound_equalizermodifier_init_data(StripModifierData *smd)
+StripModifierData *sound_equalizermodifier_new_data()
 {
-  SoundEqualizerModifierData *semd = reinterpret_cast<SoundEqualizerModifierData *>(smd);
+  auto *semd = MEM_new<SoundEqualizerModifierData>(__func__);
 
   sound_equalizer_add(semd, SOUND_EQUALIZER_DEFAULT_MIN_FREQ, SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
+  return &semd->modifier;
 }
 
 void sound_equalizermodifier_free(StripModifierData *smd)
@@ -260,21 +261,21 @@ void sound_equalizermodifier_free(StripModifierData *smd)
   BLI_listbase_clear(&semd->graphics);
 }
 
-void sound_equalizermodifier_copy_data(StripModifierData *target, StripModifierData *smd)
+StripModifierData *sound_equalizermodifier_copy_data(const StripModifierData *smd)
 {
-  SoundEqualizerModifierData *semd = reinterpret_cast<SoundEqualizerModifierData *>(smd);
-  SoundEqualizerModifierData *semd_target = reinterpret_cast<SoundEqualizerModifierData *>(target);
-  EQCurveMappingData *eqcmd_n;
+  const auto *semd = reinterpret_cast<const SoundEqualizerModifierData *>(smd);
+  auto *semd_target = MEM_new<SoundEqualizerModifierData>(__func__, *semd);
 
   BLI_listbase_clear(&semd_target->graphics);
 
-  for (EQCurveMappingData &eqcmd : semd->graphics) {
-    eqcmd_n = MEM_dupalloc(&eqcmd);
+  for (const EQCurveMappingData &eqcmd : semd->graphics) {
+    EQCurveMappingData *eqcmd_n = MEM_dupalloc(&eqcmd);
     BKE_curvemapping_copy_data(&eqcmd_n->curve_mapping, &eqcmd.curve_mapping);
 
     eqcmd_n->next = eqcmd_n->prev = nullptr;
     BLI_addtail(&semd_target->graphics, eqcmd_n);
   }
+  return &semd_target->modifier;
 }
 
 #ifdef WITH_CONVOLUTION

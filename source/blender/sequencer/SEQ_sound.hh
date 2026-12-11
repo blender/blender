@@ -62,9 +62,9 @@ AUD_Sound sound_modifier_recreator(Strip *strip,
                                    AUD_Sound sound,
                                    bool &needs_update);
 
-void sound_equalizermodifier_init_data(StripModifierData *smd);
+StripModifierData *sound_equalizermodifier_new_data();
 void sound_equalizermodifier_free(StripModifierData *smd);
-void sound_equalizermodifier_copy_data(StripModifierData *target, StripModifierData *smd);
+StripModifierData *sound_equalizermodifier_copy_data(const StripModifierData *smd);
 AUD_Sound sound_equalizermodifier_recreator(Strip *strip,
                                             StripModifierData *smd,
                                             AUD_Sound sound,

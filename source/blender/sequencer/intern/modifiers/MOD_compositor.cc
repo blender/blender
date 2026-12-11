@@ -269,13 +269,6 @@ class CompositorModifierContext : public CompositorContext {
   }
 };
 
-static void compositor_modifier_init_data(StripModifierData *strip_modifier_data)
-{
-  SequencerCompositorModifierData *modifier_data =
-      reinterpret_cast<SequencerCompositorModifierData *>(strip_modifier_data);
-  modifier_data->node_group = nullptr;
-}
-
 static void compositor_modifier_apply(ModifierApplyContext &context,
                                       StripModifierData *strip_modifier_data)
 {
@@ -334,9 +327,9 @@ StripModifierTypeInfo seqModifierType_Compositor = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "Compositor"),
     /*struct_name*/ "SequencerCompositorModifierData",
     /*struct_size*/ sizeof(SequencerCompositorModifierData),
-    /*init_data*/ compositor_modifier_init_data,
+    /*new_data*/ modifier_new_data_default<SequencerCompositorModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<SequencerCompositorModifierData>,
     /*apply*/ compositor_modifier_apply,
     /*panel_register*/ compositor_modifier_register,
     /*blend_write*/ nullptr,

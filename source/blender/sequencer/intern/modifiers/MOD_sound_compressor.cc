@@ -21,12 +21,6 @@
 
 namespace blender::seq {
 
-static void compressormodifier_init_data(StripModifierData *smd)
-{
-  CompressorModifierData *cmd = reinterpret_cast<CompressorModifierData *>(smd);
-  INIT_DEFAULT_STRUCT_AFTER(cmd, modifier);
-}
-
 static void compressormodifier_draw(const bContext * /*C*/, Panel *panel)
 {
   ui::Layout &layout = *panel->layout;
@@ -54,9 +48,9 @@ StripModifierTypeInfo seqModifierType_Compressor = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "Compressor"),
     /*struct_name*/ "CompressorModifierData",
     /*struct_size*/ sizeof(CompressorModifierData),
-    /*init_data*/ compressormodifier_init_data,
+    /*new_data*/ modifier_new_data_default<CompressorModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<CompressorModifierData>,
     /*apply*/ nullptr,
     /*panel_register*/ compressormodifier_register,
     /*blend_write*/ nullptr,

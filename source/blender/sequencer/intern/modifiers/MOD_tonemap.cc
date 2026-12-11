@@ -38,12 +38,6 @@ struct AvgLogLum {
   float igm;
 };
 
-static void tonemapmodifier_init_data(StripModifierData *smd)
-{
-  SequencerTonemapModifierData *tmmd = reinterpret_cast<SequencerTonemapModifierData *>(smd);
-  INIT_DEFAULT_STRUCT_AFTER(tmmd, modifier);
-}
-
 /* Convert chunk of float image pixels to scene linear space, in-place. */
 static void pixels_to_scene_linear_float(const ColorSpace *colorspace,
                                          float4 *pixels,
@@ -357,9 +351,9 @@ StripModifierTypeInfo seqModifierType_Tonemap = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "Tonemap"),
     /*struct_name*/ "SequencerTonemapModifierData",
     /*struct_size*/ sizeof(SequencerTonemapModifierData),
-    /*init_data*/ tonemapmodifier_init_data,
+    /*new_data*/ modifier_new_data_default<SequencerTonemapModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<SequencerTonemapModifierData>,
     /*apply*/ tonemapmodifier_apply,
     /*panel_register*/ tonemapmodifier_register,
     /*blend_write*/ nullptr,

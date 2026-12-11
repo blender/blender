@@ -23,12 +23,6 @@
 
 namespace blender::seq {
 
-static void whiteBalance_init_data(StripModifierData *smd)
-{
-  WhiteBalanceModifierData *cbmd = reinterpret_cast<WhiteBalanceModifierData *>(smd);
-  INIT_DEFAULT_STRUCT_AFTER(cbmd, modifier);
-}
-
 struct WhiteBalanceApplyOp {
   float multiplier[3];
 
@@ -104,9 +98,9 @@ StripModifierTypeInfo seqModifierType_WhiteBalance = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "White Balance"),
     /*struct_name*/ "WhiteBalanceModifierData",
     /*struct_size*/ sizeof(WhiteBalanceModifierData),
-    /*init_data*/ whiteBalance_init_data,
+    /*new_data*/ modifier_new_data_default<WhiteBalanceModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<WhiteBalanceModifierData>,
     /*apply*/ whiteBalance_apply,
     /*panel_register*/ whiteBalance_register,
     /*blend_write*/ nullptr,

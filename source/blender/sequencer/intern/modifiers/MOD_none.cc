@@ -12,6 +12,8 @@
 
 #include "SEQ_modifier.hh"
 
+#include "modifier.hh"
+
 namespace blender::seq {
 
 StripModifierTypeInfo seqModifierType_None = {
@@ -19,9 +21,9 @@ StripModifierTypeInfo seqModifierType_None = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "None"),
     /*struct_name*/ "StripModifierData",
     /*struct_size*/ sizeof(StripModifierData),
-    /*init_data*/ nullptr,
+    /*new_data*/ modifier_new_data_default<StripModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<StripModifierData>,
     /*apply*/ nullptr,
     /*panel_register*/ nullptr,
     /*blend_write*/ nullptr,

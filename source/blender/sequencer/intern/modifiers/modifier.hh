@@ -16,6 +16,8 @@
 
 #include "DNA_sequence_types.h"
 
+#include "MEM_guardedalloc.h"
+
 #include "IMB_imbuf.hh"
 
 namespace blender {
@@ -33,6 +35,19 @@ struct Layout;
 }  // namespace ui
 
 namespace seq {
+
+/** Allocate data for modifier types that don't need custom initialization. */
+template<typename T> StripModifierData *modifier_new_data_default()
+{
+  return reinterpret_cast<StripModifierData *>(MEM_new<T>(__func__));
+}
+
+/** Copy data for modifier types that don't own any other allocations. */
+template<typename T> StripModifierData *modifier_copy_data_default(const StripModifierData *src)
+{
+  return reinterpret_cast<StripModifierData *>(
+      MEM_new<T>(__func__, *reinterpret_cast<const T *>(src)));
+}
 
 struct RenderData;
 struct SeqRenderState;

@@ -427,7 +427,7 @@ StripModifierData *modifier_new(Strip *strip, const char *name, eStripModifierTy
   StripModifierData *smd;
   const StripModifierTypeInfo *smti = modifier_type_info_get(type);
 
-  smd = static_cast<StripModifierData *>(MEM_new_zeroed(smti->struct_size, "sequence modifier"));
+  smd = smti->new_data();
 
   smd->type = type;
   smd->flag |= STRIP_MODIFIER_FLAG_EXPANDED | STRIP_MODIFIER_FLAG_SHOW_PREVIEW;
@@ -448,10 +448,6 @@ StripModifierData *modifier_new(Strip *strip, const char *name, eStripModifierTy
   }
 
   modifier_unique_name(strip, smd);
-
-  if (smti->init_data) {
-    smti->init_data(smd);
-  }
 
   modifier_set_active(strip, smd);
 
@@ -575,7 +571,9 @@ void modifier_apply_stack(ModifierApplyContext &context)
 StripModifierData *modifier_copy(Strip &strip_dst, StripModifierData *mod_src, const int flag)
 {
   const StripModifierTypeInfo *smti = modifier_type_info_get(mod_src->type);
-  StripModifierData *mod_new = MEM_dupalloc(mod_src);
+  /* Unknown types are read from files with the size of the base struct. */
+  StripModifierData *mod_new = smti ? smti->copy_data(mod_src) :
+                                      MEM_new<StripModifierData>(__func__, *mod_src);
 
   mod_new->system_properties = nullptr;
   if (mod_src->system_properties) {
@@ -583,10 +581,6 @@ StripModifierData *modifier_copy(Strip &strip_dst, StripModifierData *mod_src, c
   }
 
   mod_new->runtime = MEM_new<StripModifierDataRuntime>(__func__);
-
-  if (smti && smti->copy_data) {
-    smti->copy_data(mod_new, mod_src);
-  }
 
   BLI_addtail(&strip_dst.modifiers, mod_new);
   BLI_uniquename(&strip_dst.modifiers,

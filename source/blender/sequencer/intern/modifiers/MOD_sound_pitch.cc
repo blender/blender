@@ -22,12 +22,6 @@
 
 namespace blender::seq {
 
-static void pitchmodifier_init_data(StripModifierData *smd)
-{
-  PitchModifierData *pmd = reinterpret_cast<PitchModifierData *>(smd);
-  INIT_DEFAULT_STRUCT_AFTER(pmd, modifier);
-}
-
 static void pitchmodifier_draw(const bContext * /*C*/, Panel *panel)
 {
   ui::Layout &layout = *panel->layout;
@@ -62,9 +56,9 @@ StripModifierTypeInfo seqModifierType_Pitch = {
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_SEQUENCE, "Pitch"),
     /*struct_name*/ "PitchModifierData",
     /*struct_size*/ sizeof(PitchModifierData),
-    /*init_data*/ pitchmodifier_init_data,
+    /*new_data*/ modifier_new_data_default<PitchModifierData>,
     /*free_data*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ modifier_copy_data_default<PitchModifierData>,
     /*apply*/ nullptr,
     /*panel_register*/ pitchmodifier_register,
     /*blend_write*/ nullptr,
