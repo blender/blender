@@ -2267,15 +2267,6 @@ static StitchStateContainer *stitch_settings_init_for_operator(const Span<Object
     return nullptr;
   }
 
-  if (objects.size() > RNA_MAX_ARRAY_LENGTH) {
-    BKE_reportf(op->reports,
-                RPT_ERROR,
-                "Stitching only works with less than %i objects selected (%i selected)",
-                RNA_MAX_ARRAY_LENGTH,
-                int(objects.size()));
-    return nullptr;
-  }
-
   StitchStateContainer *ssc = MEM_new<StitchStateContainer>("stitch collection");
   ToolSettings *ts = scene->toolsettings;
 
@@ -2338,7 +2329,7 @@ static int stitch_init_all(const Scene *scene,
                            const StitchModes stored_mode,
                            wmOperator *op)
 {
-  if (objects.is_empty() || objects.size() > RNA_MAX_ARRAY_LENGTH) {
+  if (objects.is_empty()) {
     return 0;
   }
 

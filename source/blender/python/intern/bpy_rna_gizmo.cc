@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_alloca.hh"
+#include "BLI_array.hh"
 #include "BLI_utildefines.hh"
 
 #include "WM_types.hh"
@@ -483,9 +483,9 @@ static PyObject *bpy_gizmo_target_get_value(PyObject * /*self*/, PyObject *args,
   switch (gz_prop->type->data_type) {
     case PROP_FLOAT: {
       if (array_len != 0) {
-        float *value = static_cast<float *>(BLI_array_alloca(value, array_len));
-        WM_gizmo_target_property_float_get_array(gz, gz_prop, value);
-        return PyC_Tuple_PackArray_F32(value, array_len);
+        Array<float> value(array_len);
+        WM_gizmo_target_property_float_get_array(gz, gz_prop, value.data());
+        return PyC_Tuple_PackArray_F32(value.data(), array_len);
       }
 
       const float value = WM_gizmo_target_property_float_get(gz, gz_prop);
@@ -556,9 +556,9 @@ static PyObject *bpy_gizmo_target_set_value(PyObject * /*self*/, PyObject *args,
   switch (gz_prop->type->data_type) {
     case PROP_FLOAT: {
       if (array_len != 0) {
-        float *value = static_cast<float *>(BLI_array_alloca(value, array_len));
-        if (PyC_AsArray(value,
-                        sizeof(*value),
+        Array<float> value(array_len);
+        if (PyC_AsArray(value.data(),
+                        sizeof(float),
                         params.value,
                         gz_prop->type->array_length,
                         &PyFloat_Type,
@@ -566,7 +566,7 @@ static PyObject *bpy_gizmo_target_set_value(PyObject * /*self*/, PyObject *args,
         {
           goto fail;
         }
-        WM_gizmo_target_property_float_set_array(BPY_context_get(), gz, gz_prop, value);
+        WM_gizmo_target_property_float_set_array(BPY_context_get(), gz, gz_prop, value.data());
       }
       else {
         float value;

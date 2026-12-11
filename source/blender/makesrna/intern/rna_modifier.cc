@@ -3814,7 +3814,7 @@ static void rna_def_modifier_hook(BlenderRNA *brna)
       .funcs(nullptr, nullptr, "rna_HookModifier_name_set")
       .update("rna_Modifier_update");
 
-  srna.add_int_array("vertex_indices", RNA_MAX_ARRAY_LENGTH, PROP_UNSIGNED)
+  srna.add_int_array("vertex_indices", 0, PROP_UNSIGNED)
       .editable(false)
       .dynamic("rna_HookModifier_vertex_indices_get_length")
       .funcs("rna_HookModifier_vertex_indices_get")
@@ -3827,7 +3827,7 @@ static void rna_def_modifier_hook(BlenderRNA *brna)
                                                 "rna_HookModifier_vertex_indices_set");
   func.description("Validates and assigns the array of vertex indices bound to the modifier")
       .use_reports();
-  func.add_int_array("indices", RNA_MAX_ARRAY_LENGTH)
+  func.add_int_array("indices", 1)
       .label("")
       .description("Vertex Indices")
       .range(INT_MIN, INT_MAX)

@@ -1211,13 +1211,13 @@ std::optional<std::string> RNA_path_from_real_ID_to_struct(const PointerRNA *ptr
   return rna_prepend_real_ID_path(ptr->owner_id, path.value_or(""), r_real);
 }
 
-static void rna_path_array_multi_from_flat_index(const int dimsize[RNA_MAX_ARRAY_LENGTH],
+static void rna_path_array_multi_from_flat_index(const int dimsize[RNA_MAX_ARRAY_DIMENSION],
                                                  const int totdims,
                                                  const int index_dim,
                                                  int index,
-                                                 int r_index_multi[RNA_MAX_ARRAY_LENGTH])
+                                                 int r_index_multi[RNA_MAX_ARRAY_DIMENSION])
 {
-  int dimsize_step[RNA_MAX_ARRAY_LENGTH + 1];
+  int dimsize_step[RNA_MAX_ARRAY_DIMENSION + 1];
   int i = totdims - 1;
   dimsize_step[i + 1] = 1;
   dimsize_step[i] = dimsize[i];
@@ -1235,9 +1235,9 @@ static void rna_path_array_multi_from_flat_index(const int dimsize[RNA_MAX_ARRAY
 static void rna_path_array_multi_string_from_flat_index(
     const PointerRNA *ptr, PropertyRNA *prop, int index_dim, int index, MutableCStr index_str)
 {
-  int dimsize[RNA_MAX_ARRAY_LENGTH];
+  int dimsize[RNA_MAX_ARRAY_DIMENSION];
   int totdims = RNA_property_array_dimension(ptr, prop, dimsize);
-  int index_multi[RNA_MAX_ARRAY_LENGTH];
+  int index_multi[RNA_MAX_ARRAY_DIMENSION];
 
   rna_path_array_multi_from_flat_index(dimsize, totdims, index_dim, index, index_multi);
 
@@ -1257,7 +1257,7 @@ static std::string rna_path_from_ptr_to_property_index_ex(const PointerRNA *ptr,
   const char *propname = RNA_property_identifier(prop);
 
   /* support indexing w/ multi-dimensional arrays */
-  char index_str[RNA_MAX_ARRAY_LENGTH * 12 + 1];
+  char index_str[RNA_MAX_ARRAY_DIMENSION * 12 + 1];
   if (index_dim == 0) {
     index_str[0] = '\0';
   }

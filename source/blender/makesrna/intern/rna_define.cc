@@ -2431,16 +2431,6 @@ static void rna_def_property_array(PropertyRNA *prop, int length)
     return;
   }
 
-  if (length > RNA_MAX_ARRAY_LENGTH) {
-    CLOG_ERROR(&LOG,
-               "\"%s.%s\", array length must be smaller than %d.",
-               srna->identifier.c_str(),
-               prop->identifier.c_str(),
-               RNA_MAX_ARRAY_LENGTH);
-    DefRNA.error = true;
-    return;
-  }
-
   if (prop->arraydimension > 1) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", array dimensions has been set to %u but would be overwritten as 1.",
