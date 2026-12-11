@@ -7220,10 +7220,14 @@ bool RNA_property_is_idprop(const PropertyRNA *prop)
 bool RNA_property_is_unlink(PropertyRNA *prop)
 {
   const int flag = RNA_property_flag(prop);
-  if (RNA_property_type(prop) == PROP_STRING) {
-    return (flag & PROP_NEVER_UNLINK) == 0;
+  switch (RNA_property_type(prop)) {
+    case PROP_STRING:
+      return (flag & PROP_NEVER_UNLINK) == 0;
+    case PROP_POINTER:
+      return (flag & (PROP_NEVER_UNLINK | PROP_NEVER_NULL)) == 0;
+    default:
+      return false;
   }
-  return (flag & (PROP_NEVER_UNLINK | PROP_NEVER_NULL)) == 0;
 }
 
 std::string RNA_pointer_as_string_id(bContext *C, PointerRNA *ptr)
