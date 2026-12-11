@@ -771,7 +771,6 @@ static void stroke_tile_ensure(ImageData &image_data,
  * before painting. Uses a mask to quickly skip already pushed tiles.
  */
 static void push_undo_tiles(ImageData &image_data,
-                            const bool limit_stroke_opacity,
                             const image::TileNumber tile_number,
                             ImBuf &image_buffer,
                             MutableSpan<uint32_t> tile_pushed,
@@ -799,17 +798,15 @@ static void push_undo_tiles(ImageData &image_data,
     PaintTileMap *undo_tiles = ED_image_paint_tile_map_get();
     const ImBuf *orig_buffer = ED_image_paint_tile_push(
         undo_tiles, image_data.image, &image_buffer, &tile_user, tile_x, tile_y, nullptr, nullptr);
-    if (limit_stroke_opacity) {
-      const int2 tile_start = int2(tile_x, tile_y) << SCRATCH_TILE_BITS;
-      const int2 size = math::min(int2(SCRATCH_TILE_SIZE),
-                                  int2(image_buffer.x, image_buffer.y) - tile_start);
-      stroke_tile_ensure(image_data,
-                         stroke_tiles,
-                         tile_index,
-                         *orig_buffer,
-                         image_data.processors.lookup(tile_number),
-                         size);
-    }
+    const int2 tile_start = int2(tile_x, tile_y) << SCRATCH_TILE_BITS;
+    const int2 size = math::min(int2(SCRATCH_TILE_SIZE),
+                                int2(image_buffer.x, image_buffer.y) - tile_start);
+    stroke_tile_ensure(image_data,
+                       stroke_tiles,
+                       tile_index,
+                       *orig_buffer,
+                       image_data.processors.lookup(tile_number),
+                       size);
     pushed.store(1, std::memory_order_release);
   }
 }
@@ -1130,7 +1127,6 @@ static void foreach_run(const PaintStepContext &ctx,
   const StrokeCache &cache = ctx.cache;
   const ImageData *mask_data = ctx.mask_data;
   const bool is_mask_inverted = ctx.is_mask_inverted;
-  const bool limit_stroke_opacity = ctx.limit_stroke_opacity;
   const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Texture3D);
   const bool use_mask_texture = mask_tex->tex != nullptr;
 
@@ -1216,9 +1212,7 @@ static void foreach_run(const PaintStepContext &ctx,
         tls.factors.resize(run_size);
         tls.pixel_positions.resize(run_size);
         tls.distances.resize(run_size);
-        if (limit_stroke_opacity) {
-          tls.opacities.resize(run_size);
-        }
+        tls.opacities.resize(run_size);
         tls.texture_alpha_values.resize(run_size);
         const MutableSpan<float> factors = tls.factors;
         const MutableSpan<float3> positions = tls.pixel_positions;
@@ -1278,11 +1272,8 @@ static void foreach_run(const PaintStepContext &ctx,
                 }
                 scale_factors(tri_factors, cache.bstrength);
 
-                MutableSpan<float> tri_opacities = tri_factors;
-                if (limit_stroke_opacity) {
-                  tri_opacities = opacities.slice(tri_row_offset, tri_row_size);
-                  tri_opacities.fill(1.0f);
-                }
+                MutableSpan<float> tri_opacities = opacities.slice(tri_row_offset, tri_row_size);
+                tri_opacities.fill(1.0f);
                 if (std::holds_alternative<Span<float4>>(mask_buffer)) {
                   calc_stencil_mask_factors<float4>(
                       std::get<Span<float4>>(mask_buffer),
@@ -1319,11 +1310,9 @@ static void foreach_run(const PaintStepContext &ctx,
                                          tri_opacities);
                 }
 
-                if (limit_stroke_opacity) {
-                  for (const int i : tri_factors.index_range()) {
-                    if (tri_opacities[i] == 0.0f) {
-                      tri_factors[i] = 0.0f;
-                    }
+                for (const int i : tri_factors.index_range()) {
+                  if (tri_opacities[i] == 0.0f) {
+                    tri_factors[i] = 0.0f;
                   }
                 }
 
@@ -1369,7 +1358,6 @@ static void foreach_run(const PaintStepContext &ctx,
 
         /* Push undo tiles before we edit the pixels. */
         push_undo_tiles(image_data,
-                        limit_stroke_opacity,
                         tile_data.tile_number,
                         *image_buffer,
                         undo_tile_pushed,
@@ -1379,13 +1367,14 @@ static void foreach_run(const PaintStepContext &ctx,
                         run_y);
 
         fn(tile,
-           PixelRun{run_active_x,
-                    run_y,
-                    run_active_size,
-                    factors.slice(run_active_begin, run_active_size),
-                    positions.slice(run_active_begin, run_active_size),
-                    limit_stroke_opacity ? opacities.slice(run_active_begin, run_active_size) :
-                                           Span<float>()},
+           PixelRun{
+               run_active_x,
+               run_y,
+               run_active_size,
+               factors.slice(run_active_begin, run_active_size),
+               positions.slice(run_active_begin, run_active_size),
+               opacities.slice(run_active_begin, run_active_size),
+           },
            tls);
       }
     });
@@ -1482,6 +1471,7 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
                                       const ColorsT colors,
                                       const PaintTileData &tile,
                                       const PixelRun &run,
+                                      const bool limit_stroke_opacity,
                                       const MutableSpan<PixelT> image_pixels,
                                       Vector<float4> &paint_pixels)
 {
@@ -1489,7 +1479,9 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
   BLI_assert(run.opacities.size() == run.size);
 
   StrokeTiles &stroke_tiles = tile.stroke_tiles;
-  const float brush_alpha = settings.brush_alpha;
+  const float brush_alpha = limit_stroke_opacity ? settings.brush_alpha : 1.0f;
+  const float opacity_factor = limit_stroke_opacity ? 1.0f : settings.brush_alpha;
+
   const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
   const IMB_BlendMode blend_mode = settings.blend_mode;
   const bool lock_alpha = settings.lock_alpha;
@@ -1529,8 +1521,10 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
         const int index = start + i;
         /* Mix the dab into the stroke color. Its alpha approaches 1.0f. */
         float4 &stroke_color = stroke_colors[index];
-        const float4 dab_color = colors[run_range.start() + index] * flows[index];
+
+        const float4 dab_color = colors[run_range.start() + index] * flows[index] * opacity_factor;
         blend_color_mix_float(stroke_color, stroke_color, dab_color);
+
         /* The brush strength limits the opacity of the whole stroke. */
         paint_pixels[i] = paint_blend_pixel(stroke_color,
                                             brush_alpha,
@@ -1551,17 +1545,12 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
   }
 }
 
-/**
- * Blend a run of pixels for brushes that don't accumulate, similar to sculpt mode color painting.
- * Every dab mixes into a per-pixel stroke color with the flow factors. That color is blended over
- * the pre-stroke pixels with the brush strength and opacity factors, so the strength limits the
- * opacity of the whole stroke.
- */
 template<typename ColorsT>
 static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
                                       const ColorsT colors,
                                       const PaintTileData &tile,
                                       const PixelRun &run,
+                                      const bool limit_stroke_opacity,
                                       Vector<float4> &paint_pixels)
 {
   const int img_index = run.y * tile.image_buffer.x + run.x;
@@ -1571,6 +1560,7 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
         colors,
         tile,
         run,
+        limit_stroke_opacity,
         std::get<MutableSpan<float4>>(tile.buffer).slice(img_index, run.size),
         paint_pixels);
   }
@@ -1580,6 +1570,7 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
         colors,
         tile,
         run,
+        limit_stroke_opacity,
         std::get<MutableSpan<uchar4>>(tile.buffer).slice(img_index, run.size),
         paint_pixels);
   }
@@ -1627,7 +1618,6 @@ static void do_paint_pixels_from_source_texture(const PaintStepContext &ctx,
               node,
               pixel_node,
               [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
-                const int img_index = run.y * tile.image_buffer.x + run.x;
                 tls.texture_colors.resize(run.size);
                 calc_brush_texture_colors(ctx.ss,
                                           ctx.brush,
@@ -1636,23 +1626,12 @@ static void do_paint_pixels_from_source_texture(const PaintStepContext &ctx,
                                           run.positions,
                                           run.factors,
                                           tls.texture_colors);
-                if (ctx.limit_stroke_opacity) {
-                  paint_blend_stroke_pixels(blend_settings,
-                                            TexturePaintColor{tls.texture_colors},
-                                            tile,
-                                            run,
-                                            tls.paint_blend_pixels);
-                }
-                else {
-                  paint_blend_pixels(blend_settings,
-                                     TexturePaintColor{tls.texture_colors},
-                                     run.factors,
-                                     tile.buffer,
-                                     img_index,
-                                     run.y,
-                                     tile.processors,
-                                     tls.paint_blend_pixels);
-                }
+                paint_blend_stroke_pixels(blend_settings,
+                                          TexturePaintColor{tls.texture_colors},
+                                          tile,
+                                          run,
+                                          ctx.limit_stroke_opacity,
+                                          tls.paint_blend_pixels);
               });
 }
 
@@ -1665,33 +1644,18 @@ static void do_paint_pixels(const PaintStepContext &ctx,
 {
   PRF_scope(ProfileCategory::Editor);
 
-  if (ctx.limit_stroke_opacity) {
-    foreach_run(
-        ctx,
-        image_data,
-        node,
-        pixel_node,
-        [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
-          paint_blend_stroke_pixels(
-              blend_settings, SinglePaintColor{brush_color}, tile, run, tls.paint_blend_pixels);
-        });
-  }
-  else {
-    foreach_run(ctx,
-                image_data,
-                node,
-                pixel_node,
-                [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
-                  paint_blend_pixels(blend_settings,
-                                     SinglePaintColor{brush_color},
-                                     run.factors,
-                                     tile.buffer,
-                                     run.y * tile.image_buffer.x + run.x,
-                                     run.y,
-                                     tile.processors,
-                                     tls.paint_blend_pixels);
-                });
-  }
+  foreach_run(ctx,
+              image_data,
+              node,
+              pixel_node,
+              [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
+                paint_blend_stroke_pixels(blend_settings,
+                                          SinglePaintColor{brush_color},
+                                          tile,
+                                          run,
+                                          ctx.limit_stroke_opacity,
+                                          tls.paint_blend_pixels);
+              });
 }
 
 /* -------------------------------------------------------------------- */
@@ -2102,7 +2066,6 @@ static Vector<image::TileNumber> collect_dirty_tiles(MutableSpan<PixelNode> node
 }
 static void fix_non_manifold_seam_bleeding(bke::pbvh::Tree &pbvh,
                                            ImageData &image_data,
-                                           const bool limit_stroke_opacity,
                                            Span<TileNumber> tile_numbers_to_fix)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -2121,7 +2084,6 @@ static void fix_non_manifold_seam_bleeding(bke::pbvh::Tree &pbvh,
                                    seam_tile_modified,
                                    [&](const int x_start, const int x_end, const int y) {
                                      push_undo_tiles(image_data,
-                                                     limit_stroke_opacity,
                                                      tile_number,
                                                      *image_buffer,
                                                      undo_tile_pushed,
@@ -2139,15 +2101,12 @@ static void fix_non_manifold_seam_bleeding(bke::pbvh::Tree &pbvh,
 
 static void finish_paint_step(Object &ob,
                               ImageData &image_data,
-                              const bool limit_stroke_opacity,
                               MutableSpan<bke::pbvh::MeshNode> nodes,
                               MutableSpan<PixelNode> pixel_nodes,
                               const IndexMask &node_mask)
 {
-  fix_non_manifold_seam_bleeding(*bke::object::pbvh_get(ob),
-                                 image_data,
-                                 limit_stroke_opacity,
-                                 collect_dirty_tiles(pixel_nodes, node_mask));
+  fix_non_manifold_seam_bleeding(
+      *bke::object::pbvh_get(ob), image_data, collect_dirty_tiles(pixel_nodes, node_mask));
 
   node_mask.foreach_index([&](const int i) {
     bke::pbvh::pixels::mark_image_dirty(nodes[i], pixel_nodes[i], image_data.image_buffers);
@@ -2187,7 +2146,7 @@ static void paint_source_texture_color(const Depsgraph &depsgraph,
       },
       exec_mode::grain_size(1));
 
-  finish_paint_step(ob, image_data, limit_stroke_opacity, nodes, pixel_nodes, node_mask);
+  finish_paint_step(ob, image_data, nodes, pixel_nodes, node_mask);
 }
 
 static void paint_constant_color(const Depsgraph &depsgraph,
@@ -2221,7 +2180,7 @@ static void paint_constant_color(const Depsgraph &depsgraph,
       },
       exec_mode::grain_size(1));
 
-  finish_paint_step(ob, image_data, limit_stroke_opacity, nodes, pixel_nodes, node_mask);
+  finish_paint_step(ob, image_data, nodes, pixel_nodes, node_mask);
 }
 
 static float4 brush_paint_color_get(const Paint &paint,
@@ -2375,7 +2334,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
     }
   });
 
-  finish_paint_step(ob, image_data, false, nodes, pixel_nodes, node_mask);
+  finish_paint_step(ob, image_data, nodes, pixel_nodes, node_mask);
 }
 }  // namespace ed::sculpt_paint::image
 }  // namespace blender
