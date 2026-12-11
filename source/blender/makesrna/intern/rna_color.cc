@@ -1304,7 +1304,6 @@ static void rna_def_color_ramp(BlenderRNA *brna)
                              "Color at given position",
                              -FLT_MAX,
                              FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
 }
 

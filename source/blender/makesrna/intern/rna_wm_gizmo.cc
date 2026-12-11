@@ -1000,7 +1000,6 @@ static void rna_def_gizmos(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_function_ui_description(func, "Delete gizmo");
   parm = RNA_def_pointer(func, "gizmo", "Gizmo", "", "New gizmo");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
   func = RNA_def_function(srna, "clear", "rna_GizmoGroup_gizmo_clear");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
@@ -1078,7 +1077,7 @@ static void rna_def_gizmo(BlenderRNA *brna, PropertyRNA *cprop)
                            "Region coordinates",
                            INT_MIN,
                            INT_MAX);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_int(
       func, "intersect_id", -1, -1, INT_MAX, "", "Use -1 to skip this gizmo", -1, INT_MAX);
   RNA_def_function_return(func, parm);

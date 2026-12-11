@@ -264,7 +264,7 @@ static void rna_def_curveprofile(BlenderRNA *brna)
                      " initialize the segments table with",
                      1,
                      100);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   RNA_def_function_ui_description(func, "Set the number of display segments and fill tables");
 
   prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);

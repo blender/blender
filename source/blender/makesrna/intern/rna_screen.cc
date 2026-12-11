@@ -618,7 +618,6 @@ static void rna_def_view2d_api(StructRNA *srna)
                              "View coordinates",
                              -10000.0f,
                              10000.0f);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
 
   func = RNA_def_function(srna, "view_to_region", "rna_View2D_view_to_region");
@@ -640,7 +639,6 @@ static void rna_def_view2d_api(StructRNA *srna)
                            "Region coordinates",
                            -10000,
                            10000);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
 }
 

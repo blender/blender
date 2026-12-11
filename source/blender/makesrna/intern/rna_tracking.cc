@@ -2253,8 +2253,6 @@ static void rna_def_trackingReconstructedCameras(BlenderRNA *brna)
                               "Interpolated camera matrix for a given frame",
                               -FLT_MAX,
                               FLT_MAX);
-  RNA_def_parameter_flags(
-      parm, PROP_THICK_WRAP, ParameterFlag(0)); /* needed for string return value */
   RNA_def_function_output(func, parm);
 }
 

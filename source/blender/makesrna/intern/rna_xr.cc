@@ -2630,7 +2630,7 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
       "Current state of the VR action. Second float value is only set for 2D vector type actions.",
       -FLT_MAX,
       FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
 
   func = RNA_def_function(srna, "haptic_action_apply", "rna_XrSessionState_haptic_action_apply");
   RNA_def_function_ui_description(func, "Apply a VR haptic action");
@@ -2722,7 +2722,7 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                                    "Controller grip location",
                                    -FLT_MAX,
                                    FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
 
   func = RNA_def_function(
       srna, "controller_grip_rotation_get", "rna_XrSessionState_controller_grip_rotation_get");
@@ -2745,7 +2745,7 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                               FLT_MAX);
   parm->subtype = PROP_QUATERNION;
   RNA_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
 
   func = RNA_def_function(
       srna, "controller_aim_location_get", "rna_XrSessionState_controller_aim_location_get");
@@ -2766,7 +2766,7 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                                    "Controller aim location",
                                    -FLT_MAX,
                                    FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
 
   func = RNA_def_function(
       srna, "controller_aim_rotation_get", "rna_XrSessionState_controller_aim_rotation_get");
@@ -2789,7 +2789,7 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                               FLT_MAX);
   parm->subtype = PROP_QUATERNION;
   RNA_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
 
   prop = RNA_def_property(srna, "viewer_pose_location", PROP_FLOAT, PROP_TRANSLATION);
   RNA_def_property_array(prop, 3);

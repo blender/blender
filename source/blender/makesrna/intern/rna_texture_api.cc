@@ -79,7 +79,6 @@ void RNA_api_texture(StructRNA *srna)
       nullptr,
       -1e4,
       1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
 }
 

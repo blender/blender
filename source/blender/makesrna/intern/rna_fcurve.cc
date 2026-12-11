@@ -2819,7 +2819,6 @@ static void rna_def_fcurve(BlenderRNA *brna)
   /* return value */
   parm = RNA_def_float_vector(
       func, "range", 2, nullptr, -FLT_MAX, FLT_MAX, "Range", "Min/Max values", -FLT_MAX, FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
 
   /* -- auto-flag validity (ensures valid handling for data type) -- */

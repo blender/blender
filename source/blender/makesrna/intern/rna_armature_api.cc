@@ -264,7 +264,7 @@ void RNA_api_bone(StructRNA *srna)
   parm = RNA_def_property(func, "axis", PROP_FLOAT, PROP_XYZ);
   RNA_def_property_array(parm, 3);
   RNA_def_property_ui_text(parm, "", "The main axis of the bone (tail - head)");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_property(func, "roll", PROP_FLOAT, PROP_NONE);
   RNA_def_property_ui_text(parm, "", "The roll of the bone");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
@@ -282,7 +282,7 @@ void RNA_api_bone(StructRNA *srna)
   parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
   RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_3x3);
   RNA_def_property_ui_text(parm, "", "The orientation matrix of the bone");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_property(func, "axis", PROP_FLOAT, PROP_MATRIX);
   RNA_def_property_array(parm, 3);
   RNA_def_property_ui_text(

@@ -799,7 +799,7 @@ void RNA_api_strip(StructRNA *srna)
   RNA_def_function_ui_description(func,
                                   "Invalidate cached images for strip and all dependent strips");
   parm = RNA_def_enum(func, "type", strip_cache_type_items, 0, "Type", "Cache Type");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   func = RNA_def_function(srna, "split", "rna_Strip_split");
   RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
@@ -813,7 +813,7 @@ void RNA_api_strip(StructRNA *srna)
                       0,
                       "Split Method",
                       "The type of split operation to perform on strips");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_boolean(
       func, "ignore_connections", false, "", "Don't propagate split to connected strips");
 

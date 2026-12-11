@@ -985,7 +985,6 @@ static void rna_def_rigidbody_world(BlenderRNA *brna)
   parm = RNA_def_pointer(
       func, "object", "Object", "", "Rigidbody object with a convex collision shape");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   /* ray start and end */
   parm = RNA_def_float_vector(func, "start", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
@@ -1001,7 +1000,6 @@ static void rna_def_rigidbody_world(BlenderRNA *brna)
                               "The hit location of this sweep test",
                               -1e4,
                               1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
   parm = RNA_def_float_vector(func,
                               "hitpoint",
@@ -1013,7 +1011,6 @@ static void rna_def_rigidbody_world(BlenderRNA *brna)
                               "The hit location of this sweep test",
                               -1e4,
                               1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
   parm = RNA_def_float_vector(func,
                               "normal",
@@ -1025,7 +1022,6 @@ static void rna_def_rigidbody_world(BlenderRNA *brna)
                               "The face normal at the sweep test hit location",
                               -1e4,
                               1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   RNA_def_function_output(func, parm);
   parm = RNA_def_int(func,
                      "has_hit",
