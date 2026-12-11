@@ -1032,11 +1032,17 @@ static bool ntree_shader_setup_custom_lighting_zone(bNodeTree *ntree)
         *ntree, *zone_output, SOCK_OUT, socket_type, PROP_NONE, "LightZoneIO", "LightZoneIO");
   };
 
-  auto is_light_accumulation_aov = [&](bNode &node) {
+  /* Returns true if the AOV input requires light accumulation. */
+  auto setup_light_accumulation_aov = [&](bNode &node, eNodeSocketDatatype socket_type) {
     if (node.type_legacy != SH_NODE_OUTPUT_AOV) {
       return false;
     }
-    bool has_lighting_inputs = false;
+    bool color_aov = socket_type == SOCK_RGBA;
+    bNodeLink *aov_link = ntree_shader_node_find_input(&node, color_aov ? "Color" : "Value")->link;
+    if (!aov_link) {
+      return false;
+    }
+    bool has_lighting_inputs = is_material_lighting_node(*aov_link->fromnode);
     auto detect_lighting_node = [](bNode *node, bNode * /*to_node*/, void *userdata) -> bool {
       if (is_material_lighting_node(*node)) {
         *reinterpret_cast<bool *>(userdata) = true;
@@ -1045,58 +1051,60 @@ static bool ntree_shader_setup_custom_lighting_zone(bNodeTree *ntree)
       return true;
     };
     bke::node_chain_iterator_backwards(
-        ntree, &node, detect_lighting_node, &has_lighting_inputs, 0);
-    return has_lighting_inputs;
+        ntree, aov_link->fromnode, detect_lighting_node, &has_lighting_inputs, 0);
+    if (!has_lighting_inputs) {
+      return false;
+    }
+
+    /* Intercept the AOV input, and accumulate it inside the Light Zone through a Zone IO variable
+     * and a Mix (Add) node. */
+    add_zone_io(socket_type);
+    /* The Mix node ignores the blend type in Float mode, so use a Math node to add values. */
+    bNode *add_node = bke::node_add_static_node(
+        nullptr, *ntree, color_aov ? SH_NODE_MIX : SH_NODE_MATH);
+    if (color_aov) {
+      NodeShaderMix &add_settings = *reinterpret_cast<NodeShaderMix *>(add_node->storage);
+      add_settings.data_type = SOCK_RGBA;
+      add_settings.blend_type = MA_RAMP_ADD;
+      ntree_shader_node_find_input(add_node, "Factor_Float")
+          ->default_value_typed<blender::bNodeSocketValueFloat>()
+          ->value = 1.0f;
+    }
+    else {
+      add_node->custom1 = NODE_MATH_ADD;
+    }
+
+    bke::node_add_link(*ntree,
+                       *zone_input,
+                       *zone_in_socket_out,
+                       *add_node,
+                       *ntree_shader_node_find_input(add_node, color_aov ? "A_Color" : "Value"));
+    bke::node_add_link(
+        *ntree,
+        *add_node,
+        *ntree_shader_node_find_output(add_node, color_aov ? "Result_Color" : "Value"),
+        *zone_output,
+        *zone_out_socket_in);
+    bke::node_add_link(
+        *ntree,
+        *aov_link->fromnode,
+        *aov_link->fromsock,
+        *add_node,
+        *ntree_shader_node_find_input(add_node, color_aov ? "B_Color" : "Value_001"));
+    aov_link->fromnode = zone_output;
+    aov_link->fromsock = zone_out_socket_out;
+
+    return true;
   };
 
   Map<bNodeSocket *, bNodeSocket *> accumulation_out_to_zone_out;
 
   for (bNode &node : ntree->nodes) {
-    if (is_light_accumulation_aov(node)) {
-      /* Intercept the AOV input, and accumulate it inside the Light Zone through a Zone IO
-       * variable and a Mix (Add) node. */
-      bNodeLink *aov_link = ntree_shader_node_find_input(&node, "Color")->link;
-      bool color_aov = aov_link;
-      if (!color_aov) {
-        aov_link = ntree_shader_node_find_input(&node, "Value")->link;
-      }
-
-      add_zone_io(color_aov ? SOCK_RGBA : SOCK_FLOAT);
-      /* The Mix node ignores the blend type in Float mode, so use a Math node to add values. */
-      bNode *add_node = bke::node_add_static_node(
-          nullptr, *ntree, color_aov ? SH_NODE_MIX : SH_NODE_MATH);
-      if (color_aov) {
-        NodeShaderMix &add_settings = *reinterpret_cast<NodeShaderMix *>(add_node->storage);
-        add_settings.data_type = SOCK_RGBA;
-        add_settings.blend_type = MA_RAMP_ADD;
-        ntree_shader_node_find_input(add_node, "Factor_Float")
-            ->default_value_typed<blender::bNodeSocketValueFloat>()
-            ->value = 1.0f;
-      }
-      else {
-        add_node->custom1 = NODE_MATH_ADD;
-      }
-
-      bke::node_add_link(*ntree,
-                         *zone_input,
-                         *zone_in_socket_out,
-                         *add_node,
-                         *ntree_shader_node_find_input(add_node, color_aov ? "A_Color" : "Value"));
-      bke::node_add_link(
-          *ntree,
-          *add_node,
-          *ntree_shader_node_find_output(add_node, color_aov ? "Result_Color" : "Value"),
-          *zone_output,
-          *zone_out_socket_in);
-      bke::node_add_link(
-          *ntree,
-          *aov_link->fromnode,
-          *aov_link->fromsock,
-          *add_node,
-          *ntree_shader_node_find_input(add_node, color_aov ? "B_Color" : "Value_001"));
-      aov_link->fromnode = zone_output;
-      aov_link->fromsock = zone_out_socket_out;
-
+    bool is_light_aov = false;
+    /* Always evaluate both. */
+    is_light_aov |= setup_light_accumulation_aov(node, SOCK_RGBA);
+    is_light_aov |= setup_light_accumulation_aov(node, SOCK_FLOAT);
+    if (is_light_aov) {
       continue;
     }
 
