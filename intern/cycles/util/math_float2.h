@@ -255,6 +255,12 @@ ccl_device_inline float2 floor(const float2 a)
 
 #endif /* !__KERNEL_METAL__ */
 
+ccl_device_inline void copy_v2_v2(ccl_private float *r, const float2 val)
+{
+  r[0] = val.x;
+  r[1] = val.y;
+}
+
 /* Consistent name for this would be pow, but HIP compiler crashes in name mangling. */
 ccl_device_inline float2 power(const float2 v, const float e)
 {
