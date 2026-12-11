@@ -16,6 +16,7 @@
 #include "DNA_meshdata_types.h"
 
 #include "BLI_array_utils.hh"
+#include "BLI_bounds.hh"
 #include "BLI_index_ranges_builder.hh"
 #include "BLI_listbase.hh"
 #include "BLI_ordered_edge.hh"
@@ -324,9 +325,14 @@ IndexMask find_duplicate_faces(const OffsetIndices<int> faces,
                                IndexMaskMemory &memory,
                                MutableSpan<int> r_originals)
 {
+  if (mask.is_empty()) {
+    return {};
+  }
+
   Array<int> ordered_corner_verts(corner_verts.size());
+  Array<int> first_verts(mask.size());
   mask.foreach_index(
-      [&](const int face_i) {
+      [&](const int face_i, const int pos) {
         const IndexRange face = faces[face_i];
         MutableSpan<int> ordered_face_verts = ordered_corner_verts.as_mutable_span().slice(face);
         /* Order by the smallest index, then the smallest adjacent index this ensures:
@@ -349,20 +355,23 @@ IndexMask find_duplicate_faces(const OffsetIndices<int> faces,
         for (int i = 0; i < face_verts_num; i += 1) {
           ordered_face_verts[i] = face_verts[(i_min_for_modulo + (i * sign)) % face_verts_num];
         }
+        first_verts[pos] = ordered_face_verts[0];
       },
       exec_mode::grain_size(1024));
 
-  /* Group faces by their first vertex in the order established above. */
-  Array<int> first_verts(mask.size());
-  mask.foreach_index(
-      [&](const int face_i, const int pos) {
-        first_verts[pos] = ordered_corner_verts[faces[face_i].first()];
-      },
-      exec_mode::grain_size(4096));
-  /* Compress indices of vertices to avoid empty groups for vertices not used by masked faces. */
-  Array<int> group_indices(mask.size());
-  const int groups_num = array_utils::group_ids_to_indices(
-      first_verts, first_verts.index_range(), group_indices);
+  /* Group faces by their first vertex in the order established above.
+   * Only compress vertex indices when sparse relative to the mask size. */
+  const Bounds<int> first_vert_bounds = *bounds::min_max(first_verts.as_span());
+  Array<int> compressed_group_indices;
+  Span<int> group_indices = first_verts;
+  int groups_num = first_vert_bounds.max + 1;
+  if (first_vert_bounds.min < 0 || int64_t(groups_num) > mask.size() * 2) {
+    compressed_group_indices.reinitialize(mask.size());
+    groups_num = array_utils::group_ids_to_indices(
+        first_verts, first_verts.index_range(), compressed_group_indices);
+    group_indices = compressed_group_indices;
+  }
+
   Array<int> offset_data;
   Array<int> index_data;
   const OffsetIndices faces_by_first_vert =
