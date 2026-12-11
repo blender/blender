@@ -1477,6 +1477,8 @@ static PropertyRNA *dynamic_override_copy_rna_property_definition(
       dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
       if (prop_ptr_type != RNA_UnknownType) {
         builder.struct_type(prop_ptr_type);
+        /* Setting an ID type makes the pointer editable, keep the original state. */
+        builder.editable((prop_flag & PROP_EDITABLE) != 0);
       }
       prop = builder;
       break;
