@@ -1071,7 +1071,9 @@ static pxr::TfToken get_node_tex_image_wrap(const bNode *node)
  * The 'fromnode' and 'fromsock' members of the returned link are guaranteed to be not null. */
 static const bNodeLink *traverse_channel(const bNodeSocket *input, const short target_type)
 {
-  if (!(input->link && input->link->fromnode && input->link->fromsock)) {
+  if (!(input->link && input->link->fromnode && input->link->fromsock) ||
+      (input->link->flag & NODE_LINK_VALID) == 0)
+  {
     return nullptr;
   }
 
