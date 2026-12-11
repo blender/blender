@@ -43,7 +43,7 @@ struct FinalImageCache {
     bool operator==(const Key &other) const
     {
       return timeline_frame == other.timeline_frame && view_id == other.view_id &&
-             display_channel == other.display_channel && image_size == image_size;
+             display_channel == other.display_channel && image_size == other.image_size;
     }
   };
   Map<Key, ImBuf *> map_;
