@@ -2793,9 +2793,7 @@ static void legacy_object_modifiers(ConversionData &conversion_data, Object &obj
 {
   BLI_assert(object.modifiers.is_empty());
 
-  while (GpencilModifierData *gpd_md = static_cast<GpencilModifierData *>(
-             BLI_pophead(&object.greasepencil_modifiers)))
-  {
+  while (GpencilModifierData *gpd_md = BLI_pophead(&object.greasepencil_modifiers)) {
     switch (gpd_md->type) {
       case eGpencilModifierType_None:
       case NUM_GREASEPENCIL_MODIFIER_TYPES:

@@ -623,8 +623,7 @@ static bool bm_uidwalk_facestep_begin(UIDWalk *uidwalk, UIDFaceStep *fstep)
  */
 static void bm_uidwalk_facestep_end(UIDWalk *uidwalk, UIDFaceStep *fstep)
 {
-  while (UIDFaceStepItem *fstep_item = static_cast<UIDFaceStepItem *>(BLI_pophead(&fstep->items)))
-  {
+  while (UIDFaceStepItem *fstep_item = BLI_pophead(&fstep->items)) {
     BLI_mempool_free(uidwalk->step_pool_items, fstep_item);
   }
 }

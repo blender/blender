@@ -2246,7 +2246,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
       }
     }
   }
-  while ((ps.picture = static_cast<PlayAnimPict *>(BLI_pophead(&ps.picsbase)))) {
+  while ((ps.picture = BLI_pophead(&ps.picsbase))) {
     if (ps.picture->anim) {
       if ((ps.picture->next == nullptr) || (ps.picture->next->anim != ps.picture->anim)) {
         MOV_close(ps.picture->anim);

@@ -269,7 +269,7 @@ static tNearestVertInfo *get_best_nearest_fcurve_vert(ListBaseT<tNearestVertInfo
   /* if list only has 1 item, remove it from the list and return */
   if (matches->is_single()) {
     /* need to remove from the list, otherwise it gets freed and then we can't return it */
-    return static_cast<tNearestVertInfo *>(BLI_pophead(matches));
+    return BLI_pophead(matches);
   }
 
   /* The goal of the remaining code below is to prioritize selecting verts on
@@ -315,7 +315,7 @@ static tNearestVertInfo *get_best_nearest_fcurve_vert(ListBaseT<tNearestVertInfo
   /* If we're still here, that means we didn't find any verts on selected
    * fcurves.  So return the head (which is also the item following
    * `nvi_first_selected` if that was found). */
-  return static_cast<tNearestVertInfo *>(BLI_pophead(matches));
+  return BLI_pophead(matches);
 }
 
 /**

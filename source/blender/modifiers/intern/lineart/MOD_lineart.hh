@@ -348,7 +348,7 @@ struct LineartData {
     ListBaseT<LineartElementLinkNode> triangle_buffer_pointers;
 
     /** This one's memory is not from main pool and is free()ed after culling stage. */
-    ListBaseT<LineartElementLinkNode> triangle_adjacent_pointers;
+    ListBaseT<LinkData> triangle_adjacent_pointers;
 
     ListBaseT<LineartElementLinkNode> intersecting_vertex_buffer;
 

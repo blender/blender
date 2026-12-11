@@ -76,17 +76,6 @@ void *lineart_list_append_pointer_pool_sized_thread(ListBase *h,
   return lip;
 }
 
-void *lineart_list_pop_pointer_no_free(ListBase *h)
-{
-  LinkData *lip;
-  void *rev = nullptr;
-  if (h == nullptr) {
-    return nullptr;
-  }
-  lip = static_cast<LinkData *>(BLI_pophead(h));
-  rev = lip ? lip->data : nullptr;
-  return rev;
-}
 void lineart_list_remove_pointer_item_no_free(ListBase *h, LinkData *lip)
 {
   BLI_remlink(h, static_cast<void *>(lip));
@@ -143,9 +132,7 @@ void *lineart_mem_acquire_thread(LineartStaticMemPool *smp, size_t size)
 }
 void lineart_mem_destroy(LineartStaticMemPool *smp)
 {
-  while (LineartStaticMemPoolNode *smpn = static_cast<LineartStaticMemPoolNode *>(
-             BLI_pophead(&smp->pools)))
-  {
+  while (LineartStaticMemPoolNode *smpn = BLI_pophead(&smp->pools)) {
     MEM_delete(smpn);
   }
 }

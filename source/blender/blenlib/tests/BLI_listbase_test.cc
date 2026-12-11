@@ -202,6 +202,40 @@ TEST(listbase, FromLink)
   lb.free_no_destruct();
 }
 
+TEST(listbase, PopHeadTail)
+{
+  struct TestLink {
+    TestLink *next, *prev;
+    int value;
+  };
+
+  ListBaseT<TestLink> lb = {nullptr, nullptr};
+  EXPECT_EQ(BLI_pophead(&lb), nullptr);
+  EXPECT_EQ(BLI_poptail(&lb), nullptr);
+
+  TestLink link1 = {nullptr, nullptr, 1};
+  TestLink link2 = {nullptr, nullptr, 2};
+  TestLink link3 = {nullptr, nullptr, 3};
+  BLI_addtail(&lb, &link1);
+  BLI_addtail(&lb, &link2);
+  BLI_addtail(&lb, &link3);
+
+  TestLink *head = BLI_pophead(&lb);
+  EXPECT_EQ(head, &link1);
+  EXPECT_EQ(head->value, 1);
+  TestLink *tail = BLI_poptail(&lb);
+  EXPECT_EQ(tail, &link3);
+  EXPECT_EQ(tail->value, 3);
+  EXPECT_TRUE(listbase_is_valid(&lb));
+  EXPECT_TRUE(lb.is_single());
+  EXPECT_EQ(lb.first(), &link2);
+
+  /* Pop the last element: list becomes empty. */
+  EXPECT_EQ(BLI_pophead(&lb), &link2);
+  EXPECT_TRUE(lb.is_empty());
+  EXPECT_TRUE(listbase_is_valid(&lb));
+}
+
 TEST(listbase, SplitAfter)
 {
   ListBaseT<Link> lb;

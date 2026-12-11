@@ -163,8 +163,7 @@ static LineartShadowSegment *lineart_give_shadow_segment(LineartData *ld)
 
   /* See if there is any already allocated memory we can reuse. */
   if (ld->wasted_shadow_cuts.first()) {
-    LineartShadowSegment *es = static_cast<LineartShadowSegment *>(
-        BLI_pophead(&ld->wasted_shadow_cuts));
+    LineartShadowSegment *es = BLI_pophead(&ld->wasted_shadow_cuts);
     BLI_spin_unlock(&ld->lock_cuts);
     memset(es, 0, sizeof(LineartShadowSegment));
     return es;

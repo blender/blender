@@ -300,7 +300,7 @@ static void wm_event_free_last_handled(wmWindow *win, wmEvent *event)
 
 static void wm_event_free_last(wmWindow *win)
 {
-  wmEvent *event = static_cast<wmEvent *>(BLI_poptail(&win->runtime->event_queue));
+  wmEvent *event = BLI_poptail(&win->runtime->event_queue);
   if (event != nullptr) {
     wm_event_free(event);
   }
@@ -308,7 +308,7 @@ static void wm_event_free_last(wmWindow *win)
 
 void wm_event_free_all(wmWindow *win)
 {
-  while (wmEvent *event = static_cast<wmEvent *>(BLI_pophead(&win->runtime->event_queue))) {
+  while (wmEvent *event = BLI_pophead(&win->runtime->event_queue)) {
     wm_event_free(event);
   }
 }
@@ -740,9 +740,7 @@ void wm_event_do_notifiers(bContext *C)
   BLI_assert(wm->runtime->notifier_current == nullptr);
 
   /* The notifiers are sent without context, to keep it clean. */
-  while (const wmNotifier *note = static_cast<const wmNotifier *>(
-             BLI_pophead(&wm->runtime->notifier_queue)))
-  {
+  while (const wmNotifier *note = BLI_pophead(&wm->runtime->notifier_queue)) {
     if (wm_notifier_is_clear(note)) {
       MEM_delete(note);
       continue;
@@ -2320,7 +2318,7 @@ void WM_event_remove_handlers(bContext *C, ListBaseT<wmEventHandler> *handlers)
   wmWindowManager *wm = CTX_wm_manager(C);
 
   /* C is zero on freeing database, modal handlers then already were freed. */
-  while (wmEventHandler *handler_base = static_cast<wmEventHandler *>(BLI_pophead(handlers))) {
+  while (wmEventHandler *handler_base = BLI_pophead(handlers)) {
     BLI_assert(handler_base->type != 0);
     if (handler_base->type == WM_HANDLER_TYPE_OP) {
       wmEventHandler_Op *handler = reinterpret_cast<wmEventHandler_Op *>(handler_base);

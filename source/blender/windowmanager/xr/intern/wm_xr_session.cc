@@ -94,7 +94,7 @@ static void wm_xr_session_create_cb()
 static void wm_xr_session_controller_data_free(wmXrSessionState *state)
 {
   ListBaseT<wmXrController> *lb = &state->controllers;
-  while (wmXrController *c = static_cast<wmXrController *>(BLI_pophead(lb))) {
+  while (wmXrController *c = BLI_pophead(lb)) {
     if (c->model) {
       GPU_batch_discard(c->model);
     }
@@ -1850,7 +1850,7 @@ static void wm_xr_session_surface_free_data(wmSurface *surface)
   wmXrSurfaceData *data = static_cast<wmXrSurfaceData *>(surface->customdata);
   ListBaseT<wmXrViewportPair> *lb = &data->viewports;
 
-  while (wmXrViewportPair *vp = static_cast<wmXrViewportPair *>(BLI_pophead(lb))) {
+  while (wmXrViewportPair *vp = BLI_pophead(lb)) {
     if (vp->viewport) {
       GPU_viewport_free(vp->viewport);
     }

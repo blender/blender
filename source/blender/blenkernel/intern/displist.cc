@@ -67,7 +67,7 @@ static void displist_elem_free(DispList *dl)
 
 void BKE_displist_free(ListBaseT<DispList> *lb)
 {
-  while (DispList *dl = static_cast<DispList *>(BLI_pophead(lb))) {
+  while (DispList *dl = BLI_pophead(lb)) {
     displist_elem_free(dl);
   }
 }

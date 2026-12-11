@@ -167,10 +167,19 @@ bool BLI_remlink_safe(ListBase *listbase, void *vlink) ATTR_NONNULL(1);
  * Removes the head from \a listbase and returns it.
  */
 void *BLI_pophead(ListBase *listbase) ATTR_NONNULL(1);
+template<typename T> inline T *BLI_pophead(ListBaseT<T> *listbase)
+{
+  return static_cast<T *>(BLI_pophead(static_cast<ListBase *>(listbase)));
+}
+
 /**
  * Removes the tail from \a listbase and returns it.
  */
 void *BLI_poptail(ListBase *listbase) ATTR_NONNULL(1);
+template<typename T> inline T *BLI_poptail(ListBaseT<T> *listbase)
+{
+  return static_cast<T *>(BLI_poptail(static_cast<ListBase *>(listbase)));
+}
 
 /**
  * Prepends \a vlink (assumed to begin with a Link) onto listbase.

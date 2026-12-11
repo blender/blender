@@ -46,7 +46,6 @@ void *list_push_pointer_static_sized(ListBase *h,
                                      void *p,
                                      int size);
 
-void *lineart_list_pop_pointer_no_free(ListBase *h);
 void lineart_list_remove_pointer_item_no_free(ListBase *h, LinkData *lip);
 
 struct LineartStaticMemPoolNode *lineart_mem_new_static_pool(struct LineartStaticMemPool *smp,

@@ -672,7 +672,7 @@ static bool lineart_chain_fix_ambiguous_segments(LineartEdgeChain *ec,
 void MOD_lineart_chain_split_for_fixed_occlusion(LineartData *ld)
 {
   LineartEdgeChainItem *eci, *next_eci;
-  ListBaseT<void> swap = {nullptr};
+  ListBaseT<LineartEdgeChain> swap = {nullptr};
 
   swap.first_ = ld->chains.first_;
   swap.last_ = ld->chains.last();
@@ -680,7 +680,7 @@ void MOD_lineart_chain_split_for_fixed_occlusion(LineartData *ld)
   ld->chains.last_ = ld->chains.first_ = nullptr;
 
   int loop_id = 0;
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = BLI_pophead(&swap)) {
     ec->next = ec->prev = nullptr;
     BLI_addtail(&ld->chains, ec);
 
@@ -938,7 +938,7 @@ void MOD_lineart_chain_connect(LineartData *ld)
   int reverse_main, loop_id;
   uint8_t occlusion, material_mask_bits, isec_mask;
   uint32_t shadow_mask;
-  ListBaseT<void> swap = {nullptr};
+  ListBaseT<LineartEdgeChain> swap = {nullptr};
 
   if (ld->conf.chaining_image_threshold < 0.0001) {
     return;
@@ -949,7 +949,7 @@ void MOD_lineart_chain_connect(LineartData *ld)
 
   ld->chains.last_ = ld->chains.first_ = nullptr;
 
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = BLI_pophead(&swap)) {
     ec->next = ec->prev = nullptr;
     if (ec->picked || ec->chain.first() == ec->chain.last()) {
       continue;
@@ -1235,12 +1235,12 @@ void MOD_lineart_chain_clip_at_border(LineartData *ld)
 {
   LineartEdgeChainItem *eci, *next_eci, *prev_eci, *new_eci;
   bool is_inside, new_inside;
-  ListBaseT<void> swap = {nullptr};
+  ListBaseT<LineartEdgeChain> swap = {nullptr};
   swap.first_ = ld->chains.first_;
   swap.last_ = ld->chains.last();
 
   ld->chains.last_ = ld->chains.first_ = nullptr;
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = BLI_pophead(&swap)) {
     bool ec_added = false;
     LineartEdgeChainItem *first_eci = ec->chain.first();
     is_inside = LRT_ECI_INSIDE(first_eci) ? true : false;
@@ -1299,14 +1299,14 @@ void MOD_lineart_chain_clip_at_border(LineartData *ld)
 void MOD_lineart_chain_split_angle(LineartData *ld, float angle_threshold_rad)
 {
   LineartEdgeChainItem *eci, *next_eci, *prev_eci;
-  ListBaseT<void> swap = {nullptr};
+  ListBaseT<LineartEdgeChain> swap = {nullptr};
 
   swap.first_ = ld->chains.first_;
   swap.last_ = ld->chains.last();
 
   ld->chains.last_ = ld->chains.first_ = nullptr;
 
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = BLI_pophead(&swap)) {
     ec->next = ec->prev = nullptr;
     BLI_addtail(&ld->chains, ec);
     LineartEdgeChainItem *first_eci = ec->chain.first();

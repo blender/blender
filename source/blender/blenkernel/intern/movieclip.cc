@@ -1976,8 +1976,7 @@ void BKE_movieclip_free_gputexture(MovieClip *clip)
   const int MOVIECLIP_NUM_GPUTEXTURES = 1;
 
   while (clip->runtime.gputextures.count() > MOVIECLIP_NUM_GPUTEXTURES) {
-    MovieClip_RuntimeGPUTexture *tex = static_cast<MovieClip_RuntimeGPUTexture *>(
-        BLI_pophead(&clip->runtime.gputextures));
+    MovieClip_RuntimeGPUTexture *tex = BLI_pophead(&clip->runtime.gputextures);
     /* Free GLSL image binding. */
     if (tex->gputexture) {
       GPU_texture_free(tex->gputexture);

@@ -58,7 +58,7 @@ static void freeMetaElemlist(ListBaseT<MetaElem> *lb)
     return;
   }
 
-  while (MetaElem *ml = static_cast<MetaElem *>(BLI_pophead(lb))) {
+  while (MetaElem *ml = BLI_pophead(lb)) {
     MEM_delete(ml);
   }
 }

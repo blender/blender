@@ -86,7 +86,7 @@ static void shapekey_copy_data(Main * /*bmain*/,
 static void shapekey_free_data(ID *id)
 {
   Key *key = id_cast<Key *>(id);
-  while (KeyBlock *kb = static_cast<KeyBlock *>(BLI_pophead(&key->block))) {
+  while (KeyBlock *kb = BLI_pophead(&key->block)) {
     MEM_delete(static_cast<float3 *>(kb->data));
     MEM_delete(kb);
   }
@@ -216,7 +216,7 @@ struct WeightsArrayCache {
 
 void BKE_key_free_nolib(Key *key)
 {
-  while (KeyBlock *kb = static_cast<KeyBlock *>(BLI_pophead(&key->block))) {
+  while (KeyBlock *kb = BLI_pophead(&key->block)) {
     MEM_delete(static_cast<float3 *>(kb->data));
     MEM_delete(kb);
   }

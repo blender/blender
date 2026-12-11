@@ -146,7 +146,7 @@ static LineartEdgeSegment *lineart_give_segment(LineartData *ld)
 
   /* See if there is any already allocated memory we can reuse. */
   if (ld->wasted_cuts.first_) {
-    LineartEdgeSegment *es = static_cast<LineartEdgeSegment *>(BLI_pophead(&ld->wasted_cuts));
+    LineartEdgeSegment *es = BLI_pophead(&ld->wasted_cuts);
     BLI_spin_unlock(&ld->lock_cuts);
     memset(es, 0, sizeof(LineartEdgeSegment));
     return es;
@@ -1354,9 +1354,7 @@ void lineart_main_cull_triangles(LineartData *ld, bool clip_far)
 
 void lineart_main_free_adjacent_data(LineartData *ld)
 {
-  while (
-      LinkData *link = static_cast<LinkData *>(BLI_pophead(&ld->geom.triangle_adjacent_pointers)))
-  {
+  while (LinkData *link = BLI_pophead(&ld->geom.triangle_adjacent_pointers)) {
     MEM_delete(static_cast<LineartTriangleAdjacent *>(link->data));
   }
   for (LineartElementLinkNode &eln : ld->geom.triangle_buffer_pointers) {

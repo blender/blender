@@ -4116,7 +4116,7 @@ void blocklist_draw(const bContext *C, const ListBaseT<Block> *lb)
 void blocklist_free(const bContext *C, ARegion *region)
 {
   ListBaseT<Block> *lb = &region->runtime->uiblocks;
-  while (Block *block = static_cast<Block *>(BLI_pophead(lb))) {
+  while (Block *block = BLI_pophead(lb)) {
     block_free(C, block);
   }
   region->runtime->block_name_map.clear();

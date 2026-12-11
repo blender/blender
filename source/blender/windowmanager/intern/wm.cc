@@ -380,7 +380,7 @@ void wm_operator_register(bContext *C, wmOperator *op)
 
 void WM_operator_stack_clear(wmWindowManager *wm)
 {
-  while (wmOperator *op = static_cast<wmOperator *>(BLI_pophead(&wm->runtime->operators))) {
+  while (wmOperator *op = BLI_pophead(&wm->runtime->operators)) {
     WM_operator_free(op);
   }
 
@@ -608,7 +608,7 @@ void wm_close_and_free(bContext *C, wmWindowManager *wm)
 #endif
   wm_xr_data_free(wm);
 
-  while (wmWindow *win = static_cast<wmWindow *>(BLI_pophead(&wm->windows))) {
+  while (wmWindow *win = BLI_pophead(&wm->windows)) {
     /* Prevent draw clear to use screen. `workspace_hook` may be null for a window that was not
      * completely read from an invalid file. */
     if (win->workspace_hook != nullptr) {
