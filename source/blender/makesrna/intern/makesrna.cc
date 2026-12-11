@@ -3314,8 +3314,8 @@ static void rna_generate_property_decl(FILE *f,
    * instead of a pointer, because pointer usage somehow makes clang optimizer take a very long
    * time to compile the `rna_xxx_gen.cc` files (see faf56cc3bf).
    *
-   * As it is constant-initialized, its address can still be used to statically initialize other
-   * property data. */
+   * Static initializers of other RNA data must refer to the type-refined data directly, as MSVC
+   * does not consider the address of a reference a constant expression. */
   fprintf(f, "PropertyRNA &%s = %s_;\n\n", name.c_str(), name.c_str());
 }
 
@@ -3564,13 +3564,13 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
           prop_data.c_str());
 
   if (prop->next) {
-    fprintf(f, "\t{&%s, ", rna_property_data_name(srna, nest, prop->next).c_str());
+    fprintf(f, "\t{&%s_, ", rna_property_data_name(srna, nest, prop->next).c_str());
   }
   else {
     fprintf(f, "\t{nullptr, ");
   }
   if (prop->prev) {
-    fprintf(f, "&%s,\n", rna_property_data_name(srna, nest, prop->prev).c_str());
+    fprintf(f, "&%s_,\n", rna_property_data_name(srna, nest, prop->prev).c_str());
   }
   else {
     fprintf(f, "nullptr,\n");
@@ -3899,7 +3899,7 @@ static void rna_generate_function(FILE *f, StructRNA *srna, FunctionRNA *func)
   PropertyRNA *last = func->cont.properties.last_as<PropertyRNA>();
   if (first) {
     fprintf(f,
-            "\t{nullptr, {&%s, &%s}},\n",
+            "\t{nullptr, {&%s_, &%s_}},\n",
             rna_property_data_name(srna, fid, first).c_str(),
             rna_property_data_name(srna, fid, last).c_str());
   }
@@ -3913,7 +3913,7 @@ static void rna_generate_function(FILE *f, StructRNA *srna, FunctionRNA *func)
   FunctionDefRNA *dfunc = rna_find_function_def(func);
   fprintf(f, ", %s, ", dfunc->gencall ? dfunc->gencall : "nullptr");
   if (func->c_ret) {
-    fprintf(f, "&%s", rna_property_data_name(srna, fid, func->c_ret).c_str());
+    fprintf(f, "&%s_", rna_property_data_name(srna, fid, func->c_ret).c_str());
   }
   else {
     fprintf(f, "nullptr");
@@ -3983,7 +3983,7 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
   PropertyRNA *last = srna->cont.properties.last_as<PropertyRNA>();
   if (first) {
     fprintf(f,
-            "\t.cont = {nullptr, {&%s, &%s}},\n",
+            "\t.cont = {nullptr, {&%s_, &%s_}},\n",
             rna_property_data_name(srna, nullptr, first).c_str(),
             rna_property_data_name(srna, nullptr, last).c_str());
   }
@@ -4005,7 +4005,7 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
 
     const std::string name = rna_property_data_name(base, nullptr, prop);
     if (base == srna) {
-      fprintf(f, "\t.nameproperty = &%s,\n", name.c_str());
+      fprintf(f, "\t.nameproperty = &%s_,\n", name.c_str());
     }
     else {
       runtime_assignments += "\tRNA_" + std::string(sid) + "_.nameproperty = &" + name + ";\n";
@@ -4020,7 +4020,7 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
   const std::string iterator_name = std::string("rna_") + base->identifier.c_str() +
                                     "_rna_properties";
   if (base == srna) {
-    fprintf(f, "\t.iteratorproperty = &%s,\n", iterator_name.c_str());
+    fprintf(f, "\t.iteratorproperty = &%s_,\n", iterator_name.c_str());
   }
   else {
     runtime_assignments += "\tRNA_" + std::string(sid) + "_.iteratorproperty = &" + iterator_name +
