@@ -9,10 +9,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
+#include "BLI_map.hh"
 #include "BLI_math_base_safe.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_ordered_edge.hh"
 #include "BLI_utildefines.hh"
 
 #include "DNA_object_types.h"
@@ -628,23 +629,6 @@ static int uv_element_offset_from_face_get(UvElementMap *map,
   return element - map->storage;
 }
 
-static uint uv_edge_hash(const void *key)
-{
-  const UvEdge *edge = static_cast<const UvEdge *>(key);
-  return (BLI_ghashutil_uinthash(edge->uv2) + BLI_ghashutil_uinthash(edge->uv1));
-}
-
-static bool uv_edge_compare(const void *a, const void *b)
-{
-  const UvEdge *edge1 = static_cast<const UvEdge *>(a);
-  const UvEdge *edge2 = static_cast<const UvEdge *>(b);
-
-  if ((edge1->uv1 == edge2->uv1) && (edge1->uv2 == edge2->uv2)) {
-    return false;
-  }
-  return true;
-}
-
 static void set_element_flag(UvElement *element, const int flag)
 {
   while (element) {
@@ -678,8 +662,6 @@ static UvSculptData *uv_sculpt_stroke_init(bContext *C, wmOperator *op, const wm
   float (*luv)[2];
   BMLoop *l;
   BMIter iter, liter;
-
-  GHashIterator gh_iter;
 
   bool do_island_optimization = !(ts->uv_sculpt_settings & UV_SCULPT_ALL_ISLANDS);
   int island_index = 0;
@@ -733,15 +715,8 @@ static UvSculptData *uv_sculpt_stroke_init(bContext *C, wmOperator *op, const wm
   data->uv = MEM_new_array_zeroed<UvAdjacencyElement>(unique_uvs, __func__);
   /* Holds, for each UvElement in elementMap, an index of its unique UV. */
   int *uniqueUv = MEM_new_array_uninitialized<int>(data->elementMap->total_uvs, __func__);
-  GHash *edgeHash = BLI_ghash_new(uv_edge_hash, uv_edge_compare, "uv_brush_edge_hash");
-  /* we have at most totalUVs edges */
-  UvEdge *edges = MEM_new_array_zeroed<UvEdge>(data->elementMap->total_uvs, __func__);
-  if (!data->uv || !uniqueUv || !edgeHash || !edges) {
-    MEM_SAFE_DELETE(edges);
+  if (!data->uv || !uniqueUv) {
     MEM_SAFE_DELETE(uniqueUv);
-    if (edgeHash) {
-      BLI_ghash_free(edgeHash, nullptr, nullptr);
-    }
     uv_sculpt_stroke_exit(C, op);
     return nullptr;
   }
@@ -781,8 +756,9 @@ static UvSculptData *uv_sculpt_stroke_init(bContext *C, wmOperator *op, const wm
   }
   BLI_assert(counter + 1 == unique_uvs);
 
-  /* Now, on to generate our uv connectivity data */
-  counter = 0;
+  /* Now, on to generate our uv connectivity data.
+   * The boolean value is true for interior edges and false for boundary edges. */
+  Map<OrderedEdge, bool> edge_map;
   BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
     BM_ITER_ELEM (l, &liter, efa, BM_LOOPS_OF_FACE) {
       int itmp1 = uv_element_offset_from_face_get(
@@ -795,38 +771,18 @@ static UvSculptData *uv_sculpt_stroke_init(bContext *C, wmOperator *op, const wm
         continue;
       }
 
-      int offset1 = uniqueUv[itmp1];
-      int offset2 = uniqueUv[itmp2];
-
-      /* Using an order policy, sort UVs according to address space.
-       * This avoids having two different UvEdges with the same UVs on different positions. */
-      if (offset1 < offset2) {
-        edges[counter].uv1 = offset1;
-        edges[counter].uv2 = offset2;
-      }
-      else {
-        edges[counter].uv1 = offset2;
-        edges[counter].uv2 = offset1;
-      }
-      UvEdge *prev_edge = static_cast<UvEdge *>(BLI_ghash_lookup(edgeHash, &edges[counter]));
-      if (prev_edge) {
-        prev_edge->is_interior = true;
-        edges[counter].is_interior = true;
-      }
-      else {
-        BLI_ghash_insert(edgeHash, &edges[counter], &edges[counter]);
-      }
-      counter++;
+      edge_map.add_or_modify(
+          OrderedEdge(uniqueUv[itmp1], uniqueUv[itmp2]),
+          [](bool *is_interior) { *is_interior = false; },
+          [](bool *is_interior) { *is_interior = true; });
     }
   }
 
   MEM_SAFE_DELETE(uniqueUv);
 
   /* Allocate connectivity data, we allocate edges once */
-  data->uvedges = MEM_new_array_zeroed<UvEdge>(BLI_ghash_len(edgeHash), __func__);
+  data->uvedges = MEM_new_array_zeroed<UvEdge>(edge_map.size(), __func__);
   if (!data->uvedges) {
-    BLI_ghash_free(edgeHash, nullptr, nullptr);
-    MEM_SAFE_DELETE(edges);
     uv_sculpt_stroke_exit(C, op);
     return nullptr;
   }
@@ -834,15 +790,11 @@ static UvSculptData *uv_sculpt_stroke_init(bContext *C, wmOperator *op, const wm
   /* fill the edges with data */
   {
     int i = 0;
-    GHASH_ITER (gh_iter, edgeHash) {
-      data->uvedges[i++] = *(static_cast<UvEdge *>(BLI_ghashIterator_getKey(&gh_iter)));
+    for (const auto item : edge_map.items()) {
+      data->uvedges[i++] = {uint(item.key.v_low), uint(item.key.v_high), item.value};
     }
-    data->totalUvEdges = BLI_ghash_len(edgeHash);
+    data->totalUvEdges = edge_map.size();
   }
-
-  /* cleanup temporary stuff */
-  BLI_ghash_free(edgeHash, nullptr, nullptr);
-  MEM_SAFE_DELETE(edges);
 
   /* transfer boundary edge property to UVs */
   for (int i = 0; i < data->totalUvEdges; i++) {
