@@ -25,12 +25,13 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *fx)
+static ShaderFxData *new_data()
 {
-  BlurShaderFxData *gpfx = reinterpret_cast<BlurShaderFxData *>(fx);
+  BlurShaderFxData *gpfx = MEM_new<BlurShaderFxData>(__func__);
   copy_v2_fl(gpfx->radius, 50.0f);
   gpfx->samples = 8;
   gpfx->rotation = 0.0f;
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -69,9 +70,9 @@ ShaderFxTypeInfo shaderfx_Type_Blur = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,

@@ -27,13 +27,14 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *fx)
+static ShaderFxData *new_data()
 {
-  ColorizeShaderFxData *gpfx = reinterpret_cast<ColorizeShaderFxData *>(fx);
+  ColorizeShaderFxData *gpfx = MEM_new<ColorizeShaderFxData>(__func__);
   ARRAY_SET_ITEMS(gpfx->low_color, 0.0f, 0.0f, 0.0f, 1.0f);
   ARRAY_SET_ITEMS(gpfx->high_color, 1.0f, 1.0f, 1.0f, 1.0f);
   gpfx->mode = eShaderFxColorizeMode_GrayScale;
   gpfx->factor = 0.5f;
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -87,9 +88,9 @@ ShaderFxTypeInfo shaderfx_Type_Colorize = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,

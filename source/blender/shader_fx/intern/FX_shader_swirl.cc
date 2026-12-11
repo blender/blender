@@ -30,11 +30,12 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *md)
+static ShaderFxData *new_data()
 {
-  SwirlShaderFxData *gpmd = reinterpret_cast<SwirlShaderFxData *>(md);
+  SwirlShaderFxData *gpmd = MEM_new<SwirlShaderFxData>(__func__);
   gpmd->radius = 100;
   gpmd->angle = M_PI_2;
+  return &gpmd->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -92,9 +93,9 @@ ShaderFxTypeInfo shaderfx_Type_Swirl = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,

@@ -71,23 +71,21 @@ struct ShaderFxTypeInfo {
    */
   char struct_name[32];
 
-  /* The size of the effect data type, used by allocation. */
+  /* The size of the effect data type. */
   int struct_size;
 
   ShaderFxTypeType type;
   ShaderFxTypeFlag flags;
 
+  /* Allocate a new instance of this effect type's data and set its type-specific settings to
+   * their default values. Generic #ShaderFxData settings are initialized by the caller.
+   */
+  ShaderFxData *(*new_data)();
+
   /* Copy instance data for this effect type. Should copy all user
    * level settings to the target effect.
    */
   void (*copy_data)(const ShaderFxData *fx, ShaderFxData *target);
-
-  /* Initialize new instance data for this effect type, this function
-   * should set effect variables to their default values.
-   *
-   * This function is optional.
-   */
-  void (*init_data)(ShaderFxData *fx);
 
   /* Free internal effect data variables, this function should
    * not free the fx variable itself.

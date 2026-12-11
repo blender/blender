@@ -23,13 +23,14 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *fx)
+static ShaderFxData *new_data()
 {
-  WaveShaderFxData *gpfx = reinterpret_cast<WaveShaderFxData *>(fx);
+  WaveShaderFxData *gpfx = MEM_new<WaveShaderFxData>(__func__);
   gpfx->amplitude = 10.0f;
   gpfx->period = 20.0f;
   gpfx->phase = 0.0f;
   gpfx->orientation = 1;
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -65,9 +66,9 @@ ShaderFxTypeInfo shaderfx_Type_Wave = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,

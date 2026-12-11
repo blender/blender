@@ -25,11 +25,12 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *fx)
+static ShaderFxData *new_data()
 {
-  PixelShaderFxData *gpfx = reinterpret_cast<PixelShaderFxData *>(fx);
+  PixelShaderFxData *gpfx = MEM_new<PixelShaderFxData>(__func__);
   ARRAY_SET_ITEMS(gpfx->size, 5, 5);
   ARRAY_SET_ITEMS(gpfx->rgba, 0.0f, 0.0f, 0.0f, 0.9f);
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -63,9 +64,9 @@ ShaderFxTypeInfo shaderfx_Type_Pixel = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,

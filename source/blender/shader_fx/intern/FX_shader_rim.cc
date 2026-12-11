@@ -27,9 +27,9 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *fx)
+static ShaderFxData *new_data()
 {
-  RimShaderFxData *gpfx = reinterpret_cast<RimShaderFxData *>(fx);
+  RimShaderFxData *gpfx = MEM_new<RimShaderFxData>(__func__);
   ARRAY_SET_ITEMS(gpfx->offset, 50, -100);
   ARRAY_SET_ITEMS(gpfx->rim_rgb, 1.0f, 1.0f, 0.5f);
   ARRAY_SET_ITEMS(gpfx->mask_rgb, 0.0f, 0.0f, 0.0f);
@@ -37,6 +37,7 @@ static void init_data(ShaderFxData *fx)
 
   ARRAY_SET_ITEMS(gpfx->blur, 0, 0);
   gpfx->samples = 2;
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -93,9 +94,9 @@ ShaderFxTypeInfo shaderfx_Type_Rim = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,

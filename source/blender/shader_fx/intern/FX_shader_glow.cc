@@ -29,14 +29,15 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *md)
+static ShaderFxData *new_data()
 {
-  GlowShaderFxData *gpfx = reinterpret_cast<GlowShaderFxData *>(md);
+  GlowShaderFxData *gpfx = MEM_new<GlowShaderFxData>(__func__);
   ARRAY_SET_ITEMS(gpfx->glow_color, 0.75f, 1.0f, 1.0f, 1.0f);
   ARRAY_SET_ITEMS(gpfx->select_color, 0.0f, 0.0f, 0.0f);
   copy_v2_fl(gpfx->blur, 50.0f);
   gpfx->threshold = 0.1f;
   gpfx->samples = 8;
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -95,9 +96,9 @@ ShaderFxTypeInfo shaderfx_Type_Glow = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,

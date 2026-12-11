@@ -23,10 +23,11 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *fx)
+static ShaderFxData *new_data()
 {
-  FlipShaderFxData *gpfx = reinterpret_cast<FlipShaderFxData *>(fx);
+  FlipShaderFxData *gpfx = MEM_new<FlipShaderFxData>(__func__);
   gpfx->flag |= FX_FLIP_HORIZONTAL;
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -62,9 +63,9 @@ ShaderFxTypeInfo shaderfx_Type_Flip = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,

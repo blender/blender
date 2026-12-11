@@ -56,8 +56,7 @@ void BKE_shaderfx_init()
 ShaderFxData *BKE_shaderfx_new(ShaderFxType type)
 {
   const ShaderFxTypeInfo *fxi = BKE_shaderfx_get_info(type);
-  ShaderFxData *fx = static_cast<ShaderFxData *>(
-      MEM_new_zeroed(fxi->struct_size, fxi->struct_name));
+  ShaderFxData *fx = fxi->new_data();
 
   /* NOTE: this name must be made unique later. */
   STRNCPY_UTF8(fx->name, DATA_(fxi->name));
@@ -70,10 +69,6 @@ ShaderFxData *BKE_shaderfx_new(ShaderFxType type)
 
   if (fxi->flags & eShaderFxTypeFlag_EnableInEditmode) {
     fx->mode |= eShaderFxMode_Editmode;
-  }
-
-  if (fxi->init_data) {
-    fxi->init_data(fx);
   }
 
   return fx;
@@ -212,14 +207,12 @@ void BKE_shaderfx_copydata(ShaderFxData *fx, ShaderFxData *target)
 
 void BKE_shaderfx_copy(ListBaseT<ShaderFxData> *dst, const ListBaseT<ShaderFxData> *src)
 {
-  ShaderFxData *fx;
-  ShaderFxData *srcfx;
-
   dst->clear_no_delete();
-  BLI_duplicatelist(dst, src);
-
-  for (srcfx = src->first(), fx = dst->first(); srcfx && fx; srcfx = srcfx->next, fx = fx->next) {
-    BKE_shaderfx_copydata(srcfx, fx);
+  for (ShaderFxData &src_fx : *src) {
+    ShaderFxData *fx = BKE_shaderfx_new(src_fx.type);
+    STRNCPY_UTF8(fx->name, src_fx.name);
+    BKE_shaderfx_copydata(&src_fx, fx);
+    BLI_addtail(dst, fx);
   }
 }
 

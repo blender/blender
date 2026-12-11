@@ -31,9 +31,9 @@
 
 namespace blender {
 
-static void init_data(ShaderFxData *md)
+static ShaderFxData *new_data()
 {
-  ShadowShaderFxData *gpfx = reinterpret_cast<ShadowShaderFxData *>(md);
+  ShadowShaderFxData *gpfx = MEM_new<ShadowShaderFxData>(__func__);
   gpfx->rotation = 0.0f;
   ARRAY_SET_ITEMS(gpfx->offset, 15, 20);
   ARRAY_SET_ITEMS(gpfx->scale, 1.0f, 1.0f);
@@ -48,6 +48,7 @@ static void init_data(ShaderFxData *md)
   gpfx->samples = 2;
 
   gpfx->object = nullptr;
+  return &gpfx->shaderfx;
 }
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
@@ -157,9 +158,9 @@ ShaderFxTypeInfo shaderfx_Type_Shadow = {
     /*type*/ eShaderFxType_GpencilType,
     /*flags*/ ShaderFxTypeFlag(0),
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
-    /*init_data*/ init_data,
     /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
