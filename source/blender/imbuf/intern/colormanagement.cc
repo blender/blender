@@ -2565,8 +2565,9 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
    * display transform for renders, or a user specified color space for the file. */
   const bool byte_output = BKE_image_format_is_byte(image_format);
   const bool display_output = save_as_render && !linear_float_output;
+  const bool use_alpha = ELEM(image_format->color_mode, ImColorMode::RGBA, ImColorMode::BW_A);
   const bool flatten_float_alpha = display_output && ibuf->float_data() && ibuf->channels == 4 &&
-                                   image_format->color_mode != ImColorMode::RGBA;
+                                   !use_alpha;
 
   /* Create temporary byte image buffer if we are saving byte as float. */
   if (byte_output && ibuf->float_data() && ibuf->byte_data()) {
@@ -2585,7 +2586,7 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
    * made already. helps keep things locally here, not spreading it to all possible image writers
    * we've got.
    */
-  if (image_format->color_mode != ImColorMode::RGBA) {
+  if (!use_alpha) {
     float color[3] = {0, 0, 0};
 
     colormanaged_ibuf = imbuf_ensure_editable(ibuf, colormanaged_ibuf, allocate_result);
@@ -2616,15 +2617,15 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
       IMB_alloc_byte_pixels(colormanaged_ibuf, false);
     }
 
-    colormanage_display_buffer_process(
-        colormanaged_ibuf,
-        &image_format->view_settings,
-        &image_format->display_settings,
-        image_format->media_type == MEDIA_TYPE_VIDEO ? DISPLAY_SPACE_VIDEO_OUTPUT :
-                                                       DISPLAY_SPACE_IMAGE_OUTPUT,
-        /* RGB output is flattened to opaque before conversion. */
-        image_format->color_mode == ImColorMode::RGBA && IMB_alpha_affects_rgb(colormanaged_ibuf),
-        flatten_float_alpha);
+    colormanage_display_buffer_process(colormanaged_ibuf,
+                                       &image_format->view_settings,
+                                       &image_format->display_settings,
+                                       image_format->media_type == MEDIA_TYPE_VIDEO ?
+                                           DISPLAY_SPACE_VIDEO_OUTPUT :
+                                           DISPLAY_SPACE_IMAGE_OUTPUT,
+                                       /* RGB output is flattened to opaque before conversion. */
+                                       use_alpha && IMB_alpha_affects_rgb(colormanaged_ibuf),
+                                       flatten_float_alpha);
 
     if (colormanaged_ibuf->float_data()) {
       /* Float buffer isn't linear anymore.

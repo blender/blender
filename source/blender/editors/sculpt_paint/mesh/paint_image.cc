@@ -157,7 +157,7 @@ void imapaint_image_update(ImBuf *ibuf)
    * make sure that partial updating is working but uses more GPU memory as the gpu texture will
    * have 4 channels. When so the whole texture needs to be re-uploaded to the GPU using the new
    * texture format. */
-  if (ibuf->color_mode == ImColorMode::BW) {
+  if (ELEM(ibuf->color_mode, ImColorMode::BW, ImColorMode::BW_A)) {
     ibuf->color_mode = ImColorMode::RGBA;
     IMB_partial_update_mark_full(ibuf);
     return;

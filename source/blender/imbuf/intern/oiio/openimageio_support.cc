@@ -331,6 +331,13 @@ static void oiio_write_prepare(const ImageSpec &file_spec, ImageBuf &orig_buf, I
     IMB_colormanagement_get_luminance_coefficients(weights);
     ImageBufAlgo::channel_sum(final_buf, orig_buf, {weights, original_channels_count});
   }
+  else if (original_channels_count == 1 && file_spec.nchannels == 2) {
+    /* Gray-scale + alpha output (#ImColorMode::BW_A), copy gray & fill alpha with ones. */
+    const int channel_order[] = {0, -1};
+    const float channel_values[] = {0.0f, 1.0f};
+    const std::string channel_names[] = {"Y", "A"};
+    ImageBufAlgo::channels(final_buf, orig_buf, 2, channel_order, channel_values, channel_names);
+  }
   else if (original_channels_count == 1 && file_spec.nchannels > 1) {
     /* Broadcast the gray-scale channel to as many channels as needed, filling the alpha channel
      * with ones if needed. 0 channel order mean we will be copying from the first channel, while

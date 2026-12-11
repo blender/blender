@@ -158,7 +158,7 @@ struct PixelNode {
   void mark_region(UDIMTilePixels &tile, ImBuf &image_buffer)
   {
     if (tile.flags.dirty) {
-      if (image_buffer.color_mode == ImColorMode::BW) {
+      if (ELEM(image_buffer.color_mode, ImColorMode::BW, ImColorMode::BW_A)) {
         image_buffer.color_mode = ImColorMode::RGBA;
         IMB_partial_update_mark_full(&image_buffer);
       }

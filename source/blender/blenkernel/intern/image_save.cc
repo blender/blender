@@ -129,7 +129,17 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
     /* sanitize all settings */
 
     /* unlikely but just in case */
-    if (!ELEM(opts->im_format.color_mode, ImColorMode::BW, ImColorMode::RGB, ImColorMode::RGBA)) {
+    if (!ELEM(opts->im_format.color_mode,
+              ImColorMode::BW,
+              ImColorMode::BW_A,
+              ImColorMode::RGB,
+              ImColorMode::RGBA))
+    {
+      opts->im_format.color_mode = ImColorMode::RGBA;
+    }
+    if ((opts->im_format.color_mode == ImColorMode::BW_A) &&
+        !(BKE_imtype_valid_channels(opts->im_format.imtype) & IMA_CHAN_FLAG_BW_A))
+    {
       opts->im_format.color_mode = ImColorMode::RGBA;
     }
 
@@ -358,12 +368,15 @@ static bool image_save_single(ReportList *reports,
   const ImageFormatData *imf = &opts->im_format;
 
   if (ima->type == IMA_TYPE_R_RESULT) {
-    /* enforce user setting for RGB or RGBA, but skip BW */
+    /* enforce user setting for RGB, RGBA or BW_A, but skip BW */
     if (opts->im_format.color_mode == ImColorMode::RGBA) {
       ibuf->color_mode = ImColorMode::RGBA;
     }
     else if (opts->im_format.color_mode == ImColorMode::RGB) {
       ibuf->color_mode = ImColorMode::RGB;
+    }
+    else if (opts->im_format.color_mode == ImColorMode::BW_A) {
+      ibuf->color_mode = ImColorMode::BW_A;
     }
   }
   else {

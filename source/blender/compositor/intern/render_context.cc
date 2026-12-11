@@ -93,6 +93,9 @@ void FileOutput::add_view(const char *view_name, const Result &data)
   if (data.channels_count() == 1) {
     color_mode = ImColorMode::BW;
   }
+  else if (data.channels_count() == 2) {
+    color_mode = ImColorMode::BW_A;
+  }
   else if (data.channels_count() == 3) {
     color_mode = ImColorMode::RGB;
   }
@@ -125,6 +128,8 @@ void FileOutput::add_pass(const char *pass_name,
   render_pass->recty = data.domain().data_size.y;
   render_pass->channels = data.channels_count();
 
+  /* NOTE: Don't use #ImColorMode::BW_A because 2 channel input is likely to be XY vector pass,
+   * where gray-scale + alpha isn't desirable. */
   ImColorMode color_mode = ImColorMode::RGBA;
   if (render_pass->channels == 1) {
     color_mode = ImColorMode::BW;
