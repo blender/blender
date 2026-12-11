@@ -40,7 +40,7 @@ template<> struct TypeTraitConverter<int8_t> {
 
   static int8_t convert(int8_t v)
   {
-    return static_cast<int8_t>(v);
+    return int8_t(v);
   }
 };
 
@@ -230,7 +230,7 @@ static void create_geom_param_for_attribute(const Alembic::Abc::OCompoundPropert
     values.push_back(TypeConverter::convert(buffer[0]));
   }
   else {
-    values.resize(static_cast<size_t>(buffer.size()));
+    values.resize(size_t(buffer.size()));
     AlembicType *values_ptr = values.data();
     if (scope == kFacevaryingScope) {
       /* NOTE: data needs to be written in the reverse order. */

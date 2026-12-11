@@ -234,7 +234,7 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
 
   /* Grease Pencil editing context. */
   if (t->obedit_type == OB_GREASE_PENCIL &&
-      (object_mode == OB_MODE_EDIT || object_mode == OB_MODE_PAINT_GREASE_PENCIL) &&
+      (ELEM(object_mode, OB_MODE_EDIT, OB_MODE_PAINT_GREASE_PENCIL)) &&
       ((area == nullptr) || (area->spacetype == SPACE_VIEW3D)))
   {
     t->options |= CTX_GPENCIL_STROKES;

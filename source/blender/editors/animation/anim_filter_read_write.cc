@@ -142,7 +142,7 @@ static void write_channel_states(BlendWriter &writer,
   }
 }
 
-void write_space_runtime_data(struct BlendWriter &writer,
+void write_space_runtime_data(BlendWriter &writer,
                               ResourceScope &scope,
                               const AnimfilterSpaceRuntime &animfilter_runtime,
                               ListBaseT<SpaceChannelDNAState> &channel_ui_states,

@@ -574,7 +574,7 @@ static void register_common_functions_impl()
         "int ** int",
         [](int base, int exponent) {
           if (exponent < 0) {
-            if (base == 1 || base == -1) {
+            if (ELEM(base, 1, -1)) {
               return (base < 0 && (exponent & 1) != 0) ? -1 : 1;
             }
             return 0;

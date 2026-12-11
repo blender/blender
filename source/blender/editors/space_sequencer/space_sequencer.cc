@@ -703,7 +703,7 @@ static void sequencer_main_cursor(wmWindow *win, ScrArea *area, ARegion *region)
   ui::view2d_region_to_view(
       &region->v2d, mouse_co_region[0], mouse_co_region[1], &mouse_co_view[0], &mouse_co_view[1]);
 
-  if (STREQ(tref->idname, "builtin.blade") || STREQ(tref->idname, "builtin.slip")) {
+  if (STR_ELEM(tref->idname, "builtin.blade", "builtin.slip")) {
     Strip *strip = strip_under_mouse_get(scene, v2d, mouse_co_region);
     if (strip != nullptr) {
       const ListBaseT<SeqTimelineChannel> *channels = seq::channels_displayed_get(ed);

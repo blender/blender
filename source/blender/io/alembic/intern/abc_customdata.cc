@@ -584,12 +584,11 @@ void read_active_and_default_color_attributes(Mesh &mesh,
   StringRefNull final_default_color_attribute;
 
   mesh.attributes().foreach_attribute([&](const bke::AttributeIter &iter) {
-    if (iter.domain != bke::AttrDomain::Corner && iter.domain != bke::AttrDomain::Point) {
+    if (!ELEM(iter.domain, bke::AttrDomain::Corner, bke::AttrDomain::Point)) {
       return;
     }
 
-    if (iter.data_type != bke::AttrType::ColorByte && iter.data_type != bke::AttrType::ColorFloat)
-    {
+    if (!ELEM(iter.data_type, bke::AttrType::ColorByte, bke::AttrType::ColorFloat)) {
       return;
     }
 

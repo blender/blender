@@ -538,8 +538,8 @@ static void find_nearest_edge__doClosest(void *user_data,
     const int v1_index = BM_elem_index_get(eed->v1);
     const int v2_index = BM_elem_index_get(eed->v2);
     if ((v1_index >= 0) && (v2_index >= 0) &&
-        (static_cast<size_t>(v1_index) < data->clip_eval_vert_co.size()) &&
-        (static_cast<size_t>(v2_index) < data->clip_eval_vert_co.size()))
+        (size_t(v1_index) < data->clip_eval_vert_co.size()) &&
+        (size_t(v2_index) < data->clip_eval_vert_co.size()))
     {
       interp_v3_v3v3(
           vec, data->clip_eval_vert_co[v1_index], data->clip_eval_vert_co[v2_index], fac);

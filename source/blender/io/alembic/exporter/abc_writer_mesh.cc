@@ -526,9 +526,7 @@ void ABCGenericMeshWriter::write_arb_geo_params(Mesh *mesh,
         return;
       }
 
-      if (iter.data_type == bke::AttrType::ColorByte ||
-          iter.data_type == bke::AttrType::ColorFloat)
-      {
+      if (ELEM(iter.data_type, bke::AttrType::ColorByte, bke::AttrType::ColorFloat)) {
         if (!args_.export_params->vcolors) {
           return;
         }

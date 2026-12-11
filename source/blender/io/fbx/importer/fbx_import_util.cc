@@ -233,7 +233,7 @@ static StringRef custom_property_name(const StringRef name, char (&buffer)[MAX_I
   constexpr int suffix_size = 8;
   name.copy_utf8_truncated(MutableCStr(buffer, sizeof(buffer) - suffix_size));
   const size_t prefix_size = strlen(buffer);
-  const unsigned int hash = XXH3_64bits(name.data(), name.size()) & 0x0fffffff;
+  const uint hash = XXH3_64bits(name.data(), name.size()) & 0x0fffffff;
   BLI_snprintf(buffer + prefix_size, sizeof(buffer) - prefix_size, "_%07x", hash);
   return StringRef(buffer);
 }

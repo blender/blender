@@ -527,7 +527,7 @@ static void find_intersections_between_curves(const Span<float2> points_i,
                                 points_j[(j + 1) % points_j.size()],
                                 &alpha_a,
                                 &alpha_b);
-      if (val == ISECT_LINE_LINE_CROSS || val == ISECT_LINE_LINE_EXACT) {
+      if (ELEM(val, ISECT_LINE_LINE_CROSS, ISECT_LINE_LINE_EXACT)) {
         r_inters_per_curves[curve_i].append(r_intersections.size());
         r_inters_per_curves[curve_j].append(r_intersections.size());
         r_intersections.append(create_intersection(

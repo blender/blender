@@ -1069,7 +1069,7 @@ void RulePropertyRuntime::rna_property_identifier_generate(
    * and is ignored here.
    */
   const uint32_t path_hash = BLI_hash_mm2(
-      reinterpret_cast<const unsigned char *>(rna_path.data()), size_t(rna_path.size()), 0);
+      reinterpret_cast<const uchar *>(rna_path.data()), size_t(rna_path.size()), 0);
   const std::string hash = fmt::format("_{:08x}", path_hash);
   const size_t max_idprop_name_size = MAX_IDPROP_NAME - hash.size() - 1;
   if (safe_property_name.size() > max_idprop_name_size) {

@@ -903,7 +903,7 @@ std::string BKE_path_template_escape(const StringRef text)
 
   for (const char c : text) {
     escaped.push_back(c);
-    if (c == '{' || c == '}') {
+    if (ELEM(c, '{', '}')) {
       escaped.push_back(c);
     }
   }

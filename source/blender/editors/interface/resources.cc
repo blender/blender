@@ -1161,7 +1161,7 @@ void get_color_shade_alpha_4ubv(int colorid, int coloffset, int alphaoffset, uch
   col[3] = a;
 }
 
-void color_blend_3ubv_3ubv(unsigned char col[3], const unsigned char col_state[3], float fac)
+void color_blend_3ubv_3ubv(uchar col[3], const uchar col_state[3], float fac)
 {
   CLAMP(fac, 0.0f, 1.0f);
 

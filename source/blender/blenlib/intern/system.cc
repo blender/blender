@@ -202,7 +202,7 @@ int BLI_cpu_support_avx2()
     const bool os_uses_xsave = (result[2] & (1 << 27)) != 0;
     const bool cpu_avx = (result[2] & (1 << 28)) != 0;
     if (os_uses_xsave && cpu_avx) {
-      unsigned int xcr_feature_mask;
+      uint xcr_feature_mask;
 #  if defined(_WIN32)
       xcr_feature_mask = unsigned(_xgetbv(0));
 #  elif defined(__GNUC__) || defined(__clang__)

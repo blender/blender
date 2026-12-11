@@ -1956,7 +1956,7 @@ static void outliner_draw_userbuts(ui::Block *block,
 
     const TreeStoreElem *tselem = TREESTORE(te);
 
-    if (tselem->type != TSE_SOME_ID && tselem->type != TSE_LAYER_COLLECTION) {
+    if (!ELEM(tselem->type, TSE_SOME_ID, TSE_LAYER_COLLECTION)) {
       return;
     }
 

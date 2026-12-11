@@ -212,7 +212,7 @@ struct DensityAddOperationExecutor {
     for (const int new_i : new_positions_cu.index_range()) {
       /* A point that other points were merged into uses its own index; only an actual merge
        * target (a different index) means this point should be removed. */
-      if (duplicates[new_i] != -1 && duplicates[new_i] != new_i) {
+      if (!ELEM(duplicates[new_i], -1, new_i)) {
         new_curve_skipped[new_i] = true;
       }
     }

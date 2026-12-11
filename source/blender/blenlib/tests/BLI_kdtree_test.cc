@@ -393,7 +393,7 @@ static void check_duplicates(const Span<float3> positions,
   int merged_num = 0;
   for (const int i : indices) {
     const int target = duplicates[i];
-    if (target == -1 || target == i) {
+    if (ELEM(target, -1, i)) {
       continue;
     }
     merged_num++;

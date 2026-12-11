@@ -1057,7 +1057,7 @@ static void set_hardware_quality_rate_options(const MovieWriter *context,
     av_dict_set(opts, "rc", "cqp", 0);
     ffmpeg_dict_set_int(opts, "qp_i", qp);
     ffmpeg_dict_set_int(opts, "qp_p", qp);
-    if (codec_id == AV_CODEC_ID_H264 || codec_id == AV_CODEC_ID_AV1) {
+    if (ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_AV1)) {
       ffmpeg_dict_set_int(opts, "qp_b", qp);
     }
   }

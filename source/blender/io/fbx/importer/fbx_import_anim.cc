@@ -268,7 +268,7 @@ static void gather_light_curves(const FbxElementMapping &mapping,
     /* FBX intensity is in percent. */
     add_property_curves(r_curves, fprop, &lamp->id, "energy", 1, &lamp->energy, 0.01);
   }
-  else if (lamp->type == LA_SPOT && (name == "InnerAngle" || name == "OuterAngle")) {
+  else if ((lamp->type == LA_SPOT) && ELEM(name, "InnerAngle", "OuterAngle")) {
     const ufbx_anim_curve *inner = find_anim_curve(flayer, *fprop.element, "InnerAngle");
     const ufbx_anim_curve *outer = find_anim_curve(flayer, *fprop.element, "OuterAngle");
     if (name == "OuterAngle") {

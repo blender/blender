@@ -691,7 +691,7 @@ const ChannelIdentifier &AnimationChannel::identifier() const
     return *this->identifier_;
   }
 
-  unsigned int owner_session_uid = MAIN_ID_SESSION_UID_UNSET;
+  uint owner_session_uid = MAIN_ID_SESSION_UID_UNSET;
   if (source_.has_owner_id()) {
     BLI_assert_msg(!(source_.owner_id->flag & ID_FLAG_EMBEDDED_DATA),
                    "A channel's source cannot be an embedded data-block");

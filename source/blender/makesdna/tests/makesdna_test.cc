@@ -12,7 +12,7 @@
 #include "dna/dna_test.h"
 
 extern const int test_DNAlen;
-extern const unsigned char test_DNAstr[];
+extern const uchar test_DNAstr[];
 
 namespace blender::dna {
 namespace {

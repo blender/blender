@@ -416,8 +416,7 @@ static DownsampledImage downsample_to_level(Context &context,
     int2 next = math::min(level + int2(1), target_level);
     const int2 candidate = math::min(next + int2(1), target_level);
     const int2 delta = candidate - level;
-    const bool use_4x = candidate != next && (delta.x == 0 || delta.x == 2) &&
-                        (delta.y == 0 || delta.y == 2) &&
+    const bool use_4x = (candidate != next) && ELEM(delta.x, 0, 2) && ELEM(delta.y, 0, 2) &&
                         current.size ==
                             size_at_level(candidate) * int2(1 << delta.x, 1 << delta.y);
     if (use_4x) {

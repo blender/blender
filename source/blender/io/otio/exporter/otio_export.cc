@@ -161,7 +161,7 @@ static bool image_sequence_pattern_get(const StripElem *elems,
                                        int &r_frame_step,
                                        int &r_padding)
 {
-  unsigned short digits_len;
+  ushort digits_len;
   r_start_frame = BLI_path_sequence_decode(elems[0].filename,
                                            MutableCStr(r_name_prefix, FILE_MAX),
                                            MutableCStr(r_name_suffix, FILE_MAX),

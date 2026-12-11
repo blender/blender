@@ -380,7 +380,7 @@ template<typename T> class TreeBuilder {
 
     int middle = split_blocks ? this->partition_points_in_blocks(start, end, dim, split_value) :
                                 partition_points(build_points_, start, end, dim, split_value);
-    if (middle == start || middle == end) {
+    if (ELEM(middle, start, end)) {
       /* Everything ended up on one side, which means the coordinates of the points are within
        * rounding distance of each other in every dimension. Split them in the middle so that the
        * recursion still terminates. */
@@ -854,7 +854,7 @@ static int calc_duplicates_impl(const KDTree<T> &tree,
     BLI_assert(index < duplicates.size());
     /* Skip points that are already merged into another point. Points that were preset to their
      * own index are not merged themselves, but can still be merged into. */
-    if (duplicates[index] != -1 && duplicates[index] != index) {
+    if (!ELEM(duplicates[index], -1, index)) {
       return;
     }
     const int found_before = found;

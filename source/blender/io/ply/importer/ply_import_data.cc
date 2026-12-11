@@ -329,7 +329,7 @@ static const char *load_vertex_element(PlyReadBuffer &file,
   auto find_custom_prop = [&](const StringRef name, const PlyDataTypes type) -> int {
     for (const int prop_idx : custom_props) {
       const PlyProperty &prop = element.properties[prop_idx];
-      if (prop.name == name && (type == NONE || prop.type == type)) {
+      if ((prop.name == name) && ELEM(type, NONE, prop.type)) {
         return prop_idx;
       }
     }
