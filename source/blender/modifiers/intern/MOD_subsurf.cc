@@ -52,10 +52,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  SubsurfModifierData *smd = reinterpret_cast<SubsurfModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(smd, modifier);
+  return &MEM_new<SubsurfModifierData>(__func__)->modifier;
 }
 
 static void free_runtime_data(void *runtime_data_v)
@@ -455,6 +454,7 @@ ModifierTypeInfo modifierType_Subsurf = {
         eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_SUBSURF,
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
@@ -464,7 +464,6 @@ ModifierTypeInfo modifierType_Subsurf = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

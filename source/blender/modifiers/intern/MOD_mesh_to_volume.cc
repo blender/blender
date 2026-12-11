@@ -36,15 +36,16 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  MeshToVolumeModifierData *mvmd = reinterpret_cast<MeshToVolumeModifierData *>(md);
+  MeshToVolumeModifierData *mvmd = MEM_new<MeshToVolumeModifierData>(__func__);
   mvmd->object = nullptr;
   mvmd->resolution_mode = MESH_TO_VOLUME_RESOLUTION_MODE_VOXEL_AMOUNT;
   mvmd->voxel_size = 0.1f;
   mvmd->voxel_amount = 32;
   mvmd->interior_band_width = 0.2f;
   mvmd->density = 1.0f;
+  return &mvmd->modifier;
 }
 
 static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphContext *ctx)
@@ -194,6 +195,7 @@ ModifierTypeInfo modifierType_MeshToVolume = {
     /*flags*/ static_cast<ModifierTypeFlag>(0),
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
@@ -203,7 +205,6 @@ ModifierTypeInfo modifierType_MeshToVolume = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,

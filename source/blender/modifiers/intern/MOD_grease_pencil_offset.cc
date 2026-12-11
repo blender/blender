@@ -37,11 +37,11 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *omd = reinterpret_cast<GreasePencilOffsetModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(omd, modifier);
+  GreasePencilOffsetModifierData *omd = MEM_new<GreasePencilOffsetModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&omd->influence, false);
+  return &omd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -486,6 +486,7 @@ ModifierTypeInfo modifierType_GreasePencilOffset = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_OFFSET,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -495,7 +496,6 @@ ModifierTypeInfo modifierType_GreasePencilOffset = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

@@ -42,11 +42,11 @@ namespace blender {
 
 using bke::greasepencil::Drawing;
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *cmd = reinterpret_cast<GreasePencilColorModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(cmd, modifier);
+  GreasePencilColorModifierData *cmd = MEM_new<GreasePencilColorModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&cmd->influence, true);
+  return &cmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -261,6 +261,7 @@ ModifierTypeInfo modifierType_GreasePencilColor = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_HUE_SATURATION,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -270,7 +271,6 @@ ModifierTypeInfo modifierType_GreasePencilColor = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

@@ -37,10 +37,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  DynamicPaintModifierData *pmd = reinterpret_cast<DynamicPaintModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(pmd, modifier);
+  return &MEM_new<DynamicPaintModifierData>(__func__)->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -194,6 +193,7 @@ ModifierTypeInfo modifierType_DynamicPaint = {
         eModifierTypeFlag_UsesPointCache | eModifierTypeFlag_Single,
     /*icon*/ ICON_MOD_DYNAMICPAINT,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -203,7 +203,6 @@ ModifierTypeInfo modifierType_DynamicPaint = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

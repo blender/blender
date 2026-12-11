@@ -44,12 +44,12 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  WarpModifierData *wmd = reinterpret_cast<WarpModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(wmd, modifier);
+  WarpModifierData *wmd = MEM_new<WarpModifierData>(__func__);
 
   wmd->curfalloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+  return &wmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -477,6 +477,7 @@ ModifierTypeInfo modifierType_Warp = {
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_WARP,
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -486,7 +487,6 @@ ModifierTypeInfo modifierType_Warp = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

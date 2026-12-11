@@ -45,12 +45,12 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  HookModifierData *hmd = reinterpret_cast<HookModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(hmd, modifier);
+  HookModifierData *hmd = MEM_new<HookModifierData>(__func__);
 
   hmd->curfalloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+  return &hmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -542,6 +542,7 @@ ModifierTypeInfo modifierType_Hook = {
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_HOOK,
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -551,7 +552,6 @@ ModifierTypeInfo modifierType_Hook = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

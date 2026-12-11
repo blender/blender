@@ -58,10 +58,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  BooleanModifierData *bmd = reinterpret_cast<BooleanModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(bmd, modifier);
+  return &MEM_new<BooleanModifierData>(__func__)->modifier;
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -701,6 +700,7 @@ ModifierTypeInfo modifierType_Boolean = {
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode),
     /*icon*/ ICON_MOD_BOOLEAN,
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
@@ -710,7 +710,6 @@ ModifierTypeInfo modifierType_Boolean = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,

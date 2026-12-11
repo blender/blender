@@ -42,11 +42,11 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *mmd = reinterpret_cast<GreasePencilArrayModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(mmd, modifier);
+  GreasePencilArrayModifierData *mmd = MEM_new<GreasePencilArrayModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&mmd->influence, false);
+  return &mmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -360,6 +360,7 @@ ModifierTypeInfo modifierType_GreasePencilArray = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_ARRAY,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -369,7 +370,6 @@ ModifierTypeInfo modifierType_GreasePencilArray = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

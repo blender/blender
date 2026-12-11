@@ -724,10 +724,9 @@ static void LaplacianDeformModifier_do(
   }
 }
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  LaplacianDeformModifierData *lmd = reinterpret_cast<LaplacianDeformModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(lmd, modifier);
+  return &MEM_new<LaplacianDeformModifierData>(__func__)->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -865,6 +864,7 @@ ModifierTypeInfo modifierType_LaplacianDeform = {
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_MESHDEFORM,
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -874,7 +874,6 @@ ModifierTypeInfo modifierType_LaplacianDeform = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

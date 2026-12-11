@@ -54,10 +54,9 @@ static Array<int, 0> *facepa_array(ExplodeModifierData *emd)
   return static_cast<Array<int, 0> *>(emd->facepa);
 }
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  ExplodeModifierData *emd = reinterpret_cast<ExplodeModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(emd, modifier);
+  return &MEM_new<ExplodeModifierData>(__func__)->modifier;
 }
 static void free_data(ModifierData *md)
 {
@@ -1224,6 +1223,7 @@ ModifierTypeInfo modifierType_Explode = {
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh,
     /*icon*/ ICON_MOD_EXPLODE,
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -1233,7 +1233,6 @@ ModifierTypeInfo modifierType_Explode = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

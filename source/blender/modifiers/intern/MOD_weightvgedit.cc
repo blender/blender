@@ -56,13 +56,13 @@ namespace blender {
 /** \name Modifiers Functions
  * \{ */
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  WeightVGEditModifierData *wmd = reinterpret_cast<WeightVGEditModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(wmd, modifier);
+  WeightVGEditModifierData *wmd = MEM_new<WeightVGEditModifierData>(__func__);
 
   wmd->cmap_curve = BKE_curvemapping_add(1, 0.0, 0.0, 1.0, 1.0);
   BKE_curvemapping_init(wmd->cmap_curve);
+  return &wmd->modifier;
 }
 
 static void free_data(ModifierData *md)
@@ -406,6 +406,7 @@ ModifierTypeInfo modifierType_WeightVGEdit = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_VERTEX_WEIGHT,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -415,7 +416,6 @@ ModifierTypeInfo modifierType_WeightVGEdit = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

@@ -45,11 +45,8 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static void init_settings(ClothModifierData *clmd)
 {
-  ClothModifierData *clmd = reinterpret_cast<ClothModifierData *>(md);
-
-  INIT_DEFAULT_STRUCT_AFTER(clmd, modifier);
   clmd->sim_parms = MEM_new<ClothSimSettings>(__func__);
   clmd->coll_parms = MEM_new<ClothCollSettings>(__func__);
 
@@ -69,6 +66,13 @@ static void init_data(ModifierData *md)
   }
 }
 
+static ModifierData *new_data()
+{
+  ClothModifierData *clmd = MEM_new<ClothModifierData>(__func__);
+  init_settings(clmd);
+  return &clmd->modifier;
+}
+
 static void deform_verts(ModifierData *md,
                          const ModifierEvalContext *ctx,
                          Mesh *mesh,
@@ -79,7 +83,7 @@ static void deform_verts(ModifierData *md,
 
   /* check for alloc failing */
   if (!clmd->sim_parms || !clmd->coll_parms) {
-    init_data(md);
+    init_settings(clmd);
 
     if (!clmd->sim_parms || !clmd->coll_parms) {
       return;
@@ -277,6 +281,7 @@ ModifierTypeInfo modifierType_Cloth = {
         eModifierTypeFlag_Single,
     /*icon*/ ICON_MOD_CLOTH,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -286,7 +291,6 @@ ModifierTypeInfo modifierType_Cloth = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

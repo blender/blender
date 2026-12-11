@@ -145,24 +145,19 @@ void BKE_modifier_panel_expand(ModifierData *md)
 static ModifierData *modifier_allocate_and_init(ModifierType type)
 {
   const ModifierTypeInfo *mti = BKE_modifier_get_info(type);
-  ModifierData *md = static_cast<ModifierData *>(
-      MEM_new_zeroed(mti->struct_size, mti->struct_name));
+  ModifierData *md = mti->new_data();
 
   /* NOTE: this name must be made unique later. */
   STRNCPY_UTF8(md->name, DATA_(mti->name));
 
   md->type = type;
-  md->mode = eModifierMode_Realtime | eModifierMode_Render;
+  md->mode |= eModifierMode_Realtime | eModifierMode_Render;
   md->flag = eModifierFlag_OverrideLibrary_Local;
   /* Only open the main panel at the beginning, not the sub-panels. */
-  md->ui_expand_flag = UI_PANEL_DATA_EXPAND_ROOT;
+  md->ui_expand_flag |= UI_PANEL_DATA_EXPAND_ROOT;
 
   if (mti->flags & eModifierTypeFlag_EnableInEditmode) {
     md->mode |= eModifierMode_Editmode;
-  }
-
-  if (mti->init_data) {
-    mti->init_data(md);
   }
 
   return md;

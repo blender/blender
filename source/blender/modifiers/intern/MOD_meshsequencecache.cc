@@ -58,11 +58,11 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  MeshSeqCacheModifierData *mcmd = reinterpret_cast<MeshSeqCacheModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(mcmd, modifier);
+  MeshSeqCacheModifierData *mcmd = MEM_new<MeshSeqCacheModifierData>(__func__);
   mcmd->read_flag = MOD_MESHSEQ_READ_ALL;
+  return &mcmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -433,6 +433,7 @@ ModifierTypeInfo modifierType_MeshSequenceCache = {
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs),
     /*icon*/ ICON_MOD_MESHDEFORM, /* TODO: Use correct icon. */
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -442,7 +443,6 @@ ModifierTypeInfo modifierType_MeshSequenceCache = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

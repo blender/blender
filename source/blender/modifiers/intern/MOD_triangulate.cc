@@ -78,13 +78,13 @@ static Mesh *triangulate_mesh(Mesh *mesh,
   return result;
 }
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  TriangulateModifierData *tmd = reinterpret_cast<TriangulateModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(tmd, modifier);
+  TriangulateModifierData *tmd = MEM_new<TriangulateModifierData>(__func__);
 
   /* Enable in editmode by default */
-  md->mode |= eModifierMode_Editmode;
+  tmd->modifier.mode |= eModifierMode_Editmode;
+  return &tmd->modifier;
 }
 
 static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext * /*ctx*/, Mesh *mesh)
@@ -129,6 +129,7 @@ ModifierTypeInfo modifierType_Triangulate = {
         eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_TRIANGULATE,
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
@@ -138,7 +139,6 @@ ModifierTypeInfo modifierType_Triangulate = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,  // required_data_mask,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,

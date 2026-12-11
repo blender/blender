@@ -39,10 +39,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(amd, modifier);
+  return &MEM_new<ArmatureModifierData>(__func__)->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -253,6 +252,7 @@ ModifierTypeInfo modifierType_Armature = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_ARMATURE,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -262,7 +262,6 @@ ModifierTypeInfo modifierType_Armature = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,

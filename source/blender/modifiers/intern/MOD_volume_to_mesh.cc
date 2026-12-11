@@ -40,9 +40,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  VolumeToMeshModifierData *vmmd = reinterpret_cast<VolumeToMeshModifierData *>(md);
+  VolumeToMeshModifierData *vmmd = MEM_new<VolumeToMeshModifierData>(__func__);
   vmmd->object = nullptr;
   vmmd->threshold = 0.1f;
   STRNCPY(vmmd->grid_name, "density");
@@ -51,6 +51,7 @@ static void init_data(ModifierData *md)
   vmmd->voxel_amount = 32;
   vmmd->voxel_size = 0.1f;
   vmmd->flag = VolumeToMeshFlag{};
+  return &vmmd->modifier;
 }
 
 static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphContext *ctx)
@@ -198,6 +199,7 @@ ModifierTypeInfo modifierType_VolumeToMesh = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh,
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
@@ -207,7 +209,6 @@ ModifierTypeInfo modifierType_VolumeToMesh = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,

@@ -36,10 +36,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  CollisionModifierData *collmd = reinterpret_cast<CollisionModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(collmd, modifier);
+  return &MEM_new<CollisionModifierData>(__func__)->modifier;
 }
 
 static void free_data(ModifierData *md)
@@ -278,6 +277,7 @@ ModifierTypeInfo modifierType_Collision = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_Single,
     /*icon*/ ICON_MOD_PHYSICS,
 
+    /*new_data*/ new_data,
     /*copy_data*/ nullptr,
 
     /*deform_verts*/ deform_verts,
@@ -287,7 +287,6 @@ ModifierTypeInfo modifierType_Collision = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

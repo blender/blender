@@ -100,14 +100,14 @@ namespace blender {
 namespace lf = fn::lazy_function;
 namespace bake = bke::bake;
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  NodesModifierData *nmd = reinterpret_cast<NodesModifierData *>(md);
+  NodesModifierData *nmd = MEM_new<NodesModifierData>(__func__);
 
-  INIT_DEFAULT_STRUCT_AFTER(nmd, modifier);
   nmd->modifier.layout_panel_open_flag |= 1 << NODES_MODIFIER_PANEL_WARNINGS;
   nmd->runtime = MEM_new<NodesModifierRuntime>(__func__);
   nmd->runtime->cache = std::make_shared<bake::ModifierCache>();
+  return &nmd->modifier;
 }
 
 static void find_dependencies_from_settings(const NodesModifierData &nmd,
@@ -2206,6 +2206,7 @@ ModifierTypeInfo modifierType_Nodes = {
      eModifierTypeFlag_SupportsMapping | eModifierTypeFlag_AcceptsGreasePencil),
     /*icon*/ ICON_GEOMETRY_NODES,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -2215,7 +2216,6 @@ ModifierTypeInfo modifierType_Nodes = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

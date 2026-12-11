@@ -43,17 +43,17 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *tmd = reinterpret_cast<GreasePencilTimeModifierData *>(md);
+  GreasePencilTimeModifierData *tmd = MEM_new<GreasePencilTimeModifierData>(__func__);
 
-  INIT_DEFAULT_STRUCT_AFTER(tmd, modifier);
   modifier::greasepencil::init_influence_data(&tmd->influence, false);
 
   GreasePencilTimeModifierSegment *segment = MEM_new<GreasePencilTimeModifierSegment>(__func__);
   STRNCPY_UTF8(segment->name, DATA_("Segment"));
   tmd->segments_array = segment;
   tmd->segments_num = 1;
+  return &tmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -666,6 +666,7 @@ ModifierTypeInfo modifierType_GreasePencilTime = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_TIME,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -675,7 +676,6 @@ ModifierTypeInfo modifierType_GreasePencilTime = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

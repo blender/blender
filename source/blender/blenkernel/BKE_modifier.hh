@@ -201,7 +201,7 @@ struct ModifierTypeInfo {
    */
   char struct_name[64];
 
-  /** The size of the modifier data type, used by allocation. */
+  /** The size of the modifier data type. */
   int struct_size;
 
   /**
@@ -218,6 +218,12 @@ struct ModifierTypeInfo {
   int icon;
 
   /********************* Non-optional functions *********************/
+
+  /**
+   * Allocate a new instance of this modifier and default its type-specific settings.
+   * Generic #ModifierData settings are initialized by the caller.
+   */
+  ModifierData *(*new_data)();
 
   /**
    * Copy instance data for this modifier type. Should copy all user
@@ -288,14 +294,6 @@ struct ModifierTypeInfo {
                               bke::GeometrySet *geometry_set);
 
   /********************* Optional functions *********************/
-
-  /**
-   * Initialize new instance data for this modifier type, this function
-   * should set modifier variables to their default values.
-   *
-   * This function is optional.
-   */
-  void (*init_data)(ModifierData *md);
 
   /**
    * Should add to passed \a r_cddata_masks the data types that this

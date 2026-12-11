@@ -545,10 +545,9 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   return result;
 }
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  WeightedNormalModifierData *wnmd = reinterpret_cast<WeightedNormalModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(wnmd, modifier);
+  return &MEM_new<WeightedNormalModifierData>(__func__)->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)
@@ -603,6 +602,7 @@ ModifierTypeInfo modifierType_WeightedNormal = {
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_NORMALEDIT,
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
@@ -612,7 +612,6 @@ ModifierTypeInfo modifierType_WeightedNormal = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,

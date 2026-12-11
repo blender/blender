@@ -36,10 +36,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  SurfaceModifierData *surmd = reinterpret_cast<SurfaceModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(surmd, modifier);
+  return &MEM_new<SurfaceModifierData>(__func__)->modifier;
 }
 
 static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const int flag)
@@ -188,6 +187,7 @@ ModifierTypeInfo modifierType_Surface = {
         eModifierTypeFlag_NoUserAdd,
     /*icon*/ ICON_MOD_PHYSICS,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -197,7 +197,6 @@ ModifierTypeInfo modifierType_Surface = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

@@ -37,15 +37,16 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(md);
+  FluidModifierData *fmd = MEM_new<FluidModifierData>(__func__);
 
   fmd->domain = nullptr;
   fmd->flow = nullptr;
   fmd->effector = nullptr;
   fmd->type = FluidModifierType{};
   fmd->time = -1;
+  return &fmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -249,6 +250,7 @@ ModifierTypeInfo modifierType_Fluid = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_Single,
     /*icon*/ ICON_MOD_FLUIDSIM,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -258,7 +260,6 @@ ModifierTypeInfo modifierType_Fluid = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

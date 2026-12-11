@@ -53,12 +53,12 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  CorrectiveSmoothModifierData *csmd = reinterpret_cast<CorrectiveSmoothModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(csmd, modifier);
+  CorrectiveSmoothModifierData *csmd = MEM_new<CorrectiveSmoothModifierData>(__func__);
 
   csmd->delta_cache.deltas = nullptr;
+  return &csmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -835,6 +835,7 @@ ModifierTypeInfo modifierType_CorrectiveSmooth = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SMOOTH,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -844,7 +845,6 @@ ModifierTypeInfo modifierType_CorrectiveSmooth = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

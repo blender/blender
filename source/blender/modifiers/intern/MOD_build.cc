@@ -37,10 +37,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  BuildModifierData *bmd = reinterpret_cast<BuildModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(bmd, modifier);
+  return &MEM_new<BuildModifierData>(__func__)->modifier;
 }
 
 static bool depends_on_time(Scene * /*scene*/, ModifierData * /*md*/)
@@ -289,6 +288,7 @@ ModifierTypeInfo modifierType_Build = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_BUILD,
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
@@ -298,7 +298,6 @@ ModifierTypeInfo modifierType_Build = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,

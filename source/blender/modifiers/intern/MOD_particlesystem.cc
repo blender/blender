@@ -37,10 +37,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  ParticleSystemModifierData *psmd = reinterpret_cast<ParticleSystemModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(psmd, modifier);
+  return &MEM_new<ParticleSystemModifierData>(__func__)->modifier;
 }
 static void free_data(ModifierData *md)
 {
@@ -266,6 +265,7 @@ ModifierTypeInfo modifierType_ParticleSystem = {
         eModifierTypeFlag_UsesPointCache,
     /*icon*/ ICON_MOD_PARTICLES,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
@@ -275,7 +275,6 @@ ModifierTypeInfo modifierType_ParticleSystem = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

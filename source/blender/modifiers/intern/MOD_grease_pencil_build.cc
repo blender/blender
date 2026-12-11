@@ -42,11 +42,11 @@ namespace blender {
 /* The time in seconds strokes will take when the `delta_time` attribute does not exist. */
 constexpr float GP_BUILD_TIME_DEFAULT_STROKES = 1.0f;
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *gpmd = reinterpret_cast<GreasePencilBuildModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(gpmd, modifier);
+  GreasePencilBuildModifierData *gpmd = MEM_new<GreasePencilBuildModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&gpmd->influence, false);
+  return &gpmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, int flags)
@@ -904,6 +904,7 @@ ModifierTypeInfo modifierType_GreasePencilBuild = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_LENGTH,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -913,7 +914,6 @@ ModifierTypeInfo modifierType_GreasePencilBuild = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

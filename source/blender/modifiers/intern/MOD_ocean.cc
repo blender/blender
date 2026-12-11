@@ -65,21 +65,18 @@ static void simulate_ocean_modifier(OceanModifierData *omd)
 
 /* Modifier Code */
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
+  OceanModifierData *omd = MEM_new<OceanModifierData>(__func__);
 #ifdef WITH_OCEANSIM
-  OceanModifierData *omd = (OceanModifierData *)md;
-  INIT_DEFAULT_STRUCT_AFTER(omd, modifier);
-
   BKE_modifier_path_init(omd->cachepath, "cache_ocean");
 
   omd->ocean = BKE_ocean_add();
   if (BKE_ocean_init_from_modifier(omd->ocean, omd, omd->viewport_resolution)) {
     simulate_ocean_modifier(omd);
   }
-#else  /* WITH_OCEANSIM */
-  UNUSED_VARS(md);
 #endif /* WITH_OCEANSIM */
+  return &omd->modifier;
 }
 
 static void free_data(ModifierData *md)
@@ -680,6 +677,7 @@ ModifierTypeInfo modifierType_Ocean = {
         eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_OCEAN,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
     /*deform_verts*/ nullptr,
 
@@ -689,7 +687,6 @@ ModifierTypeInfo modifierType_Ocean = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

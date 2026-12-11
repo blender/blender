@@ -35,11 +35,11 @@ using bke::greasepencil::Drawing;
 using bke::greasepencil::FramesMapKeyT;
 using bke::greasepencil::Layer;
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *omd = reinterpret_cast<GreasePencilOpacityModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(omd, modifier);
+  GreasePencilOpacityModifierData *omd = MEM_new<GreasePencilOpacityModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&omd->influence, true);
+  return &omd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -302,6 +302,7 @@ ModifierTypeInfo modifierType_GreasePencilOpacity = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_OPACITY,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -311,7 +312,6 @@ ModifierTypeInfo modifierType_GreasePencilOpacity = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

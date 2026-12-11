@@ -33,11 +33,11 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  GreasePencilNoiseModifierData *gpmd = reinterpret_cast<GreasePencilNoiseModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(gpmd, modifier);
+  GreasePencilNoiseModifierData *gpmd = MEM_new<GreasePencilNoiseModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&gpmd->influence, true);
+  return &gpmd->modifier;
 }
 
 static void free_data(ModifierData *md)
@@ -338,6 +338,7 @@ ModifierTypeInfo modifierType_GreasePencilNoise = {
      eModifierTypeFlag_EnableInEditmode),
     /*icon*/ ICON_GREASEPENCIL,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -347,7 +348,6 @@ ModifierTypeInfo modifierType_GreasePencilNoise = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

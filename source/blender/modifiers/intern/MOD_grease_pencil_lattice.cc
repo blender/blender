@@ -35,11 +35,11 @@ using bke::greasepencil::Drawing;
 using bke::greasepencil::FramesMapKeyT;
 using bke::greasepencil::Layer;
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *lmd = reinterpret_cast<GreasePencilLatticeModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(lmd, modifier);
+  GreasePencilLatticeModifierData *lmd = MEM_new<GreasePencilLatticeModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&lmd->influence, false);
+  return &lmd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -203,6 +203,7 @@ ModifierTypeInfo modifierType_GreasePencilLattice = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_LATTICE,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -212,7 +213,6 @@ ModifierTypeInfo modifierType_GreasePencilLattice = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

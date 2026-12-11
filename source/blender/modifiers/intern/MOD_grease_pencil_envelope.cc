@@ -37,11 +37,11 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *emd = reinterpret_cast<GreasePencilEnvelopeModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(emd, modifier);
+  GreasePencilEnvelopeModifierData *emd = MEM_new<GreasePencilEnvelopeModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&emd->influence, false);
+  return &emd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -738,6 +738,7 @@ ModifierTypeInfo modifierType_GreasePencilEnvelope = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_ENVELOPE,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -747,7 +748,6 @@ ModifierTypeInfo modifierType_GreasePencilEnvelope = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,

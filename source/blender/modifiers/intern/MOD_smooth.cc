@@ -31,10 +31,9 @@
 
 namespace blender {
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  SmoothModifierData *smd = reinterpret_cast<SmoothModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(smd, modifier);
+  return &MEM_new<SmoothModifierData>(__func__)->modifier;
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -213,6 +212,7 @@ ModifierTypeInfo modifierType_Smooth = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SMOOTH,
 
+    /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
@@ -222,7 +222,6 @@ ModifierTypeInfo modifierType_Smooth = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ required_data_mask,
     /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,

@@ -42,11 +42,11 @@ namespace blender {
 
 using bke::greasepencil::Drawing;
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  auto *amd = reinterpret_cast<GreasePencilArmatureModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(amd, modifier);
+  GreasePencilArmatureModifierData *amd = MEM_new<GreasePencilArmatureModifierData>(__func__);
   modifier::greasepencil::init_influence_data(&amd->influence, false);
+  return &amd->modifier;
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -350,6 +350,7 @@ ModifierTypeInfo modifierType_GreasePencilArmature = {
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,
     /*icon*/ ICON_MOD_ARMATURE,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -359,7 +360,6 @@ ModifierTypeInfo modifierType_GreasePencilArmature = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ modify_geometry_set,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,

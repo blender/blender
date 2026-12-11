@@ -23,6 +23,11 @@ static bool is_disabled(const Scene * /*scene*/, ModifierData * /*md*/, bool /*u
   return true;
 }
 
+static ModifierData *new_data()
+{
+  return MEM_new<ModifierData>(__func__);
+}
+
 ModifierTypeInfo modifierType_None = {
     /*idname*/ "None",
     /*name*/ "None",
@@ -33,6 +38,7 @@ ModifierTypeInfo modifierType_None = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_NONE,
 
+    /*new_data*/ new_data,
     /*copy_data*/ nullptr,
 
     /*deform_verts*/ nullptr,
@@ -42,7 +48,6 @@ ModifierTypeInfo modifierType_None = {
     /*modify_mesh*/ nullptr,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ nullptr,
     /*required_data_mask*/ nullptr,
     /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,

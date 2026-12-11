@@ -49,13 +49,13 @@ struct MultiresRuntimeData {
   bke::subdiv::Subdiv *subdiv;
 };
 
-static void init_data(ModifierData *md)
+static ModifierData *new_data()
 {
-  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(md);
-  INIT_DEFAULT_STRUCT_AFTER(mmd, modifier);
+  MultiresModifierData *mmd = MEM_new<MultiresModifierData>(__func__);
 
   /* Open subdivision panels by default. */
-  md->ui_expand_flag = UI_PANEL_DATA_EXPAND_ROOT | UI_SUBPANEL_DATA_EXPAND_1;
+  mmd->modifier.ui_expand_flag = UI_PANEL_DATA_EXPAND_ROOT | UI_SUBPANEL_DATA_EXPAND_1;
+  return &mmd->modifier;
 }
 
 static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const int flag)
@@ -453,6 +453,7 @@ ModifierTypeInfo modifierType_Multires = {
         eModifierTypeFlag_RequiresOriginalData,
     /*icon*/ ICON_MOD_MULTIRES,
 
+    /*new_data*/ new_data,
     /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
@@ -462,7 +463,6 @@ ModifierTypeInfo modifierType_Multires = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
 
-    /*init_data*/ init_data,
     /*required_data_mask*/ nullptr,
     /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
