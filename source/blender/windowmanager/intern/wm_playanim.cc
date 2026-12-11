@@ -1883,14 +1883,14 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
       }
       case 's': {
         frame_start = atoi(argv[1]);
-        CLAMP(frame_start, 1, MAXFRAME);
+        CLAMP(frame_start, MINFRAME, MAXFRAME);
         argc--;
         argv++;
         break;
       }
       case 'e': {
         frame_end = atoi(argv[1]);
-        CLAMP(frame_end, 1, MAXFRAME);
+        CLAMP(frame_end, MINFRAME, MAXFRAME);
         argc--;
         argv++;
         break;
