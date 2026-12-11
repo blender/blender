@@ -291,3 +291,23 @@ def view3d_paint_mask_circle_lasso_select():
         t.assertEqual(_get_selected(window, mask), in_whole, f"{mask} lasso select")
         yield from _lasso_select(window, corners, mode='SUB')
         t.assertEqual(_get_selected(window, mask), set(), f"{mask} lasso deselect")
+
+
+def view3d_paint_vert_mask_select_pick_xray():
+    """With X-ray, picking reaches occluded vertices, and picking nothing still clears."""
+    e, t, window = ui.test_window()
+
+    yield from _setup_cube_weight_paint(e, window, 'VERT', use_xray=True)
+    mesh = window.view_layer.objects.active.data
+
+    order = _get_front_verts(window, len(mesh.vertices))
+    vert_front, vert_back = order[0], order[-1]
+    yield from _select_pick(window, _project_to_region(window, mesh.vertices[vert_back].co))
+    t.assertEqual(_get_selected(window, 'VERT'), {vert_back}, "X-ray should reach the back")
+
+    yield from _select_pick(window, _project_to_region(window, mesh.vertices[vert_front].co),
+                            toggle=True)
+    t.assertEqual(_get_selected(window, 'VERT'), {vert_back, vert_front})
+
+    yield from _select_pick(window, _get_region_point(window, 0.02, 0.02), deselect_all=True)
+    t.assertEqual(_get_selection_counts(window), (0, 0, 0), "picking nothing should deselect")

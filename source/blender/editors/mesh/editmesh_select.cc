@@ -14,13 +14,16 @@
 #include "BLI_array.hh"
 #include "BLI_function_ref.hh"
 #include "BLI_heap.hh"
+#include "BLI_index_mask.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_bits.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_rand_c.hh"
+#include "BLI_task.hh"
 #include "BLI_utildefines_stack.hh"
 #include "BLI_vector.hh"
 
@@ -35,6 +38,7 @@
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -960,6 +964,116 @@ BMFace *EDBM_face_find_nearest(ViewContext *vc, float *dist_px_manhattan_p)
   return EDBM_face_find_nearest_ex(
       vc, dist_px_manhattan_p, nullptr, false, false, false, nullptr, {base}, nullptr);
 }
+
+/* -------------------------------------------------------------------- */
+/** \name Find Nearest on an Evaluated Mesh
+ *
+ * Searches that project the elements of an evaluated mesh, and report the original elements they
+ * map to.
+ * \{ */
+
+namespace ed::mesh {
+
+/** Fold one projected element into \a result. */
+static void nearest_mesh_result_add(NearestMeshResult &result,
+                                    const NearestMeshParams &params,
+                                    const Span<bool> select,
+                                    const int eval_elem,
+                                    const int index,
+                                    const float dist)
+{
+  const bool is_selected = !select.is_empty() && select[index];
+  const float dist_bias = (params.use_select_bias && is_selected) ? dist + FIND_NEAR_SELECT_BIAS :
+                                                                    dist;
+  /* Ties go to smaller element index. */
+  if (dist_bias < result.hit.dist_bias ||
+      (dist_bias == result.hit.dist_bias && eval_elem < result.hit.eval_elem))
+  {
+    result.hit = {dist, dist_bias, index, eval_elem};
+  }
+  if (params.use_cycle && (index > params.cycle_index_prev) &&
+      (dist_bias < FIND_NEAR_CYCLE_THRESHOLD_MIN) &&
+      (result.cycle.index == -1 || eval_elem < result.cycle.eval_elem))
+  {
+    result.cycle = {dist, dist_bias, index, eval_elem};
+  }
+}
+
+static NearestMeshResult nearest_mesh_result_join(const NearestMeshResult &a,
+                                                  const NearestMeshResult &b)
+{
+  NearestMeshResult result = a;
+  /* Both started from the same identity, so an equal distance means both found something. */
+  if (b.hit.dist_bias < result.hit.dist_bias ||
+      (b.hit.dist_bias == result.hit.dist_bias && b.hit.eval_elem < result.hit.eval_elem))
+  {
+    result.hit = b.hit;
+  }
+  if (b.cycle.index != -1 &&
+      (result.cycle.index == -1 || b.cycle.eval_elem < result.cycle.eval_elem))
+  {
+    result.cycle = b.cycle;
+  }
+  return result;
+}
+
+/** A result that any element within #NearestMeshParams::dist_max improves on. */
+static NearestMeshResult nearest_mesh_result_init(const NearestMeshParams &params)
+{
+  NearestMeshResult result;
+  result.hit.dist = result.hit.dist_bias = params.dist_max;
+  return result;
+}
+
+NearestMeshResult mesh_find_nearest_vert(const ViewContext &vc,
+                                         const Mesh &mesh,
+                                         const Span<float3> eval_positions,
+                                         const Span<int> vert_orig,
+                                         const NearestMeshParams &params)
+{
+  const bke::AttributeAccessor attributes = mesh.attributes();
+  const VArraySpan<bool> hide = *attributes.lookup<bool>(".hide_vert", bke::AttrDomain::Point);
+  const VArraySpan<bool> select = *attributes.lookup<bool>(".select_vert", bke::AttrDomain::Point);
+
+  IndexMaskMemory memory;
+  const IndexMask visible = visible_mapped_elements(
+      vert_orig, hide, eval_positions.size(), memory);
+
+  const ARegion *region = vc.region;
+  float (*persmat)[4] = vc.rv3d->runtime->persmatob;
+  const eV3DProjTest clip_flag = RV3D_CLIPPING_ENABLED(vc.v3d, vc.rv3d) ?
+                                     V3D_PROJ_TEST_CLIP_DEFAULT :
+                                     V3D_PROJ_TEST_CLIP_DEFAULT & ~V3D_PROJ_TEST_CLIP_BB;
+
+  return threading::parallel_reduce(
+      visible.index_range(),
+      4096,
+      nearest_mesh_result_init(params),
+      [&](const IndexRange range, const NearestMeshResult &init) {
+        NearestMeshResult result = init;
+        visible.slice(range).foreach_index([&](const int eval_vert) {
+          float2 screen_co;
+          if (ED_view3d_project_float_ex(
+                  region, persmat, true, eval_positions[eval_vert], screen_co, clip_flag) !=
+              V3D_PROJ_RET_OK)
+          {
+            return;
+          }
+          nearest_mesh_result_add(result,
+                                  params,
+                                  select,
+                                  eval_vert,
+                                  vert_orig.is_empty() ? eval_vert : vert_orig[eval_vert],
+                                  math::distance_manhattan(params.mval, screen_co));
+        });
+        return result;
+      },
+      nearest_mesh_result_join);
+}
+
+}  // namespace ed::mesh
+
+/** \} */
 
 #undef FIND_NEAR_SELECT_BIAS
 #undef FIND_NEAR_CYCLE_THRESHOLD_MIN

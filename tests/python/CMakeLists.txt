@@ -1850,6 +1850,7 @@ if(WITH_UI_TESTS)
     test_edit_mesh_select.view3d_mesh_edit_select_pick_active_element
     test_paint_mask_select.view3d_paint_face_mask_select_pick
     test_paint_mask_select.view3d_paint_vert_mask_select_pick
+    test_paint_mask_select.view3d_paint_vert_mask_select_pick_xray
     test_paint_mask_select.view3d_paint_mask_box_select
     test_paint_mask_select.view3d_paint_mask_box_select_ops
     test_paint_mask_select.view3d_paint_mask_circle_lasso_select

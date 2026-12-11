@@ -741,36 +741,6 @@ bool ED_mesh_pick_edge(bContext *C, Object *ob, const int mval[2], uint dist_px,
  *
  * \return boolean true == Found
  */
-struct VertPickData {
-  VArraySpan<bool> hide_vert;
-  const float *mval_f; /* [2] */
-  ARegion *region;
-
-  /* runtime */
-  float len_best;
-  int v_idx_best;
-};
-
-static void ed_mesh_pick_vert__mapFunc(void *user_data,
-                                       int index,
-                                       const float co[3],
-                                       const float /*no*/[3])
-{
-  VertPickData *data = static_cast<VertPickData *>(user_data);
-  if (!data->hide_vert.is_empty() && data->hide_vert[index]) {
-    return;
-  }
-  float sco[2];
-  if (ED_view3d_project_float_object(data->region, co, sco, V3D_PROJ_TEST_CLIP_DEFAULT) ==
-      V3D_PROJ_RET_OK)
-  {
-    const float len = len_manhattan_v2v2(data->mval_f, sco);
-    if (len < data->len_best) {
-      data->len_best = len;
-      data->v_idx_best = index;
-    }
-  }
-}
 bool ED_mesh_pick_vert(
     bContext *C, Object *ob, const int mval[2], uint dist_px, bool use_zbuf, uint *r_index)
 {
@@ -807,36 +777,28 @@ bool ED_mesh_pick_vert(
   else {
     const Object *ob_eval = DEG_get_evaluated(vc.depsgraph, ob);
     const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
-    ARegion *region = vc.region;
-    RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-
-    /* find the vert closest to 'mval' */
-    const float mval_f[2] = {float(mval[0]), float(mval[1])};
-
-    VertPickData data{};
-
-    ED_view3d_init_mats_rv3d(ob, rv3d);
-
     if (mesh_eval == nullptr) {
       return false;
     }
 
-    const bke::AttributeAccessor attributes = mesh->attributes();
+    ED_view3d_init_mats_rv3d(ob, vc.rv3d);
 
-    /* setup data */
-    data.region = region;
-    data.mval_f = mval_f;
-    data.len_best = FLT_MAX;
-    data.v_idx_best = -1;
-    data.hide_vert = *attributes.lookup<bool>(".hide_vert", bke::AttrDomain::Point);
-
-    BKE_mesh_foreach_mapped_vert(mesh_eval, ed_mesh_pick_vert__mapFunc, &data, MESH_FOREACH_NOP);
-
-    if (data.v_idx_best == -1) {
+    const int *vert_orig = static_cast<const int *>(
+        CustomData_get_layer(&mesh_eval->vert_data, CD_ORIGINDEX));
+    ed::mesh::NearestMeshParams params;
+    params.mval = float2(mval[0], mval[1]);
+    params.dist_max = float(dist_px);
+    const ed::mesh::NearestMeshResult result = ed::mesh::mesh_find_nearest_vert(
+        vc,
+        *mesh,
+        mesh_eval->vert_positions(),
+        vert_orig ? Span(vert_orig, mesh_eval->verts_num) : Span<int>(),
+        params);
+    if (result.hit.index == -1) {
       return false;
     }
 
-    *r_index = data.v_idx_best;
+    *r_index = result.hit.index;
   }
 
   return true;

@@ -16,6 +16,7 @@
 #include "DNA_object_types.h"
 
 #include "BLI_array.hh"
+#include "BLI_index_mask.hh"
 #include "BLI_kdtree_new.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -2149,5 +2150,30 @@ bool EDBM_smooth_vert(BMesh *bm, wmOperator *op)
                        true,
                        true);
 }
+
+/* -------------------------------------------------------------------- */
+/** \name Evaluated Mesh Mapping
+ * \{ */
+
+namespace ed::mesh {
+
+IndexMask visible_mapped_elements(const Span<int> orig_indices,
+                                  const Span<bool> hide,
+                                  const int eval_num,
+                                  IndexMaskMemory &memory)
+{
+  if (orig_indices.is_empty()) {
+    /* The evaluated elements are the original elements. */
+    return hide.is_empty() ? IndexMask(eval_num) : IndexMask::from_bools_inverse(hide, memory);
+  }
+  return IndexMask::from_predicate(IndexMask(eval_num), memory, [&](const int i) {
+    const int orig = orig_indices[i];
+    return orig != ORIGINDEX_NONE && (hide.is_empty() || !hide[orig]);
+  });
+}
+
+}  // namespace ed::mesh
+
+/** \} */
 
 }  // namespace blender

@@ -8,12 +8,14 @@
 
 #pragma once
 
+#include <cfloat>
 #include <optional>
 #include <string>
 
 #include "BKE_attribute.hh"
 
 #include "BLI_compiler_attrs.hh"
+#include "BLI_index_mask_fwd.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
@@ -563,7 +565,58 @@ namespace ed::mesh {
 
 wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op);
 
-}
+/**
+ * Return the elements of an evaluated mesh that map to a visible element of the original.
+ * \param orig_indices: A potentially empty map from evaluated to original (#CD_ORIGINDEX).
+ * \param hide: The matching `.hide_*` attribute of the original mesh, may be empty.
+ * \param eval_num: The number of evaluated elements in that domain.
+ */
+IndexMask visible_mapped_elements(Span<int> orig_indices,
+                                  Span<bool> hide,
+                                  int eval_num,
+                                  IndexMaskMemory &memory);
+
+struct NearestMeshParams {
+  float2 mval;
+  float dist_max;
+  /** Bias against elements that are already selected, so that repeated clicks move off them. */
+  bool use_select_bias = false;
+  /** Whether to look for the next element to cycle to as well as for the nearest one. */
+  bool use_cycle = false;
+  /** The element picked last time. Cycling moves on to the next element after it. */
+  int cycle_index_prev = 0;
+};
+
+struct NearestMeshHit {
+  float dist = FLT_MAX;
+  /** Distance in pixels with the select bias, which is how elements of one domain compare. */
+  float dist_bias = FLT_MAX;
+  /** The element in the original mesh, or -1 when nothing was found. */
+  int index = -1;
+  /** The evaluated mesh element it was found on. */
+  int eval_elem = -1;
+};
+
+/** The nearest element and the element to cycle to when the cursor has not moved. */
+struct NearestMeshResult {
+  NearestMeshHit hit;
+  NearestMeshHit cycle;
+};
+
+/**
+ * The visible vertex nearest to the cursor within #NearestMeshParams::dist_max.
+ *
+ * \param mesh: The original mesh, whose hide and selection attributes are used.
+ * \param eval_positions: The vertex positions of the evaluated mesh.
+ * \param vert_orig: Maps evaluated vertices to original ones, or empty when they are the same.
+ */
+NearestMeshResult mesh_find_nearest_vert(const ViewContext &vc,
+                                         const Mesh &mesh,
+                                         Span<float3> eval_positions,
+                                         Span<int> vert_orig,
+                                         const NearestMeshParams &params);
+
+}  // namespace ed::mesh
 
 /* `meshtools.cc` */
 
