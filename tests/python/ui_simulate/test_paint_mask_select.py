@@ -197,3 +197,97 @@ def view3d_paint_mask_box_select():
     t.assertGreater(_get_selection_counts(window)[0], 0)
     yield from _box_select(window, *empty)
     t.assertEqual(_get_selection_counts(window), (0, 0, 0), "an empty box should deselect vertices")
+
+
+def _get_selected(window, mask):
+    mesh = window.view_layer.objects.active.data
+    elems = mesh.polygons if mask == 'FACE' else mesh.vertices
+    return {elem.index for elem in elems if elem.select}
+
+
+def _circle_select(window, center, radius, mode='SET'):
+    import bpy
+    with _view3d_context_override(window):
+        bpy.ops.view3d.select_circle(
+            x=center[0], y=center[1], radius=radius, wait_for_input=False, mode=mode)
+    yield
+
+
+def _lasso_select(window, points, mode='SET'):
+    import bpy
+    path = [{"name": "", "loc": point, "time": 0.0} for point in points]
+    with _view3d_context_override(window):
+        bpy.ops.view3d.select_lasso(path=path, mode=mode)
+    yield
+
+
+def _check_box_select_ops(e, t, window, mask):
+    """Every box select mode, compared against set operations on single-box selections."""
+    yield from _setup_cube_weight_paint(e, window, mask, use_xray=False)
+
+    left = (_get_region_point(window, 0.0, 0.0), _get_region_point(window, 0.5, 1.0))
+    right = (_get_region_point(window, 0.5, 0.0), _get_region_point(window, 1.0, 1.0))
+    whole = (_get_region_point(window, 0.0, 0.0), _get_region_point(window, 1.0, 1.0))
+
+    yield from _box_select(window, *left)
+    in_left = _get_selected(window, mask)
+    yield from _box_select(window, *right)
+    in_right = _get_selected(window, mask)
+    yield from _box_select(window, *whole)
+    in_whole = _get_selected(window, mask)
+    t.assertTrue(in_left and in_right, "each half should select something")
+    t.assertEqual(in_left | in_right, in_whole)
+
+    yield from _box_select(window, *left)
+    yield from _box_select(window, *right, mode='ADD')
+    expected = in_left | in_right
+    t.assertEqual(_get_selected(window, mask), expected, "ADD")
+
+    yield from _box_select(window, *left, mode='SUB')
+    expected -= in_left
+    t.assertEqual(_get_selected(window, mask), expected, "SUB")
+
+    yield from _box_select(window, *whole, mode='XOR')
+    expected ^= in_whole
+    t.assertEqual(_get_selected(window, mask), expected, "XOR")
+
+    yield from _box_select(window, *right, mode='AND')
+    expected &= in_right
+    t.assertEqual(_get_selected(window, mask), expected, "AND")
+    return in_whole
+
+
+def view3d_paint_mask_box_select_ops():
+    """Box select modes in both masking modes, using the select buffer."""
+    e, t, window = ui.test_window()
+    yield from _check_box_select_ops(e, t, window, 'FACE')
+    yield from _check_box_select_ops(e, t, window, 'VERT')
+
+
+def view3d_paint_mask_circle_lasso_select():
+    """Circle and lasso select covering the whole region match a box doing the same."""
+    e, t, window = ui.test_window()
+
+    region = _view3d_region(window)
+    center = (region.width // 2, region.height // 2)
+    radius = max(region.width, region.height)
+    corners = [_get_region_point(window, x, y) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    whole = (corners[0], corners[2])
+
+    for mask in ('FACE', 'VERT'):
+        yield from _setup_cube_weight_paint(e, window, mask, use_xray=False)
+        yield from _box_select(window, *whole)
+        in_whole = _get_selected(window, mask)
+        t.assertTrue(in_whole)
+
+        # An empty box clears the selection.
+        yield from _box_select(window, corners[0], _get_region_point(window, 0.02, 0.02))
+        yield from _circle_select(window, center, radius, mode='SET')
+        t.assertEqual(_get_selected(window, mask), in_whole, f"{mask} circle select")
+        yield from _circle_select(window, center, radius, mode='SUB')
+        t.assertEqual(_get_selected(window, mask), set(), f"{mask} circle deselect")
+
+        yield from _lasso_select(window, corners, mode='SET')
+        t.assertEqual(_get_selected(window, mask), in_whole, f"{mask} lasso select")
+        yield from _lasso_select(window, corners, mode='SUB')
+        t.assertEqual(_get_selected(window, mask), set(), f"{mask} lasso deselect")
