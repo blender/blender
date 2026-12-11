@@ -82,25 +82,20 @@ struct bConstraintTypeInfo {
   /* Admin/identity. */
   /** CONSTRAINT_TYPE_### */
   short type;
-  /** size in bytes of the struct */
-  short size;
   /** name of constraint in interface */
   char name[32];
   /** name of struct for SDNA */
   char struct_name[32];
 
   /* data management function pointers - special handling */
-  /** free any data that is allocated separately (optional) */
+  /** Free #bConstraint::data, including any data that is allocated separately. */
   void (*free_data)(struct bConstraint *con);
   /** run the provided callback function on all the ID-blocks linked to the constraint */
   void (*id_looper)(struct bConstraint *con, ConstraintIDFunc func, void *userdata);
-  /** copy any special data that is allocated separately (optional) */
-  void (*copy_data)(struct bConstraint *con, struct bConstraint *src);
-  /**
-   * Set settings for data that will be used for #bConstraint.data
-   * (memory already allocated using #MEM_new_zeroed).
-   */
-  void (*new_data)(void *cdata);
+  /** Allocate a copy of #bConstraint::data, including any data that is allocated separately. */
+  void *(*copy_data)(const struct bConstraint *src);
+  /** Allocate and initialize the data that will be used for #bConstraint::data. */
+  void *(*new_data)();
 
   /* target handling function pointers */
   /**

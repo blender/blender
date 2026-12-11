@@ -798,6 +798,24 @@ static void constraint_target_to_mat4(Object *ob,
  * its functions are attached for use.
  */
 
+/** Allocate data for constraint types that don't need custom initialization. */
+template<typename T> static void *constraint_new_data_default()
+{
+  return MEM_new<T>(__func__);
+}
+
+/** Copy data for constraint types that don't own any other allocations. */
+template<typename T> static void *constraint_copy_data_default(const bConstraint *src)
+{
+  return MEM_new<T>(__func__, *static_cast<const T *>(src->data));
+}
+
+/** Free data for constraint types that don't own any other allocations. */
+template<typename T> static void constraint_free_data_default(bConstraint *con)
+{
+  MEM_delete(static_cast<T *>(con->data));
+}
+
 /* Template for type-info data:
  * - make a copy of this when creating new constraints, and just change the functions
  *   pointed to as necessary
@@ -812,7 +830,6 @@ static void constraint_target_to_mat4(Object *ob,
 #if 0
 static bConstraintTypeInfo CTI_CONSTRNAME = {
     /*type*/ CONSTRAINT_TYPE_CONSTRNAME,
-    /*size*/ sizeof(bConstrNameConstraint),
     /*name*/ "ConstrName",
     /*struct_name*/ "bConstrNameConstraint",
     /*free_data*/ constrname_free,
@@ -990,14 +1007,15 @@ static bool is_custom_space_needed(bConstraint *con)
 
 /* --------- ChildOf Constraint ------------ */
 
-static void childof_new_data(void *cdata)
+static void *childof_new_data()
 {
-  bChildOfConstraint *data = static_cast<bChildOfConstraint *>(cdata);
+  bChildOfConstraint *data = MEM_new<bChildOfConstraint>(__func__);
 
   data->flag = (CHILDOF_LOCX | CHILDOF_LOCY | CHILDOF_LOCZ | CHILDOF_ROTX | CHILDOF_ROTY |
                 CHILDOF_ROTZ | CHILDOF_SIZEX | CHILDOF_SIZEY | CHILDOF_SIZEZ |
                 CHILDOF_SET_INVERSE);
   unit_m4(data->invmat);
+  return data;
 }
 
 static void childof_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -1159,12 +1177,11 @@ static void childof_evaluate(bConstraint *con,
  */
 static bConstraintTypeInfo CTI_CHILDOF = {
     /*type*/ CONSTRAINT_TYPE_CHILDOF,
-    /*size*/ sizeof(bChildOfConstraint),
     /*name*/ N_("Child Of"),
     /*struct_name*/ "bChildOfConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bChildOfConstraint>,
     /*id_looper*/ childof_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bChildOfConstraint>,
     /*new_data*/ childof_new_data,
     /*get_constraint_targets*/ childof_get_tars,
     /*flush_constraint_targets*/ childof_flush_tars,
@@ -1174,12 +1191,13 @@ static bConstraintTypeInfo CTI_CHILDOF = {
 
 /* -------- TrackTo Constraint ------- */
 
-static void trackto_new_data(void *cdata)
+static void *trackto_new_data()
 {
-  bTrackToConstraint *data = static_cast<bTrackToConstraint *>(cdata);
+  bTrackToConstraint *data = MEM_new<bTrackToConstraint>(__func__);
 
   data->reserved1 = TRACK_nZ;
   data->reserved2 = UP_Y;
+  return data;
 }
 
 static void trackto_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -1349,12 +1367,11 @@ static void trackto_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_TRACKTO = {
     /*type*/ CONSTRAINT_TYPE_TRACKTO,
-    /*size*/ sizeof(bTrackToConstraint),
     /*name*/ N_("Track To"),
     /*struct_name*/ "bTrackToConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bTrackToConstraint>,
     /*id_looper*/ trackto_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bTrackToConstraint>,
     /*new_data*/ trackto_new_data,
     /*get_constraint_targets*/ trackto_get_tars,
     /*flush_constraint_targets*/ trackto_flush_tars,
@@ -1364,15 +1381,16 @@ static bConstraintTypeInfo CTI_TRACKTO = {
 
 /* --------- Inverse-Kinematics --------- */
 
-static void kinematic_new_data(void *cdata)
+static void *kinematic_new_data()
 {
-  bKinematicConstraint *data = static_cast<bKinematicConstraint *>(cdata);
+  bKinematicConstraint *data = MEM_new<bKinematicConstraint>(__func__);
 
   data->weight = 1.0f;
   data->orientweight = 1.0f;
   data->iterations = 500;
   data->dist = 1.0f;
   data->flag = CONSTRAINT_IK_TIP | CONSTRAINT_IK_STRETCH | CONSTRAINT_IK_POS;
+  return data;
 }
 
 static void kinematic_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -1461,12 +1479,11 @@ static bool kinematic_get_tarmat(Depsgraph * /*depsgraph*/,
 
 static bConstraintTypeInfo CTI_KINEMATIC = {
     /*type*/ CONSTRAINT_TYPE_KINEMATIC,
-    /*size*/ sizeof(bKinematicConstraint),
     /*name*/ N_("IK"),
     /*struct_name*/ "bKinematicConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bKinematicConstraint>,
     /*id_looper*/ kinematic_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bKinematicConstraint>,
     /*new_data*/ kinematic_new_data,
     /*get_constraint_targets*/ kinematic_get_tars,
     /*flush_constraint_targets*/ kinematic_flush_tars,
@@ -1476,14 +1493,15 @@ static bConstraintTypeInfo CTI_KINEMATIC = {
 
 /* -------- Follow-Path Constraint ---------- */
 
-static void followpath_new_data(void *cdata)
+static void *followpath_new_data()
 {
-  bFollowPathConstraint *data = static_cast<bFollowPathConstraint *>(cdata);
+  bFollowPathConstraint *data = MEM_new<bFollowPathConstraint>(__func__);
 
   data->trackflag = TRACK_Y;
   data->upflag = UP_Z;
   data->offset = 0;
   data->followflag = eFollowPath_Flags{};
+  return data;
 }
 
 static void followpath_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -1652,12 +1670,11 @@ static void followpath_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_FOLLOWPATH = {
     /*type*/ CONSTRAINT_TYPE_FOLLOWPATH,
-    /*size*/ sizeof(bFollowPathConstraint),
     /*name*/ N_("Follow Path"),
     /*struct_name*/ "bFollowPathConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bFollowPathConstraint>,
     /*id_looper*/ followpath_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bFollowPathConstraint>,
     /*new_data*/ followpath_new_data,
     /*get_constraint_targets*/ followpath_get_tars,
     /*flush_constraint_targets*/ followpath_flush_tars,
@@ -1695,13 +1712,12 @@ static void loclimit_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_LOCLIMIT = {
     /*type*/ CONSTRAINT_TYPE_LOCLIMIT,
-    /*size*/ sizeof(bLocLimitConstraint),
     /*name*/ N_("Limit Location"),
     /*struct_name*/ "bLocLimitConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bLocLimitConstraint>,
     /*id_looper*/ nullptr,
-    /*copy_data*/ nullptr,
-    /*new_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bLocLimitConstraint>,
+    /*new_data*/ constraint_new_data_default<bLocLimitConstraint>,
     /*get_constraint_targets*/ nullptr,
     /*flush_constraint_targets*/ nullptr,
     /*get_target_matrix*/ nullptr,
@@ -1844,13 +1860,12 @@ static void rotlimit_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_ROTLIMIT = {
     /*type*/ CONSTRAINT_TYPE_ROTLIMIT,
-    /*size*/ sizeof(bRotLimitConstraint),
     /*name*/ N_("Limit Rotation"),
     /*struct_name*/ "bRotLimitConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bRotLimitConstraint>,
     /*id_looper*/ nullptr,
-    /*copy_data*/ nullptr,
-    /*new_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bRotLimitConstraint>,
+    /*new_data*/ constraint_new_data_default<bRotLimitConstraint>,
     /*get_constraint_targets*/ nullptr,
     /*flush_constraint_targets*/ nullptr,
     /*get_target_matrix*/ nullptr,
@@ -1902,13 +1917,12 @@ static void sizelimit_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_SIZELIMIT = {
     /*type*/ CONSTRAINT_TYPE_SIZELIMIT,
-    /*size*/ sizeof(bSizeLimitConstraint),
     /*name*/ N_("Limit Scale"),
     /*struct_name*/ "bSizeLimitConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bSizeLimitConstraint>,
     /*id_looper*/ nullptr,
-    /*copy_data*/ nullptr,
-    /*new_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bSizeLimitConstraint>,
+    /*new_data*/ constraint_new_data_default<bSizeLimitConstraint>,
     /*get_constraint_targets*/ nullptr,
     /*flush_constraint_targets*/ nullptr,
     /*get_target_matrix*/ nullptr,
@@ -1917,11 +1931,12 @@ static bConstraintTypeInfo CTI_SIZELIMIT = {
 
 /* ----------- Copy Location ------------- */
 
-static void loclike_new_data(void *cdata)
+static void *loclike_new_data()
 {
-  bLocateLikeConstraint *data = static_cast<bLocateLikeConstraint *>(cdata);
+  bLocateLikeConstraint *data = MEM_new<bLocateLikeConstraint>(__func__);
 
   data->flag = LOCLIKE_X | LOCLIKE_Y | LOCLIKE_Z;
+  return data;
 }
 
 static void loclike_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -2001,12 +2016,11 @@ static void loclike_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_LOCLIKE = {
     /*type*/ CONSTRAINT_TYPE_LOCLIKE,
-    /*size*/ sizeof(bLocateLikeConstraint),
     /*name*/ N_("Copy Location"),
     /*struct_name*/ "bLocateLikeConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bLocateLikeConstraint>,
     /*id_looper*/ loclike_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bLocateLikeConstraint>,
     /*new_data*/ loclike_new_data,
     /*get_constraint_targets*/ loclike_get_tars,
     /*flush_constraint_targets*/ loclike_flush_tars,
@@ -2016,11 +2030,12 @@ static bConstraintTypeInfo CTI_LOCLIKE = {
 
 /* ----------- Copy Rotation ------------- */
 
-static void rotlike_new_data(void *cdata)
+static void *rotlike_new_data()
 {
-  bRotateLikeConstraint *data = static_cast<bRotateLikeConstraint *>(cdata);
+  bRotateLikeConstraint *data = MEM_new<bRotateLikeConstraint>(__func__);
 
   data->flag = ROTLIKE_X | ROTLIKE_Y | ROTLIKE_Z;
+  return data;
 }
 
 static void rotlike_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -2180,12 +2195,11 @@ static void rotlike_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_ROTLIKE = {
     /*type*/ CONSTRAINT_TYPE_ROTLIKE,
-    /*size*/ sizeof(bRotateLikeConstraint),
     /*name*/ N_("Copy Rotation"),
     /*struct_name*/ "bRotateLikeConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bRotateLikeConstraint>,
     /*id_looper*/ rotlike_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bRotateLikeConstraint>,
     /*new_data*/ rotlike_new_data,
     /*get_constraint_targets*/ rotlike_get_tars,
     /*flush_constraint_targets*/ rotlike_flush_tars,
@@ -2195,12 +2209,13 @@ static bConstraintTypeInfo CTI_ROTLIKE = {
 
 /* ---------- Copy Scale ---------- */
 
-static void sizelike_new_data(void *cdata)
+static void *sizelike_new_data()
 {
-  bSizeLikeConstraint *data = static_cast<bSizeLikeConstraint *>(cdata);
+  bSizeLikeConstraint *data = MEM_new<bSizeLikeConstraint>(__func__);
 
   data->flag = SIZELIKE_X | SIZELIKE_Y | SIZELIKE_Z | SIZELIKE_MULTIPLY;
   data->power = 1.0f;
+  return data;
 }
 
 static void sizelike_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -2312,12 +2327,11 @@ static void sizelike_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_SIZELIKE = {
     /*type*/ CONSTRAINT_TYPE_SIZELIKE,
-    /*size*/ sizeof(bSizeLikeConstraint),
     /*name*/ N_("Copy Scale"),
     /*struct_name*/ "bSizeLikeConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bSizeLikeConstraint>,
     /*id_looper*/ sizelike_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bSizeLikeConstraint>,
     /*new_data*/ sizelike_new_data,
     /*get_constraint_targets*/ sizelike_get_tars,
     /*flush_constraint_targets*/ sizelike_flush_tars,
@@ -2422,13 +2436,12 @@ static void translike_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_TRANSLIKE = {
     /*type*/ CONSTRAINT_TYPE_TRANSLIKE,
-    /*size*/ sizeof(bTransLikeConstraint),
     /*name*/ N_("Copy Transforms"),
     /*struct_name*/ "bTransLikeConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bTransLikeConstraint>,
     /*id_looper*/ translike_id_looper,
-    /*copy_data*/ nullptr,
-    /*new_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bTransLikeConstraint>,
+    /*new_data*/ constraint_new_data_default<bTransLikeConstraint>,
     /*get_constraint_targets*/ translike_get_tars,
     /*flush_constraint_targets*/ translike_flush_tars,
     /*get_target_matrix*/ default_get_tarmat_full_bbone,
@@ -2437,12 +2450,13 @@ static bConstraintTypeInfo CTI_TRANSLIKE = {
 
 /* ---------- Maintain Volume ---------- */
 
-static void samevolume_new_data(void *cdata)
+static void *samevolume_new_data()
 {
-  bSameVolumeConstraint *data = static_cast<bSameVolumeConstraint *>(cdata);
+  bSameVolumeConstraint *data = MEM_new<bSameVolumeConstraint>(__func__);
 
   data->free_axis = SAMEVOL_Y;
   data->volume = 1.0f;
+  return data;
 }
 
 static void samevolume_evaluate(bConstraint *con,
@@ -2493,12 +2507,11 @@ static void samevolume_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_SAMEVOL = {
     /*type*/ CONSTRAINT_TYPE_SAMEVOL,
-    /*size*/ sizeof(bSameVolumeConstraint),
     /*name*/ N_("Maintain Volume"),
     /*struct_name*/ "bSameVolumeConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bSameVolumeConstraint>,
     /*id_looper*/ nullptr,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bSameVolumeConstraint>,
     /*new_data*/ samevolume_new_data,
     /*get_constraint_targets*/ nullptr,
     /*flush_constraint_targets*/ nullptr,
@@ -2514,14 +2527,19 @@ static void armdef_free(bConstraint *con)
 
   /* Target list. */
   data->targets.free_no_destruct();
+  MEM_delete(data);
 }
 
-static void armdef_copy(bConstraint *con, bConstraint *srccon)
+static void *armdef_copy(const bConstraint *srccon)
 {
-  bArmatureConstraint *pcon = static_cast<bArmatureConstraint *>(con->data);
-  bArmatureConstraint *opcon = static_cast<bArmatureConstraint *>(srccon->data);
+  const bArmatureConstraint *src = static_cast<const bArmatureConstraint *>(srccon->data);
+  bArmatureConstraint *dst = MEM_new<bArmatureConstraint>(__func__, *src);
 
-  BLI_duplicatelist(&pcon->targets, &opcon->targets);
+  dst->targets.clear_no_delete();
+  for (const bConstraintTarget &ct : src->targets) {
+    BLI_addtail(&dst->targets, MEM_dupalloc(&ct));
+  }
+  return dst;
 }
 
 static int armdef_get_tars(bConstraint *con, ListBaseT<bConstraintTarget> *list)
@@ -2749,13 +2767,12 @@ static void armdef_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_ARMATURE = {
     /*type*/ CONSTRAINT_TYPE_ARMATURE,
-    /*size*/ sizeof(bArmatureConstraint),
     /*name*/ N_("Armature"),
     /*struct_name*/ "bArmatureConstraint",
     /*free_data*/ armdef_free,
     /*id_looper*/ armdef_id_looper,
     /*copy_data*/ armdef_copy,
-    /*new_data*/ nullptr,
+    /*new_data*/ constraint_new_data_default<bArmatureConstraint>,
     /*get_constraint_targets*/ armdef_get_tars,
     /*flush_constraint_targets*/ nullptr,
     /*get_target_matrix*/ armdef_get_tarmat,
@@ -2764,15 +2781,16 @@ static bConstraintTypeInfo CTI_ARMATURE = {
 
 /* -------- Action Constraint ----------- */
 
-static void actcon_new_data(void *cdata)
+static void *actcon_new_data()
 {
-  bActionConstraint *data = static_cast<bActionConstraint *>(cdata);
+  bActionConstraint *data = MEM_new<bActionConstraint>(__func__);
 
   /* set type to 20 (Loc X), as 0 is Rot X for backwards compatibility */
   data->type = 20;
 
   /* Set the mix mode to After Original with anti-shear scale handling. */
   data->mix_mode = ACTCON_MIX_AFTER;
+  return data;
 }
 
 static void actcon_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -3008,12 +3026,11 @@ static void actcon_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_ACTION = {
     /*type*/ CONSTRAINT_TYPE_ACTION,
-    /*size*/ sizeof(bActionConstraint),
     /*name*/ N_("Action"),
     /*struct_name*/ "bActionConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bActionConstraint>,
     /*id_looper*/ actcon_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bActionConstraint>,
     /*new_data*/ actcon_new_data,
     /*get_constraint_targets*/ actcon_get_tars,
     /*flush_constraint_targets*/ actcon_flush_tars,
@@ -3023,12 +3040,13 @@ static bConstraintTypeInfo CTI_ACTION = {
 
 /* --------- Locked Track ---------- */
 
-static void locktrack_new_data(void *cdata)
+static void *locktrack_new_data()
 {
-  bLockTrackConstraint *data = static_cast<bLockTrackConstraint *>(cdata);
+  bLockTrackConstraint *data = MEM_new<bLockTrackConstraint>(__func__);
 
   data->trackflag = TRACK_Y;
   data->lockflag = LOCK_Z;
+  return data;
 }
 
 static void locktrack_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -3328,12 +3346,11 @@ static void locktrack_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_LOCKTRACK = {
     /*type*/ CONSTRAINT_TYPE_LOCKTRACK,
-    /*size*/ sizeof(bLockTrackConstraint),
     /*name*/ N_("Locked Track"),
     /*struct_name*/ "bLockTrackConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bLockTrackConstraint>,
     /*id_looper*/ locktrack_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bLockTrackConstraint>,
     /*new_data*/ locktrack_new_data,
     /*get_constraint_targets*/ locktrack_get_tars,
     /*flush_constraint_targets*/ locktrack_flush_tars,
@@ -3343,11 +3360,12 @@ static bConstraintTypeInfo CTI_LOCKTRACK = {
 
 /* ---------- Limit Distance Constraint ----------- */
 
-static void distlimit_new_data(void *cdata)
+static void *distlimit_new_data()
 {
-  bDistLimitConstraint *data = static_cast<bDistLimitConstraint *>(cdata);
+  bDistLimitConstraint *data = MEM_new<bDistLimitConstraint>(__func__);
 
   data->dist = 0.0f;
+  return data;
 }
 
 static void distlimit_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -3474,12 +3492,11 @@ static void distlimit_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_DISTLIMIT = {
     /*type*/ CONSTRAINT_TYPE_DISTLIMIT,
-    /*size*/ sizeof(bDistLimitConstraint),
     /*name*/ N_("Limit Distance"),
     /*struct_name*/ "bDistLimitConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bDistLimitConstraint>,
     /*id_looper*/ distlimit_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bDistLimitConstraint>,
     /*new_data*/ distlimit_new_data,
     /*get_constraint_targets*/ distlimit_get_tars,
     /*flush_constraint_targets*/ distlimit_flush_tars,
@@ -3489,9 +3506,9 @@ static bConstraintTypeInfo CTI_DISTLIMIT = {
 
 /* ---------- Stretch To ------------ */
 
-static void stretchto_new_data(void *cdata)
+static void *stretchto_new_data()
 {
-  bStretchToConstraint *data = static_cast<bStretchToConstraint *>(cdata);
+  bStretchToConstraint *data = MEM_new<bStretchToConstraint>(__func__);
 
   data->volmode = eStretchTo_VolMode{};
   data->plane = SWING_Y;
@@ -3499,6 +3516,7 @@ static void stretchto_new_data(void *cdata)
   data->bulge = 1.0;
   data->bulge_max = 1.0f;
   data->bulge_min = 1.0f;
+  return data;
 }
 
 static void stretchto_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -3687,12 +3705,11 @@ static void stretchto_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_STRETCHTO = {
     /*type*/ CONSTRAINT_TYPE_STRETCHTO,
-    /*size*/ sizeof(bStretchToConstraint),
     /*name*/ N_("Stretch To"),
     /*struct_name*/ "bStretchToConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bStretchToConstraint>,
     /*id_looper*/ stretchto_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bStretchToConstraint>,
     /*new_data*/ stretchto_new_data,
     /*get_constraint_targets*/ stretchto_get_tars,
     /*flush_constraint_targets*/ stretchto_flush_tars,
@@ -3702,13 +3719,14 @@ static bConstraintTypeInfo CTI_STRETCHTO = {
 
 /* ---------- Floor ------------ */
 
-static void minmax_new_data(void *cdata)
+static void *minmax_new_data()
 {
-  bMinMaxConstraint *data = static_cast<bMinMaxConstraint *>(cdata);
+  bMinMaxConstraint *data = MEM_new<bMinMaxConstraint>(__func__);
 
   data->minmaxflag = TRACK_Z;
   data->offset = 0.0f;
   data->flag = eFloor_Flags{};
+  return data;
 }
 
 static void minmax_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -3820,12 +3838,11 @@ static void minmax_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_MINMAX = {
     /*type*/ CONSTRAINT_TYPE_MINMAX,
-    /*size*/ sizeof(bMinMaxConstraint),
     /*name*/ N_("Floor"),
     /*struct_name*/ "bMinMaxConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bMinMaxConstraint>,
     /*id_looper*/ minmax_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bMinMaxConstraint>,
     /*new_data*/ minmax_new_data,
     /*get_constraint_targets*/ minmax_get_tars,
     /*flush_constraint_targets*/ minmax_flush_tars,
@@ -4006,13 +4023,12 @@ static void clampto_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_CLAMPTO = {
     /*type*/ CONSTRAINT_TYPE_CLAMPTO,
-    /*size*/ sizeof(bClampToConstraint),
     /*name*/ N_("Clamp To"),
     /*struct_name*/ "bClampToConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bClampToConstraint>,
     /*id_looper*/ clampto_id_looper,
-    /*copy_data*/ nullptr,
-    /*new_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bClampToConstraint>,
+    /*new_data*/ constraint_new_data_default<bClampToConstraint>,
     /*get_constraint_targets*/ clampto_get_tars,
     /*flush_constraint_targets*/ clampto_flush_tars,
     /*get_target_matrix*/ clampto_get_tarmat,
@@ -4021,9 +4037,9 @@ static bConstraintTypeInfo CTI_CLAMPTO = {
 
 /* ---------- Transform Constraint ----------- */
 
-static void transform_new_data(void *cdata)
+static void *transform_new_data()
 {
-  bTransformConstraint *data = static_cast<bTransformConstraint *>(cdata);
+  bTransformConstraint *data = MEM_new<bTransformConstraint>(__func__);
 
   data->map[0] = 0;
   data->map[1] = 1;
@@ -4033,6 +4049,7 @@ static void transform_new_data(void *cdata)
     data->from_min_scale[i] = data->from_max_scale[i] = 1.0f;
     data->to_min_scale[i] = data->to_max_scale[i] = 1.0f;
   }
+  return data;
 }
 
 static void transform_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -4219,12 +4236,11 @@ static void transform_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_TRANSFORM = {
     /*type*/ CONSTRAINT_TYPE_TRANSFORM,
-    /*size*/ sizeof(bTransformConstraint),
     /*name*/ N_("Transformation"),
     /*struct_name*/ "bTransformConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bTransformConstraint>,
     /*id_looper*/ transform_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bTransformConstraint>,
     /*new_data*/ transform_new_data,
     /*get_constraint_targets*/ transform_get_tars,
     /*flush_constraint_targets*/ transform_flush_tars,
@@ -4242,12 +4258,13 @@ static void shrinkwrap_id_looper(bConstraint *con, ConstraintIDFunc func, void *
   func(con, reinterpret_cast<ID **>(&data->target), false, userdata);
 }
 
-static void shrinkwrap_new_data(void *cdata)
+static void *shrinkwrap_new_data()
 {
-  bShrinkwrapConstraint *data = static_cast<bShrinkwrapConstraint *>(cdata);
+  bShrinkwrapConstraint *data = MEM_new<bShrinkwrapConstraint>(__func__);
 
   data->projAxis = OB_POSZ;
   data->projAxisSpace = CONSTRAINT_SPACE_LOCAL;
+  return data;
 }
 
 static int shrinkwrap_get_tars(bConstraint *con, ListBaseT<bConstraintTarget> *list)
@@ -4460,12 +4477,11 @@ static void shrinkwrap_evaluate(bConstraint * /*con*/,
 
 static bConstraintTypeInfo CTI_SHRINKWRAP = {
     /*type*/ CONSTRAINT_TYPE_SHRINKWRAP,
-    /*size*/ sizeof(bShrinkwrapConstraint),
     /*name*/ N_("Shrinkwrap"),
     /*struct_name*/ "bShrinkwrapConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bShrinkwrapConstraint>,
     /*id_looper*/ shrinkwrap_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bShrinkwrapConstraint>,
     /*new_data*/ shrinkwrap_new_data,
     /*get_constraint_targets*/ shrinkwrap_get_tars,
     /*flush_constraint_targets*/ shrinkwrap_flush_tars,
@@ -4475,11 +4491,12 @@ static bConstraintTypeInfo CTI_SHRINKWRAP = {
 
 /* --------- Damped Track ---------- */
 
-static void damptrack_new_data(void *cdata)
+static void *damptrack_new_data()
 {
-  bDampTrackConstraint *data = static_cast<bDampTrackConstraint *>(cdata);
+  bDampTrackConstraint *data = MEM_new<bDampTrackConstraint>(__func__);
 
   data->trackflag = TRACK_Y;
+  return data;
 }
 
 static void damptrack_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -4630,12 +4647,11 @@ static void damptrack_do_transform(float matrix[4][4], const float tarvec_in[3],
 
 static bConstraintTypeInfo CTI_DAMPTRACK = {
     /*type*/ CONSTRAINT_TYPE_DAMPTRACK,
-    /*size*/ sizeof(bDampTrackConstraint),
     /*name*/ N_("Damped Track"),
     /*struct_name*/ "bDampTrackConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bDampTrackConstraint>,
     /*id_looper*/ damptrack_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bDampTrackConstraint>,
     /*new_data*/ damptrack_new_data,
     /*get_constraint_targets*/ damptrack_get_tars,
     /*flush_constraint_targets*/ damptrack_flush_tars,
@@ -4651,20 +4667,22 @@ static void splineik_free(bConstraint *con)
 
   /* binding array */
   MEM_SAFE_DELETE(data->points);
+  MEM_delete(data);
 }
 
-static void splineik_copy(bConstraint *con, bConstraint *srccon)
+static void *splineik_copy(const bConstraint *srccon)
 {
-  bSplineIKConstraint *src = static_cast<bSplineIKConstraint *>(srccon->data);
-  bSplineIKConstraint *dst = static_cast<bSplineIKConstraint *>(con->data);
+  const bSplineIKConstraint *src = static_cast<const bSplineIKConstraint *>(srccon->data);
+  bSplineIKConstraint *dst = MEM_new<bSplineIKConstraint>(__func__, *src);
 
   /* copy the binding array */
   dst->points = MEM_dupalloc(src->points);
+  return dst;
 }
 
-static void splineik_new_data(void *cdata)
+static void *splineik_new_data()
 {
-  bSplineIKConstraint *data = static_cast<bSplineIKConstraint *>(cdata);
+  bSplineIKConstraint *data = MEM_new<bSplineIKConstraint>(__func__);
 
   data->chainlen = 1;
   data->bulge = 1.0;
@@ -4673,6 +4691,7 @@ static void splineik_new_data(void *cdata)
 
   data->yScaleMode = CONSTRAINT_SPLINEIK_YS_FIT_CURVE;
   data->flag = CONSTRAINT_SPLINEIK_USE_ORIGINAL_SCALE;
+  return data;
 }
 
 static void splineik_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -4724,7 +4743,6 @@ static bool splineik_get_tarmat(Depsgraph * /*depsgraph*/,
 
 static bConstraintTypeInfo CTI_SPLINEIK = {
     /*type*/ CONSTRAINT_TYPE_SPLINEIK,
-    /*size*/ sizeof(bSplineIKConstraint),
     /*name*/ N_("Spline IK"),
     /*struct_name*/ "bSplineIKConstraint",
     /*free_data*/ splineik_free,
@@ -4854,13 +4872,12 @@ static void pivotcon_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_PIVOT = {
     /*type*/ CONSTRAINT_TYPE_PIVOT,
-    /*size*/ sizeof(bPivotConstraint),
     /*name*/ N_("Pivot"),
     /*struct_name*/ "bPivotConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bPivotConstraint>,
     /*id_looper*/ pivotcon_id_looper,
-    /*copy_data*/ nullptr,
-    /*new_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bPivotConstraint>,
+    /*new_data*/ constraint_new_data_default<bPivotConstraint>,
     /* XXX: might be needed to get 'normal' pivot behavior. */
     /*get_constraint_targets*/ pivotcon_get_tars,
     /*flush_constraint_targets*/ pivotcon_flush_tars,
@@ -4870,12 +4887,13 @@ static bConstraintTypeInfo CTI_PIVOT = {
 
 /* ----------- Follow Track ------------- */
 
-static void followtrack_new_data(void *cdata)
+static void *followtrack_new_data()
 {
-  bFollowTrackConstraint *data = static_cast<bFollowTrackConstraint *>(cdata);
+  bFollowTrackConstraint *data = MEM_new<bFollowTrackConstraint>(__func__);
 
   data->clip = nullptr;
   data->flag |= FOLLOWTRACK_ACTIVECLIP;
+  return data;
 }
 
 static void followtrack_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -5273,12 +5291,11 @@ static void followtrack_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_FOLLOWTRACK = {
     /*type*/ CONSTRAINT_TYPE_FOLLOWTRACK,
-    /*size*/ sizeof(bFollowTrackConstraint),
     /*name*/ N_("Follow Track"),
     /*struct_name*/ "bFollowTrackConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bFollowTrackConstraint>,
     /*id_looper*/ followtrack_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bFollowTrackConstraint>,
     /*new_data*/ followtrack_new_data,
     /*get_constraint_targets*/ nullptr,
     /*flush_constraint_targets*/ nullptr,
@@ -5288,12 +5305,13 @@ static bConstraintTypeInfo CTI_FOLLOWTRACK = {
 
 /* ----------- Camera Solver ------------- */
 
-static void camerasolver_new_data(void *cdata)
+static void *camerasolver_new_data()
 {
-  bCameraSolverConstraint *data = static_cast<bCameraSolverConstraint *>(cdata);
+  bCameraSolverConstraint *data = MEM_new<bCameraSolverConstraint>(__func__);
 
   data->clip = nullptr;
   data->flag |= CAMERASOLVER_ACTIVECLIP;
+  return data;
 }
 
 static void camerasolver_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -5333,12 +5351,11 @@ static void camerasolver_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_CAMERASOLVER = {
     /*type*/ CONSTRAINT_TYPE_CAMERASOLVER,
-    /*size*/ sizeof(bCameraSolverConstraint),
     /*name*/ N_("Camera Solver"),
     /*struct_name*/ "bCameraSolverConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bCameraSolverConstraint>,
     /*id_looper*/ camerasolver_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bCameraSolverConstraint>,
     /*new_data*/ camerasolver_new_data,
     /*get_constraint_targets*/ nullptr,
     /*flush_constraint_targets*/ nullptr,
@@ -5348,13 +5365,14 @@ static bConstraintTypeInfo CTI_CAMERASOLVER = {
 
 /* ----------- Object Solver ------------- */
 
-static void objectsolver_new_data(void *cdata)
+static void *objectsolver_new_data()
 {
-  bObjectSolverConstraint *data = static_cast<bObjectSolverConstraint *>(cdata);
+  bObjectSolverConstraint *data = MEM_new<bObjectSolverConstraint>(__func__);
 
   data->clip = nullptr;
   data->flag |= OBJECTSOLVER_ACTIVECLIP;
   unit_m4(data->invmat);
+  return data;
 }
 
 static void objectsolver_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -5421,12 +5439,11 @@ static void objectsolver_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_OBJECTSOLVER = {
     /*type*/ CONSTRAINT_TYPE_OBJECTSOLVER,
-    /*size*/ sizeof(bObjectSolverConstraint),
     /*name*/ N_("Object Solver"),
     /*struct_name*/ "bObjectSolverConstraint",
-    /*free_data*/ nullptr,
+    /*free_data*/ constraint_free_data_default<bObjectSolverConstraint>,
     /*id_looper*/ objectsolver_id_looper,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ constraint_copy_data_default<bObjectSolverConstraint>,
     /*new_data*/ objectsolver_new_data,
     /*get_constraint_targets*/ nullptr,
     /*flush_constraint_targets*/ nullptr,
@@ -5489,15 +5506,15 @@ static void transformcache_evaluate(bConstraint *con,
   UNUSED_VARS(targets);
 }
 
-static void transformcache_copy(bConstraint *con, bConstraint *srccon)
+static void *transformcache_copy(const bConstraint *srccon)
 {
-  bTransformCacheConstraint *src = static_cast<bTransformCacheConstraint *>(srccon->data);
-  bTransformCacheConstraint *dst = static_cast<bTransformCacheConstraint *>(con->data);
+  const bTransformCacheConstraint *src = static_cast<const bTransformCacheConstraint *>(
+      srccon->data);
+  bTransformCacheConstraint *dst = MEM_new<bTransformCacheConstraint>(__func__, *src);
 
-  STRNCPY(dst->object_path, src->object_path);
-  dst->cache_file = src->cache_file;
   dst->reader = nullptr;
   dst->reader_object_path[0] = '\0';
+  return dst;
 }
 
 static void transformcache_free(bConstraint *con)
@@ -5508,18 +5525,19 @@ static void transformcache_free(bConstraint *con)
     BKE_cachefile_reader_free(data->cache_file, &data->reader);
     data->reader_object_path[0] = '\0';
   }
+  MEM_delete(data);
 }
 
-static void transformcache_new_data(void *cdata)
+static void *transformcache_new_data()
 {
-  bTransformCacheConstraint *data = static_cast<bTransformCacheConstraint *>(cdata);
+  bTransformCacheConstraint *data = MEM_new<bTransformCacheConstraint>(__func__);
 
   data->cache_file = nullptr;
+  return data;
 }
 
 static bConstraintTypeInfo CTI_TRANSFORM_CACHE = {
     /*type*/ CONSTRAINT_TYPE_TRANSFORM_CACHE,
-    /*size*/ sizeof(bTransformCacheConstraint),
     /*name*/ N_("Transform Cache"),
     /*struct_name*/ "bTransformCacheConstraint",
     /*free_data*/ transformcache_free,
@@ -5620,6 +5638,7 @@ static void geometry_attribute_free_data(bConstraint *con)
 {
   bGeometryAttributeConstraint *data = static_cast<bGeometryAttributeConstraint *>(con->data);
   MEM_SAFE_DELETE(data->attribute_name);
+  MEM_delete(data);
 }
 
 static void geometry_attribute_id_looper(bConstraint *con, ConstraintIDFunc func, void *userdata)
@@ -5628,18 +5647,20 @@ static void geometry_attribute_id_looper(bConstraint *con, ConstraintIDFunc func
   func(con, reinterpret_cast<ID **>(&data->target), false, userdata);
 }
 
-static void geometry_attribute_copy_data(bConstraint *con, bConstraint *srccon)
+static void *geometry_attribute_copy_data(const bConstraint *srccon)
 {
-  const auto *src = static_cast<bGeometryAttributeConstraint *>(srccon->data);
-  auto *dst = static_cast<bGeometryAttributeConstraint *>(con->data);
+  const auto *src = static_cast<const bGeometryAttributeConstraint *>(srccon->data);
+  auto *dst = MEM_new<bGeometryAttributeConstraint>(__func__, *src);
   dst->attribute_name = BLI_strdup_null(src->attribute_name);
+  return dst;
 }
 
-static void geometry_attribute_new_data(void *cdata)
+static void *geometry_attribute_new_data()
 {
-  bGeometryAttributeConstraint *data = static_cast<bGeometryAttributeConstraint *>(cdata);
+  bGeometryAttributeConstraint *data = MEM_new<bGeometryAttributeConstraint>(__func__);
   data->attribute_name = BLI_strdup("position");
   data->flags = MIX_LOC | MIX_ROT | MIX_SCALE;
+  return data;
 }
 
 static int geometry_attribute_get_tars(bConstraint *con, ListBaseT<bConstraintTarget> *list)
@@ -5805,7 +5826,6 @@ static void geometry_attribute_evaluate(bConstraint *con,
 
 static bConstraintTypeInfo CTI_ATTRIBUTE = {
     /*type*/ CONSTRAINT_TYPE_GEOMETRY_ATTRIBUTE,
-    /*size*/ sizeof(bGeometryAttributeConstraint),
     /*name*/ N_("Geometry Attribute"),
     /*struct_name*/ "bGeometryAttributeConstraint",
     /*free_data*/ geometry_attribute_free_data,
@@ -5936,21 +5956,15 @@ void BKE_constraint_free_data_ex(bConstraint *con, bool do_id_user)
 {
   if (con->data) {
     const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(con);
+    /* Data of constraints with unknown types is not read from files. */
+    BLI_assert(cti);
 
-    if (cti) {
-      /* perform any special freeing constraint may have */
-      if (cti->free_data) {
-        cti->free_data(con);
-      }
-
-      /* unlink the referenced resources it uses */
-      if (do_id_user) {
-        con_invoke_id_looper(cti, con, con_unlink_refs_cb, IDWALK_NOP, nullptr);
-      }
+    /* unlink the referenced resources it uses */
+    if (do_id_user) {
+      con_invoke_id_looper(cti, con, con_unlink_refs_cb, IDWALK_NOP, nullptr);
     }
 
-    /* free constraint data now */
-    MEM_delete_void(con->data);
+    cti->free_data(con);
   }
 }
 
@@ -6148,13 +6162,7 @@ static bConstraint *add_new_constraint_internal(const char *name, eBConstraint_T
 
   /* Determine a basic name, and info */
   if (cti) {
-    /* initialize constraint data */
-    con->data = MEM_new_zeroed(cti->size, cti->struct_name);
-
-    /* only constraints that change any settings need this */
-    if (cti->new_data) {
-      cti->new_data(con->data);
-    }
+    con->data = cti->new_data();
 
     /* if no name is provided, use the type of the constraint as the name */
     newName = (name && name[0]) ? name : DATA_(cti->name);
@@ -6316,21 +6324,14 @@ static void constraint_copy_data_ex(bConstraint *dst,
 
   /* make a new copy of the constraint's data */
   if (cti && src->data) {
-    dst->data = MEM_new_uninitialized(cti->size, cti->struct_name);
-    memcpy(dst->data, src->data, cti->size);
+    dst->data = cti->copy_data(src);
   }
   else {
     BLI_assert(src->data == nullptr);
     dst->data = nullptr;
   }
 
-  /* only do specific constraints if required */
   if (cti) {
-    /* perform custom copying operations if needed */
-    if (cti->copy_data) {
-      cti->copy_data(dst, src);
-    }
-
     /* Fix user-counts for all referenced data that need it. */
     if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
       con_invoke_id_looper(cti, dst, con_fix_copied_refs_cb, IDWALK_NOP, nullptr);
@@ -6375,18 +6376,13 @@ void BKE_constraints_copy_ex(ListBaseT<bConstraint> *dst,
                              const int flag,
                              bool do_extern)
 {
-  bConstraint *con, *srccon;
-
   dst->clear_no_delete();
-  BLI_duplicatelist(dst, src);
-
-  for (con = dst->first(), srccon = src->first(); con && srccon;
-       srccon = srccon->next, con = con->next)
-  {
-    constraint_copy_data_ex(con, srccon, flag, do_extern);
+  for (bConstraint &src_con : *src) {
+    bConstraint *con = BKE_constraint_duplicate_ex(&src_con, flag, do_extern);
     if ((flag & LIB_ID_COPY_NO_LIB_OVERRIDE_LOCAL_DATA_FLAG) == 0) {
       con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
     }
+    BLI_addtail(dst, con);
   }
 }
 
