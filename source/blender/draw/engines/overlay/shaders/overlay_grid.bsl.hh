@@ -17,6 +17,7 @@
 
 #include "gpu_shader_compat.hh"
 #include "gpu_shader_math_base.bsl.hh"
+#include "gpu_shader_math_vector_compare.bsl.hh"
 #include "gpu_shader_utildefines.bsl.hh"
 
 #include "draw_view.bsl.hh"
@@ -136,6 +137,8 @@ struct Grid {
   [[uniform(0)]] const float4 (&steps)[OVERLAY_GRID_STEPS_LEN];
   /* Flags toggling grid plane, visible axes, and miscellaneous camera state. */
   [[push_constant]] const int flags;
+  /* Toggle for if the current draw does the grid or the major axes. */
+  [[push_constant]] const bool is_major_axis_draw;
   /* Index of current grid draw. */
   [[push_constant]] const int grid_iter;
   /* Nr. of lines along an axis. */
@@ -152,11 +155,11 @@ struct Grid {
   {
     switch (axis) {
       case Axis::X:
-        return flag_test(flags, AXIS_X);
+        return flag_test(flags, SHOW_AXIS_X);
       case Axis::Y:
-        return flag_test(flags, AXIS_Y);
+        return flag_test(flags, SHOW_AXIS_Y);
       case Axis::Z:
-        return flag_test(flags, AXIS_Z);
+        return flag_test(flags, SHOW_AXIS_Z);
       default:
         return false;
     }
@@ -184,18 +187,18 @@ struct Grid {
   }
 
   /* Get bounding box for the grid's clipping region. */
-  BBox world_bbox(Plane plane, Axis axis, int level, bool is_major_axis) const
+  BBox world_bbox(Plane plane, Axis axis, int level) const
   {
     if (flag_test(flags, GRID_SIMA)) {
       /* SpaceImage views simply clip to a region. */
       return BBox{.minv = float3(0.0f), .maxv = float3(clip_dist.xy, 1.0f)};
     }
-    if (is_major_axis && orthogonal_axis(plane) == axis) {
+    if (is_major_axis_draw && orthogonal_axis(plane) == axis) {
       /* Orthogonal axis is not clipped. */
       return BBox{.minv = float3(-FLT_MAX), .maxv = float3(FLT_MAX)};
     }
     /* Regular views clip to push constant. */
-    const float3 offset = step_offset(plane, axis, level, is_major_axis);
+    const float3 offset = step_offset(plane, axis, level);
     return BBox{.minv = offset - clip_dist, .maxv = offset + clip_dist};
   }
 
@@ -207,7 +210,7 @@ struct Grid {
   }
 
   /** Get the correct, rounded offset for a grid line to move/snap along axes. */
-  float3 step_offset(Plane plane, Axis axis, int level, bool is_major_axis = false) const
+  float3 step_offset(Plane plane, Axis axis, int level) const
   {
     /* Load camera offsets along line axis, and flipped axis on the same plane. */
     const Axis flip = flip_axis(plane, axis);
@@ -216,7 +219,7 @@ struct Grid {
     /* All (major, minor) lines move along the line axis. */
     float3 offset = float3(0.0f);
     swizzle_axis_set(offset, axis_offset, axis);
-    if (!is_major_axis) {
+    if (!is_major_axis_draw) {
       /* Minor lines also snap along the flipped axis. Major lines go through origin. */
       const float step = step_size(axis, level);
       swizzle_axis_set(offset, round(flip_offset / step) * step, flip);
@@ -239,21 +242,16 @@ struct Line {
   /* Axis and plane define the line's placement. */
   Axis axis;
   Plane plane;
-  /* Lines are either regular, or one of the colored axes. */
-  bool is_major_axis;
 
   /**
-   * Create a floor grid on the XY plane, with major axis lines added beyond the
-   * range of `num_lines`. The grid centers on origin, and spans [-1, 1] on X/Y.
+   * Create a floor grid on the XY plane, with major axes through origin.
+   * The grid centers on origin, and spans [-1, 1] on X/Y.
+   * Major axes intersect origin, and span [-1, 1] on X/Y/Z.
    */
-  static Line create(uint vert_id, uint num_lines, uint num_levels)
+  static Line create(uint vert_id, uint num_lines, uint num_levels, bool is_major_axis_line)
   {
-    /* Value num_lines is along one axis; so num_verts is two axes, times two endpoints,
-     * times nr. of levels, times num_lines. */
-    const uint num_verts = 4u * num_lines * num_levels;
-    /* Any vertex past num_verts adds axis lines on top. */
-    return vert_id < num_verts ? Line::create_line_impl(vert_id, num_lines, num_levels) :
-                                 Line::create_axis_impl(vert_id - num_verts, num_levels);
+    return is_major_axis_line ? Line::create_axis_impl(vert_id, num_levels) :
+                                Line::create_line_impl(vert_id, num_lines, num_levels);
   }
 
   /**
@@ -262,11 +260,7 @@ struct Line {
    */
   Line local_to_world([[resource_table]] const Grid &grid) const
   {
-    Line ws_line = {
-        .level = grid.world_level(level),
-        .plane = grid.world_plane(),
-        .is_major_axis = is_major_axis,
-    };
+    Line ws_line = {.level = grid.world_level(level), .plane = grid.world_plane()};
     /* Rotate grid to correct plane. */
     ws_line.axis = rotate_to_plane(ws_line.plane, axis);
     ws_line.P = rotate_to_plane(ws_line.plane, P);
@@ -274,13 +268,12 @@ struct Line {
     ws_line.P *= max(float(grid.num_lines >> 1u), 1.0f);
     /* Scale and offset grid lines, so each level follows the camera in level-appropriate steps. */
     ws_line.P = ws_line.P * grid.step_size(ws_line.axis, ws_line.level) +
-                grid.step_offset(
-                    ws_line.plane, ws_line.axis, ws_line.level, ws_line.is_major_axis);
+                grid.step_offset(ws_line.plane, ws_line.axis, ws_line.level);
     /* Apply additional SpaceImage constraints. */
     if (flag_test(grid.flags, GRID_SIMA)) {
-      /* Hardcode z to place the grid in front of/behind image overlays, and always behind mesh
-       * UVs. See `overlay_edit_uv_edges_vert.glsl` for the full z-order. */
-      ws_line.P.z = flag_test(grid.flags, GRID_OVER_IMAGE) ? 0.74f : 0.76f;
+      /* Set z to place the grid in front of/behind images/UDIMS (#156275), and always behind the
+       * UV mesh. See `overlay_edit_uv.bsl.hh` for the full z-order. */
+      ws_line.P.z = flag_test(grid.flags, GRID_OVER_IMAGE) ? 0.45f : 0.76f;
     }
     return ws_line;
   }
@@ -302,7 +295,7 @@ struct Line {
  private:
   static Line create_line_impl(uint vert_id, uint num_lines, uint num_levels)
   {
-    Line line = {.plane = Plane::XY, .is_major_axis = false};
+    Line line = {.plane = Plane::XY};
     /* Every pair of verts forms a line, indicated by bit 0.
      * Every pair of lines flips floor axis, indicated by bit 1.
      * Every set of num_lines lines encodes a level, overlapped. */
@@ -325,7 +318,7 @@ struct Line {
 
   static Line create_axis_impl(uint vert_id, uint num_levels)
   {
-    Line line = {.plane = Plane::XY, .is_major_axis = true};
+    Line line = {.plane = Plane::XY};
     /* Every pair of verts forms a line, indicated by bit 0.
      * Every pair of lines rotates X-, Y-, Z-axes, indicated by bit 1.
      * For an axis line, the top-most draw level is used. */
@@ -351,10 +344,10 @@ bool line_outside_bounds(BBox bbox, Line &ws_line)
   return clip_min != clip_max;
 }
 
-/** Discard orthogonal lines if they are disabled. */
-bool line_orthogonal_unused(Line ws_line, [[resource_table]] const Grid &grid)
+/** Discard axis lines if they are disabled. */
+bool line_axis_unused(Line ws_line, [[resource_table]] const Grid &grid)
 {
-  return ws_line.is_orthogonal() && !grid.is_major_axis_enabled(ws_line.axis);
+  return grid.is_major_axis_draw && !grid.is_major_axis_enabled(ws_line.axis);
 }
 
 /** Discard lines if their level exceeds the maximum. */
@@ -364,16 +357,22 @@ bool line_level_exceeded(Line ws_line)
 }
 
 /** Discard lines if they are overlapped by higher-level or axis lines. */
-bool line_occluded(Line ls_line,
-                   Line ws_line,
-                   ViewMatrices view,
-                   [[resource_table]] const Grid &grid)
+bool line_occluded(Line ls_line, Line ws_line, [[resource_table]] const Grid &grid)
 {
+  if (grid.is_major_axis_draw) {
+    /* Never discard axis lines. */
+    return false;
+  }
+  if (flag_test(grid.flags, GRID_SIMA)) {
+    /* Never discard in UV editor. */
+    return false;
+  }
+
   /* Check whether a higher-level grid line occludes this one: given step sizes s1
    * (current) and s2 (one up) and integer position i*s1, compute j = i*s1/s2.
    * If j is close to integer, we can discard the current line. */
   if (uint(ls_line.level) < OVERLAY_GRID_STEPS_DRAW - 1 &&
-      uint(ws_line.level) < OVERLAY_GRID_STEPS_LEN - 1 && view.is_perspective())
+      uint(ws_line.level) < OVERLAY_GRID_STEPS_LEN - 1)
   {
     const Axis other = flip_axis(ws_line.plane, ws_line.axis);
     const float f = swizzle_axis_get<float, float3>(ws_line.P, other);
@@ -383,14 +382,6 @@ bool line_occluded(Line ls_line,
     }
   }
 
-  /* Discard a non-axis line if it is occluded by an axis line. */
-  if (!ws_line.is_major_axis) {
-    const Axis other = flip_axis(ws_line.plane, ws_line.axis);
-    const float f = swizzle_axis_get<float, float3>(ws_line.P, other);
-    if (is_equal(f, 0.0f, 2e-5f)) {
-      return true;
-    }
-  }
   return false;
 }
 
@@ -406,7 +397,8 @@ struct VertOut {
   /* Line data. */
   [[smooth]] float3 lP;
   [[smooth]] float3 wP;
-  [[flat]] float4 color;
+  [[flat]] float alpha;
+  [[flat]] float emphasis;
   /* Anti-aliasing data. */
   [[flat]] float2 edge_start;
   [[no_perspective]] float2 edge_pos;
@@ -431,18 +423,17 @@ struct FragOut {
   position = float4(NAN_FLT);
 
   /* Build local and world-space grid lines. */
-  Line ls_line = Line::create(vert_id, grid.num_lines, OVERLAY_GRID_STEPS_DRAW);
+  Line ls_line = Line::create(
+      vert_id, grid.num_lines, OVERLAY_GRID_STEPS_DRAW, grid.is_major_axis_draw);
   Line ws_line = ls_line.local_to_world(grid);
 
-  const BBox bbox = grid.world_bbox(
-      ws_line.plane, ws_line.axis, ws_line.level, ws_line.is_major_axis);
-  if (
-      /* Lines entirely outside the bounding box are discarded. */
+  const BBox bbox = grid.world_bbox(ws_line.plane, ws_line.axis, ws_line.level);
+  if (/* Lines entirely outside the bounding box are discarded. */
       cull::line_outside_bounds(bbox, ws_line) ||
       /* Unused orthogonal lines disabled lines are discarded. */
-      cull::line_orthogonal_unused(ws_line, grid) ||
+      cull::line_axis_unused(ws_line, grid) ||
       /* Lines occluded by higher-level lines or major lines are discarded. */
-      cull::line_occluded(ls_line, ws_line, view, grid) ||
+      cull::line_occluded(ls_line, ws_line, grid) ||
       /* Lines exceeding level step size information are discarded. */
       cull::line_level_exceeded(ws_line))
   {
@@ -454,37 +445,12 @@ struct FragOut {
   /* Line endpoint stage outputs. */
   v_out.lP = ls_line.P;
   v_out.wP = ws_line.P;
-
-  /* Line color stage output. */
-  if (ws_line.is_major_axis && grid.is_major_axis_enabled(ws_line.axis)) {
-    /* Colored axis line is shown. Alpha is not modified. */
-    if (ws_line.axis == Axis::X) {
-      v_out.color = uni.uniform_buf.colors.grid_axis_x;
-    }
-    else if (ws_line.axis == Axis::Y) {
-      v_out.color = uni.uniform_buf.colors.grid_axis_y;
-    }
-    else { /* Axis::Z */
-      v_out.color = uni.uniform_buf.colors.grid_axis_z;
-    }
-  }
-  else if (flag_test(grid.flags, SHOW_GRID)) {
-    /* Grid (floor) line is shown. Emphasis is interpolated based on grid level. */
-    float emphasis = saturate(float(ls_line.level) - fract(grid.camera_level));
-    v_out.color = mix(uni.uniform_buf.colors.grid, uni.uniform_buf.colors.grid_emphasis, emphasis);
-
-    /* Add fade so the grid rotates in/out lower/higher levels. */
-    v_out.color.a *= saturate(ls_line.level + 1.0f - fract(grid.camera_level));
-    if (!view.is_perspective()) {
-      /* Add pixel-size fade for orthographic and image views to stage output alpha,
-       * as we lack proper df/dx, df/dy. */
-      const float step = grid.step_size(ws_line.axis, ws_line.level);
-      v_out.color.a *= smoothstep(step * 0.25f, step * pow3f(0.25f), uni.uniform_buf.pixel_fac);
-    }
-  }
-  else {
-    /* Grid (floor) is not shown, discard. */
-    return;
+  v_out.emphasis = saturate(float(ls_line.level) - fract(grid.camera_level));
+  v_out.alpha = saturate(ls_line.level + 1.0f - fract(grid.camera_level));
+  if (!view.is_perspective()) {
+    /* Add pixel-size fade for orthographic/planar, as we lack proper df/dx, df/dy. */
+    const float step = grid.step_size(ws_line.axis, ws_line.level);
+    v_out.alpha *= smoothstep(step * 0.25f, step * pow3f(0.25f), uni.uniform_buf.pixel_fac);
   }
 
   position = view.point_world_to_homogenous(ws_line.P);
@@ -509,6 +475,7 @@ struct FragOut {
 }
 
 [[fragment]] void frag([[resource_table]] const Grid &grid,
+                       [[resource_table]] const Uniform &uni,
                        [[resource_table]] const draw::View &views,
                        [[frag_coord]] const float4 &frag_coord,
                        [[in]] const VertOut &v_in,
@@ -517,9 +484,34 @@ struct FragOut {
   const uint view_id = 0;
   const ViewMatrices view = views.get(view_id);
 
-  f_out.color = v_in.color;
+  /* Test if a transformed vertex output overlaps with an active axis line. This means all
+   * lines, axis or not, take that color. Avoids precision shenanigans at extreme scales. */
+  constexpr float axis_epsilon = 2e-7f;
+  const bool3 axis_mask = bool3(flag_test(grid.flags, SHOW_AXIS_X) &&
+                                    is_equal<float2>(v_in.wP.yz, float2(0.0f), axis_epsilon),
+                                flag_test(grid.flags, SHOW_AXIS_Y) &&
+                                    is_equal<float2>(v_in.wP.xz, float2(0.0f), axis_epsilon),
+                                flag_test(grid.flags, SHOW_AXIS_Z) &&
+                                    is_equal<float2>(v_in.wP.xy, float2(0.0f), axis_epsilon));
 
-  /* Amend output with per-fragment alpha. */
+  /* Axis line color is fixed by theme.
+   * Grid line color is a mix of [grid, grid_emphasis], dependent on the level. */
+  if (axis_mask.x) {
+    f_out.color = uni.uniform_buf.colors.grid_axis_x;
+  }
+  else if (axis_mask.y) {
+    f_out.color = uni.uniform_buf.colors.grid_axis_y;
+  }
+  else if (axis_mask.z) {
+    f_out.color = uni.uniform_buf.colors.grid_axis_z;
+  }
+  else if (!grid.is_major_axis_draw) {
+    f_out.color = mix(
+        uni.uniform_buf.colors.grid, uni.uniform_buf.colors.grid_emphasis, v_in.emphasis);
+  }
+  f_out.color.a *= v_in.alpha;
+
+  /* Attenuate output differently in perspective/orthographic. */
   if (view.is_perspective()) {
     /* Compute normalized view vector. */
     float3 V = view.position() - v_in.wP;
@@ -546,7 +538,7 @@ struct FragOut {
       f_out.color.a *= pow2f(length_fade);
     }
 
-    /* Fade floor plane at steep angles. */
+    /* Fade at steep angles. */
     if (grid.world_plane() == Plane::XY) {
       float3 V = -view.forward();
       f_out.color.a *= 1.0f - pow3f(1.0f - abs(V.z));
@@ -572,9 +564,14 @@ struct FragOut {
   }
 
   /* Viewport anti-aliasing output.
-   * #159243: do not output AA information on straight lines in e.g. orthographic views,
-   * as these will periodically lie above/below a pixel, causing shimmering in motion. */
-  if (f_out.color.a != 0.0f && !flag_test(grid.flags, GRID_SIMA | GRID_ALIGNED)) {
+   * - #159243: do not output AA information on straight lines in e.g. orthographic views,
+   *   as these will periodically lie above/below a pixel, causing shimmering in motion.
+   * - Do not output AA information on minor lines that are colored as major axis lines;
+   *   the information below may not share the axis direction.
+   */
+  const bool overlaps_axis = any(axis_mask) && !grid.is_major_axis_draw;
+  if (f_out.color.a != 0.0f && !flag_test(grid.flags, GRID_SIMA | GRID_ALIGNED) && !overlaps_axis)
+  {
     f_out.line = overlay::pack_line_data(frag_coord.xy, v_in.edge_start, v_in.edge_pos);
   }
   else {
