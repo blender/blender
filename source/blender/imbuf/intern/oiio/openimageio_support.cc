@@ -346,13 +346,18 @@ static void oiio_write_prepare(const ImageSpec &file_spec, ImageBuf &orig_buf, I
                            cspan<float>(channel_values, file_spec.nchannels),
                            cspan<std::string>(channel_names, file_spec.nchannels));
   }
-  else if (file_spec.nchannels == 2 && original_channels_count >= 2) {
-    /* Gray-scale + alpha output (#ImColorMode::BW_A). The #ImBuf source replicates gray into
-     * RGB and stores alpha at index 3, so extract {gray, alpha} = {0, 3}. */
-    const int channel_order[] = {0, 3};
-    const float channel_values[] = {0.0f, 1.0f};
-    const std::string channel_names[] = {"Y", "A"};
-    ImageBufAlgo::channels(final_buf, orig_buf, 2, channel_order, channel_values, channel_names);
+  else if (file_spec.nchannels == 2 && original_channels_count >= 3) {
+    /* Gray-scale + alpha output (#ImColorMode::BW_A), compute the luminance
+     * (as with gray-scale output) followed by the alpha channel (ones when there is no alpha).
+     * Two channel sources are already gray-scale + alpha, so they're written as-is. */
+    float weights[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    IMB_colormanagement_get_luminance_coefficients(weights);
+    const int alpha_order[] = {original_channels_count == 4 ? 3 : -1};
+    const float alpha_values[] = {1.0f};
+    ImageBufAlgo::channel_append(
+        final_buf,
+        ImageBufAlgo::channel_sum(orig_buf, {weights, original_channels_count}),
+        ImageBufAlgo::channels(orig_buf, 1, alpha_order, alpha_values));
   }
   else if (original_channels_count != file_spec.nchannels) {
     /* Either trim or fill new channels based on the needed channels count. */
