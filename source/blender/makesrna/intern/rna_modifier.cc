@@ -2716,7 +2716,7 @@ static void rna_GreasePencilTimeModifier_end_frame_set(PointerRNA *ptr, int valu
   tmd->efra = value;
 
   if (tmd->sfra >= tmd->efra) {
-    tmd->sfra = std::max(tmd->efra, MINFRAME);
+    tmd->sfra = std::max(tmd->efra, MINAFRAME);
   }
 }
 
