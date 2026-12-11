@@ -126,7 +126,12 @@ class Meshes : Overlay {
 
     uint4 data_mask = data_mask_get(edit_flag);
 
-    float backwire_opacity = (state.xray_flag_enabled) ? 0.5f : 1.0f;
+    /* Use the X-Ray amount when X-Ray transparency is active. The X-Ray flag can also be on
+     * without it (alpha 1.0, Material Preview and Rendered shading), keep back wires visible. */
+    float backwire_opacity = 1.0f;
+    if (state.xray_flag_enabled) {
+      backwire_opacity = state.xray_enabled ? (1.0f - state.xray_opacity) : 0.5f;
+    }
     float face_alpha = (show_face_overlay_) ? 1.0f : 0.0f;
     float retopology_offset = state.is_depth_only_drawing ? 0.0f : RETOPOLOGY_OFFSET(state.v3d);
     /* Cull back-faces for retopology face pass. This makes it so back-faces are not drawn.
