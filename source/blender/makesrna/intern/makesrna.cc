@@ -2121,7 +2121,7 @@ static void rna_def_property_funcs(FILE *f, StructRNA *srna, PropertyDefRNA *dp)
       EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
 
       if (dp->enumbitflags && eprop->item_fn &&
-          !(eprop->items.data() != nullptr || eprop->set || eprop->set_ex || eprop->set_transform))
+          !(!eprop->items.is_empty() || eprop->set || eprop->set_ex || eprop->set_transform))
       {
         CLOG_ERROR(&LOG,
                    "%s.%s, bitflag enum should not define an `item` callback function, unless "
