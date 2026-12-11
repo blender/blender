@@ -11,6 +11,7 @@ __all__ = (
 import copy
 import io
 import os
+import struct
 import tempfile
 import unittest
 
@@ -973,6 +974,54 @@ class TestImBufFileTypes(unittest.TestCase):
                         self.assertEqual(ibuf_loaded.size, size, msg=msg)
                         self.assertEqual(ibuf_loaded.file_type, type_id, msg=msg)
                         ibuf_loaded.free()
+
+
+class TestImBufTIFFAlphaLoad(unittest.TestCase):
+
+    @staticmethod
+    def tiff_gray_alpha_16bit_bytes(extra_sample):
+        # Uncompressed 2x2 little-endian TIFF, gray & alpha of (0.25, 0.5).
+        width = height = 2
+        data = struct.pack("<2H", 16384, 32768) * (width * height)
+        entries = (
+            (256, 3, (width,)),  # ImageWidth.
+            (257, 3, (height,)),  # ImageLength.
+            (258, 3, (16, 16)),  # BitsPerSample.
+            (259, 3, (1,)),  # Compression: none.
+            (262, 3, (1,)),  # PhotometricInterpretation: black is zero.
+            (273, 4, (8,)),  # StripOffsets.
+            (277, 3, (2,)),  # SamplesPerPixel.
+            (278, 3, (height,)),  # RowsPerStrip.
+            (279, 4, (len(data),)),  # StripByteCounts.
+            (284, 3, (1,)),  # PlanarConfiguration: contiguous.
+            (338, 3, (extra_sample,)),  # ExtraSamples.
+        )
+        ifd = struct.pack("<H", len(entries))
+        for tag, value_type, values in entries:
+            value_format = "<{:d}{:s}".format(len(values), "H" if value_type == 3 else "I")
+            value = struct.pack(value_format, *values).ljust(4, b"\0")
+            ifd += struct.pack("<HHI", tag, value_type, len(values)) + value
+        ifd += struct.pack("<I", 0)
+        return b"II" + struct.pack("<HI", 42, 8 + len(data)) + data + ifd
+
+    def test_tiff_16bit_gray_alpha_mode(self):
+        # Only declared associated alpha loads as premultiplied, unspecified loads as straight.
+        import bpy
+        with tempfile.TemporaryDirectory() as tempdir:
+            # TIFF extra samples, 0: unspecified, 1: associated alpha, 2: unassociated alpha.
+            for extra_sample, alpha_mode_expected in (
+                    (0, "STRAIGHT"),
+                    (1, "PREMUL"),
+                    (2, "STRAIGHT"),
+            ):
+                with self.subTest(extra_sample=extra_sample):
+                    filepath = os.path.join(tempdir, "extra_sample_{:d}.tif".format(extra_sample))
+                    with open(filepath, "wb") as fh:
+                        fh.write(self.tiff_gray_alpha_16bit_bytes(extra_sample))
+                    image = bpy.data.images.load(filepath)
+                    alpha_mode = image.alpha_mode
+                    bpy.data.images.remove(image)
+                    self.assertEqual(alpha_mode, alpha_mode_expected)
 
 
 def main():
