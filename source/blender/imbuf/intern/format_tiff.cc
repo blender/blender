@@ -63,7 +63,7 @@ static std::tuple<WriteContext, ImageSpec> prepare_save_tiff(ImBuf *ibuf, ImBufF
   WriteContext ctx = imb_create_write_context("tif", ibuf, flags, is_16bit);
   ImageSpec file_spec = imb_create_write_spec(ctx, file_channels, data_format);
 
-  if (is_16bit && file_channels == 4) {
+  if (is_16bit && ELEM(file_channels, 2, 4)) {
     file_spec.attribute("oiio:UnassociatedAlpha", 0);
   }
   else {

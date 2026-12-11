@@ -632,6 +632,37 @@ class TestImBufGrayAlpha(unittest.TestCase):
                         self.assertEqual(bw_a[0], bw[0])
                         self.assertEqual(bw_a[3], rgba_bytes_from_packed_int(value)[3])
 
+    @staticmethod
+    def tiff_tag_values(filepath):
+        # Short & long tag values from the first IFD of a little-endian TIFF.
+        with open(filepath, "rb") as fh:
+            data = fh.read()
+        assert data[:2] == b"II"
+        offset = struct.unpack_from("<I", data, 4)[0]
+        tags = {}
+        for i in range(struct.unpack_from("<H", data, offset)[0]):
+            entry_offset = offset + 2 + i * 12
+            tag, value_type, count = struct.unpack_from("<HHI", data, entry_offset)
+            if value_type not in {3, 4}:
+                continue
+            value_format = "<{:d}{:s}".format(count, "H" if value_type == 3 else "I")
+            value_offset = entry_offset + 8
+            if struct.calcsize(value_format) > 4:
+                value_offset = struct.unpack_from("<I", data, value_offset)[0]
+            tags[tag] = struct.unpack_from(value_format, data, value_offset)
+        return tags
+
+    def test_gray_alpha_tiff_marks_alpha(self):
+        if "TIFF" not in imbuf.file_types:
+            self.skipTest("TIFF not supported")
+        with tempfile.TemporaryDirectory() as tempdir:
+            filepath = os.path.join(tempdir, "bw_a.tif")
+            self._write_and_load(filepath, "TIFF", 16, self.PIXELS)
+            tags = self.tiff_tag_values(filepath)
+            # SamplesPerPixel & ExtraSamples (2: unassociated alpha).
+            self.assertEqual(tags.get(277), (2,))
+            self.assertEqual(tags.get(338), (2,))
+
 
 class TestImBufPixelsBytes(unittest.TestCase):
 

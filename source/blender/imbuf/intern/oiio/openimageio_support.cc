@@ -495,6 +495,11 @@ ImageSpec imb_create_write_spec(const WriteContext &ctx, int file_channels, Type
   const int width = ctx.ibuf->x;
   const int height = ctx.ibuf->y;
   ImageSpec file_spec(width, height, file_channels, data_format);
+  if (file_channels == 2) {
+    /* Gray-scale + alpha (#ImColorMode::BW_A). */
+    file_spec.channelnames = {"Y", "A"};
+    file_spec.alpha_channel = 1;
+  }
 
   /* Populate the spec with all common attributes.
    *
