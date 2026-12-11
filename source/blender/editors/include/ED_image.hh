@@ -17,11 +17,16 @@
 
 namespace blender {
 
+namespace ui {
+struct Layout;
+}
+
 struct ARegion;
 struct ImBuf;
 struct Image;
 struct ImageUser;
 struct Main;
+struct RenderSlotStatus;
 struct ReportList;
 struct Scene;
 struct SpaceImage;
@@ -56,6 +61,13 @@ void ED_space_image_render_viewer_set(SpaceImage *sima, bool render_viewer);
 /** Show the scene viewer in one Render Viewer per window, if none shows it yet. */
 void ED_space_image_viewer_activate(Main *bmain, Scene &scene);
 void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer);
+
+/* `image_render_status.cc` */
+
+/** Status of what the Render Viewer displays. */
+RenderSlotStatus ED_space_image_render_status(const bContext *C, const SpaceImage *sima);
+/** Popover button with the render status for the Render Viewer header, of the context space. */
+void uiTemplateRenderStatus(ui::Layout *layout, bContext *C);
 void ED_space_image_auto_set(const bContext *C, SpaceImage *sima);
 Mask *ED_space_image_get_mask(const SpaceImage *sima);
 void ED_space_image_set_mask(bContext *C, SpaceImage *sima, Mask *mask);

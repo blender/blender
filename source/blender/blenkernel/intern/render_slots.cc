@@ -422,21 +422,42 @@ bool BKE_render_slot_active_in_renderer(const Scene *scene)
 
 bool BKE_render_slot_has_result(Scene *scene, const int slot)
 {
+  return BKE_render_slot_status(scene, slot).quality == RenderSlotStatus::Quality::Final;
+}
+
+RenderSlotStatus BKE_render_slot_status(Scene *scene, const int slot)
+{
+  RenderSlotStatus status;
   const RenderSlot *render_slot = BKE_render_slot_get(scene, slot);
   if (render_slot == nullptr) {
-    return false;
-  }
-  if (render_slot->render || (render_slot->flag & RENDER_SLOT_CACHED)) {
-    return true;
-  }
-  if (!(render_slot->flag & RENDER_SLOT_IN_RENDERER)) {
-    return false;
+    return status;
   }
 
-  Render *re = RE_GetSceneRender(scene);
-  const bool has_result = RE_AcquireResultRead(re) != nullptr;
-  RE_ReleaseResult(re);
-  return has_result;
+  status.is_last_slot = render_slot->flag & RENDER_SLOT_IN_RENDERER;
+  status.quality = RenderSlotStatus::Quality::NotRendered;
+
+  /* Cached slots are read from their file only while displayed. */
+  if (render_slot->flag & RENDER_SLOT_CACHED) {
+    status.quality = RenderSlotStatus::Quality::Final;
+    status.frame = render_slot->cache_frame;
+    return status;
+  }
+
+  if (status.is_last_slot) {
+    Render *re = RE_GetSceneRender(scene);
+    if (const RenderResult *rr = RE_AcquireResultRead(re)) {
+      status.quality = RenderSlotStatus::Quality::Final;
+      status.frame = rr->framenr;
+    }
+    RE_ReleaseResult(re);
+    return status;
+  }
+
+  if (render_slot->render) {
+    status.quality = RenderSlotStatus::Quality::Final;
+    status.frame = render_slot->render->framenr;
+  }
+  return status;
 }
 
 /* Remove a slot. Its render result is removed from the renderer if it is in there. */

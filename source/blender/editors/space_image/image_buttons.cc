@@ -28,7 +28,6 @@
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
-#include "BKE_render_slots.hh"
 #include "BKE_screen.hh"
 
 #include "RE_pipeline.h"
@@ -56,71 +55,6 @@
 namespace blender {
 
 /* ********************* callbacks for standard image buttons *************** */
-
-static void ui_imageuser_slot_menu(bContext * /*C*/, ui::Layout *layout, void *image_p)
-{
-  ui::Block *block = layout->block();
-  Image *image = static_cast<Image *>(image_p);
-  Scene *scene = BKE_image_owner_scene(image);
-  if (scene == nullptr) {
-    return;
-  }
-
-  /* It's OK if `has_active_render` is false. */
-  const bool has_active_render = RE_GetSceneRender(scene) != nullptr;
-
-  for (const int slot_id : IndexRange(BKE_render_slots_num(scene))) {
-    const RenderSlot &slot = *BKE_render_slot_get(scene, slot_id);
-    /* Default to "blank" for nicer alignment. */
-    int icon = ICON_BLANK1;
-    if (BKE_render_slot_in_renderer(scene, slot_id)) {
-      if (has_active_render) {
-        icon = ICON_RENDER_RESULT;
-      }
-    }
-    else if (slot.render != nullptr || (slot.flag & RENDER_SLOT_CACHED)) {
-      icon = ICON_DOT;
-    }
-    ui::Button *but = uiDefIconTextBut(block,
-                                       ui::ButtonType::ButMenu,
-                                       icon,
-                                       slot.name,
-                                       0,
-                                       0,
-                                       UI_UNIT_X * 5,
-                                       UI_UNIT_X,
-                                       nullptr,
-                                       "");
-    button_func_set(but, [scene, slot_id](bContext & /*C*/) {
-      BKE_render_slot_set_active(scene, int(slot_id));
-    });
-  }
-
-  layout->separator();
-  uiDefBut(block,
-           ui::ButtonType::Label,
-           IFACE_("Slot"),
-           0,
-           0,
-           UI_UNIT_X * 5,
-           UI_UNIT_Y,
-           nullptr,
-           0.0,
-           0.0,
-           "");
-}
-
-static bool ui_imageuser_slot_menu_step(bContext *C, int direction, void *image_p)
-{
-  Image *image = static_cast<Image *>(image_p);
-  Scene *scene = BKE_image_owner_scene(image);
-
-  if (scene && ED_image_slot_cycle(scene, direction)) {
-    WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
-    return true;
-  }
-  return true;
-}
 
 /* workaround for passing many args */
 struct ImageUI_Data {
@@ -383,12 +317,8 @@ static void image_multiview_cb(bContext *C, void * /*rnd_pt*/, void * /*arg_v*/)
   WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
 }
 
-static void uiblock_layer_pass_buttons(ui::Layout &layout,
-                                       Image *image,
-                                       ImageUser *iuser,
-                                       int w,
-                                       Scene *render_slot_scene,
-                                       const bool is_render_viewer = false)
+static void uiblock_layer_pass_buttons(
+    ui::Layout &layout, Image *image, ImageUser *iuser, int w, const bool is_render_viewer = false)
 {
   ImageUI_Data rnd_pt_local, *rnd_pt = nullptr;
   ui::Block *block = layout.block();
@@ -407,21 +337,6 @@ static void uiblock_layer_pass_buttons(ui::Layout &layout,
 
   rnd_pt_local.image = image;
   rnd_pt_local.iuser = iuser;
-
-  /* menu buts */
-  if (render_slot_scene) {
-    const RenderSlot *slot = BKE_render_slot_get(render_slot_scene,
-                                                 BKE_render_slot_active_index(render_slot_scene));
-    const char *str = slot ? slot->name : "";
-
-    rnd_pt = ui_imageuser_data_copy(&rnd_pt_local);
-    but = uiDefMenuBut(
-        block, ui_imageuser_slot_menu, image, str, 0, 0, wmenu1, UI_UNIT_Y, TIP_("Select Slot"));
-    button_func_menu_step_set(but, ui_imageuser_slot_menu_step);
-    button_funcN_set(but, image_multi_cb, rnd_pt, nullptr);
-    button_type_set_menu_from_pulldown(but);
-    rnd_pt = nullptr;
-  }
 
   /* May rebuild the views of a render result, look up the view after. */
   const ListBaseT<ImageLayer> &layers = BKE_image_layers(image);
@@ -604,7 +519,7 @@ void uiTemplateImage(ui::Layout *layout,
       const float dpi_fac = UI_SCALE_FAC;
       const int menus_width = 230 * dpi_fac;
 
-      uiblock_layer_pass_buttons(*layout, ima, iuser, menus_width, BKE_image_owner_scene(ima));
+      uiblock_layer_pass_buttons(*layout, ima, iuser, menus_width);
     }
 
     return;
@@ -690,7 +605,7 @@ void uiTemplateImage(ui::Layout *layout,
     layout->separator();
 
     const float dpi_fac = UI_SCALE_FAC;
-    uiblock_layer_pass_buttons(*layout, ima, iuser, 230 * dpi_fac, nullptr);
+    uiblock_layer_pass_buttons(*layout, ima, iuser, 230 * dpi_fac);
   }
 
   if (BKE_image_is_animated(ima)) {
@@ -996,7 +911,7 @@ void uiTemplateImageLayers(ui::Layout *layout, bContext * /*C*/, Image *ima, Ima
     /* This width in the Render Viewer matches compositor stages buttons. */
     const int menus_width = is_render_viewer ? 13 * UI_UNIT_X : int(160 * dpi_fac);
 
-    uiblock_layer_pass_buttons(*layout, ima, iuser, menus_width, nullptr, is_render_viewer);
+    uiblock_layer_pass_buttons(*layout, ima, iuser, menus_width, is_render_viewer);
   }
 }
 

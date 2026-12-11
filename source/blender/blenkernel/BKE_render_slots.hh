@@ -14,6 +14,7 @@
  * the session temporary directory, and read while displayed.
  */
 
+#include <cstdint>
 #include <string>
 
 namespace blender {
@@ -23,6 +24,28 @@ struct RenderResult;
 struct RenderSlot;
 struct Render;
 struct Scene;
+
+/** Status of the render in a render slot, or shown in a Render Viewer. */
+struct RenderSlotStatus {
+  enum class Quality : int8_t {
+    /** No render slot. */
+    None,
+    /** Final render. */
+    Final,
+    /** Computed interactively, at #preview_percentage resolution if not 0. */
+    Preview,
+    /** Render in progress. */
+    Rendering,
+    /** The render slot is empty. */
+    NotRendered,
+  };
+
+  Quality quality = Quality::None;
+  /** The render slot is in the renderer, as it was rendered last. */
+  bool is_last_slot = false;
+  int preview_percentage = 0;
+  int frame = 0;
+};
 
 /** Add the last render slot if missing. */
 void BKE_render_slots_ensure(Scene *scene);
@@ -45,6 +68,11 @@ bool BKE_render_slot_in_renderer(const Scene *scene, int slot);
 bool BKE_render_slot_active_in_renderer(const Scene *scene);
 /** Test if \a slot has a render result: in the renderer, in memory or in a cache file. */
 bool BKE_render_slot_has_result(Scene *scene, int slot);
+/**
+ * Status of the render result of \a slot: #Final or #NotRendered. Renders in progress and
+ * interactive compositing are up to the caller.
+ */
+RenderSlotStatus BKE_render_slot_status(Scene *scene, int slot);
 
 /**
  * Call before rendering, to render into a new slot and display it. The last render is

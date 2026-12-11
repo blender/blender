@@ -3140,10 +3140,10 @@ void Layout::decorator(PointerRNA *ptr, const std::optional<StringRefNull> propn
   this->decorator(ptr, prop, index);
 }
 
-void Layout::popover(const bContext *C,
-                     PanelType *pt,
-                     const std::optional<StringRef> name_opt,
-                     int icon)
+Button *Layout::popover(const bContext *C,
+                        PanelType *pt,
+                        const std::optional<StringRef> name_opt,
+                        int icon)
 {
   Layout *layout = this;
   const StringRef name = name_opt.value_or(CTX_IFACE_(pt->translation_context, pt->label));
@@ -3190,23 +3190,24 @@ void Layout::popover(const bContext *C,
   if (!ok) {
     but->flag |= BUT_DISABLED;
   }
+  return but;
 }
 
-void Layout::popover(const bContext *C,
-                     const StringRef panel_type,
-                     std::optional<StringRef> name_opt,
-                     int icon,
-                     PopupAttachDirection direction)
+Button *Layout::popover(const bContext *C,
+                        const StringRef panel_type,
+                        std::optional<StringRef> name_opt,
+                        int icon,
+                        PopupAttachDirection direction)
 {
   PanelType *pt = WM_paneltype_find(panel_type, true);
   if (pt == nullptr) {
     RNA_warning_bare("UILayout.popover(): Panel type not found '%s'",
                      std::string(panel_type).c_str());
-    return;
+    return nullptr;
   }
-  this->popover(C, pt, name_opt, icon);
-  ButtonMenu *popover_button = static_cast<ButtonMenu *>(this->block()->buttons_ptrs.last().get());
+  ButtonMenu *popover_button = static_cast<ButtonMenu *>(this->popover(C, pt, name_opt, icon));
   popover_button->popup_attach_direction = direction;
+  return popover_button;
 }
 
 void Layout::popover_group(

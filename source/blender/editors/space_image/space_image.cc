@@ -1238,6 +1238,12 @@ static void image_header_region_listener(const wmRegionListenerParams *params)
         case ND_TOOLSETTINGS:
           ED_region_tag_redraw(region);
           break;
+        case ND_RENDER_RESULT:
+          /* Render progress in the Render Viewer status. */
+          if (params->area->spacedata.first_as<SpaceImage>()->flag & SI_RENDER_VIEWER) {
+            ED_region_tag_redraw(region);
+          }
+          break;
       }
       break;
     case NC_GEOM:

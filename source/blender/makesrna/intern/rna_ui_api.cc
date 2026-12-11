@@ -77,6 +77,7 @@ enum class TextAlignAnchor : int {
 
 #  include "ED_asset_filter.hh"
 #  include "ED_geometry.hh"
+#  include "ED_image.hh"
 #  include "ED_node.hh"
 #  include "ED_object.hh"
 
@@ -2410,6 +2411,10 @@ void RNA_api_ui_layout(rna::StructBuilder srna)
       .required()
       .rna_pointer();
   func.add_bool("color_management").label("").description("Show color management settings");
+
+  func = srna.add_function("template_render_status", "uiTemplateRenderStatus");
+  func.description("Popover with the status of the render shown in the context Render Viewer");
+  func.use_context();
 
   func = srna.add_function("template_image_stereo_3d", "uiTemplateImageStereo3d");
   func.description("User interface for setting image stereo 3d options");
