@@ -589,6 +589,10 @@ void RE_generate_texturemargin_adjacentfaces(ImBuf *ibuf,
   const bke::AttributeAccessor attributes = mesh->attributes();
   const VArraySpan<float2> uv_map = *attributes.lookup<float2>(name, bke::AttrDomain::Corner);
 
+  if (uv_map.size() == 0) {
+    return;
+  }
+
   render::texturemargin::generate_margin(ibuf,
                                          mask,
                                          margin,
