@@ -44,6 +44,8 @@ struct RenderBuffersInfoData {
   int diffuse_color_id;
   int specular_light_id;
   int specular_color_id;
+  int transmission_light_id;
+  int transmission_color_id;
   int volume_light_id;
   int emission_id;
   int environment_id;
@@ -58,6 +60,8 @@ struct RenderBuffersInfoData {
   int denoising_depth_id;
   int denoising_roughness_id;
   int _pad0;
+  int _pad1;
+  int _pad2;
 };
 
 #ifndef GPU_SHADER

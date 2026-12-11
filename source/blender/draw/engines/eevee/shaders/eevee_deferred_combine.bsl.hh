@@ -20,6 +20,7 @@ struct Combine {
    * present will we instead dynamically look-up ID from the uniform buffer. */
   [[specialization_constant(false)]] bool render_pass_diffuse_light_enabled;
   [[specialization_constant(false)]] bool render_pass_specular_light_enabled;
+  [[specialization_constant(false)]] bool render_pass_transmission_light_enabled;
   [[specialization_constant(false)]] bool render_pass_normal_enabled;
   [[specialization_constant(false)]] bool render_pass_position_enabled;
   [[specialization_constant(false)]] bool render_passes_denoising_depth_enabled;
@@ -110,13 +111,21 @@ void combine_frag([[resource_table]] Combine &srt,
   float3 specular_direct =
       render_passes.load_color(texel, uni.uniform_buf.render_pass.specular_light_id).rgb;
   float3 specular_indirect = float3(0.0f);
-  float3 out_direct = diffuse_direct + specular_direct;
+  float3 transmission_color =
+      render_passes.load_color(texel, uni.uniform_buf.render_pass.transmission_color_id).rgb;
+  float3 transmission_direct =
+      render_passes.load_color(texel, uni.uniform_buf.render_pass.transmission_light_id).rgb;
+  float3 transmission_indirect = float3(0.0f);
+  /* NOTE: The loaded values hold the lighting node light written during the gbuffer pass. */
+  float3 out_direct = diffuse_direct + specular_direct + transmission_direct;
   float3 out_indirect = float3(0.0f);
   float3 average_normal = float3(0.0f);
   /* Denoising render pass data. */
   float average_roughness = 0.0f;
   float3 diffuse_albedo = diffuse_color;
   float3 specular_albedo = specular_color;
+
+  const bool is_thin = reader.read_thickness(gbuf.header, texel).value() == 0.0f;
 
   /* Unroll needed for gbuf.layer access. */
   for (int i = 0; i < 3 /* GBUFFER_LAYER_MAX */; i++) [[unroll]] {
@@ -154,6 +163,13 @@ void combine_frag([[resource_table]] Combine &srt,
           }
         }
 
+        /* We model two transmission event, so the surface color need to be applied twice. */
+        const float3 exit_color = (cl.type == CLOSURE_BSDF_TRANSLUCENT_ID ||
+                                   cl.type == CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID) &&
+                                          !is_thin ?
+                                      square(cl.color) :
+                                      cl.color;
+
         switch (cl.type) {
           case CLOSURE_BSDF_TRANSLUCENT_ID:
           case CLOSURE_BSSRDF_BURLEY_ID:
@@ -161,8 +177,8 @@ void combine_frag([[resource_table]] Combine &srt,
           case CLOSURE_BSDF_OREN_NAYAR_ID:
           case CLOSURE_BSDF_SHEEN_ID:
             diffuse_color += cl.color;
-            diffuse_direct += closure_direct_light * cl.color;
-            diffuse_indirect += closure_indirect_light * cl.color;
+            diffuse_direct += closure_direct_light * exit_color;
+            diffuse_indirect += closure_indirect_light * exit_color;
             if (srt.render_passes_denoising_diffuse_albedo_enabled &&
                 !srt.use_albedo_roughness_weighting)
             {
@@ -170,32 +186,34 @@ void combine_frag([[resource_table]] Combine &srt,
             }
             break;
           case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
-          case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
-          case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
             specular_color += cl.color;
-            specular_direct += closure_direct_light * cl.color;
-            specular_indirect += closure_indirect_light * cl.color;
+            specular_direct += closure_direct_light * exit_color;
+            specular_indirect += closure_indirect_light * exit_color;
             if (srt.render_passes_denoising_specular_albedo_enabled &&
                 !srt.use_albedo_roughness_weighting)
             {
               specular_albedo += cl.color;
             }
             break;
+          case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
+          case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID: {
+            transmission_color += cl.color;
+            transmission_direct += closure_direct_light * exit_color;
+            transmission_indirect += closure_indirect_light * exit_color;
+            if (srt.render_passes_denoising_specular_albedo_enabled &&
+                !srt.use_albedo_roughness_weighting)
+            {
+              specular_albedo += cl.color;
+            }
+            break;
+          }
           case CLOSURE_NONE_ID:
             assert(false);
             break;
         }
 
-        if ((cl.type == CLOSURE_BSDF_TRANSLUCENT_ID ||
-             cl.type == CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID) &&
-            (reader.read_thickness(gbuf.header, texel).value() != 0.0f))
-        {
-          /* We model two transmission event, so the surface color need to be applied twice. */
-          cl.color *= cl.color;
-        }
-
-        out_direct += closure_direct_light * cl.color;
-        out_indirect += closure_indirect_light * cl.color;
+        out_direct += closure_direct_light * exit_color;
+        out_indirect += closure_indirect_light * exit_color;
       }
     }
   }
@@ -223,11 +241,15 @@ void combine_frag([[resource_table]] Combine &srt,
   diffuse_indirect = colorspace::brightness_clamp_max(diffuse_indirect, clamp_indirect);
   specular_direct = colorspace::brightness_clamp_max(specular_direct, clamp_direct);
   specular_indirect = colorspace::brightness_clamp_max(specular_indirect, clamp_indirect);
+  transmission_direct = colorspace::brightness_clamp_max(transmission_direct, clamp_direct);
+  transmission_indirect = colorspace::brightness_clamp_max(transmission_indirect, clamp_indirect);
 
   diffuse_direct *= uni.uniform_buf.clamp.direct_scale;
   diffuse_indirect *= uni.uniform_buf.clamp.indirect_scale;
   specular_direct *= uni.uniform_buf.clamp.direct_scale;
   specular_indirect *= uni.uniform_buf.clamp.indirect_scale;
+  transmission_direct *= uni.uniform_buf.clamp.direct_scale;
+  transmission_indirect *= uni.uniform_buf.clamp.indirect_scale;
 
   /* Light passes. */
   if (srt.render_pass_diffuse_light_enabled) {
@@ -243,6 +265,15 @@ void combine_frag([[resource_table]] Combine &srt,
         texel, uni.uniform_buf.render_pass.specular_color_id, float4(specular_color, 1.0f));
     render_passes.store_color(
         texel, uni.uniform_buf.render_pass.specular_light_id, float4(specular_light, 1.0f));
+  }
+  if (srt.render_pass_transmission_light_enabled) {
+    float3 transmission_light = transmission_direct + transmission_indirect;
+    render_passes.store_color(texel,
+                              uni.uniform_buf.render_pass.transmission_color_id,
+                              float4(transmission_color, 1.0f));
+    render_passes.store_color(texel,
+                              uni.uniform_buf.render_pass.transmission_light_id,
+                              float4(transmission_light, 1.0f));
   }
   if (srt.render_pass_normal_enabled || srt.render_passes_denoising_normal_enabled) {
     float normal_len = length(average_normal);

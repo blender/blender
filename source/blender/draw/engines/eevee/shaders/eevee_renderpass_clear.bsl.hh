@@ -43,8 +43,10 @@ void renderpass_clear_frag([[resource_table]] CryptomatteOutput &cryptomatte,
   render_passes.store_color(texel, uni.uniform_buf.render_pass.position_id, clear_color);
   render_passes.store_color(texel, uni.uniform_buf.render_pass.diffuse_light_id, clear_color);
   render_passes.store_color(texel, uni.uniform_buf.render_pass.specular_light_id, clear_color);
+  render_passes.store_color(texel, uni.uniform_buf.render_pass.transmission_light_id, clear_color);
   render_passes.store_color(texel, uni.uniform_buf.render_pass.diffuse_color_id, clear_color);
   render_passes.store_color(texel, uni.uniform_buf.render_pass.specular_color_id, clear_color);
+  render_passes.store_color(texel, uni.uniform_buf.render_pass.transmission_color_id, clear_color);
   render_passes.store_color(texel, uni.uniform_buf.render_pass.emission_id, clear_color);
   render_passes.store_color(texel, uni.uniform_buf.render_pass.denoising_normal_id, clear_color);
   render_passes.store_color(

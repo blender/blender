@@ -210,22 +210,17 @@ void surf_hybrid([[resource_table]] KernelGlobals &kg,
     if (uni.uniform_buf.render_pass.specular_light_id >= 0 &&
         uni.uniform_buf.render_pass.specular_color_id >= 0)
     {
-      render_passes.store_color(
-          out_texel,
-          uni.uniform_buf.render_pass.specular_light_id,
-          float4(sd.light_accum.glossy_light + sd.light_accum.transmission_light, 1.0f));
-      /* TODO(fclem): Adding color passes together is wrong. Split the passes. */
-      render_passes.store_color(
-          out_texel,
-          uni.uniform_buf.render_pass.specular_color_id,
-          float4(sd.light_accum.glossy_color + sd.light_accum.transmission_color, 1.0f));
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.specular_light_id,
+                                float4(sd.light_accum.glossy_light, 1.0f));
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.specular_color_id,
+                                float4(sd.light_accum.glossy_color, 1.0f));
     }
     else {
       sd.emission += sd.light_accum.glossy_light;
-      sd.emission += sd.light_accum.transmission_light;
     }
 
-#if 0 /* TODO Transmission pass */
     if (uni.uniform_buf.render_pass.transmission_light_id >= 0 &&
         uni.uniform_buf.render_pass.transmission_color_id >= 0)
     {
@@ -239,7 +234,6 @@ void surf_hybrid([[resource_table]] KernelGlobals &kg,
     else {
       sd.emission += sd.light_accum.transmission_light;
     }
-#endif
   }
 
   /* ----- GBuffer output ----- */

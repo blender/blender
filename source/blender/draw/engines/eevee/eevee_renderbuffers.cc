@@ -48,6 +48,10 @@ void RenderBuffers::init()
                                           EEVEE_RENDER_PASS_SPECULAR_COLOR);
   data.specular_color_id = pass_index_get(EEVEE_RENDER_PASS_SPECULAR_COLOR,
                                           EEVEE_RENDER_PASS_SPECULAR_LIGHT);
+  data.transmission_light_id = pass_index_get(EEVEE_RENDER_PASS_TRANSMISSION_LIGHT,
+                                              EEVEE_RENDER_PASS_TRANSMISSION_COLOR);
+  data.transmission_color_id = pass_index_get(EEVEE_RENDER_PASS_TRANSMISSION_COLOR,
+                                              EEVEE_RENDER_PASS_TRANSMISSION_LIGHT);
   data.volume_light_id = pass_index_get(EEVEE_RENDER_PASS_VOLUME_LIGHT);
   data.emission_id = pass_index_get(EEVEE_RENDER_PASS_EMIT);
   data.environment_id = pass_index_get(EEVEE_RENDER_PASS_ENVIRONMENT);

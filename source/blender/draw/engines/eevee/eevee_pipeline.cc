@@ -1013,6 +1013,10 @@ void DeferredLayer::end_sync(bool is_first_pass,
                                "render_pass_specular_light_enabled",
                                (rbuf_data.specular_light_id != -1) ||
                                    (rbuf_data.specular_color_id != -1));
+      pass.specialize_constant(sh,
+                               "render_pass_transmission_light_enabled",
+                               (rbuf_data.transmission_light_id != -1) ||
+                                   (rbuf_data.transmission_color_id != -1));
       pass.specialize_constant(sh, "use_split_radiance", use_split_radiance_);
       pass.specialize_constant(
           sh, "use_radiance_feedback", use_feedback_output_ && do_modify_radiance(inst_));

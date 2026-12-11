@@ -265,6 +265,10 @@ class Film {
         return data_.specular_light_id;
       case EEVEE_RENDER_PASS_SPECULAR_COLOR:
         return data_.specular_color_id;
+      case EEVEE_RENDER_PASS_TRANSMISSION_LIGHT:
+        return data_.transmission_light_id;
+      case EEVEE_RENDER_PASS_TRANSMISSION_COLOR:
+        return data_.transmission_color_id;
       case EEVEE_RENDER_PASS_VOLUME_LIGHT:
         return data_.volume_light_id;
       case EEVEE_RENDER_PASS_EMIT:
@@ -345,6 +349,12 @@ class Film {
         break;
       case EEVEE_RENDER_PASS_SPECULAR_COLOR:
         result.append(RE_PASSNAME_GLOSSY_COLOR);
+        break;
+      case EEVEE_RENDER_PASS_TRANSMISSION_LIGHT:
+        result.append(RE_PASSNAME_TRANSM_DIRECT);
+        break;
+      case EEVEE_RENDER_PASS_TRANSMISSION_COLOR:
+        result.append(RE_PASSNAME_TRANSM_COLOR);
         break;
       case EEVEE_RENDER_PASS_VOLUME_LIGHT:
         result.append(RE_PASSNAME_VOLUME_LIGHT);

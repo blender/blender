@@ -233,6 +233,8 @@ static eViewLayerEEVEEPassType enabled_passes(const ViewLayer *view_layer)
   ENABLE_FROM_LEGACY(GLOSSY_COLOR, SPECULAR_COLOR)
   ENABLE_FROM_LEGACY(DIFFUSE_DIRECT, DIFFUSE_LIGHT)
   ENABLE_FROM_LEGACY(GLOSSY_DIRECT, SPECULAR_LIGHT)
+  ENABLE_FROM_LEGACY(TRANSM_DIRECT, TRANSMISSION_LIGHT)
+  ENABLE_FROM_LEGACY(TRANSM_COLOR, TRANSMISSION_COLOR)
   ENABLE_FROM_LEGACY(ENVIRONMENT, ENVIRONMENT)
   ENABLE_FROM_LEGACY(VECTOR, VECTOR)
 
@@ -294,6 +296,9 @@ static eViewLayerEEVEEPassType with_light_pass_color_dependencies(eViewLayerEEVE
   }
   if (passes & EEVEE_RENDER_PASS_SPECULAR_LIGHT) {
     passes |= EEVEE_RENDER_PASS_SPECULAR_COLOR;
+  }
+  if (passes & EEVEE_RENDER_PASS_TRANSMISSION_LIGHT) {
+    passes |= EEVEE_RENDER_PASS_TRANSMISSION_COLOR;
   }
   return passes;
 }
@@ -453,7 +458,9 @@ void Film::init(const int2 &extent, const rcti *output_rect)
     const eViewLayerEEVEEPassType color_passes_1 = EEVEE_RENDER_PASS_DIFFUSE_LIGHT |
                                                    EEVEE_RENDER_PASS_DIFFUSE_COLOR |
                                                    EEVEE_RENDER_PASS_SPECULAR_LIGHT |
-                                                   EEVEE_RENDER_PASS_SPECULAR_COLOR;
+                                                   EEVEE_RENDER_PASS_SPECULAR_COLOR |
+                                                   EEVEE_RENDER_PASS_TRANSMISSION_LIGHT |
+                                                   EEVEE_RENDER_PASS_TRANSMISSION_COLOR;
     const eViewLayerEEVEEPassType color_passes_2 = EEVEE_RENDER_PASS_VOLUME_LIGHT |
                                                    EEVEE_RENDER_PASS_EMIT |
                                                    EEVEE_RENDER_PASS_ENVIRONMENT |
@@ -539,6 +546,8 @@ void Film::init(const int2 &extent, const rcti *output_rect)
     data_.diffuse_color_id = pass_index_get(EEVEE_RENDER_PASS_DIFFUSE_COLOR);
     data_.specular_light_id = pass_index_get(EEVEE_RENDER_PASS_SPECULAR_LIGHT);
     data_.specular_color_id = pass_index_get(EEVEE_RENDER_PASS_SPECULAR_COLOR);
+    data_.transmission_light_id = pass_index_get(EEVEE_RENDER_PASS_TRANSMISSION_LIGHT);
+    data_.transmission_color_id = pass_index_get(EEVEE_RENDER_PASS_TRANSMISSION_COLOR);
     data_.volume_light_id = pass_index_get(EEVEE_RENDER_PASS_VOLUME_LIGHT);
     data_.emission_id = pass_index_get(EEVEE_RENDER_PASS_EMIT);
     data_.environment_id = pass_index_get(EEVEE_RENDER_PASS_ENVIRONMENT);

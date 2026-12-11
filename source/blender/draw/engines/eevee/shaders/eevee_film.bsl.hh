@@ -1113,8 +1113,10 @@ struct Film {
     if (flag_test(enabled_categories, PASS_CATEGORY_COLOR_1)) {
       float4 diffuse_color_accum = float4(0.0f);
       float4 specular_color_accum = float4(0.0f);
+      float4 transmission_color_accum = float4(0.0f);
       float4 diffuse_light_accum = float4(0.0f);
       float4 specular_light_accum = float4(0.0f);
+      float4 transmission_light_accum = float4(0.0f);
 
       for (int i = 0; i < samples_len; i++) {
         FilmSample src = sample_get(i, texel_film, panoramic_samples);
@@ -1138,6 +1140,16 @@ struct Film {
                      uni.render_pass.specular_light_id,
                      rp_color_tx,
                      specular_light_accum);
+        sample_accum(src,
+                     uni.film.transmission_color_id,
+                     uni.render_pass.transmission_color_id,
+                     rp_color_tx,
+                     transmission_color_accum);
+        sample_accum(src,
+                     uni.film.transmission_light_id,
+                     uni.render_pass.transmission_light_id,
+                     rp_color_tx,
+                     transmission_light_accum);
       }
 
       store_color_and_light(dst,
@@ -1151,6 +1163,12 @@ struct Film {
                             uni.film.specular_light_id,
                             specular_color_accum,
                             specular_light_accum,
+                            out_color);
+      store_color_and_light(dst,
+                            uni.film.transmission_color_id,
+                            uni.film.transmission_light_id,
+                            transmission_color_accum,
+                            transmission_light_accum,
                             out_color);
     }
 
