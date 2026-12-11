@@ -564,18 +564,22 @@ static bool v3d_cursor_is_snap_invert(SnapCursorDataIntern *data_intern, uint8_t
 /** \name Update
  * \{ */
 
-static eSnapMode v3d_cursor_snap_elements(ToolSettings *tool_settings)
+static eSnapMode v3d_cursor_snap_elements(ToolSettings *tool_settings,
+                                          const V3DSnapCursorState *state)
 {
-  if (tool_settings->snap_mode_tools == SCE_SNAP_TO_NONE) {
+  eSnapMode snap_mode = tool_settings->snap_mode_tools;
+  if (snap_mode == SCE_SNAP_TO_NONE) {
     /* Use the snap modes defined in the scene instead. */
-    eSnapMode snap_mode = eSnapMode(tool_settings->snap_mode);
+    snap_mode = tool_settings->snap_mode;
     if ((snap_mode & SCE_SNAP_TO_INCREMENT) && (tool_settings->snap_flag & SCE_SNAP_ABS_GRID)) {
       /* Convert snap to increment to snap to grid. */
       snap_mode |= SCE_SNAP_TO_GRID;
     }
-    return snap_mode;
   }
-  return eSnapMode(tool_settings->snap_mode_tools);
+  if (state->flag & V3D_SNAPCURSOR_IGNORE_GRID) {
+    snap_mode &= ~SCE_SNAP_TO_GRID;
+  }
+  return snap_mode;
 }
 
 static void v3d_cursor_snap_context_ensure(Scene *scene)
@@ -615,7 +619,7 @@ static void v3d_cursor_snap_update(V3DSnapCursorState *state,
   V3DSnapCursorData *snap_data = &data_intern->snap_data;
   ToolSettings *tool_settings = scene->toolsettings;
 
-  eSnapMode snap_elements = v3d_cursor_snap_elements(tool_settings);
+  eSnapMode snap_elements = v3d_cursor_snap_elements(tool_settings, state);
   const bool calc_plane_omat = v3d_cursor_snap_calc_plane();
 
   snap_data->is_enabled = true;

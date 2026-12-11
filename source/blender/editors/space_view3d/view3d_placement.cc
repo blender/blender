@@ -166,9 +166,7 @@ struct InteractivePlaceData {
   /** When activated without a tool. */
   bool wait_for_input;
 
-  /* WORKAROUND: We need to remove #SCE_SNAP_TO_GRID temporarily. */
-  eSnapMode *snap_to_ptr;
-  eSnapMode snap_to_restore;
+  eSnapMode snap_to;
 };
 
 /** \} */
@@ -236,10 +234,6 @@ static bool idp_snap_calc_incremental(
   const float grid_size = ED_view3d_grid_view_scale(scene, v3d, region, nullptr);
   if (grid_size == 0.0f) [[unlikely]] {
     return false;
-  }
-
-  if (scene->toolsettings->snap_mode & SCE_SNAP_TO_GRID) {
-    co_relative = nullptr;
   }
 
   if (co_relative != nullptr) {
@@ -774,11 +768,10 @@ static void view3d_interactive_add_begin(bContext *C, wmOperator *op, const wmEv
 
   ipd->step_index = STEP_BASE;
 
-  ipd->snap_to_ptr = &tool_settings->snap_mode_tools;
-  if (*ipd->snap_to_ptr == SCE_SNAP_TO_NONE) {
-    ipd->snap_to_ptr = &tool_settings->snap_mode;
+  ipd->snap_to = tool_settings->snap_mode_tools;
+  if (ipd->snap_to == SCE_SNAP_TO_NONE) {
+    ipd->snap_to = tool_settings->snap_mode;
   }
-  ipd->snap_to_restore = *ipd->snap_to_ptr;
 
   plane_from_point_normal_v3(ipd->step[0].plane, ipd->co_src, ipd->matrix_orient[plane_axis]);
 
@@ -1052,8 +1045,6 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
     switch (event->type) {
       case EVT_ESCKEY:
       case RIGHTMOUSE: {
-        /* Restore snap mode. */
-        *ipd->snap_to_ptr = ipd->snap_to_restore;
         view3d_interactive_add_exit(C, op);
         return OPERATOR_CANCELLED;
       }
@@ -1082,11 +1073,8 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
     if (ELEM(event->type, ipd->launch_event, LEFTMOUSE)) {
       if (event->val == KM_RELEASE) {
         ED_view3d_cursor_snap_state_prevpoint_set(ipd->snap_state, ipd->co_src);
-        const eSnapMode snap_to_clear = SCE_SNAP_TO_GRID | SCE_SNAP_TO_INCREMENT;
-        if (ipd->snap_to_restore & snap_to_clear) {
-          /* Don't snap to grid in #STEP_DEPTH. */
-          *ipd->snap_to_ptr = ipd->snap_to_restore & ~snap_to_clear;
-        }
+        /* Don't snap to grid in #STEP_DEPTH. */
+        ipd->snap_state->flag |= V3D_SNAPCURSOR_IGNORE_GRID;
 
         /* Set secondary plane. */
 
@@ -1124,9 +1112,6 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
   else if (ipd->step_index == STEP_DEPTH) {
     if (ELEM(event->type, ipd->launch_event, LEFTMOUSE)) {
       if (event->val == KM_PRESS) {
-        /* Restore snap mode. */
-        *ipd->snap_to_ptr = ipd->snap_to_restore;
-
         /* Confirm. */
         BoundBox bounds;
         calc_bbox(ipd, &bounds);
@@ -1262,9 +1247,10 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
           /* pass */
         }
 
-        if (ipd->use_snap && (ipd->snap_to_restore & (SCE_SNAP_TO_GRID | SCE_SNAP_TO_INCREMENT))) {
+        if (ipd->use_snap && (ipd->snap_to & (SCE_SNAP_TO_GRID | SCE_SNAP_TO_INCREMENT))) {
+          const float *co_relative = (ipd->snap_to & SCE_SNAP_TO_GRID) ? nullptr : ipd->co_src;
           if (idp_snap_calc_incremental(
-                  ipd->scene, ipd->v3d, ipd->region, ipd->co_src, ipd->step[STEP_BASE].co_dst))
+                  ipd->scene, ipd->v3d, ipd->region, co_relative, ipd->step[STEP_BASE].co_dst))
           {
           }
         }
@@ -1286,9 +1272,10 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
           /* pass */
         }
 
-        if (ipd->use_snap && (ipd->snap_to_restore & (SCE_SNAP_TO_GRID | SCE_SNAP_TO_INCREMENT))) {
+        if (ipd->use_snap && (ipd->snap_to & (SCE_SNAP_TO_GRID | SCE_SNAP_TO_INCREMENT))) {
+          const float *co_relative = (ipd->snap_to & SCE_SNAP_TO_GRID) ? nullptr : ipd->co_src;
           if (idp_snap_calc_incremental(
-                  ipd->scene, ipd->v3d, ipd->region, ipd->co_src, ipd->step[STEP_DEPTH].co_dst))
+                  ipd->scene, ipd->v3d, ipd->region, co_relative, ipd->step[STEP_DEPTH].co_dst))
           {
           }
         }
