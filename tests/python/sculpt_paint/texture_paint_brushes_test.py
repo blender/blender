@@ -123,8 +123,15 @@ class ExperimentalDrawAccumulateTests(unittest.TestCase):
 
     STRENGTH = 0.5
     TOLERANCE = 0.01
+    WHITE = (1.0, 1.0, 1.0)
 
-    def _initialize(self, data_type: DataType, use_accumulate: bool, strength: float = STRENGTH):
+    def _initialize(
+            self,
+            data_type: DataType,
+            use_accumulate: bool,
+            color: tuple = WHITE,
+            blend_mode: str = 'MIX',
+            strength: float = STRENGTH):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.preferences.experimental.use_3d_texture_paint = True
         bpy.ops.ed.undo_push()
@@ -152,13 +159,13 @@ class ExperimentalDrawAccumulateTests(unittest.TestCase):
         paint_settings = bpy.context.tool_settings.image_paint
         brush = paint_settings.brush
         brush.use_accumulate = use_accumulate
-        brush.blend = 'MIX'
+        brush.blend = blend_mode
         brush.use_pressure_strength = False
         brush.use_unified_strength = False
         brush.strength = strength
         brush.use_unified_color = False
-        brush.color = (1.0, 1.0, 1.0)
-        paint_settings.unified_paint_settings.color = (1.0, 1.0, 1.0)
+        brush.color = color
+        paint_settings.unified_paint_settings.color = color
 
     def _get_rgb(self):
         # Get the scene linear RGB values of the image as a flat array.
@@ -202,6 +209,24 @@ class ExperimentalDrawAccumulateTests(unittest.TestCase):
             with self.subTest(data_type):
                 self._initialize(data_type, use_accumulate=True)
                 self._assert_exceeds_strength(self._paint())
+
+    def test_non_accumulate_add_mode_caps_color_value(self):
+        import numpy as np
+        for data_type in DataType:
+            with self.subTest(data_type):
+                self._initialize(data_type, use_accumulate=False, color=(0.5, 0.5, 0.5), blend_mode='ADD')
+                bpy.context.tool_settings.image_paint.brush.curve_distance_falloff_preset = 'CONSTANT'
+                results = self._paint()
+                self.assertTrue(np.all(results <= 0.5), "No pixel should exceed color value")
+
+    def test_accumulate_add_mode_exceeds_color_value(self):
+        import numpy as np
+        for data_type in DataType:
+            with self.subTest(data_type):
+                self._initialize(data_type, use_accumulate=True, color=(0.5, 0.5, 0.5), blend_mode='ADD')
+                bpy.context.tool_settings.image_paint.brush.curve_distance_falloff_preset = 'CONSTANT'
+                results = self._paint()
+                self.assertTrue(np.any(results == 1.0), "Some pixels should reach full color values")
 
     def test_draw_non_accumulate_separate_strokes_stack(self):
         for data_type in DataType:

@@ -1479,10 +1479,9 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
   BLI_assert(run.opacities.size() == run.size);
 
   StrokeTiles &stroke_tiles = tile.stroke_tiles;
-  const float brush_alpha = limit_stroke_opacity ? settings.brush_alpha : 1.0f;
-  const float opacity_factor = limit_stroke_opacity ? 1.0f : settings.brush_alpha;
 
   const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
+  const bool blend_per_dab = !limit_stroke_opacity;
   const IMB_BlendMode blend_mode = settings.blend_mode;
   const bool lock_alpha = settings.lock_alpha;
 
@@ -1517,22 +1516,36 @@ static void paint_blend_stroke_pixels(const PaintBlendSettings &settings,
     const MutableSpan<PixelT> range_pixels = image_pixels.slice(run_range);
     foreach_non_zero_span(flows, [&](const int start, const int span_size) {
       paint_pixels.resize(span_size);
-      for (const int i : IndexRange(span_size)) {
-        const int index = start + i;
-        /* Mix the dab into the stroke color. Its alpha approaches 1.0f. */
-        float4 &stroke_color = stroke_colors[index];
+      if (blend_per_dab) {
+        for (const int i : IndexRange(span_size)) {
+          const int index = start + i;
+          const float4 current_color = orig_pixels[index] + stroke_colors[index];
+          paint_pixels[i] = paint_blend_pixel(colors[run_range.start() + index],
+                                              settings.brush_alpha,
+                                              is_mix,
+                                              blend_mode,
+                                              lock_alpha,
+                                              flows[index] * opacities[index],
+                                              current_color);
+          stroke_colors[index] = paint_pixels[i] - orig_pixels[index];
+        }
+      }
+      else {
+        for (const int i : IndexRange(span_size)) {
+          const int index = start + i;
+          /* Mix the dab into the stroke color. Its alpha approaches 1.0f. */
+          const float4 dab_color = colors[run_range.start() + index] * flows[index];
+          blend_color_mix_float(stroke_colors[index], stroke_colors[index], dab_color);
 
-        const float4 dab_color = colors[run_range.start() + index] * flows[index] * opacity_factor;
-        blend_color_mix_float(stroke_color, stroke_color, dab_color);
-
-        /* The brush strength limits the opacity of the whole stroke. */
-        paint_pixels[i] = paint_blend_pixel(stroke_color,
-                                            brush_alpha,
-                                            is_mix,
-                                            blend_mode,
-                                            lock_alpha,
-                                            opacities[index],
-                                            orig_pixels[index]);
+          /* The brush strength limits the opacity of the whole stroke. */
+          paint_pixels[i] = paint_blend_pixel(stroke_colors[index],
+                                              settings.brush_alpha,
+                                              is_mix,
+                                              blend_mode,
+                                              lock_alpha,
+                                              opacities[index],
+                                              orig_pixels[index]);
+        }
       }
       scene_linear_to_buffer<PixelT>(
           tile.processors, paint_pixels.as_mutable_span(), range_pixels.slice(start, span_size));
