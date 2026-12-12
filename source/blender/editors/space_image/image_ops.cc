@@ -51,6 +51,7 @@
 #include "BKE_main.hh"
 #include "BKE_mask.hh"
 #include "BKE_packedFile.hh"
+#include "BKE_render_slots.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 
@@ -3966,6 +3967,11 @@ void IMAGE_OT_curves_point_set(wmOperatorType *ot)
 /* Scene with the render slots of the render result in the context. */
 static Scene *render_slot_scene_from_context(bContext *C)
 {
+  const SpaceImage *sima = CTX_wm_space_image(C);
+  if (sima && (sima->flag & SI_RENDER_VIEWER) && sima->iuser_scene) {
+    return sima->iuser_scene;
+  }
+
   Image *ima = image_from_context(C);
   return (ima && ima->type == IMA_TYPE_R_RESULT) ? BKE_image_owner_scene(ima) : nullptr;
 }
@@ -3985,13 +3991,6 @@ static wmOperatorStatus image_cycle_render_slot_exec(bContext *C, wmOperator *op
   }
 
   WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
-
-  /* no undo push for browsing existing */
-  RenderSlot *slot = BKE_image_get_renderslot(scene, scene->render_slot);
-  if ((slot && slot->render) || scene->render_slot == scene->last_render_slot) {
-    return OPERATOR_CANCELLED;
-  }
-
   return OPERATOR_FINISHED;
 }
 
@@ -4000,7 +3999,7 @@ void IMAGE_OT_cycle_render_slot(wmOperatorType *ot)
   /* identifiers */
   ot->name = "Cycle Render Slot";
   ot->idname = "IMAGE_OT_cycle_render_slot";
-  ot->description = "Cycle through all non-void render slots";
+  ot->description = "Cycle through render slots with a render result";
 
   /* API callbacks. */
   ot->exec = image_cycle_render_slot_exec;
@@ -4023,7 +4022,7 @@ static wmOperatorStatus image_clear_render_slot_exec(bContext *C, wmOperator * /
 {
   Scene *scene = render_slot_scene_from_context(C);
 
-  if (!BKE_image_clear_renderslot(scene, scene->render_slot)) {
+  if (!BKE_render_slot_clear(scene, BKE_render_slot_active_index(scene))) {
     return OPERATOR_CANCELLED;
   }
 
@@ -4050,31 +4049,40 @@ void IMAGE_OT_clear_render_slot(wmOperatorType *ot)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Add Render Slot Operator
+/** \name Snapshot Render Slot Operator
  * \{ */
 
-static wmOperatorStatus image_add_render_slot_exec(bContext *C, wmOperator * /*op*/)
+static bool image_snapshot_render_slot_poll(bContext *C)
+{
+  Scene *scene = render_slot_scene_from_context(C);
+  return scene && BKE_render_slot_can_snapshot(scene, BKE_render_slot_active_index(scene));
+}
+
+static wmOperatorStatus image_snapshot_render_slot_exec(bContext *C, wmOperator * /*op*/)
 {
   Scene *scene = render_slot_scene_from_context(C);
 
-  RenderSlot *slot = BKE_image_add_renderslot(scene, nullptr);
-  scene->render_slot = BLI_findindex(&scene->render_slots, slot);
+  if (!BKE_render_slot_snapshot(scene, BKE_render_slot_active_index(scene))) {
+    return OPERATOR_CANCELLED;
+  }
 
   WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
 
   return OPERATOR_FINISHED;
 }
 
-void IMAGE_OT_add_render_slot(wmOperatorType *ot)
+void IMAGE_OT_snapshot_render_slot(wmOperatorType *ot)
 {
   /* identifiers */
-  ot->name = "Add Render Slot";
-  ot->idname = "IMAGE_OT_add_render_slot";
-  ot->description = "Add a new render slot";
+  ot->name = "Save Snapshot";
+  ot->idname = "IMAGE_OT_snapshot_render_slot";
+  ot->description =
+      "Save the displayed render as snapshot for comparison with the last render. The snapshot is "
+      "removed when closing Blender or opening another blend file";
 
   /* API callbacks. */
-  ot->exec = image_add_render_slot_exec;
-  ot->poll = image_cycle_render_slot_poll;
+  ot->exec = image_snapshot_render_slot_exec;
+  ot->poll = image_snapshot_render_slot_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER;
@@ -4086,11 +4094,30 @@ void IMAGE_OT_add_render_slot(wmOperatorType *ot)
 /** \name Remove Render Slot Operator
  * \{ */
 
-static wmOperatorStatus image_remove_render_slot_exec(bContext *C, wmOperator * /*op*/)
+/* Render slot of the "index" property, or the displayed one if negative. */
+static int render_slot_index_from_op(Scene *scene, wmOperator *op)
+{
+  const int index = RNA_int_get(op->ptr, "index");
+  return (index >= 0) ? index : BKE_render_slot_active_index(scene);
+}
+
+static void render_slot_index_prop_def(wmOperatorType *ot)
+{
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .label("Index")
+      .description("Index of the render slot, or the displayed render slot if negative")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .skip_save()
+      .hidden();
+}
+
+static wmOperatorStatus image_remove_render_slot_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = render_slot_scene_from_context(C);
 
-  if (!BKE_image_remove_renderslot(scene, scene->render_slot)) {
+  if (!BKE_render_slot_remove(scene, render_slot_index_from_op(scene, op))) {
     return OPERATOR_CANCELLED;
   }
 
@@ -4104,7 +4131,7 @@ void IMAGE_OT_remove_render_slot(wmOperatorType *ot)
   /* identifiers */
   ot->name = "Remove Render Slot";
   ot->idname = "IMAGE_OT_remove_render_slot";
-  ot->description = "Remove the current render slot";
+  ot->description = "Remove a previous render or snapshot render slot";
 
   /* API callbacks. */
   ot->exec = image_remove_render_slot_exec;
@@ -4112,6 +4139,8 @@ void IMAGE_OT_remove_render_slot(wmOperatorType *ot)
 
   /* flags */
   ot->flag = OPTYPE_REGISTER;
+
+  render_slot_index_prop_def(ot);
 }
 
 /** \} */

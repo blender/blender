@@ -29,6 +29,7 @@ enum eImbFileType : int8_t;
 /* Init/Copy/Free */
 
 void BKE_image_format_init(ImageFormatData *imf);
+void BKE_image_format_init_for_render_cache(ImageFormatData *imf);
 void BKE_image_format_copy(ImageFormatData *imf_dst, const ImageFormatData *imf_src);
 void BKE_image_format_free(ImageFormatData *imf);
 

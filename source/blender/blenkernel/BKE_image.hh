@@ -366,6 +366,11 @@ eImageRenderStage BKE_image_user_render_stage(const Image *ima, const ImageUser 
  */
 eImageRenderStage BKE_image_space_render_stage(const SpaceImage *sima);
 /**
+ * Test if a Render Viewer shows a previous render or snapshot, which is not interactively
+ * updated.
+ */
+bool BKE_image_space_shows_render_snapshot(const SpaceImage *sima);
+/**
  * Test if a Render Viewer shows a compositor viewer, rather than an output.
  */
 bool BKE_image_space_shows_viewer(const SpaceImage *sima);
@@ -497,8 +502,10 @@ bool BKE_image_is_stereo(const Image *ima);
  *
  * It is allowed to call #BKE_image_release_renderresult with render_result of nullptr, but it is
  * not required.
+ *
+ * With \a read_pixels false, pixels may not be loaded immediately and are loaded on demand.
  */
-RenderResult *BKE_image_acquire_renderresult(Image *ima);
+RenderResult *BKE_image_acquire_renderresult(Image *ima, bool read_pixels = false);
 void BKE_image_release_renderresult(Image *ima, RenderResult *render_result);
 
 /**
@@ -511,11 +518,6 @@ void BKE_image_free_old_render_layers(Image *ima);
  * For multi-layer images as well as for single-layer.
  */
 bool BKE_image_is_openexr(Image *ima);
-
-/**
- * For multiple slot render, call this before render.
- */
-void BKE_image_backup_render(Scene *scene, bool free_current_slot);
 
 /**
  * Goes over all textures that use images.
@@ -739,13 +741,5 @@ ImBuf *BKE_image_get_ibuf_with_name(Image *image, const char *filepath);
  *               function are to be re-considered.
  */
 ImBuf *BKE_image_get_first_ibuf(Image *image);
-
-/* Render slots of the scene, see #Scene.render_slots. */
-/** Add the default render slots if the scene has none. */
-void BKE_image_ensure_renderslots(Scene *scene);
-RenderSlot *BKE_image_add_renderslot(Scene *scene, const char *name);
-bool BKE_image_remove_renderslot(Scene *scene, int slot);
-RenderSlot *BKE_image_get_renderslot(Scene *scene, int index);
-bool BKE_image_clear_renderslot(Scene *scene, int slot);
 
 }  // namespace blender

@@ -792,6 +792,7 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "BKE_node_legacy_types.hh"
 #  include "BKE_node_runtime.hh"
 #  include "BKE_pointcache.h"
+#  include "BKE_render_slots.hh"
 #  include "BKE_scene.hh"
 #  include "BKE_screen.hh"
 #  include "BKE_unit.hh"
@@ -1022,6 +1023,13 @@ static void rna_Scene_camera_update(Main *bmain, Scene * /*scene_unused*/, Point
   WM_windows_scene_data_sync(&wm->windows, scene);
   DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
   DEG_relations_tag_update(bmain);
+}
+
+static void rna_Scene_render_keep_previous_update(Main * /*bmain*/,
+                                                  Scene * /*active_scene*/,
+                                                  PointerRNA *ptr)
+{
+  BKE_render_slots_keep_previous_update(static_cast<Scene *>(ptr->data));
 }
 
 static void rna_Scene_fps_update(Main *bmain, Scene * /*active_scene*/, PointerRNA *ptr)
@@ -9962,6 +9970,16 @@ void RNA_def_scene(BlenderRNA *brna)
       .editable(false)
       .label("Render Image")
       .description("Image with the render result and render slots of the scene");
+
+  srna.add_int("render_keep_previous")
+      .sdna("render_keep_previous")
+      .range(0, 100)
+      .animatable(false)
+      .label("Keep Previous Renders")
+      .description(
+          "Number of previous renders to automatically keep in render slots, for comparison with "
+          "the last render. Cached on disk for the duration of the session")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Scene_render_keep_previous_update");
 
   srna.add_pointer("viewer_image")
       .struct_type("Image")

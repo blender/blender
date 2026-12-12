@@ -22,6 +22,7 @@
 #include "DNA_view3d_types.h"
 
 #include "BKE_image.hh"
+#include "BKE_render_slots.hh"
 #include "BKE_view3d_runtime.hh"
 
 #include "ED_image.hh"
@@ -518,7 +519,7 @@ bool DRW_engine_external_acquire_for_image_editor(const DRWContext *draw_ctx)
     scene = owner_scene;
   }
 
-  if (scene->render_slot != scene->last_render_slot) {
+  if (!BKE_render_slot_active_in_renderer(scene)) {
     return false;
   }
 

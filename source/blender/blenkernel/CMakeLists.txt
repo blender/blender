@@ -267,6 +267,7 @@ set(SRC
   intern/preferences.cc
   intern/preview_image.cc
   intern/recents.cc
+  intern/render_slots.cc
   intern/report.cc
   intern/rigidbody.cc
   intern/scene.cc
@@ -517,6 +518,7 @@ set(SRC
   BKE_preferences.h
   BKE_preview_image.hh
   BKE_recents.hh
+  BKE_render_slots.hh
   BKE_report.hh
   BKE_rigidbody.h
   BKE_scene.hh

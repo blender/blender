@@ -264,7 +264,7 @@ static void image_operatortypes()
 
   WM_operatortype_append(IMAGE_OT_cycle_render_slot);
   WM_operatortype_append(IMAGE_OT_clear_render_slot);
-  WM_operatortype_append(IMAGE_OT_add_render_slot);
+  WM_operatortype_append(IMAGE_OT_snapshot_render_slot);
   WM_operatortype_append(IMAGE_OT_remove_render_slot);
 
   WM_operatortype_append(IMAGE_OT_sample);
@@ -351,7 +351,12 @@ static void image_listener(const wmSpaceTypeListenerParams *params)
       }
       break;
     case NC_IMAGE:
-      if (wmn->reference == ED_space_image(sima) || !wmn->reference) {
+      /* The Render Viewer may display another image than the render result, like
+       * a viewer, which still depends on the render result and its active slot. */
+      if (wmn->reference == ED_space_image(sima) || !wmn->reference ||
+          ((sima->flag & SI_RENDER_VIEWER) && sima->iuser_scene &&
+           wmn->reference == BKE_image_scene_render_get(sima->iuser_scene)))
+      {
         if (wmn->action != NA_PAINTING) {
           image_scopes_tag_refresh(area);
           ED_area_tag_refresh(area);

@@ -19,7 +19,6 @@ namespace blender {
 
 struct ColorManagedDisplaySettings;
 struct ColorManagedViewSettings;
-struct ExrReadHandle;
 struct ImBuf;
 struct Render;
 struct RenderData;
@@ -45,13 +44,6 @@ struct RenderResult *render_result_new(struct Render *re,
                                        const char *viewname);
 
 void render_result_passes_allocated_ensure(struct RenderResult *rr);
-
-/**
- * From `imbuf`, if a handle was returned and
- * it's not a single-layer multi-view we convert this to render result.
- */
-struct RenderResult *render_result_new_from_exr(
-    ExrReadHandle *exrhandle, const char *colorspace, bool predivide, int rectx, int recty);
 
 void render_result_view_new(struct RenderResult *rr, const char *viewname);
 void render_result_views_new(struct RenderResult *rr, const struct RenderData *rd);

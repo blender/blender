@@ -981,9 +981,11 @@ class IMAGE_HT_header(Header):
             sub.ui_units_x = 5.5
             sub.prop(sima, "render_stage", text="")
 
+        # Snapshot slots show their render result, not viewers.
         if stage == 'COMPOSITOR':
             sub = row.row(align=True)
             sub.ui_units_x = 6.5
+            sub.active = not sima.show_render_snapshot
             sub.prop(sima, "render_display_compositor", text="")
 
         if ima:
@@ -1191,9 +1193,16 @@ class IMAGE_PT_view_display(Panel):
 
 
 class IMAGE_UL_render_slots(UIList):
-    def draw_item(self, _context, layout, _data, item, _icon, _active_data, _active_propname, _index):
+    def draw_item(self, _context, layout, _data, item, _icon, _active_data, _active_propname, index):
         slot = item
-        layout.prop(slot, "name", text="", emboss=False)
+        if slot.is_snapshot:
+            layout.prop(slot, "name", text="", emboss=False, icon='RENDER_SNAPSHOT')
+        else:
+            layout.label(text=slot.name, icon='RENDER_STILL')
+
+        # Last Render is always first, and can't be removed.
+        if index != 0:
+            layout.operator("image.remove_render_slot", text="", icon='X', emboss=False).index = index
 
 
 class IMAGE_PT_render_slots(Panel):
@@ -1205,29 +1214,29 @@ class IMAGE_PT_render_slots(Panel):
     @classmethod
     def poll(cls, context):
         sima = context.space_data
-        return (sima and sima.image and sima.show_render)
+        return (sima and sima.render_scene and sima.render_scene.render_image)
 
     def draw(self, context):
         layout = self.layout
 
-        sima = context.space_data
-        ima = sima.image
+        scene = context.space_data.render_scene
+        ima = scene.render_image
 
-        row = layout.row()
-
-        col = row.column()
-        col.template_list(
+        layout.template_list(
             "IMAGE_UL_render_slots", "render_slots", ima,
             "render_slots", ima.render_slots, "active_index", rows=3,
         )
 
-        col = row.column(align=True)
-        col.operator("image.add_render_slot", icon='ADD', text="")
-        col.operator("image.remove_render_slot", icon='REMOVE', text="")
+        col = layout.column()
+        col.use_property_split = True
+        col.use_property_decorate = False
 
-        col.separator()
+        col.prop(scene, "render_keep_previous", text="Keep Previous")
 
-        col.operator("image.clear_render_slot", icon='X', text="")
+        # Aligned with the property value above.
+        split = col.split(factor=0.4)
+        split.label()
+        split.operator("image.snapshot_render_slot")
 
 
 class IMAGE_UL_udim_tiles(UIList):

@@ -94,6 +94,7 @@
 #include "BKE_node_tree_update.hh"
 #include "BKE_packedFile.hh"
 #include "BKE_preview_image.hh"
+#include "BKE_render_slots.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_scene_runtime.hh"
@@ -177,6 +178,8 @@ static void image_copy_data(Main * /*bmain*/,
   BLI_duplicatelist(&image_dst->renderslots, &image_src->renderslots);
   for (RenderSlot &slot : image_dst->renderslots) {
     slot.render = nullptr;
+    slot.text = nullptr;
+    slot.stamp_data = nullptr;
   }
 
   image_dst->anims.clear_no_delete();
@@ -472,6 +475,8 @@ static void image_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct_list(reader, RenderSlot, &(ima->renderslots));
   for (RenderSlot &slot : ima->renderslots) {
     slot.render = nullptr;
+    slot.text = nullptr;
+    slot.stamp_data = nullptr;
   }
 
   BLO_read_struct_list(reader, ImageView, &(ima->views));
@@ -3050,11 +3055,25 @@ eImageRenderStage BKE_image_space_render_stage(const SpaceImage *sima)
   return image_render_stage_resolve(sima->iuser_scene, sima->iuser.render_stage);
 }
 
+bool BKE_image_space_shows_render_snapshot(const SpaceImage *sima)
+{
+  const Scene *scene = sima->iuser_scene;
+  if (!(sima->flag & SI_RENDER_VIEWER) || scene == nullptr) {
+    return false;
+  }
+  return !BKE_render_slot_active_in_renderer(scene);
+}
+
 bool BKE_image_space_shows_viewer(const SpaceImage *sima)
 {
   if (!(sima->flag & SI_RENDER_VIEWER) || sima->iuser_scene == nullptr ||
       BKE_image_space_render_stage(sima) != IMA_RENDER_STAGE_COMPOSITOR)
   {
+    return false;
+  }
+
+  /* Viewers are composited from the last render slot. */
+  if (BKE_image_space_shows_render_snapshot(sima)) {
     return false;
   }
 
@@ -4455,7 +4474,7 @@ static void image_init_multilayer_multiview(Image *ima, const RenderResult *rr)
   image_init_multilayer_multiview(ima, view_names);
 }
 
-RenderResult *BKE_image_acquire_renderresult(Image *ima)
+RenderResult *BKE_image_acquire_renderresult(Image *ima, const bool read_pixels)
 {
   Scene *scene = BKE_image_owner_scene(ima);
 
@@ -4466,11 +4485,15 @@ RenderResult *BKE_image_acquire_renderresult(Image *ima)
   /* Only render results still use a RenderResult, loaded multi-layer EXR files keep their
    * layers in #Image.layers. */
   if (scene && ima->type == IMA_TYPE_R_RESULT) {
-    if (scene->render_slot == scene->last_render_slot) {
+    const int slot = BKE_render_slot_active_index(scene);
+    if (BKE_render_slot_active_in_renderer(scene)) {
       rr = RE_AcquireResultRead(RE_GetSceneRender(scene));
     }
-    else if (RenderSlot *slot = BKE_image_get_renderslot(scene, scene->render_slot)) {
-      rr = slot->render;
+    else if (RenderSlot *render_slot = BKE_render_slot_get(scene, slot)) {
+      if (read_pixels) {
+        BKE_render_slot_ensure_pass_buffer(scene, slot, nullptr);
+      }
+      rr = render_slot->render;
     }
 
     /* set proper views */
@@ -4495,7 +4518,7 @@ void BKE_image_release_renderresult(Image *ima, RenderResult *render_result)
   }
 
   if (scene && ima->type == IMA_TYPE_R_RESULT) {
-    if (scene->render_slot == scene->last_render_slot) {
+    if (BKE_render_slot_active_in_renderer(scene)) {
       RE_ReleaseResult(RE_GetSceneRender(scene));
     }
   }
@@ -4581,43 +4604,6 @@ bool BKE_image_is_openexr(Image *ima)
     return BLI_path_extension_check(ima->filepath, ".exr");
   }
   return false;
-}
-
-void BKE_image_backup_render(Scene *scene, bool free_current_slot)
-{
-  /* called right before rendering, scene->render_slots contains render
-   * result pointers for everything but the current render */
-  Render *re = RE_GetSceneRender(scene);
-
-  /* Ensure we always have a valid render slot. */
-  if (!scene->render_slots.first()) {
-    BKE_image_add_renderslot(scene, nullptr);
-    scene->render_slot = 0;
-    scene->last_render_slot = 0;
-  }
-  else if (scene->render_slot >= scene->render_slots.count()) {
-    scene->render_slot = 0;
-    scene->last_render_slot = 0;
-  }
-
-  RenderSlot *last_slot = BKE_image_get_renderslot(scene, scene->last_render_slot);
-  RenderSlot *cur_slot = BKE_image_get_renderslot(scene, scene->render_slot);
-
-  if (last_slot && scene->render_slot != scene->last_render_slot) {
-    last_slot->render = nullptr;
-    RE_SwapResult(re, &last_slot->render);
-
-    if (cur_slot->render) {
-      if (free_current_slot) {
-        BKE_image_clear_renderslot(scene, scene->render_slot);
-      }
-      else {
-        RE_SwapResult(re, &cur_slot->render);
-      }
-    }
-  }
-
-  scene->last_render_slot = scene->render_slot;
 }
 
 /** \} */
@@ -5481,12 +5467,14 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
   if (!(iuser && scene)) {
     return nullptr;
   }
-  const bool from_render = (scene->render_slot == scene->last_render_slot);
 
   /* if we the caller is not going to release the lock, don't give the image */
   if (!r_lock) {
     return nullptr;
   }
+
+  const int slot_index = BKE_render_slot_active_index(scene);
+  const bool from_render = BKE_render_slot_active_in_renderer(scene);
 
   Render *re = RE_GetSceneRender(scene);
 
@@ -5497,10 +5485,17 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
   if (from_render) {
     RE_AcquireResultImage(re, &rres, actview);
   }
-  else if ((slot = BKE_image_get_renderslot(scene, scene->render_slot)) && slot->render) {
+  else if ((slot = BKE_render_slot_get(scene, slot_index)) && slot->render) {
     rres = *(slot->render);
-    rres.have_combined = (rres.views.first())->ibuf != nullptr;
   }
+
+  /* Pixels of cached render slots are read on demand. */
+  auto read_pixels = [&](ImBuf *&ibuf) {
+    if (!from_render && ibuf == nullptr) {
+      BKE_render_slot_ensure_pass_buffer(scene, slot_index, &ibuf);
+    }
+    return ibuf;
+  };
 
   if (!(rres.rectx > 0 && rres.recty > 0)) {
     if (from_render) {
@@ -5535,6 +5530,9 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
   const bool show_output = BKE_image_user_render_stage(ima, iuser) != IMA_RENDER_STAGE_LAYERS;
   if (show_output && rres.have_combined) {
     /* Compositor or sequencer output. */
+    if (rv) {
+      pass_ibuf = read_pixels(rv->ibuf);
+    }
   }
   else if (show_output) {
     /* Without output, fall back to the first layer like final renders. While rendering, show
@@ -5546,7 +5544,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
       rl = rres.layers.first();
     }
     RenderPass *rpass = (rl) ? image_render_layer_first_pass(rl, actview) : nullptr;
-    pass_ibuf = (rpass) ? rpass->ibuf : nullptr;
+    pass_ibuf = (rpass) ? read_pixels(rpass->ibuf) : nullptr;
   }
   else if (rres.layers.first()) {
     /* Render layer and pass. */
@@ -5561,11 +5559,15 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
       rpass = image_render_layer_first_pass(rl, actview);
     }
     if (rpass) {
-      pass_ibuf = rpass->ibuf;
+      pass_ibuf = read_pixels(rpass->ibuf);
       if (!STREQ(rpass->name, RE_PASSNAME_COMBINED)) {
         dither = 0.0f; /* don't dither passes */
       }
     }
+  }
+  else if (rv) {
+    /* Without render layers, for example a viewport render, show the view. */
+    pass_ibuf = read_pixels(rv->ibuf);
   }
 
   /* Put an empty image buffer to the cache. This allows to achieve the following:
@@ -6748,135 +6750,6 @@ void BKE_image_views_init_from_scene(Image *ima, const Scene *scene)
 
   BKE_image_free_views(ima);
   image_add_individual_views(ima, names_and_suffixes);
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Render Slots
- * \{ */
-
-void BKE_image_ensure_renderslots(Scene *scene)
-{
-  if (!BLI_listbase_is_empty(&scene->render_slots)) {
-    return;
-  }
-
-  for (int i = 0; i < 8; i++) {
-    BKE_image_add_renderslot(scene, nullptr);
-  }
-  scene->render_slot = 0;
-  scene->last_render_slot = 0;
-}
-
-RenderSlot *BKE_image_add_renderslot(Scene *scene, const char *name)
-{
-  RenderSlot *slot = MEM_new<RenderSlot>("Image new Render Slot");
-  if (name && name[0]) {
-    STRNCPY_UTF8(slot->name, name);
-  }
-  else {
-    int n = scene->render_slots.count() + 1;
-    SNPRINTF_UTF8(slot->name, DATA_("Slot %d"), n);
-  }
-  BLI_addtail(&scene->render_slots, slot);
-  return slot;
-}
-
-bool BKE_image_remove_renderslot(Scene *scene, int slot)
-{
-  if (slot == scene->last_render_slot) {
-    /* Don't remove render slot while rendering to it. */
-    if (G.is_rendering) {
-      return false;
-    }
-  }
-
-  int num_slots = scene->render_slots.count();
-  if (slot >= num_slots || num_slots == 1) {
-    return false;
-  }
-
-  RenderSlot *remove_slot = static_cast<RenderSlot *>(BLI_findlink(&scene->render_slots, slot));
-  RenderSlot *current_slot = static_cast<RenderSlot *>(
-      BLI_findlink(&scene->render_slots, scene->render_slot));
-  RenderSlot *current_last_slot = static_cast<RenderSlot *>(
-      BLI_findlink(&scene->render_slots, scene->last_render_slot));
-
-  RenderSlot *next_slot;
-  if (current_slot == remove_slot) {
-    next_slot = static_cast<RenderSlot *>(
-        BLI_findlink(&scene->render_slots, (slot == num_slots - 1) ? slot - 1 : slot + 1));
-  }
-  else {
-    next_slot = current_slot;
-  }
-
-  /* If the slot to be removed is the slot with the last render,
-   * make another slot the last render slot. */
-  if (remove_slot == current_last_slot) {
-    /* Choose the currently selected slot unless that one is being removed,
-     * in that case take the next one. */
-    RenderSlot *next_last_slot;
-    if (current_slot == remove_slot) {
-      next_last_slot = next_slot;
-    }
-    else {
-      next_last_slot = current_slot;
-    }
-
-    Render *re = RE_GetSceneRender(scene);
-    if (re != nullptr) {
-      RE_SwapResult(re, &current_last_slot->render);
-      RE_SwapResult(re, &next_last_slot->render);
-    }
-    current_last_slot = next_last_slot;
-  }
-
-  current_slot = next_slot;
-
-  BLI_remlink(&scene->render_slots, remove_slot);
-
-  scene->render_slot = BLI_findindex(&scene->render_slots, current_slot);
-  scene->last_render_slot = BLI_findindex(&scene->render_slots, current_last_slot);
-
-  if (remove_slot->render) {
-    RE_FreeRenderResult(remove_slot->render);
-  }
-  MEM_delete(remove_slot);
-
-  return true;
-}
-
-bool BKE_image_clear_renderslot(Scene *scene, int slot)
-{
-  if (slot == scene->last_render_slot) {
-    if (G.is_rendering) {
-      return false;
-    }
-    Render *re = RE_GetSceneRender(scene);
-    if (!re) {
-      return false;
-    }
-    RE_ClearResult(re);
-    return true;
-  }
-
-  RenderSlot *render_slot = static_cast<RenderSlot *>(BLI_findlink(&scene->render_slots, slot));
-  if (!render_slot) {
-    return false;
-  }
-  if (render_slot->render) {
-    RE_FreeRenderResult(render_slot->render);
-    render_slot->render = nullptr;
-  }
-  return true;
-}
-
-RenderSlot *BKE_image_get_renderslot(Scene *scene, int index)
-{
-  /* Can be null for scenes without render slots. */
-  return static_cast<RenderSlot *>(BLI_findlink(&scene->render_slots, index));
 }
 
 /** \} */

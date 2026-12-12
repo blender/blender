@@ -42,6 +42,7 @@
 #include "BKE_image_save.hh"
 #include "BKE_lib_query.hh"
 #include "BKE_main.hh"
+#include "BKE_render_slots.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_sound.hh"
@@ -836,7 +837,7 @@ static bool screen_opengl_render_init(bContext *C, wmOperator *op)
   /* Clear render result image, and back up previous render to its slot. */
   Image *ima = BKE_image_scene_render_get(scene);
   BKE_image_signal(oglrender->bmain, ima, nullptr, IMA_SIGNAL_FREE);
-  BKE_image_backup_render(oglrender->scene, true);
+  BKE_render_slots_begin_render(oglrender->scene);
 
   /* create render result */
   RE_InitState(

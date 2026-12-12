@@ -42,6 +42,15 @@ void BKE_image_format_init(ImageFormatData *imf)
   BKE_color_managed_colorspace_settings_init(&imf->linear_colorspace_settings);
 }
 
+void BKE_image_format_init_for_render_cache(ImageFormatData *imf)
+{
+  BKE_image_format_init(imf);
+  imf->imtype = R_IMF_IMTYPE_MULTILAYER;
+  imf->depth = R_IMF_CHAN_DEPTH_32;
+  imf->exr_codec = R_IMF_EXR_CODEC_ZIP;
+  imf->views_format = R_IMF_VIEWS_MULTIVIEW;
+}
+
 void BKE_image_format_copy(ImageFormatData *imf_dst, const ImageFormatData *imf_src)
 {
   memcpy(imf_dst, imf_src, sizeof(*imf_dst));

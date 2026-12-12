@@ -447,7 +447,7 @@ static bool image_save_single(ReportList *reports,
   }
 
   /* we need renderresult for exr and rendered multiview */
-  rr = BKE_image_acquire_renderresult(ima);
+  rr = BKE_image_acquire_renderresult(ima, true);
   const bool is_mono = !(rr ? RE_ResultIsMultiView(rr) : BKE_image_is_multiview(ima));
   const bool is_exr_rr = rr && ELEM(imf->imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER) &&
                          RE_HasFloatPixels(rr);
@@ -858,7 +858,7 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
   /* Write the compositing result for the view with the given view name, or for all views if no
    * view name is given. */
   for (RenderView &render_view : render_result->views) {
-    if (!render_view.ibuf || !render_view.ibuf->float_data()) {
+    if (!render_view.ibuf || !(render_view.ibuf->float_data() || render_view.ibuf->byte_data())) {
       continue;
     }
 
@@ -878,6 +878,22 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
     StringRefNull colorspace = IMB_colormanagement_role_colorspace_name_get(
         COLOR_ROLE_SCENE_LINEAR);
 
+    /* Convert byte results like sequencer renders to scene linear float. */
+    if (output_buffer == nullptr) {
+      const ImBuf &ibuf = *render_view.ibuf;
+      float *float_buffer = MEM_new_array_uninitialized<float>(size_t(ibuf.x) * size_t(ibuf.y) * 4,
+                                                               "Float Buffer For EXR");
+      temporary_buffers.append(float_buffer);
+      IMB_colormanagement_transform_byte_to_float(float_buffer,
+                                                  ibuf.byte_data(),
+                                                  ibuf.x,
+                                                  ibuf.y,
+                                                  4,
+                                                  IMB_colormanagement_get_byte_colorspace(&ibuf),
+                                                  colorspace.c_str());
+      output_buffer = float_buffer;
+    }
+
     output_buffer = image_exr_from_scene_linear_to_output(output_buffer,
                                                           render_result->rectx,
                                                           render_result->recty,
@@ -890,7 +906,7 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
     const bool half_float = (imf && imf->depth == R_IMF_CHAN_DEPTH_16);
     if (is_multi_layer) {
       IMB_exr_write_pass(exr_handle,
-                         "Composite.Combined",
+                         RE_EXR_COMPOSITE_LAYER "." RE_PASSNAME_COMBINED,
                          "RGBA",
                          render_view_name,
                          colorspace,

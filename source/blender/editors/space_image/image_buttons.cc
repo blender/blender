@@ -28,6 +28,7 @@
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_render_slots.hh"
 #include "BKE_screen.hh"
 
 #include "RE_pipeline.h"
@@ -66,30 +67,33 @@ static void ui_imageuser_slot_menu(bContext * /*C*/, ui::Layout *layout, void *i
   }
 
   /* It's OK if `has_active_render` is false. */
-  bool has_active_render = RE_GetSceneRender(scene) != nullptr;
+  const bool has_active_render = RE_GetSceneRender(scene) != nullptr;
 
-  for (const auto [slot_id, slot] : scene->render_slots.enumerate()) {
-    char str[64];
-    if (slot.name[0] != '\0') {
-      STRNCPY_UTF8(str, slot.name);
-    }
-    else {
-      SNPRINTF_UTF8(str, IFACE_("Slot %d"), slot_id + 1);
-    }
+  for (const int slot_id : IndexRange(BKE_render_slots_num(scene))) {
+    const RenderSlot &slot = *BKE_render_slot_get(scene, slot_id);
     /* Default to "blank" for nicer alignment. */
     int icon = ICON_BLANK1;
-    if (slot_id == scene->last_render_slot) {
+    if (BKE_render_slot_in_renderer(scene, slot_id)) {
       if (has_active_render) {
         icon = ICON_RENDER_RESULT;
       }
     }
-    else if (slot.render != nullptr) {
+    else if (slot.render != nullptr || (slot.flag & RENDER_SLOT_CACHED)) {
       icon = ICON_DOT;
     }
-    ui::Button *but = uiDefIconTextBut(
-        block, ui::ButtonType::ButMenu, icon, str, 0, 0, UI_UNIT_X * 5, UI_UNIT_X, nullptr, "");
-    button_func_set(
-        but, [scene, slot_id = slot_id](bContext & /*C*/) { scene->render_slot = slot_id; });
+    ui::Button *but = uiDefIconTextBut(block,
+                                       ui::ButtonType::ButMenu,
+                                       icon,
+                                       slot.name,
+                                       0,
+                                       0,
+                                       UI_UNIT_X * 5,
+                                       UI_UNIT_X,
+                                       nullptr,
+                                       "");
+    button_func_set(but, [scene, slot_id](bContext & /*C*/) {
+      BKE_render_slot_set_active(scene, int(slot_id));
+    });
   }
 
   layout->separator();
@@ -406,15 +410,9 @@ static void uiblock_layer_pass_buttons(ui::Layout &layout,
 
   /* menu buts */
   if (render_slot_scene) {
-    const int render_slot = render_slot_scene->render_slot;
-    RenderSlot *slot = BKE_image_get_renderslot(render_slot_scene, render_slot);
-    char str[sizeof(slot->name)];
-    if (slot && slot->name[0] != '\0') {
-      STRNCPY_UTF8(str, slot->name);
-    }
-    else {
-      SNPRINTF_UTF8(str, IFACE_("Slot %d"), render_slot + 1);
-    }
+    const RenderSlot *slot = BKE_render_slot_get(render_slot_scene,
+                                                 BKE_render_slot_active_index(render_slot_scene));
+    const char *str = slot ? slot->name : "";
 
     rnd_pt = ui_imageuser_data_copy(&rnd_pt_local);
     but = uiDefMenuBut(

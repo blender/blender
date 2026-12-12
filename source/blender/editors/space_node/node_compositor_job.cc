@@ -283,8 +283,6 @@ void ED_node_compositor_job(Main *bmain,
     return;
   }
 
-  BKE_image_backup_render(scene, false);
-
   Image *viewer_image = nullptr;
   if (flag_is_set(needed_side_effect_outputs, compositor::SideEffectOutputTypes::ViewerNode)) {
     viewer_image = BKE_image_scene_viewer_get(scene);

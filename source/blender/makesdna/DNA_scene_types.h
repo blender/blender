@@ -3014,13 +3014,9 @@ struct Scene {
   ListBaseT<ViewLayer> view_layers = {nullptr, nullptr};
   /** Not an actual data-block, but memory owned by scene. */
   struct Collection *master_collection = nullptr;
-  /** Render slots holding render results, created with the render result image. */
-  ListBaseT<RenderSlot> render_slots = {nullptr, nullptr};
-  /** Render slot that is displayed and rendered to. */
-  short render_slot = 0;
-  /** Render slot with the result of the last render, which the renderer holds. */
-  short last_render_slot = 0;
-  char _pad_render_slot[4] = {};
+  /** Number of previous still renders to keep in render slots, besides snapshots. */
+  short render_keep_previous = 0;
+  char _pad_render_slot[6] = {};
 
   /** Settings to be override by work-spaces. */
   IDProperty *layer_properties = nullptr;

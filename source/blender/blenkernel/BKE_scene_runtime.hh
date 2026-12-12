@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -16,14 +17,18 @@
 #include "BKE_sound_types.hh"
 
 #include "BLI_bounds_types.hh"
+#include "BLI_mutex.hh"
 #include "BLI_set.hh"
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
+
+#include "DNA_listBase.h"
 
 namespace blender {
 
 struct Depsgraph;
 struct Image;
+struct RenderSlot;
 
 namespace nodes::eval_log {
 class NodesEvalLog;
@@ -53,6 +58,22 @@ class SequencerRuntime {
   Depsgraph *depsgraph = nullptr;
 
   ~SequencerRuntime();
+};
+
+/* Render slots shown in the Render Viewer, see #BKE_render_slots.hh. */
+class RenderSlots {
+ public:
+  ListBaseT<RenderSlot> list;
+  int active = 0;
+  /* The renderer holds the result of the active slot, for render threads to test. */
+  std::atomic<bool> active_in_renderer = false;
+  /* Lock for reading pass pixels of cached slots on demand. */
+  Mutex read_pass_buffer_mutex;
+
+  ~RenderSlots();
+
+  /* Swap all slots and their state, except the mutex. */
+  void swap(RenderSlots &other);
 };
 
 /* Audio runtime data. */
@@ -102,6 +123,8 @@ class SceneRuntime : NonCopyable, NonMovable {
   CompositorRuntime compositor;
   SequencerRuntime sequencer;
   SceneAudioRuntime audio;
+
+  RenderSlots render_slots;
 
   /* Images shown in Render Viewer editor, runtime only and not in Main. */
   Image *render_image = nullptr;
