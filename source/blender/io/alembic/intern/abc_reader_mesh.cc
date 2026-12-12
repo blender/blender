@@ -36,6 +36,8 @@
 #include "BKE_object.hh"
 #include "BKE_subdiv.hh"
 
+#include "NOD_defaults.hh"
+
 #include "CLG_log.h"
 #include "IO_validate.hh"
 
@@ -125,6 +127,7 @@ static void assign_materials(Main *bmain, Object *ob, const IObject &object)
       assigned_mat = BKE_material_add(bmain, mat_name.c_str());
       id_us_min(&assigned_mat->id);
       matname_to_material[mat_name] = assigned_mat;
+      nodes::node_tree_shader_default(nullptr, bmain, &assigned_mat->id);
     }
     else {
       assigned_mat = mat_iter->second;
