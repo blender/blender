@@ -6,11 +6,13 @@
  * \ingroup spseq
  */
 
+#include <condition_variable>
+#include <mutex>
+
 #include "DNA_sequence_types.h"
 #include "DNA_sound_types.h"
 
 #include "BLI_task_c.hh"
-#include "BLI_threads.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_context.hh"
@@ -35,11 +37,11 @@ struct PreviewJobAudio {
 
 struct PreviewJob {
   Vector<PreviewJobAudio> previews;
-  ThreadMutex *mutex;
+  std::mutex mutex;
   Scene *scene;
   int total = 0;
   int processed = 0;
-  ThreadCondition preview_suspend_cond;
+  std::condition_variable preview_suspend_cond;
   bool running;
 };
 
@@ -53,7 +55,6 @@ static void free_preview_job(void *data)
 {
   PreviewJob *pj = static_cast<PreviewJob *>(data);
 
-  BLI_mutex_free(pj->mutex);
   MEM_delete(pj);
 }
 
@@ -63,11 +64,11 @@ static void free_read_sound_waveform_task(TaskPool *__restrict task_pool, void *
 
   ReadSoundWaveformTask *task = static_cast<ReadSoundWaveformTask *>(data);
 
-  BLI_mutex_lock(task->wm_job->mutex);
-  task->wm_job->processed++;
-  BLI_mutex_unlock(task->wm_job->mutex);
-
-  BLI_condition_notify_one(&task->wm_job->preview_suspend_cond);
+  {
+    std::lock_guard lock(task->wm_job->mutex);
+    task->wm_job->processed++;
+  }
+  task->wm_job->preview_suspend_cond.notify_one();
 
   MEM_delete(task);
 }
@@ -88,7 +89,7 @@ static void preview_startjob(void *data, wmJobWorkerStatus *worker_status)
   while (true) {
     /* Wait until there's either a new audio job to process or one of the previously submitted jobs
      * is done. */
-    BLI_mutex_lock(pj->mutex);
+    std::unique_lock lock(pj->mutex);
 
     while (pj->previews.is_empty() && pj->processed != pj->total) {
 
@@ -99,12 +100,11 @@ static void preview_startjob(void *data, wmJobWorkerStatus *worker_status)
         worker_status->do_update = true;
       }
 
-      BLI_condition_wait(&pj->preview_suspend_cond, pj->mutex);
+      pj->preview_suspend_cond.wait(lock);
     }
 
     if (pj->processed == pj->total) {
       pj->running = false;
-      BLI_mutex_unlock(pj->mutex);
       break;
     }
 
@@ -122,7 +122,6 @@ static void preview_startjob(void *data, wmJobWorkerStatus *worker_status)
       pj->total = 0;
       pj->running = false;
 
-      BLI_mutex_unlock(pj->mutex);
       break;
     }
 
@@ -137,7 +136,7 @@ static void preview_startjob(void *data, wmJobWorkerStatus *worker_status)
     }
     pj->previews.clear();
 
-    BLI_mutex_unlock(pj->mutex);
+    lock.unlock();
 
     for (ReadSoundWaveformTask *task : new_tasks) {
       BLI_task_pool_push(
@@ -172,38 +171,37 @@ void sequencer_preview_add_sound(const bContext *C, const Strip *strip)
   /* Get the preview job if it exists. */
   pj = static_cast<PreviewJob *>(WM_jobs_customdata_get(wm_job));
 
-  if (pj) {
-    BLI_mutex_lock(pj->mutex);
-
-    /* If the job exists but is not running, bail and try again on the next draw call. */
-    if (!pj->running) {
-      BLI_mutex_unlock(pj->mutex);
-
-      /* Clear the sound loading tag to that it can be reattempted. */
-      BKE_sound_runtime_clear_waveform_loading_tag(strip->sound);
-      WM_event_add_notifier(C, NC_SCENE | ND_SPACE_SEQUENCER, CTX_data_sequencer_scene(C));
-      return;
-    }
-  }
-  else { /* There's no existing preview job. */
+  /* There's no existing preview job. */
+  if (!pj) {
     pj = MEM_new<PreviewJob>("preview rebuild job");
 
-    pj->mutex = BLI_mutex_alloc();
-    BLI_condition_init(&pj->preview_suspend_cond);
     pj->scene = CTX_data_sequencer_scene(C);
     pj->running = true;
-    BLI_mutex_lock(pj->mutex);
 
     WM_jobs_customdata_set(wm_job, pj, free_preview_job);
     WM_jobs_timer(wm_job, 0.1, NC_SCENE | ND_SEQUENCER, NC_SCENE | ND_SEQUENCER);
     WM_jobs_callbacks(wm_job, preview_startjob, nullptr, nullptr, preview_endjob);
   }
 
-  pj->previews.append({CTX_data_main(C), strip->sound});
-  pj->total++;
-  BLI_mutex_unlock(pj->mutex);
+  bool running = false;
+  {
+    std::lock_guard lock(pj->mutex);
+    if (pj->running) {
+      pj->previews.append({CTX_data_main(C), strip->sound});
+      pj->total++;
+      running = true;
+    }
+  }
 
-  BLI_condition_notify_one(&pj->preview_suspend_cond);
+  /* If the job exists but is not running, bail and try again on the next draw call. */
+  if (!running) {
+    /* Clear the sound loading tag to that it can be reattempted. */
+    BKE_sound_runtime_clear_waveform_loading_tag(strip->sound);
+    WM_event_add_notifier(C, NC_SCENE | ND_SPACE_SEQUENCER, CTX_data_sequencer_scene(C));
+    return;
+  }
+
+  pj->preview_suspend_cond.notify_one();
 
   if (!WM_jobs_is_running(wm_job)) {
     G.is_break = false;
