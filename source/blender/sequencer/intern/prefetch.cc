@@ -7,9 +7,9 @@
  */
 
 #include <algorithm>
-#include <cstdlib>
-#include <cstring>
+#include <condition_variable>
 #include <limits>
+#include <mutex>
 
 #include "MEM_guardedalloc.h"
 
@@ -19,7 +19,6 @@
 #include "DNA_space_types.h"
 
 #include "BLI_task_c.hh"
-#include "BLI_threads.hh"
 
 #include "IMB_imbuf.hh"
 
@@ -70,8 +69,8 @@ struct PrefetchJob {
   Scene *scene_eval = nullptr;
   Depsgraph *depsgraph = nullptr;
 
-  ThreadMutex prefetch_suspend_mutex = {};
-  ThreadCondition prefetch_suspend_cond = {};
+  std::mutex prefetch_suspend_mutex;
+  std::condition_variable prefetch_suspend_cond;
 
   TaskPool *task_pool = nullptr;
 
@@ -350,7 +349,7 @@ void prefetch_stop(Scene *scene)
   pfjob->stop = true;
 
   while (pfjob->running) {
-    BLI_condition_notify_one(&pfjob->prefetch_suspend_cond);
+    pfjob->prefetch_suspend_cond.notify_one();
   }
 }
 
@@ -412,7 +411,7 @@ static void seq_prefetch_resume(Scene *scene)
   PrefetchJob *pfjob = seq_prefetch_job_get(scene);
 
   if (pfjob && pfjob->waiting) {
-    BLI_condition_notify_one(&pfjob->prefetch_suspend_cond);
+    pfjob->prefetch_suspend_cond.notify_one();
   }
 }
 
@@ -426,8 +425,6 @@ void seq_prefetch_free(Scene *scene)
   prefetch_stop(scene);
 
   BLI_task_pool_free(pfjob->task_pool);
-  BLI_mutex_end(&pfjob->prefetch_suspend_mutex);
-  BLI_condition_end(&pfjob->prefetch_suspend_cond);
   pfjob->free_depsgraph();
   pfjob->free_gpu();
   BKE_main_free(pfjob->bmain_eval);
@@ -572,16 +569,15 @@ static bool seq_prefetch_need_suspend(PrefetchJob *pfjob)
 
 static void seq_prefetch_do_suspend(PrefetchJob *pfjob)
 {
-  BLI_mutex_lock(&pfjob->prefetch_suspend_mutex);
+  std::unique_lock lock(pfjob->prefetch_suspend_mutex);
   while (seq_prefetch_need_suspend(pfjob) &&
          (pfjob->scene->ed->cache_flag & SEQ_CACHE_PREFETCH_ENABLE) && !pfjob->stop)
   {
     pfjob->waiting = true;
-    BLI_condition_wait(&pfjob->prefetch_suspend_cond, &pfjob->prefetch_suspend_mutex);
+    pfjob->prefetch_suspend_cond.wait(lock);
     seq_prefetch_update_area(pfjob);
   }
   pfjob->waiting = false;
-  BLI_mutex_unlock(&pfjob->prefetch_suspend_mutex);
 }
 
 static void seq_prefetch_frames(TaskPool *__restrict /*task_pool*/, void *job)
@@ -652,8 +648,6 @@ static PrefetchJob *seq_prefetch_start_ex(const RenderData *context, float cfra)
     context->scene->ed->runtime->prefetch_job = pfjob;
 
     pfjob->task_pool = BLI_task_pool_create_background_serial(nullptr, TASK_PRIORITY_LOW);
-    BLI_mutex_init(&pfjob->prefetch_suspend_mutex);
-    BLI_condition_init(&pfjob->prefetch_suspend_cond);
 
     pfjob->bmain_eval = BKE_main_new();
     pfjob->scene = context->scene;
