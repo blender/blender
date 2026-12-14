@@ -203,9 +203,14 @@ gpu::VertBufPtr extract_edge_factor_subdiv(const DRWSubdivCache &subdiv_cache,
 
   const int offset = subdiv_cache.num_subdiv_loops;
   const float values[2] = {1.0f, 1.0f};
+  Vector<gpu::VertBufUpdateRange> ranges;
+  ranges.reserve(loose_edges_num);
   for (const int i : IndexRange(loose_edges_num)) {
-    GPU_vertbuf_update_sub(vbo.get(), (offset + i * 2) * sizeof(float), sizeof(values), values);
+    ranges.append(gpu::VertBufUpdateRange{.source_start = 0,
+                                          .dest_start = uint((offset + i * 2) * sizeof(float)),
+                                          .size = uint(sizeof(values))});
   }
+  vbo->update_sub(ranges, values);
   return vbo;
 }
 
