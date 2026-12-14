@@ -2682,16 +2682,14 @@ static void rna_def_fcurve(BlenderRNA *brna)
       .sdna("flag", FCURVE_PROTECTED)
       .label("Lock")
       .description("F-Curve's settings cannot be edited")
-      .update(NC_ANIMATION | ND_ANIMCHAN | NA_EDITED)
-      .icon(ICON_UNLOCKED, 1);
+      .update(NC_ANIMATION | ND_ANIMCHAN | NA_EDITED);
 
   srna.add_bool("mute")
       .sdna("flag", FCURVE_MUTED)
       .overridable_library()
       .label("Muted")
       .description("Disable F-Curve evaluation")
-      .update(NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, "rna_FCurve_update_eval")
-      .icon(ICON_CHECKBOX_HLT, -1);
+      .update(NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, "rna_FCurve_update_eval");
 
   srna.add_bool("use_modifiers")
       .sdna_negative("flag", FCURVE_MOD_OFF)
@@ -2705,8 +2703,7 @@ static void rna_def_fcurve(BlenderRNA *brna)
       .sdna_negative("flag", FCURVE_VISIBLE)
       .label("Hide")
       .description("F-Curve and its keyframes are hidden in the Graph Editor graphs")
-      .update(NC_SPACE | ND_SPACE_GRAPH)
-      .icon(ICON_HIDE_ON, -1);
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
   srna.add_enum("auto_smoothing")
       .items(rna_enum_fcurve_auto_smoothing_items)
