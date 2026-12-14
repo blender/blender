@@ -357,6 +357,8 @@ class DATA_PT_camera_background_image(CameraButtonsPanel, Panel):
                 row.prop(bg.image, "name", text="", emboss=False)
             elif bg.source == 'MOVIE_CLIP' and bg.clip:
                 row.prop(bg.clip, "name", text="", emboss=False)
+            elif bg.source in {'RENDER_RESULT', 'VIEWER_NODE'}:
+                row.label(text="Render Result" if bg.source == 'RENDER_RESULT' else "Viewer Node")
             elif bg.source and bg.use_camera_clip:
                 row.label(text="Active Clip")
             else:
@@ -373,8 +375,7 @@ class DATA_PT_camera_background_image(CameraButtonsPanel, Panel):
             row.operator("view3d.camera_background_image_remove", text="", emboss=False, icon='X').index = i
 
             if bg.show_expanded:
-                row = box.row()
-                row.prop(bg, "source", expand=True)
+                box.prop(bg, "source", text="")
 
                 has_bg = False
                 if bg.source == 'IMAGE':
@@ -414,10 +415,12 @@ class DATA_PT_camera_background_image(CameraButtonsPanel, Panel):
                     column.active = has_bg
                     column.prop(bg.clip_user, "use_render_undistorted")
                     column.prop(bg.clip_user, "proxy_render_size")
+                else:
+                    has_bg = True
 
                 if has_bg:
                     col = box.column()
-                    if bg.image is not None:
+                    if bg.source == 'IMAGE' and bg.image is not None:
                         col.prop(bg.image, "use_view_as_render")
                     col.prop(bg, "alpha")
                     col.row().prop(bg, "display_depth", expand=True)

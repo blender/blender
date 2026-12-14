@@ -10,6 +10,7 @@
 
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
+#include "DNA_camera_types.h"
 #include "DNA_image_types.h"
 #include "DNA_mesh_types.h"
 #include "DNA_modifier_types.h"
@@ -116,6 +117,18 @@ static void version_remove_viewer_images(Main &bmain)
       }
       scene.render_slot = ima.render_slot;
       scene.last_render_slot = ima.render_slot;
+    }
+  }
+
+  /* Camera backgrounds now refer to the scene images through their source. */
+  for (Camera &camera : bmain.cameras) {
+    for (CameraBGImage &bgpic : camera.bg_images) {
+      if (bgpic.source != CAM_BGIMG_SOURCE_IMAGE || !bgpic.ima || !images.contains(&bgpic.ima->id))
+      {
+        continue;
+      }
+      bgpic.source = (bgpic.ima->type == IMA_TYPE_R_RESULT) ? CAM_BGIMG_SOURCE_RENDER_RESULT :
+                                                              CAM_BGIMG_SOURCE_VIEWER_NODE;
     }
   }
 

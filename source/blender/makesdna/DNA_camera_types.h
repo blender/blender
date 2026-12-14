@@ -137,6 +137,9 @@ ENUM_OPERATORS(eCamera_BGImage_Flag)
 enum eCamera_BGImage_Source : short {
   CAM_BGIMG_SOURCE_IMAGE = 0,
   CAM_BGIMG_SOURCE_MOVIE = 1,
+  /* Render result and compositor viewer node images of the scene. */
+  CAM_BGIMG_SOURCE_RENDER_RESULT = 2,
+  CAM_BGIMG_SOURCE_VIEWER_NODE = 3,
 };
 
 /* CameraDOFSettings->flag */

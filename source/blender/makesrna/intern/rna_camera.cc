@@ -323,6 +323,16 @@ static void rna_def_camera_background_image(BlenderRNA *brna)
   static const EnumPropertyItem bgpic_source_items[] = {
       {CAM_BGIMG_SOURCE_IMAGE, "IMAGE", 0, "Image", ""},
       {CAM_BGIMG_SOURCE_MOVIE, "MOVIE_CLIP", 0, "Movie Clip", ""},
+      {CAM_BGIMG_SOURCE_RENDER_RESULT,
+       "RENDER_RESULT",
+       0,
+       "Render Result",
+       "Render result of the scene"},
+      {CAM_BGIMG_SOURCE_VIEWER_NODE,
+       "VIEWER_NODE",
+       0,
+       "Viewer Node",
+       "Active compositor Viewer node of the scene"},
   };
 
   static const EnumPropertyItem bgpic_camera_frame_items[] = {
