@@ -101,24 +101,36 @@ static void extract_loose_positions_subdiv(const DRWSubdivCache &subdiv_cache,
 
   const int loose_geom_start = subdiv_cache.num_subdiv_loops;
 
-  float3 edge_data[2];
+  /* Loose edges */
+  Vector<gpu::VertBufUpdateRange> edge_ranges;
+  edge_ranges.reserve(loose_edges_num * edges_per_edge);
   for (const int i : IndexRange(loose_edges_num)) {
     const int edge_offset = loose_geom_start + i * verts_per_edge;
-    const Span<float3> positions = cached_positions.slice(i * resolution, resolution);
     for (const int edge : IndexRange(edges_per_edge)) {
-      edge_data[0] = positions[edge + 0];
-      edge_data[1] = positions[edge + 1];
-      GPU_vertbuf_update_sub(
-          &vbo, (edge_offset + edge * 2) * sizeof(float3), sizeof(float3) * 2, &edge_data);
+      edge_ranges.append(
+          gpu::VertBufUpdateRange{.source_start = uint((i * resolution + edge) * sizeof(float3)),
+                                  .dest_start = uint((edge_offset + edge * 2) * sizeof(float3)),
+                                  .size = uint(2 * sizeof(float3))});
     }
   }
+  if (!edge_ranges.is_empty()) {
+    vbo.update_sub(edge_ranges, cached_positions.data());
+  }
 
+  /* Loose verts. */
   const int loose_verts_start = loose_geom_start + loose_edges_num * verts_per_edge;
   const Span<float3> positions = mr.vert_positions;
+  Vector<gpu::VertBufUpdateRange> vert_ranges;
+  vert_ranges.reserve(loose_verts.size());
   loose_verts.foreach_index([&](const int i, const int pos) {
-    GPU_vertbuf_update_sub(
-        &vbo, (loose_verts_start + pos) * sizeof(float3), sizeof(float3), &positions[i]);
+    vert_ranges.append(
+        gpu::VertBufUpdateRange{.source_start = uint(i * sizeof(float3)),
+                                .dest_start = uint((loose_verts_start + pos) * sizeof(float3)),
+                                .size = uint(sizeof(float3))});
   });
+  if (!vert_ranges.is_empty()) {
+    vbo.update_sub(vert_ranges, positions.data());
+  }
 }
 
 gpu::VertBufPtr extract_positions_subdiv(const DRWSubdivCache &subdiv_cache,
