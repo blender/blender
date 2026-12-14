@@ -119,6 +119,7 @@ set(SRC
   shader_tool/intermediate.cc
   shader_tool/metadata.cc
   shader_tool/namespace.cc
+  shader_tool/preprocessor.cc
   shader_tool/processor.cc
   shader_tool/resource_table.cc
   shader_tool/string.cc

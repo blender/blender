@@ -23,6 +23,7 @@ set(SRC
   intermediate.cc
   metadata.cc
   namespace.cc
+  preprocessor.cc
   processor.cc
   resource_table.cc
   string.cc
@@ -36,6 +37,7 @@ set(SRC
   intermediate.hh
   metadata.hh
   pratt_parser.hh
+  preprocessor.hh
   processor.hh
   scope.hh
   time_it.hh

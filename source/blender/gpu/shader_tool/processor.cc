@@ -18,6 +18,7 @@
 
 #include "intermediate.hh"
 #include "metadata.hh"
+#include "preprocessor.hh"
 #include "processor.hh"
 
 #include "bsl/symbol_table.hh"
@@ -264,6 +265,11 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
   /* Init symbol table and add builtin symbols. */
   bsl::SymbolTable symbols(builtin_parser);
 
+  /* Defines aggregated from all the includes. */
+  std::unordered_map<std::string, std::string> defines_map;
+
+  const bool do_preprocessor = str.find("pragma bsl preprocessor") != string::npos;
+
   Parser &parser = sources.new_source(error_handler);
   try {
     /* Allow CPP grammar until we remove #ifndef GPU_SHADER blocks. */
@@ -280,7 +286,9 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
 
     parser.only_apply_mutations();
 
-    scan_external_symbols(sources, symbols, metadata_.visited_files);
+    scan_external_symbols(
+        sources, symbols, metadata_.visited_files, do_preprocessor ? &defines_map : nullptr);
+    lower_preprocessor(parser, do_preprocessor ? &defines_map : nullptr);
 
     parser.include_id = sources.include_id_get();
 
@@ -289,7 +297,6 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
 
     parse_draw_debug(parser, filename);
     parse_library_functions_ast(parser);
-    lower_preprocessor_ast(parser);
 
     /* Lower high level parsing complexity.
      * Merge tokens that can be combined together,
@@ -468,9 +475,11 @@ metadata::Source SourceProcessor::parse_include_and_symbols()
   return metadata_;
 }
 
-void SourceProcessor::scan_external_symbols(SourceManager &sources,
-                                            bsl::SymbolTable &symbols,
-                                            vector<string> &visited_files)
+void SourceProcessor::scan_external_symbols(
+    SourceManager &sources,
+    bsl::SymbolTable &symbols,
+    vector<string> &visited_files,
+    std::unordered_map<std::string, std::string> *external_defines)
 {
   for (const auto &dep : metadata_.dependencies) {
     string file;
@@ -501,7 +510,7 @@ void SourceProcessor::scan_external_symbols(SourceManager &sources,
       Language language = language_from_filename(file);
       SourceProcessor processor(buffer.str(), file, language, file_list_);
       /* Recursive. */
-      processor.parse_include_and_symbols(sources, symbols, visited_files);
+      processor.parse_include_and_symbols(sources, symbols, visited_files, external_defines);
 
       /* If an error occur, cancel everything and let the error bubble up. */
       if (processor.error_handler.err) {
@@ -512,9 +521,11 @@ void SourceProcessor::scan_external_symbols(SourceManager &sources,
   }
 }
 
-metadata::Source SourceProcessor::parse_include_and_symbols(SourceManager &sources,
-                                                            bsl::SymbolTable &symbols,
-                                                            vector<string> &visited_files)
+metadata::Source SourceProcessor::parse_include_and_symbols(
+    SourceManager &sources,
+    bsl::SymbolTable &symbols,
+    vector<string> &visited_files,
+    std::unordered_map<std::string, std::string> *external_defines)
 {
   string str = remove_comments(this->source_);
   /* Add source file line directive first so that error lines are correct. */
@@ -544,7 +555,7 @@ metadata::Source SourceProcessor::parse_include_and_symbols(SourceManager &sourc
 
     parser.apply_mutations();
 
-    lower_preprocessor(parser);
+    lower_preprocessor(parser, external_defines);
 
     parser.language = Language::BSL;
     parser.only_apply_mutations();
@@ -1029,8 +1040,18 @@ string SourceProcessor::disabled_code_mutation(const string &str)
   return parser.result_get();
 }
 
-void SourceProcessor::lower_preprocessor(Parser &parser)
+void SourceProcessor::lower_preprocessor(
+    Parser &parser, std::unordered_map<std::string, std::string> *external_defines)
 {
+  if (external_defines != nullptr) {
+    /* Execute a full blown preprocessor pass on file requiring it. */
+    string src = parser.result_get();
+    string result = preprocess(src, *external_defines, error_handler);
+    parser.replace(parser.front(), parser.back(), result);
+    parser.apply_mutations();
+    return;
+  }
+
   /* Remove unsupported directives. */
 
   parser().foreach_match<true>("#A", [&](const vector<Token> &tokens) {
@@ -1050,8 +1071,18 @@ void SourceProcessor::lower_preprocessor(Parser &parser)
   parser.apply_mutations();
 }
 
-void SourceProcessor::lower_preprocessor_ast(Parser &parser)
+void SourceProcessor::lower_preprocessor_ast(
+    Parser &parser, std::unordered_map<std::string, std::string> *external_defines)
 {
+  if (external_defines != nullptr) {
+    /* Execute a full blown preprocessor pass on file requiring it. */
+    string src = parser.result_get();
+    string result = preprocess(src, *external_defines, error_handler);
+    parser.replace(parser.front(), parser.back(), result);
+    parser.apply_mutations();
+    return;
+  }
+
   /* Remove unsupported directives. */
   for (Preprocessor directive : parser.root().descendants_of_type<Preprocessor>()) {
     Token type = directive.front().next();
