@@ -18,7 +18,7 @@
 #include "eevee_renderpass.bsl.hh"
 #include "eevee_reverse_z_lib.bsl.hh"
 #include "eevee_subsurface_lib.bsl.hh"
-#include "gpu_shader_codegen_lib.glsl"
+#include "gpu_shader_codegen_lib.bsl.hh"
 #include "gpu_shader_fullscreen.bsl.hh"
 #include "gpu_shader_shared_exponent.bsl.hh"
 

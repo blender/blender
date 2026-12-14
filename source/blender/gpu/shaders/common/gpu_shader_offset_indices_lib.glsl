@@ -6,7 +6,7 @@
 
 #include "gpu_shader_compat.hh"
 
-#include "gpu_shader_index_range_lib.glsl"
+#include "gpu_shader_index_range_lib.bsl.hh"
 
 /**
  * See `OffsetIndices` C++ definition for formal definition.

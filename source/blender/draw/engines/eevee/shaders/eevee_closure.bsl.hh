@@ -5,7 +5,7 @@
 #pragma once
 
 #include "eevee_bxdf.bsl.hh"
-#include "gpu_shader_codegen_lib.glsl"
+#include "gpu_shader_codegen_lib.bsl.hh"
 
 LightProbeRay bxdf_lightprobe_ray(
     const UtilityTexture &util_tx, BsdfClosure cl, float3 /*P*/, float3 V, Thickness thickness)

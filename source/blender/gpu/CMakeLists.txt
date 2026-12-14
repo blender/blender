@@ -555,7 +555,7 @@ set(GLSL_SRC
   shaders/gpu_shader_sequencer_widget.bsl.hh
   shaders/gpu_shader_sequencer_zebra.bsl.hh
 
-  shaders/gpu_shader_codegen_lib.glsl
+  shaders/gpu_shader_codegen_lib.bsl.hh
 
   shaders/python/gpu_shader_python_base.glsl
   shaders/python/gpu_shader_python_colorspace_lib.glsl
@@ -576,7 +576,7 @@ set(GLSL_SRC
   shaders/common/gpu_shader_fullscreen.bsl.hh
   shaders/common/gpu_shader_index_load_lib.glsl
   shaders/common/gpu_shader_index_load.bsl.hh
-  shaders/common/gpu_shader_index_range_lib.glsl
+  shaders/common/gpu_shader_index_range_lib.bsl.hh
   shaders/common/gpu_shader_math_angle.bsl.hh
   shaders/common/gpu_shader_math_axis_angle.bsl.hh
   shaders/common/gpu_shader_math_base.bsl.hh

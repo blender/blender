@@ -8,7 +8,7 @@
 #include "eevee_thickness_lib.bsl.hh"
 #include "eevee_uniform_shared.hh"
 #include "eevee_utility_tx.bsl.hh"
-#include "gpu_shader_codegen_lib.glsl"
+#include "gpu_shader_codegen_lib.bsl.hh"
 #include "gpu_shader_ray.bsl.hh"
 
 /**

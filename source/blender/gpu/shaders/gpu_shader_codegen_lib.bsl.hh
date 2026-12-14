@@ -77,6 +77,7 @@ float2 calc_barycentric_co(int vertid)
 #ifdef GPU_FRAGMENT_SHADER
 #  define FrontFacing gl_FrontFacing
 #else
+#  undef FrontFacing /* Create info macro parsing shenanigans. Avoid warning. */
 #  define FrontFacing true
 #endif
 
@@ -309,8 +310,8 @@ void dF_branch([[maybe_unused]] float fn, [[maybe_unused]] float filter_width, f
 #ifndef GPU_FRAGMENT_SHADER
   result = float2(0.0f);
 #elif defined(GPU_FAST_DERIVATIVE) /* TODO(@fclem): User Option? */
-  result.x = gpu_dfdx(fn) * filter_width * derivative_scale_get(kg);
-  result.y = gpu_dfdy(fn) * filter_width * derivative_scale_get(kg);
+  // result.x = gpu_dfdx(fn) * filter_width * derivative_scale_get(kg);
+  // result.y = gpu_dfdy(fn) * filter_width * derivative_scale_get(kg);
 #else
 #endif
 }
@@ -322,9 +323,9 @@ void dF_branch_incomplete([[maybe_unused]] float fn,
 #ifndef GPU_FRAGMENT_SHADER
   result = float2(0.0f);
 #elif defined(GPU_FAST_DERIVATIVE) /* TODO(@fclem): User Option? */
-  result.x = gpu_dfdx(fn) * filter_width * derivative_scale_get(kg);
-  result.y = gpu_dfdy(fn) * filter_width * derivative_scale_get(kg);
-  result += float2(fn);
+  // result.x = gpu_dfdx(fn) * filter_width * derivative_scale_get(kg);
+  // result.y = gpu_dfdy(fn) * filter_width * derivative_scale_get(kg);
+  // result += float2(fn);
 #endif
 }
 
