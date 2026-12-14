@@ -309,4 +309,79 @@ static void test_vertex_buffer_copy_range_validation()
 
 GPU_TEST(vertex_buffer_copy_range_validation);
 
+static void test_vertex_buffer_update_sub_multi()
+{
+  GPUVertFormat format = {0};
+  GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32_32_32);
+
+  /* Create destination vertex buffer, pre-filled with sentinel vertices. */
+  const int dst_len = 6;
+  VertBuf *dst_vbo = GPU_vertbuf_create_with_format(format);
+  GPU_vertbuf_data_alloc(*dst_vbo, dst_len);
+  const uint stride = dst_vbo->format.stride;
+
+  float4 sentinel[dst_len];
+  for (const int i : IndexRange(dst_len)) {
+    sentinel[i] = float4(float(i) - 3.0, -2.0, 0.0, 0.0);
+    GPU_vertbuf_vert_set(dst_vbo, i, &sentinel[i]);
+  }
+  GPU_vertbuf_use(dst_vbo);
+
+  /* Host data block read through the update ranges. The source ranges overlap (the second range
+   * starts one vertex into the first range's source), the destination ranges do not. */
+  const float4 host_data[3] = {
+      float4(10.0, 11.0, 12.0, 13.0),
+      float4(20.0, 21.0, 22.0, 23.0),
+      float4(30.0, 31.0, 32.0, 33.0),
+  };
+
+  /* Write dst vertices [1, 3) from host_data[0..2) and [3, 5) from host_data[1..3) in one call.
+   * Vertices [0, 1) and [5, 6) must keep their sentinel data. */
+  const gpu::VertBufUpdateRange ranges[2] = {
+      {.source_start = 0, .dest_start = 1 * stride, .size = 2 * stride},
+      {.source_start = stride, .dest_start = 3 * stride, .size = 2 * stride},
+  };
+  dst_vbo->update_sub(Span<gpu::VertBufUpdateRange>(ranges, 2), host_data);
+
+  /* Read back and validate content. */
+  float4 read_data[dst_len];
+  GPU_vertbuf_read(dst_vbo, read_data);
+  EXPECT_EQ(read_data[1], host_data[0]);
+  EXPECT_EQ(read_data[2], host_data[1]);
+  EXPECT_EQ(read_data[3], host_data[1]);
+  EXPECT_EQ(read_data[4], host_data[2]);
+  EXPECT_EQ(read_data[0], sentinel[0]);
+  EXPECT_EQ(read_data[5], sentinel[5]);
+
+  GPU_vertbuf_discard(dst_vbo);
+}
+
+GPU_TEST(vertex_buffer_update_sub_multi);
+
+static void test_vertex_buffer_update_range_validation()
+{
+  /* Disjoint destination ranges always define the update. */
+  const gpu::VertBufUpdateRange disjoint[2] = {
+      {.source_start = 0, .dest_start = 0, .size = 4},
+      {.source_start = 4, .dest_start = 8, .size = 4},
+  };
+  EXPECT_TRUE(gpu_vertbuf_validate_non_overlapping_update_ranges(Span(disjoint, 2)));
+
+  /* Overlapping destination ranges race. */
+  const gpu::VertBufUpdateRange dest_overlap[2] = {
+      {.source_start = 0, .dest_start = 0, .size = 4},
+      {.source_start = 0, .dest_start = 2, .size = 4},
+  };
+  EXPECT_FALSE(gpu_vertbuf_validate_non_overlapping_update_ranges(Span(dest_overlap, 2)));
+
+  /* Overlapping source ranges are well defined: host reads of the same bytes twice. */
+  const gpu::VertBufUpdateRange source_overlap[2] = {
+      {.source_start = 0, .dest_start = 0, .size = 4},
+      {.source_start = 2, .dest_start = 8, .size = 4},
+  };
+  EXPECT_TRUE(gpu_vertbuf_validate_non_overlapping_update_ranges(Span(source_overlap, 2)));
+}
+
+GPU_TEST(vertex_buffer_update_range_validation);
+
 }  // namespace blender::gpu::tests

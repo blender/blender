@@ -143,21 +143,37 @@ bool GLVertBuf::is_active() const
   return vbo_id_ == active_vbo_id;
 }
 
-bool GLVertBuf::update_sub(uint start, uint len, const void *data)
+bool GLVertBuf::update_sub(Span<VertBufUpdateRange> ranges, const void *data)
 {
-  BLI_assert(data != nullptr || len == 0);
-  if (vbo_id_ == 0 || (data == nullptr && len != 0)) {
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_vertbuf_validate_non_overlapping_update_ranges(ranges);
+  }
+  if (vbo_id_ == 0) {
     return false;
   }
   /* This is called in loops, so check against the size of the last upload and bind the buffer
    * instead of querying the driver. The size of wrapped buffers is unknown. */
-  BLI_assert_msg(is_wrapper_ || (start <= vbo_size_ && len <= vbo_size_ - start),
-                 "Out of bound write to vertex buffer");
-  if (!is_wrapper_ && (start > vbo_size_ || len > vbo_size_ - start)) {
-    return false;
+  for (const VertBufUpdateRange &range : ranges) {
+    BLI_assert(data != nullptr || range.size == 0);
+    BLI_assert_msg(is_wrapper_ || (range.dest_start <= vbo_size_ &&
+                                   range.size <= vbo_size_ - range.dest_start),
+                   "Out of bound write to vertex buffer");
+    if (data == nullptr && range.size != 0) {
+      return false;
+    }
+    if (!is_wrapper_ &&
+        (range.dest_start > vbo_size_ || range.size > vbo_size_ - range.dest_start))
+    {
+      return false;
+    }
   }
   glBindBuffer(GL_ARRAY_BUFFER, vbo_id_);
-  glBufferSubData(GL_ARRAY_BUFFER, start, len, data);
+  for (const VertBufUpdateRange &range : ranges) {
+    glBufferSubData(GL_ARRAY_BUFFER,
+                    range.dest_start,
+                    range.size,
+                    static_cast<const uint8_t *>(data) + range.source_start);
+  }
   return true;
 }
 

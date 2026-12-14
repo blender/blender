@@ -85,6 +85,16 @@ struct VertBufCopyRange {
   uint vertex_len;
 };
 
+/** A source/destination byte range for #gpu::VertBuf::update_sub. */
+struct VertBufUpdateRange {
+  /** Byte offset within the host data block to read from. */
+  uint source_start;
+  /** Byte offset within the destination buffer to write to. */
+  uint dest_start;
+  /** Size in bytes to write. */
+  uint size;
+};
+
 class VertBufDeleter {
  public:
   void operator()(VertBuf *vbo)
@@ -233,8 +243,29 @@ class VertBuf {
     return MutableSpan<uchar>(data_, this->size_alloc_get()).cast<T>();
   }
 
-  /** Update a byte range after uploading the buffer. Success records the transfer. */
-  virtual bool update_sub(uint start, uint len, const void *data) = 0;
+  /**
+   * \brief Update portions of this vertex buffer from a host data block.
+   *
+   * Each range reads `size` bytes from `data + source_start` and writes them at `dest_start` of
+   * this buffer. Source ranges may overlap, but destination ranges must be non-overlapping and
+   * within the buffer bounds.
+   *
+   * \return True if the update was recorded; false if it was rejected (buffer not allocated,
+   * device buffer size mismatch, out-of-bounds range, or transfer failure).
+   */
+  virtual bool update_sub(Span<VertBufUpdateRange> ranges, const void *data) = 0;
+  /**
+   * Convenience overload writing a single byte range; forwards to the ranged overload.
+   *
+   * \note The ranged #update_sub overload above is preferred: passing all updates of a group as
+   * one range array lets the backends record them as a single command with a single set of
+   * barriers.
+   */
+  bool update_sub(uint start, uint size, const void *data)
+  {
+    const VertBufUpdateRange range = {.source_start = 0, .dest_start = start, .size = size};
+    return update_sub(Span<VertBufUpdateRange>(&range, 1), data);
+  }
   /**
    * \brief Copy from part of source vertex buffer into the vertex buffer.
    *

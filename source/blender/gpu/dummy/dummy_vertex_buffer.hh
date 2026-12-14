@@ -21,7 +21,7 @@ class DummyVertexBuffer : public VertBuf {
   void bind_as_texture(uint /*binding*/) override {}
   void wrap_handle(uint64_t /*handle*/) override {}
 
-  bool update_sub(uint /*start*/, uint /*len*/, const void * /*data*/) override
+  bool update_sub(Span<VertBufUpdateRange> /*ranges*/, const void * /*data*/) override
   {
     return false;
   }

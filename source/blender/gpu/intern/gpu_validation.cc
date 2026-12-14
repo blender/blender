@@ -279,6 +279,21 @@ bool gpu_indexbuf_validate_non_overlapping_copy_ranges(IndexBuf &dst_buf,
                             "gpu_indexbuf_validate_non_overlapping_copy_ranges");
 }
 
+bool gpu_vertbuf_validate_non_overlapping_update_ranges(Span<VertBufUpdateRange> ranges)
+{
+  Vector<Interval> dst_intervals;
+  dst_intervals.reserve(ranges.size());
+  for (const VertBufUpdateRange &range : ranges) {
+    const uint64_t lo = uint64_t(range.dest_start);
+    dst_intervals.append({lo, lo + range.size});
+  }
+  const Vector<Interval> empty_src_intervals;
+  return validate_intervals(empty_src_intervals,
+                            dst_intervals,
+                            false,
+                            "gpu_vertbuf_validate_non_overlapping_update_ranges");
+}
+
 bool gpu_indexbuf_validate_non_overlapping_update_ranges(Span<IndexBufUpdateRange> ranges)
 {
   Vector<Interval> dst_intervals;

@@ -29,7 +29,7 @@ class VKVertexBuffer : public VertBuf {
   void bind_as_texture(uint binding) override;
   void wrap_handle(uint64_t handle) override;
 
-  bool update_sub(uint start_offset, uint data_size_in_bytes, const void *data) override;
+  bool update_sub(Span<VertBufUpdateRange> ranges, const void *data) override;
   void copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges) override;
 
   bool read(void *data) const override;
