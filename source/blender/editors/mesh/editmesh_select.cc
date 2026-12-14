@@ -2715,6 +2715,7 @@ static wmOperatorStatus edbm_select_all_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   int action = RNA_enum_get(op->ptr, "action");
+  const short selectmode = scene->toolsettings->selectmode;
 
   const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -2733,8 +2734,8 @@ static wmOperatorStatus edbm_select_all_exec(bContext *C, wmOperator *op)
   }
 
   for (Object *obedit : objects) {
-    EditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
+    Mesh *mesh = id_cast<Mesh *>(obedit->data);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
     switch (action) {
       case SEL_SELECT:
         EDBM_flag_enable_all(bm, BM_ELEM_SELECT);
@@ -2743,13 +2744,12 @@ static wmOperatorStatus edbm_select_all_exec(bContext *C, wmOperator *op)
         EDBM_flag_disable_all(bm, BM_ELEM_SELECT);
         break;
       case SEL_INVERT:
-        EDBM_select_swap(em, bm);
-        EDBM_selectmode_flush(bm, em->selectmode);
+        EDBM_select_swap(bm, selectmode);
+        EDBM_selectmode_flush(bm, selectmode);
         break;
     }
-
-    DEG_id_tag_update(obedit->data, ID_RECALC_SELECT);
-    WM_event_add_notifier(C, NC_GEOM | ND_SELECT, obedit->data);
+    DEG_id_tag_update(&mesh->id, ID_RECALC_SELECT);
+    WM_event_add_notifier(C, NC_GEOM | ND_SELECT, &mesh->id);
   }
 
   return OPERATOR_FINISHED;
@@ -3637,14 +3637,14 @@ void EDBM_select_toggle_all(BMesh *bm) /* Exported for UV. */
   }
 }
 
-void EDBM_select_swap(EditMesh *em, BMesh *bm) /* Exported for UV. */
+void EDBM_select_swap(BMesh *bm, short selectmode) /* Exported for UV. */
 {
   BMIter iter;
   BMVert *eve;
   BMEdge *eed;
   BMFace *efa;
 
-  if (bm->selectmode & SCE_SELECT_VERTEX) {
+  if (selectmode & SCE_SELECT_VERTEX) {
     BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
       if (BM_elem_flag_test(eve, BM_ELEM_HIDDEN)) {
         continue;
@@ -3652,7 +3652,7 @@ void EDBM_select_swap(EditMesh *em, BMesh *bm) /* Exported for UV. */
       BM_vert_select_set(bm, eve, !BM_elem_flag_test(eve, BM_ELEM_SELECT));
     }
   }
-  else if (em->selectmode & SCE_SELECT_EDGE) {
+  else if (selectmode & SCE_SELECT_EDGE) {
     BM_ITER_MESH (eed, &iter, bm, BM_EDGES_OF_MESH) {
       if (BM_elem_flag_test(eed, BM_ELEM_HIDDEN)) {
         continue;

@@ -3672,7 +3672,7 @@ static void uv_select_invert(const Scene *scene, EditMesh *em, BMesh *bm)
     }
     /* If selection wasn't synced, there is no need to sync. */
     if (bm->uv_select_sync_valid == false) {
-      EDBM_select_swap(em, bm);
+      EDBM_select_swap(bm, em->selectmode);
       EDBM_selectmode_flush(bm, em->selectmode);
       return;
     }

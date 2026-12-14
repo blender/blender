@@ -349,7 +349,7 @@ bool EDBM_deselect_by_material(BMesh *bm, short index, bool select);
 
 void EDBM_select_toggle_all(BMesh *bm);
 
-void EDBM_select_swap(EditMesh *em, BMesh *bm); /* exported for UV */
+void EDBM_select_swap(BMesh *bm, short selectmode); /* exported for UV */
 bool EDBM_select_interior_faces(BMesh *bm);
 ViewContext em_setup_viewcontext(bContext *C); /* rename? */
 
