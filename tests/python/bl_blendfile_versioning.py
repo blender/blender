@@ -58,6 +58,10 @@ class TestBlendFileOpenAllTestFiles(TestHelper):
             # Allocates a lot of memory due to invalid file, causing test failures.
             # on Windows ARM64 CI.
             "invalid_pointcache_totpoint_overflow.blend",
+
+            # invalid_blendfiles/invalid_bone_collection_root_count.blend
+            # Invalid bone collection hierarchy in armature.
+            "invalid_bone_collection_root_count.blend",
         }
 
         # Directories to exclude relative to `./tests/files/`.
@@ -269,6 +273,12 @@ class TestBlendFileOpenAllTestFiles(TestHelper):
             "invalid_scene_tool_settings_missing.blend": (
                 (OSError, RuntimeError),
                 "Corrupt .blend file, missing scene tool settings"
+            ),
+            # invalid_blendfiles/invalid_bone_collection_root_count.blend
+            # Bone collection root count out of range.
+            "invalid_bone_collection_root_count.blend": (
+                (OSError, RuntimeError),
+                "Corrupt .blend file, invalid bone collection hierarchy"
             ),
         }
 

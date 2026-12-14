@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """
-blender -b --factory-startup --python tests/python/bl_animation_armature.py
+blender -b --factory-startup --python tests/python/bl_animation_armature.py -- --testdir tests/files
 """
 
+import pathlib
+import sys
 import unittest
 
 import bpy
@@ -221,9 +223,24 @@ class BoneCollectionTest(unittest.TestCase):
             'Bone collections that already existed in the active armature are not expected to be updated')
         self.assertEqual({'agent': 327}, bcolls_all['child3']['dict'].to_dict())
 
+    def test_bone_collection_invalid_hierarchy(self):
+        """Test that a corrupted file with invalid bone hierarchy still loads."""
+
+        # Bone collection root count out of range.
+        filepath = args.testdir / "invalid_blendfiles/invalid_bone_collection_root_count.blend"
+
+        # Catch the exception that's caused by the loading code reporting an error.
+        with self.assertRaises(RuntimeError):
+            bpy.ops.wm.open_mainfile(filepath=str(filepath), load_ui=False)
+
+        # The data will still be loaded.
+        armature = bpy.data.armatures['Armature']
+        self.assertEqual(['Root'], armature.collections_all.keys())
+
 
 def main():
-    import sys
+    global args
+    import argparse
 
     if '--' in sys.argv:
         argv = [sys.argv[0]] + sys.argv[sys.argv.index('--') + 1:]
@@ -231,7 +248,11 @@ def main():
         # Avoid passing all of Blender's arguments to unittest.main()
         argv = [sys.argv[0]]
 
-    unittest.main(argv=argv)
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--testdir', required=True, type=pathlib.Path)
+    args, remaining = parser.parse_known_args(argv)
+
+    unittest.main(argv=remaining)
 
 
 if __name__ == "__main__":
