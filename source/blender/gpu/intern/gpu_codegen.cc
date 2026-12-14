@@ -424,7 +424,13 @@ void GPUCodegen::node_serialize(Set<StringRefNull> &used_libraries,
         /* Defined as inputs to the node-tree eval function. */
         break;
       default:
-        eval_ss << output.type << " " << &output << ";\n";
+        /* Initialize result to avoid uninitialized variable error on MSL. */
+        if (output.type == GPU_CLOSURE) {
+          eval_ss << output.type << " " << &output << " = closure_default();\n";
+        }
+        else {
+          eval_ss << output.type << " " << &output << " = " << output.type << "(0);\n";
+        }
         break;
     }
   }
