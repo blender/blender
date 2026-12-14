@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#pragma once
+
 #include "draw_model.bsl.hh"
 #include "draw_shader_shared.hh"
 #include "draw_view.bsl.hh"
