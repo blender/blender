@@ -407,7 +407,8 @@ SourceProcessor::Result SourceProcessor::convert(metadata::Source external_sourc
     case Language::CPP:
       /* Should become BSL, but until the new compiler is fully working, fallback
        * to the legacy path. */
-      return (filename.starts_with("eevee_") || filename.starts_with("draw_")) ?
+      return (filename.starts_with("eevee_") || filename.starts_with("draw_") ||
+              filename.starts_with("gpencil_")) ?
                  convert_bsl() :
                  convert_bsl_legacy(external_sources_symbols);
     case Language::BSL:

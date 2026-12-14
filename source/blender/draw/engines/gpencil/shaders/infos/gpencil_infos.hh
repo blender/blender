@@ -28,65 +28,6 @@
 #include "gpencil_defines.hh"
 
 /* -------------------------------------------------------------------- */
-/** \name GPencil Object rendering
- * \{ */
-
-GPU_SHADER_NAMED_INTERFACE_INFO(gpencil_geometry_iface, gp_interp)
-SMOOTH(float4, color_mul)
-SMOOTH(float4, color_add)
-SMOOTH(float3, pos)
-SMOOTH(float2, uv)
-GPU_SHADER_NAMED_INTERFACE_END(gp_interp)
-GPU_SHADER_NAMED_INTERFACE_INFO(gpencil_geometry_flat_iface, gp_interp_flat)
-FLAT(float4, aspect)
-FLAT(float2, sspos_0)
-FLAT(float4, sspos_1)
-FLAT(float4, sspos_2)
-FLAT(float2, sspos_3)
-FLAT(float3, point_length)
-FLAT(uint, mat_flag)
-FLAT(float, depth)
-GPU_SHADER_NAMED_INTERFACE_END(gp_interp_flat)
-GPU_SHADER_NAMED_INTERFACE_INFO(gpencil_geometry_noperspective_iface, gp_interp_noperspective)
-NO_PERSPECTIVE(float4, thickness)
-NO_PERSPECTIVE(float, hardness)
-GPU_SHADER_NAMED_INTERFACE_END(gp_interp_noperspective)
-
-GPU_SHADER_CREATE_INFO(gpencil_geometry)
-DO_STATIC_COMPILATION()
-TYPEDEF_SOURCE("gpencil_defines.hh")
-SAMPLER(2, sampler2D, gp_fill_tx)
-SAMPLER(3, sampler2D, gp_stroke_tx)
-SAMPLER(4, sampler2DDepth, gp_scene_depth_tx)
-SAMPLER(5, sampler2D, gp_mask_tx)
-UNIFORM_BUF_FREQ(4, gpMaterial, gp_materials[GPENCIL_MATERIAL_BUFFER_LEN], BATCH)
-UNIFORM_BUF_FREQ(3, gpLight, gp_lights[GPENCIL_LIGHT_BUFFER_LEN], BATCH)
-PUSH_CONSTANT(float2, viewport_size)
-/* Per Object */
-PUSH_CONSTANT(float3, gp_normal)
-PUSH_CONSTANT(bool, gp_stroke_order3d)
-PUSH_CONSTANT(int, gp_material_offset)
-/* Per Layer */
-PUSH_CONSTANT(float, gp_vertex_color_opacity)
-PUSH_CONSTANT(float4, gp_layer_tint)
-PUSH_CONSTANT(float, gp_layer_opacity)
-PUSH_CONSTANT(float, gp_stroke_index_offset)
-FRAGMENT_OUT(0, float4, frag_color)
-FRAGMENT_OUT(1, float4, revealColor)
-VERTEX_OUT(gpencil_geometry_iface)
-VERTEX_OUT(gpencil_geometry_flat_iface)
-VERTEX_OUT(gpencil_geometry_noperspective_iface)
-VERTEX_SOURCE("gpencil_vert.glsl")
-FRAGMENT_SOURCE("gpencil_frag.glsl")
-DEPTH_WRITE(DepthWrite::ANY)
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_modelmat)
-ADDITIONAL_INFO(draw_gpencil)
-GPU_SHADER_CREATE_END()
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Anti-Aliasing
  * \{ */
 

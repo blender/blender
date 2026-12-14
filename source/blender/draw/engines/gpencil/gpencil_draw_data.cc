@@ -234,7 +234,7 @@ MaterialPool *gpencil_material_pool_create(Instance *inst,
     MaterialGPencilStyle *gp_style = BKE_gpencil_material_settings(ob, i + 1);
 
     if (gp_style->mode == GP_MATERIAL_MODE_LINE) {
-      mat_data->flag = 0;
+      mat_data->flag = GP_FLAG_NONE;
     }
     else {
       switch (gp_style->alignment_mode) {

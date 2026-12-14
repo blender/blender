@@ -590,8 +590,7 @@ set(SHADER_SRC_IMAGE
 set(SHADER_SRC_GPENCIL
   engines/gpencil/shaders/infos/gpencil_infos.hh
 
-  engines/gpencil/shaders/gpencil_frag.glsl
-  engines/gpencil/shaders/gpencil_vert.glsl
+  engines/gpencil/shaders/gpencil_geometry.bsl.hh
   engines/gpencil/shaders/gpencil_antialiasing.bsl.hh
   engines/gpencil/shaders/gpencil_antialiasing_frag.glsl
   engines/gpencil/shaders/gpencil_antialiasing_vert.glsl
