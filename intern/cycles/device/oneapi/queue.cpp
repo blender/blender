@@ -177,7 +177,21 @@ void OneapiDeviceQueue::copy_to_device(device_memory &mem)
 
 void OneapiDeviceQueue::copy_from_device(device_memory &mem)
 {
-  oneapi_device_->mem_copy_from(mem);
+  assert(mem.type != MEM_GLOBAL && mem.type != MEM_IMAGE_TEXTURE);
+
+  if (mem.memory_size() == 0) {
+    return;
+  }
+
+  assert(mem.device_pointer != 0);
+  assert(mem.host_pointer != nullptr);
+
+  if (mem.is_shared(oneapi_device_) && mem.host_pointer == mem.shared_pointer) {
+    return;
+  }
+
+  oneapi_device_->enqueue_copy_from_device(
+      mem.host_pointer, mem.device_pointer, mem.memory_size());
 }
 
 void *OneapiDeviceQueue::copy_from_device_synchronized(device_memory &mem,
@@ -188,7 +202,11 @@ void *OneapiDeviceQueue::copy_from_device_synchronized(device_memory &mem,
   }
 
   storage.resize(mem.memory_size());
-  oneapi_device_->mem_copy_from(mem, 0, 0, 0, 0, storage.data());
+
+  const device_ptr d_ptr = mem.device->mem_device_ptr(mem, oneapi_device_);
+  assert(d_ptr != 0);
+
+  oneapi_device_->enqueue_copy_from_device(storage.data(), d_ptr, mem.memory_size());
   synchronize();
   return storage.data();
 }

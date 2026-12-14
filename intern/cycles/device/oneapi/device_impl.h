@@ -76,12 +76,6 @@ class OneapiDevice : public GPUDevice {
   void mem_alloc(device_memory &mem) override;
   void mem_copy_to(device_memory &mem) override;
   void mem_move_to_host(device_memory &mem) override;
-  void mem_copy_from(device_memory &mem,
-                     const size_t y,
-                     size_t w,
-                     const size_t h,
-                     size_t elem,
-                     void *host_pointer);
   void mem_copy_from(
       device_memory &mem, const size_t y, size_t w, const size_t h, size_t elem) override;
   void mem_copy_from(device_memory &mem);
@@ -138,6 +132,9 @@ class OneapiDevice : public GPUDevice {
   int get_max_num_threads_per_multiprocessor();
   size_t get_local_mem_size();
   bool queue_synchronize(SyclQueue *queue);
+  void enqueue_copy_from_device(void *host_pointer,
+                                const device_ptr device_pointer,
+                                const size_t size);
   bool enqueue_kernel(KernelContext *kernel_context,
                       const int kernel,
                       const size_t global_size,

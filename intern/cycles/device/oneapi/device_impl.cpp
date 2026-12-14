@@ -522,12 +522,15 @@ void OneapiDevice::mem_move_to_host(device_memory &mem)
 }
 
 void OneapiDevice::mem_copy_from(
-    device_memory &mem, const size_t y, size_t w, const size_t h, size_t elem, void *host_pointer)
+    device_memory &mem, const size_t y, size_t w, const size_t h, size_t elem)
 {
   if (mem.type == MEM_IMAGE_TEXTURE) {
     assert(!"mem_copy_from not supported for images.");
   }
-  else if (host_pointer) {
+  else if (mem.is_shared(this) && mem.host_pointer == mem.shared_pointer) {
+    /* Memory mapped from the host, nothing to copy. */
+  }
+  else if (mem.host_pointer) {
     const size_t size = (w > 0 || h > 0 || elem > 0) ? (elem * w * h) : mem.memory_size();
     const size_t offset = elem * y * w;
 
@@ -546,7 +549,7 @@ void OneapiDevice::mem_copy_from(
 
     assert(size != 0);
     if (mem.device_pointer) {
-      char *shifted_host = reinterpret_cast<char *>(host_pointer) + offset;
+      char *shifted_host = reinterpret_cast<char *>(mem.host_pointer) + offset;
       char *shifted_device = reinterpret_cast<char *>(mem.device_pointer) + offset;
       bool is_finished_ok = usm_memcpy(device_queue_, shifted_host, shifted_device, size);
       if (is_finished_ok == false) {
@@ -555,12 +558,6 @@ void OneapiDevice::mem_copy_from(
       }
     }
   }
-}
-
-void OneapiDevice::mem_copy_from(
-    device_memory &mem, const size_t y, size_t w, const size_t h, size_t elem)
-{
-  mem_copy_from(mem, y, w, h, elem, mem.host_pointer);
 }
 
 void OneapiDevice::mem_copy_from(device_memory &mem)
@@ -1253,6 +1250,34 @@ bool OneapiDevice::queue_synchronize(SyclQueue *queue_)
   catch (const sycl::exception &e) {
     oneapi_error_string_ = e.what();
     return false;
+  }
+}
+
+void OneapiDevice::enqueue_copy_from_device(void *host_pointer,
+                                            const device_ptr device_pointer,
+                                            const size_t size)
+{
+  if (have_error()) {
+    return;
+  }
+
+  assert(device_queue_);
+  sycl::queue *queue = reinterpret_cast<sycl::queue *>(device_queue_);
+  void *src = reinterpret_cast<void *>(device_pointer);
+  OneapiDevice::check_usm(device_queue_, src, true);
+  try {
+    sycl::event mem_event = queue->memcpy(host_pointer, src, size);
+#  ifdef WITH_CYCLES_DEBUG
+    /* NOTE(@nsirgien) Waiting on memory operation may give more precise error
+     * messages. Due to impact on occupancy, it makes sense to enable it only during Cycles debug.
+     */
+    mem_event.wait_and_throw();
+#  else
+    (void)mem_event;
+#  endif
+  }
+  catch (const sycl::exception &e) {
+    set_error("oneAPI memory operation error: got runtime exception \"" + string(e.what()) + "\"");
   }
 }
 
