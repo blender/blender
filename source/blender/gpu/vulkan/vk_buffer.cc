@@ -159,13 +159,11 @@ void VKBuffer::update_sub_immediately(size_t start_offset,
 {
   BLI_assert_msg(is_mapped(), "Cannot update a non-mapped buffer.");
   memcpy(static_cast<uint8_t *>(mapped_memory_) + start_offset, data, data_size);
-  VKContext *context = VKContext::get();
-  /* VKDevice::dummy_buffer is created before any context is initialized. */
-  if (context != nullptr) {
-    render_graph::VKSynchronizeHostWriteNode::CreateInfo synchronize_host_write = {};
-    synchronize_host_write.buffer = resource_;
-    context->render_graph().add_node(synchronize_host_write);
-  }
+}
+
+void VKBuffer::tag_host_written() const
+{
+  VKBackend::get().device.resources.increase_buffer_stamp(resource_.resource_handle);
 }
 
 void VKBuffer::update_render_graph(VKContext &context, void *data) const

@@ -66,6 +66,12 @@ class VKBuffer : public NonCopyable {
   void flush() const;
 
   /**
+   * Tag the buffer as written directly by the host. Call after uploading data to a device buffer
+   * through mapped memory, not for staging buffers.
+   */
+  void tag_host_written() const;
+
+  /**
    * Read the buffer (synchronously).
    */
   void read(VKContext &context, void *data) const;

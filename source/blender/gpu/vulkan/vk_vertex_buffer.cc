@@ -239,6 +239,7 @@ void VKVertexBuffer::upload_data()
   if (flag & GPU_VERTBUF_DATA_DIRTY) {
     if (buffer_.is_mapped() && !data_uploaded_) {
       upload_data_direct(buffer_);
+      buffer_.tag_host_written();
     }
     else {
       VKContext &context = *VKContext::get();

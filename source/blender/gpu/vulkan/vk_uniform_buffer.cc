@@ -75,6 +75,7 @@ void VKUniformBuffer::ensure_updated()
     if (!data_uploaded_ && buffer_.is_mapped()) {
       buffer_.update_immediately(data_);
       buffer_.flush();
+      buffer_.tag_host_written();
       MEM_delete_void(data_);
       data_ = nullptr;
     }

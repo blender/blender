@@ -342,6 +342,16 @@ class VKResourceStateTracker {
   }
 
   /**
+   * Increase the stamp of a buffer written by the host outside the render graph, so later
+   * transfers to it are not moved before nodes reading the host written data.
+   */
+  void increase_buffer_stamp(ResourceHandle buffer_handle)
+  {
+    std::scoped_lock lock(mutex);
+    resources_[buffer_handle].stamp++;
+  }
+
+  /**
    * Return the current stamp of the resource.
    *
    * When a node reads from a buffer, this method is called to get the current stamp the buffer.

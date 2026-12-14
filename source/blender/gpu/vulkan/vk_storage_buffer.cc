@@ -5,7 +5,6 @@
 /** \file
  * \ingroup gpu
  */
-#include "render_graph/nodes/vk_synchronize_host_write_node.hh"
 #include "vk_shader.hh"
 #include "vk_shader_interface.hh"
 #include "vk_staging_buffer.hh"
@@ -60,6 +59,7 @@ void VKStorageBuffer::update(const void *data)
     CLOG_INFO(&LOG, "Storage buffer directly uploaded");
     buffer_.update_immediately(data);
     buffer_.flush();
+    buffer_.tag_host_written();
     data_uploaded_ = true;
     return;
   }
