@@ -55,6 +55,6 @@ void draw_dopesheet_key_area(SummaryChannel &root,
  * \param region_position position in region space, such as mouse cursor x/y coordinates.
  */
 std::pair<AnimationChannel *, const KeyPoint *> dopesheet_key_area_closest_to_pos(
-    const SummaryChannel &root, const View2D &v2d, int2 region_position);
+    const SummaryChannel &root, const View2D &v2d, int2 region_position, bool visit_root);
 
 }  // namespace blender::ed::animfilter
