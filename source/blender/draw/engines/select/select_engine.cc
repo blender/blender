@@ -416,6 +416,10 @@ struct Instance : public DrawEngine {
   {
     StaticData &e_data = StaticData::get();
 
+    static gpu::DebugScope select_scope = {"EditModeSelect"};
+
+    select_scope.begin_capture();
+
     DRW_submission_start();
     {
       View::OffsetData offset_data(*draw_ctx->rv3d);
@@ -446,6 +450,8 @@ struct Instance : public DrawEngine {
       manager.submit(select_id_vert_ps, view_verts);
     }
     DRW_submission_end();
+
+    select_scope.end_capture();
   }
 
  private:

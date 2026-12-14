@@ -9,6 +9,9 @@ set(INC_GLSL
   # For variadic macros
   ../../../../blenlib
 
+  ../../overlay
+  ../../overlay/shaders
+
   ../../../intern
   ../../../intern/shaders
 
