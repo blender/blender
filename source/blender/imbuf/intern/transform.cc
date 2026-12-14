@@ -47,28 +47,34 @@ struct TransformContext {
   /* Cropping region in source image pixel space. */
   rctf src_crop;
 
-  void init(const float3x3 &transform_matrix, const bool has_source_crop)
+  bool init(const float3x3 &transform_matrix, const bool has_source_crop)
   {
     start_uv = transform_matrix.location().xy();
     add_x = transform_matrix.x_axis().xy();
     add_y = transform_matrix.y_axis().xy();
-    init_destination_region(transform_matrix, has_source_crop);
+    return init_destination_region(transform_matrix, has_source_crop);
   }
 
  private:
-  void init_destination_region(const float3x3 &transform_matrix, const bool has_source_crop)
+  bool init_destination_region(const float3x3 &transform_matrix, const bool has_source_crop)
   {
     if (!has_source_crop) {
       dst_region_x_range = IndexRange(dst->x);
       dst_region_y_range = IndexRange(dst->y);
-      return;
+      return true;
     }
 
     /* Transform the src_crop to the destination buffer with a margin. */
     const int2 margin(2);
     rcti rect;
     BLI_rcti_init_minmax(&rect);
-    float3x3 inverse = math::invert(transform_matrix);
+    bool is_invertible;
+    const float3x3 inverse = math::invert(transform_matrix, is_invertible);
+    if (!is_invertible) {
+      /* A non-invertible transform (e.g. zero scale) covers no pixels. Continuing would use the
+       * zero matrix from the failed inversion and draw a block at the origin. */
+      return false;
+    }
     const int2 src_coords[4] = {int2(src_crop.xmin, src_crop.ymin),
                                 int2(src_crop.xmax, src_crop.ymin),
                                 int2(src_crop.xmax, src_crop.ymax),
@@ -88,6 +94,7 @@ struct TransformContext {
     BLI_rcti_isect(&rect, &dest_rect, &rect);
     dst_region_x_range = IndexRange(rect.xmin, BLI_rcti_size_x(&rect));
     dst_region_y_range = IndexRange(rect.ymin, BLI_rcti_size_y(&rect));
+    return true;
   }
 };
 
@@ -477,7 +484,9 @@ void IMB_transform(const ImBuf *src,
   if (crop) {
     ctx.src_crop = *src_crop;
   }
-  ctx.init(transform_matrix, crop);
+  if (!ctx.init(transform_matrix, crop)) {
+    return;
+  }
 
   threading::parallel_for(ctx.dst_region_y_range, 8, [&](IndexRange y_range) {
     if (filter == IMB_FILTER_NEAREST) {

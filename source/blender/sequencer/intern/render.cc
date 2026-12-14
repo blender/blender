@@ -716,14 +716,15 @@ static SeqResult input_preprocess(const RenderData *context,
                                                         image_scale_factor,
                                                         preview_scale_factor,
                                                         &centered_transform);
-    ModifierApplyContext mod_context(*context,
-                                     *state,
-                                     *strip,
-                                     matrix,
-                                     math::invert(centered_transform),
-                                     timeline_frame,
-                                     result);
-    modifier_apply_stack(mod_context);
+    bool is_invertible;
+    const float3x3 centered_transform_inverse = math::invert(centered_transform, is_invertible);
+    /* A non-invertible transform (e.g. zero scale) makes the strip invisible, so there is nothing
+     * for the modifiers to affect. */
+    if (is_invertible) {
+      ModifierApplyContext mod_context(
+          *context, *state, *strip, matrix, centered_transform_inverse, timeline_frame, result);
+      modifier_apply_stack(mod_context);
+    }
   }
 
   const bool do_transform = sequencer_use_crop(strip) || sequencer_use_transform(strip) ||
@@ -763,11 +764,12 @@ static SeqResult input_preprocess(const RenderData *context,
         (result.image->float_data() ? ImBufFlags::FloatData : ImBufFlags::ByteData) |
             ImBufFlags::PoolPixels);
 
+    const float3x3 inverse_matrix = math::invert(matrix);
     sequencer_preprocess_transform_crop(result.image,
                                         transformed_ibuf,
                                         context,
                                         strip,
-                                        math::invert(matrix),
+                                        inverse_matrix,
                                         !do_scale_to_render_size,
                                         preview_scale_factor);
     if (!result.is_opaque_before_transform) {
