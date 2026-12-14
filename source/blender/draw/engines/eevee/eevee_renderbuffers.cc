@@ -48,10 +48,17 @@ void RenderBuffers::init()
                                           EEVEE_RENDER_PASS_SPECULAR_COLOR);
   data.specular_color_id = pass_index_get(EEVEE_RENDER_PASS_SPECULAR_COLOR,
                                           EEVEE_RENDER_PASS_SPECULAR_LIGHT);
+  /* The denoising specular albedo includes the transmission color, so store it whenever the
+   * specular color is. */
+  const int transmission_dependent_passes =
+      EEVEE_RENDER_PASS_TRANSMISSION_LIGHT | EEVEE_RENDER_PASS_TRANSMISSION_COLOR |
+      ((enabled_passes & EEVEE_RENDER_PASS_DENOISING_SPECULAR_ALBEDO) ?
+           (EEVEE_RENDER_PASS_SPECULAR_LIGHT | EEVEE_RENDER_PASS_SPECULAR_COLOR) :
+           0);
   data.transmission_light_id = pass_index_get(EEVEE_RENDER_PASS_TRANSMISSION_LIGHT,
-                                              EEVEE_RENDER_PASS_TRANSMISSION_COLOR);
+                                              transmission_dependent_passes);
   data.transmission_color_id = pass_index_get(EEVEE_RENDER_PASS_TRANSMISSION_COLOR,
-                                              EEVEE_RENDER_PASS_TRANSMISSION_LIGHT);
+                                              transmission_dependent_passes);
   data.volume_light_id = pass_index_get(EEVEE_RENDER_PASS_VOLUME_LIGHT);
   data.emission_id = pass_index_get(EEVEE_RENDER_PASS_EMIT);
   data.environment_id = pass_index_get(EEVEE_RENDER_PASS_ENVIRONMENT);

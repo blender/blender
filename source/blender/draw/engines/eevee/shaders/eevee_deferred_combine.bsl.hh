@@ -123,7 +123,8 @@ void combine_frag([[resource_table]] Combine &srt,
   /* Denoising render pass data. */
   float average_roughness = 0.0f;
   float3 diffuse_albedo = diffuse_color;
-  float3 specular_albedo = specular_color;
+  /* Denoising combines reflection and transmission under specular. */
+  float3 specular_albedo = specular_color + transmission_color;
 
   const bool is_thin = reader.read_thickness(gbuf.header, texel).value() == 0.0f;
 
