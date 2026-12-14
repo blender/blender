@@ -348,7 +348,6 @@ set(SHADER_SRC_DRAW
   intern/shaders/draw_shape.bsl.hh
   intern/shaders/draw_command_generate.bsl.hh
   intern/shaders/draw_debug_draw_display.bsl.hh
-  intern/shaders/draw_grease_pencil_lib.glsl
   intern/shaders/draw_grease_pencil.bsl.hh
   intern/shaders/draw_gsplat.bsl.hh
   intern/shaders/draw_gsplat_lib.bsl.hh
@@ -356,14 +355,11 @@ set(SHADER_SRC_DRAW
   intern/shaders/draw_math_geom.bsl.hh
   intern/shaders/draw_mesh_to_corner.bsl.hh
   intern/shaders/draw_mesh_compress.bsl.hh
-  intern/shaders/draw_model_lib.glsl
   intern/shaders/draw_model.bsl.hh
-  intern/shaders/draw_object_infos_lib.glsl
   intern/shaders/draw_pointcloud.bsl.hh
   intern/shaders/draw_resource_finalize.bsl.hh
   intern/shaders/draw_transparency_lib.bsl.hh
   intern/shaders/draw_view_finalize.bsl.hh
-  intern/shaders/draw_view_lib.glsl
   intern/shaders/draw_view.bsl.hh
   intern/shaders/draw_viewlayer.bsl.hh
   intern/shaders/draw_visibility.bsl.hh

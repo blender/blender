@@ -2,10 +2,6 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-/**
- * TODO(fclem): Merge with workbench_shadow.bsl.hh once draw_model_lib.glsl has been ported.
- */
-
 #pragma once
 
 #include "draw_intersect.bsl.hh"
