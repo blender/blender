@@ -217,10 +217,17 @@ void update_loose_normals(const MeshRenderData &mr,
   /* Default to zeroed attribute. The overlay shader should expect this and render engines should
    * never draw loose geometry. */
   const uint2 default_normal(0);
+  Vector<gpu::VertBufUpdateRange> ranges;
+  ranges.reserve(vbo_size - loose_geom_start);
   for (const int i : IndexRange::from_begin_end(loose_geom_start, vbo_size)) {
     /* TODO(fclem): This has HORRENDOUS performance. Prefer clearing the buffer on device with
      * something like glClearBufferSubData. */
-    GPU_vertbuf_update_sub(&lnor, i * lnor.format.stride, lnor.format.stride, &default_normal);
+    ranges.append(gpu::VertBufUpdateRange{.source_start = 0,
+                                          .dest_start = uint(i * lnor.format.stride),
+                                          .size = uint(lnor.format.stride)});
+  }
+  if (!ranges.is_empty()) {
+    lnor.update_sub(ranges, &default_normal);
   }
 }
 
