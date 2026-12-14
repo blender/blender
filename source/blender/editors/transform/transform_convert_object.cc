@@ -862,6 +862,8 @@ static void autokeyframe_object(bContext *C,
 
 static void recalcData_objects(TransInfo *t)
 {
+  bool motionpath_update = false;
+
   if (t->state != TRANS_CANCEL) {
     transform_snap_project_individual_apply(t);
   }
@@ -886,12 +888,17 @@ static void recalcData_objects(TransInfo *t)
         autokeyframe_object(t->context, t->scene, ob, t->mode, t->data_len_all > 1);
       }
 
-      motionpath_need_update_object(t->scene, ob);
+      motionpath_update |= motionpath_need_update_object(t->scene, ob);
 
       /* Sets recalc flags fully, instead of flushing existing ones
        * otherwise proxies don't function correctly. */
       DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM);
     }
+  }
+
+  if (motionpath_update) {
+    /* Update motion paths once for all transformed objects. */
+    object::motion_paths_recalc_selected(t->context, t->scene, ANIMVIZ_CALC_RANGE_CURRENT_FRAME);
   }
 
   if (t->options & CTX_OBMODE_XFORM_SKIP_CHILDREN) {
@@ -971,9 +978,11 @@ static void special_aftertrans_update__object(bContext *C, TransInfo *t)
     }
   }
 
-  if (!canceled && motionpath_update) {
+  if (motionpath_update) {
     /* Update motion paths once for all transformed objects. */
-    object::motion_paths_recalc_selected(C, t->scene, ANIMVIZ_CALC_RANGE_CHANGED);
+    const eAnimvizCalcRange range = canceled ? ANIMVIZ_CALC_RANGE_CURRENT_FRAME :
+                                               ANIMVIZ_CALC_RANGE_CHANGED;
+    object::motion_paths_recalc_selected(C, t->scene, range);
   }
 
   clear_trans_object_base_flags(t);

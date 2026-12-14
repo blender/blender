@@ -1463,6 +1463,8 @@ static void recalcData_pose(TransInfo *t)
     }
   }
   else {
+    Set<Object *> motionpath_updates;
+
     FOREACH_TRANS_DATA_CONTAINER (t, tc) {
       Object *ob = tc->poseobj;
       bPose *pose = ob->pose;
@@ -1494,7 +1496,16 @@ static void recalcData_pose(TransInfo *t)
         autokeyframe_pose(t->context, t->scene, ob, targetless_ik, t->mode, t->data_len_all > 1);
       }
 
+      if (motionpath_need_update_pose(t->scene, ob)) {
+        motionpath_updates.add(ob);
+      }
+
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
+    }
+
+    /* Update motion paths once for all transformed bones in an object. */
+    for (Object *ob : motionpath_updates) {
+      ED_pose_recalculate_paths(t->context, t->scene, ob, ANIMVIZ_CALC_RANGE_CURRENT_FRAME);
     }
   }
 }
@@ -1752,11 +1763,12 @@ static void special_aftertrans_update__pose(bContext *C, TransInfo *t)
         motionpath_updates.add(ob);
       }
     }
-    if (!canceled) {
-      /* Update motion paths once for all transformed bones in an object. */
-      for (Object *ob : motionpath_updates) {
-        ED_pose_recalculate_paths(C, t->scene, ob, ANIMVIZ_CALC_RANGE_CHANGED);
-      }
+
+    /* Update motion paths once for all transformed bones in an object. */
+    for (Object *ob : motionpath_updates) {
+      const eAnimvizCalcRange range = canceled ? ANIMVIZ_CALC_RANGE_CURRENT_FRAME :
+                                                 ANIMVIZ_CALC_RANGE_CHANGED;
+      ED_pose_recalculate_paths(C, t->scene, ob, range);
     }
   }
 }
