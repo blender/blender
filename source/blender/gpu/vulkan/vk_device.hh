@@ -247,8 +247,6 @@ class VKDevice : public NonCopyable {
  public:
   render_graph::VKResourceStateTracker resources;
   VKDiscardPool orphaned_data;
-  /** Discard pool for resources that could still be used during rendering. */
-  VKDiscardPool orphaned_data_render;
   VKDescriptorPools descriptor_pools;
   VKPipelinePool pipelines;
   VKVertexInputDescriptionPool vertex_input_descriptions;

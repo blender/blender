@@ -198,11 +198,7 @@ VKDiscardPool &VKDiscardPool::discard_pool_get()
     return context->discard_pool;
   }
 
-  VKDevice &device = VKBackend::get().device;
-  if (G.is_rendering) {
-    return device.orphaned_data_render;
-  }
-  return device.orphaned_data;
+  return VKBackend::get().device.orphaned_data;
 }
 
 std::ostream &operator<<(std::ostream &os, const VKDiscardPool &discard_pool)

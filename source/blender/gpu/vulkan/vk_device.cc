@@ -121,7 +121,6 @@ void VKDevice::deinit()
         resources.pop_discardable_resources();
     orphaned_data.discard_resources(discardable, UINT64_MAX);
   }
-  orphaned_data_render.deinit(*this);
   orphaned_data.deinit(*this);
   descriptor_pools.deinit(*this);
   pipelines.write_to_disk();
@@ -538,8 +537,6 @@ void VKDevice::debug_print() const
   os << " VkDescriptorSetLayouts: " << descriptor_set_layouts_.size() << "\n";
   os << "Discard pool\n";
   os << orphaned_data << "\n";
-  os << "Discard pool (render)\n";
-  os << orphaned_data_render << "\n";
   os << "\n";
 
   for (const std::reference_wrapper<VKContext> &context : contexts_) {
