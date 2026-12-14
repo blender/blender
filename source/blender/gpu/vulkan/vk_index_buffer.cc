@@ -113,8 +113,11 @@ void VKIndexBuffer::update_sub(uint start, uint len, const void *data)
     return;
   }
   BLI_assert_msg(start + len <= buffer_.size_in_bytes(), "Out of bound write to index buffer");
-  if (buffer_.is_mapped()) {
+  /* TODO(jbakker): we should support multi update_sub to reduce synchronization issues and improve
+   * using update_sub for initial update. */
+  if (buffer_.is_mapped() && !data_uploaded_) {
     buffer_.update_sub_immediately(start, len, data);
+    data_uploaded_ = true;
   }
   else {
     VKContext &context = *VKContext::get();
@@ -128,6 +131,7 @@ void VKIndexBuffer::update_sub(uint start, uint len, const void *data)
     }
     host_buffer.update_sub_immediately(0, len, data);
     staging_buffer.copy_to_device(context);
+    data_uploaded_ = true;
   }
 }
 
@@ -181,6 +185,7 @@ void VKIndexBuffer::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> range
   node.data.dst_buffer = buffer_.resource();
   node.data.regions = std::move(regions);
   node.finalize(render_graph, node.data);
+  data_uploaded_ = true;
 }
 
 void VKIndexBuffer::strip_restart_indices()
