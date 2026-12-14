@@ -260,6 +260,11 @@ class DrawCacheImpl : public DrawCache {
     gpu::VertBufPtr vbo;
 
     /**
+     * \brief Set when previous buffer was recreated (grown).
+     */
+    bool vbo_recreated = false;
+
+    /**
      * A separate "dirty" bit per node. We track the dirty value separately from deleting the VBO
      * for a node in order to avoid recreating batches with new VBOs. It's also a necessary
      * addition to the flags stored in the PBVH which are cleared after it's used for drawing
@@ -1107,6 +1112,7 @@ void DrawCacheImpl::AttributeData::ensure_buffer_capacity(const uint64_t needed_
      * buffer. */
     new_vbo->copy_sub(*vbo, 0, 0, vbo->vertex_len);
     vbo.swap(new_vbo);
+    this->vbo_recreated = true;
   }
 }
 
@@ -3436,6 +3442,10 @@ DrawCacheImpl::AttributeData &DrawCacheImpl::ensure_attribute_data(
   dirty_mask.foreach_index_optimized<int>(
       [&](const int node_index) { attr_vbo.dirty_nodes[node_index].reset(); });
 
+  if (attr_vbo.vbo_recreated) {
+    attr_vbo.vbo_recreated = false;
+    this->tag_batches_dirty();
+  }
   return attr_vbo;
 }
 
