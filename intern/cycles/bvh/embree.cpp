@@ -85,6 +85,21 @@ static bool rtc_progress_func(void *user_ptr, const double n)
   return !progress->get_cancel();
 }
 
+/* A workaround for a render failure during intersection kernel
+ * execution in some scenes. So far it has only been spotted in heavy
+ * motion blur scenes, but it is unknown whether it is limited to them.
+ * See #167204. */
+static uint get_visibility_for_tracing(const Object *object)
+{
+  static_assert(SHADOW_CATCHER_VISIBILITY_SHIFT(PATH_RAY_VISIBILITY_ALL) < (1U << 31U),
+                "Embree workaround mask bit collides with ray visibility flags");
+  /* Set the MSB to work around the render failure with Embree GPU. The
+   * bit is essentially ignored during rendering as none of the ray
+   * visibility flags (even with shadow linking shift applied) collides
+   * with it. */
+  return object->visibility_for_tracing() | (1U << 31);
+}
+
 BVHEmbree::BVHEmbree(const BVHParams &params_,
                      const vector<Geometry *> &geometry_,
                      const vector<Object *> &objects_)
@@ -303,7 +318,7 @@ void BVHEmbree::add_instance(Object *ob, const int i)
 #  endif
   );
 
-  rtcSetGeometryMask(geom_id, ob->visibility_for_tracing());
+  rtcSetGeometryMask(geom_id, get_visibility_for_tracing(ob));
   rtcSetGeometryEnableFilterFunctionFromArguments(geom_id, true);
 
   rtcCommitGeometry(geom_id);
@@ -376,7 +391,7 @@ void BVHEmbree::add_triangles(const Object *ob, const Mesh *mesh, const int i)
   set_tri_vertex_buffer(geom_id, mesh, false);
 
   rtcSetGeometryUserData(geom_id, (void *)prim_offset);
-  rtcSetGeometryMask(geom_id, ob->visibility_for_tracing());
+  rtcSetGeometryMask(geom_id, get_visibility_for_tracing(ob));
   rtcSetGeometryEnableFilterFunctionFromArguments(geom_id, true);
 
   rtcCommitGeometry(geom_id);
@@ -633,7 +648,7 @@ void BVHEmbree::add_points(const Object *ob, const PointCloud *pointcloud, const
   set_point_vertex_buffer(geom_id, pointcloud, false);
 
   rtcSetGeometryUserData(geom_id, (void *)prim_offset);
-  rtcSetGeometryMask(geom_id, ob->visibility_for_tracing());
+  rtcSetGeometryMask(geom_id, get_visibility_for_tracing(ob));
   rtcSetGeometryEnableFilterFunctionFromArguments(geom_id, true);
 
   rtcCommitGeometry(geom_id);
@@ -709,7 +724,7 @@ void BVHEmbree::add_curves(const Object *ob, const Hair *hair, const int i)
   set_curve_vertex_buffer(geom_id, hair, false);
 
   rtcSetGeometryUserData(geom_id, (void *)prim_offset);
-  rtcSetGeometryMask(geom_id, ob->visibility_for_tracing());
+  rtcSetGeometryMask(geom_id, get_visibility_for_tracing(ob));
   rtcSetGeometryEnableFilterFunctionFromArguments(geom_id, true);
 
   rtcCommitGeometry(geom_id);
