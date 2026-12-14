@@ -8,6 +8,8 @@
 
 #include <queue>
 
+#include "BKE_colorband.hh"
+#include "BKE_colortools.hh"
 #include "BKE_context.hh"
 #include "BKE_idprop.hh"
 #include "BKE_lib_id.hh"
@@ -207,6 +209,16 @@ inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueIntVecto
 {
   writer->write_struct(&data);
 }
+inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueClosure &data)
+{
+  writer->write_struct(&data);
+  if (data.curve_mapping) {
+    BKE_curvemapping_blend_write(writer, data.curve_mapping);
+  }
+  if (data.color_ramp) {
+    writer->write_struct(data.color_ramp);
+  }
+}
 
 static void socket_data_write(BlendWriter *writer, bNodeTreeInterfaceSocket &socket)
 {
@@ -233,6 +245,21 @@ template<> void socket_data_read_data_impl(BlendDataReader *reader, bNodeSocketV
     (*data)->enum_items = nullptr;
     (*data)->runtime_flag = 0;
   }
+}
+template<> void socket_data_read_data_impl(BlendDataReader *reader, bNodeSocketValueClosure **data)
+{
+  BLO_read_struct(reader, bNodeSocketValueClosure, data);
+  if (!*data) {
+    /* Closure sockets did not have data when they were first introduced. */
+    *data = static_cast<bNodeSocketValueClosure *>(socket_value_new(SOCK_CLOSURE, PROP_NONE));
+    return;
+  }
+
+  BLO_read_struct(reader, CurveMapping, &(*data)->curve_mapping);
+  if ((*data)->curve_mapping) {
+    BKE_curvemapping_blend_read(reader, (*data)->curve_mapping);
+  }
+  BLO_read_struct(reader, ColorBand, &(*data)->color_ramp);
 }
 
 static const Map<StringRef, StringRef> &subtype_none_to_pixel()
@@ -369,6 +396,10 @@ template<> UString socket_type_from_data_impl(const bNodeSocketValueMenu & /*dat
 template<> UString socket_type_from_data_impl(const bNodeSocketValueIntVector &data)
 {
   return *bke::node_static_socket_type(SOCK_INT_VECTOR, data.subtype, data.dimensions);
+}
+template<> UString socket_type_from_data_impl(const bNodeSocketValueClosure & /*data*/)
+{
+  return *bke::node_static_socket_type(SOCK_CLOSURE, PROP_NONE);
 }
 
 static UString socket_type_from_data(const bNodeTreeInterfaceSocket &socket)
@@ -1344,6 +1375,12 @@ bNodeTreeInterfaceSocket *add_interface_socket_from_node(
       if (from_sock.type == SOCK_MENU) {
         if (const auto *menu_decl = dynamic_cast<const nodes::decl::Menu *>(decl)) {
           SET_FLAG_FROM_TEST(flag, menu_decl->is_expanded, NODE_INTERFACE_SOCKET_MENU_EXPANDED);
+        }
+      }
+      else if (from_sock.type == SOCK_CLOSURE) {
+        if (const auto *closure_decl = dynamic_cast<const nodes::decl::Closure *>(decl)) {
+          SET_FLAG_FROM_TEST(
+              flag, closure_decl->always_expanded, NODE_INTERFACE_SOCKET_ALWAYS_EXPANDED);
         }
       }
     }

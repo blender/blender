@@ -4536,6 +4536,15 @@ rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::default_session_uid(
   return *this;
 }
 
+rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::default_struct_func(
+    std::function<void *()> create_default_fn)
+{
+  PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop_);
+  pprop->struct_default_fn = std::make_unique<std::function<void *()>>(
+      std::move(create_default_fn));
+  return *this;
+}
+
 #ifndef RNA_RUNTIME
 rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::funcs(const char *get,
                                                                 const char *set,

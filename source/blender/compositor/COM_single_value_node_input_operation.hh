@@ -23,9 +23,13 @@ class SingleValueNodeInputOperation : public Operation {
   static const StringRef output_identifier_;
   /* The input socket whose value will be computed as the operation's result. */
   const bNodeSocket &input_socket_;
+  /* Compute context where the single value is defined. */
+  const ComputeContext &compute_context_;
 
  public:
-  SingleValueNodeInputOperation(Context &context, const bNodeSocket &input_socket);
+  SingleValueNodeInputOperation(Context &context,
+                                const bNodeSocket &input_socket,
+                                const ComputeContext &compute_context);
 
   /* Allocate a single value result and set its value to the default value of the input socket. */
   void execute() override;

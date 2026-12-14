@@ -325,6 +325,11 @@ void BKE_colorband_copy_data(ColorBand *dst, const ColorBand *src)
   *dst = *src;
 }
 
+void ColorRampDeleter::operator()(ColorBand *color_ramp) const
+{
+  MEM_delete(color_ramp);
+}
+
 /* ------------------------------------------------------------------------- */
 
 static float colorband_hue_interp(

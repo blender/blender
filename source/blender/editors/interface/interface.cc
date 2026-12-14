@@ -1100,6 +1100,18 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
       std::swap(text_oldbut->rename_full_func, text_newbut->rename_full_func);
       break;
     }
+    case ButtonType::ColorBand: {
+      ButtonColorBand *colorband_oldbut = static_cast<ButtonColorBand *>(oldbut);
+      ButtonColorBand *colorband_newbut = static_cast<ButtonColorBand *>(but);
+      std::swap(colorband_oldbut->preview_on_click, colorband_newbut->preview_on_click);
+      break;
+    }
+    case ButtonType::Curve: {
+      ButtonCurveMapping *cumap_oldbut = static_cast<ButtonCurveMapping *>(oldbut);
+      ButtonCurveMapping *cumap_newbut = static_cast<ButtonCurveMapping *>(but);
+      std::swap(cumap_oldbut->preview_on_click, cumap_newbut->preview_on_click);
+      break;
+    }
     default:
       break;
   }

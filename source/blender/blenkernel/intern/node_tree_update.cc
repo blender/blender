@@ -25,6 +25,8 @@
 #include "DNA_sequence_types.h"
 
 #include "BKE_anim_data.hh"
+#include "BKE_colorband.hh"
+#include "BKE_colortools.hh"
 #include "BKE_compositor.hh"
 #include "BKE_image.hh"
 #include "BKE_lib_id.hh"
@@ -671,6 +673,7 @@ class NodeTreeMainUpdater {
     this->update_internal_links(ntree);
     this->update_generic_callback(ntree);
     this->make_node_previews_dirty(ntree);
+    this->ensure_socket_values(ntree);
 
     this->propagate_runtime_flags(ntree);
     if (ELEM(ntree.type, NTREE_GEOMETRY, NTREE_COMPOSIT, NTREE_SHADER)) {
@@ -967,6 +970,50 @@ class NodeTreeMainUpdater {
       return;
     }
     ntree.typeinfo->update(&ntree);
+  }
+
+  void ensure_socket_values(bNodeTree &ntree)
+  {
+    ntree.ensure_topology_cache();
+    for (bNodeSocket *socket : ntree.all_sockets()) {
+      if (socket->type == SOCK_CLOSURE) {
+        this->ensure_closure_socket_value(*socket->default_value_typed<bNodeSocketValueClosure>());
+      }
+    }
+    ntree.tree_interface.foreach_item([&](bNodeTreeInterfaceItem &item) {
+      if (item.item_type != NodeTreeInterfaceItemType::Socket) {
+        return true;
+      }
+      auto &socket_item = reinterpret_cast<bNodeTreeInterfaceSocket &>(item);
+      if (socket_item.socket_type == StringRef("NodeSocketClosure")) {
+        this->ensure_closure_socket_value(
+            *static_cast<bNodeSocketValueClosure *>(socket_item.socket_data));
+      }
+      return true;
+    });
+  }
+
+  void ensure_closure_socket_value(bNodeSocketValueClosure &socket_data)
+  {
+    switch (ClosureSocketValueType(socket_data.type)) {
+      case ClosureSocketValueType::None: {
+        break;
+      }
+      case ClosureSocketValueType::FloatCurve:
+      case ClosureSocketValueType::VectorCurves:
+      case ClosureSocketValueType::RGBCurves: {
+        if (!socket_data.curve_mapping) {
+          socket_data.curve_mapping = BKE_curvemapping_add(4, 0.0f, 0.0f, 1.0f, 1.0f);
+        }
+        break;
+      }
+      case ClosureSocketValueType::ColorRamp: {
+        if (!socket_data.color_ramp) {
+          socket_data.color_ramp = BKE_colorband_add(true);
+        }
+        break;
+      }
+    }
   }
 
   void make_node_previews_dirty(bNodeTree &ntree)

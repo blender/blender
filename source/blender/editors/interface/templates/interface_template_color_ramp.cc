@@ -392,7 +392,7 @@ static void colorband_buttons_layout(Layout &layout,
       }
 
       if (STREQ(prop_identifier, "color")) {
-        button_func_set(bt, [cb](bContext &C) { rna_update_cb(C, cb); });
+        button_func_set(&but, [cb](bContext &C) { rna_update_cb(C, cb); });
       }
     }
   }
@@ -427,6 +427,38 @@ void template_color_ramp(Layout *layout,
 
   colorband_buttons_layout(
       *layout, block, static_cast<ColorBand *>(cptr.data), &rect, RNAUpdateCb{*ptr, prop}, expand);
+
+  block_lock_clear(block);
+}
+
+void template_color_ramp_preview(Layout *layout,
+                                 PointerRNA *ptr,
+                                 StringRefNull propname,
+                                 std::function<void(bContext &)> on_click)
+{
+  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
+    return;
+  }
+  const PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
+  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_ColorRamp)) {
+    return;
+  }
+
+  Block *block = layout->absolute().block();
+
+  ID *id = cptr.owner_id;
+  block_lock_set(block, (id && !ID_IS_EDITABLE(id)), ERROR_LIBDATA_MESSAGE);
+
+  ColorBand *coba = static_cast<ColorBand *>(cptr.data);
+
+  const int width = std::max<int>(layout->width(), UI_UNIT_X);
+  ButtonColorBand *colorband_but = static_cast<ButtonColorBand *>(
+      uiDefBut(block, ButtonType::ColorBand, "", 0, 0, width, UI_UNIT_Y, coba, 0, 0, ""));
+  colorband_but->rnapoin = *ptr;
+  colorband_but->rnaprop = prop;
+  colorband_but->is_preview = true;
+  colorband_but->preview_on_click = std::move(on_click);
 
   block_lock_clear(block);
 }

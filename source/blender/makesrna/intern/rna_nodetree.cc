@@ -3636,6 +3636,12 @@ static void def_evaluate_closure(BlenderRNA *brna, rna::StructBuilder srna)
       .animatable(false)
       .no_deg_update()
       .update(NC_NODE, "rna_Node_update");
+
+  srna.add_enum("closure_socket_type")
+      .items(rna_enum_socket_closure_type_items)
+      .label("Closure Socket Type")
+      .description("Built-in closure to show on the closure input")
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_combine_bundle_item(BlenderRNA *brna)

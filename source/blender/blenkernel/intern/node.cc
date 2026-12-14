@@ -1222,6 +1222,18 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
     case SOCK_INT_VECTOR:
       writer->write_struct_cast<bNodeSocketValueIntVector>(sock->default_value);
       break;
+    case SOCK_CLOSURE: {
+      writer->write_struct_cast<bNodeSocketValueClosure>(sock->default_value);
+      const bNodeSocketValueClosure *closure_value = static_cast<const bNodeSocketValueClosure *>(
+          sock->default_value);
+      if (closure_value->curve_mapping) {
+        BKE_curvemapping_blend_write(writer, closure_value->curve_mapping);
+      }
+      if (closure_value->color_ramp) {
+        writer->write_struct(closure_value->color_ramp);
+      }
+      break;
+    }
     case SOCK_MATRIX:
       /* Matrix sockets currently have no default value. */
       break;
@@ -1231,7 +1243,6 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
     case SOCK_SHADER:
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:
-    case SOCK_CLOSURE:
     case SOCK_DYNAMIC:
       BLI_assert_unreachable();
       break;
@@ -1709,6 +1720,16 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_MENU:
         BLO_read_struct(reader, bNodeSocketValueMenu, &sock->default_value);
         break;
+      case SOCK_CLOSURE: {
+        BLO_read_struct(reader, bNodeSocketValueClosure, &sock->default_value);
+        auto &default_value_closure = *sock->default_value_typed<bNodeSocketValueClosure>();
+        BLO_read_struct(reader, CurveMapping, &default_value_closure.curve_mapping);
+        if (default_value_closure.curve_mapping) {
+          BKE_curvemapping_blend_read(reader, default_value_closure.curve_mapping);
+        }
+        BLO_read_struct(reader, ColorBand, &default_value_closure.color_ramp);
+        break;
+      }
       case SOCK_INT_VECTOR:
         BLO_read_struct(reader, bNodeSocketValueIntVector, &sock->default_value);
         break;
@@ -1719,7 +1740,6 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_SHADER:
       case SOCK_GEOMETRY:
       case SOCK_BUNDLE:
-      case SOCK_CLOSURE:
       case SOCK_DYNAMIC:
         /* These types may have values in the future which the current Blender version does not
          * know about. */
@@ -3256,6 +3276,28 @@ template<> void socket_value_init_impl(bNodeSocketValueMenu &data, const int /*s
   data.enum_items = nullptr;
   data.runtime_flag = 0;
 }
+template<> void socket_value_init_impl(bNodeSocketValueClosure &data, const int /*subtype*/)
+{
+  data.type = ClosureSocketValueType::None;
+  data.curve_mapping = nullptr;
+  data.color_ramp = nullptr;
+}
+
+static void socket_value_closure_copy_data(bNodeSocketValueClosure &dst,
+                                           const bNodeSocketValueClosure &src)
+{
+  dst.curve_mapping = BKE_curvemapping_copy(src.curve_mapping);
+  dst.color_ramp = BKE_colorband_copy_or_null(src.color_ramp);
+}
+
+static void socket_value_closure_free_data(bNodeSocketValueClosure &value)
+{
+  if (value.curve_mapping) {
+    BKE_curvemapping_free(value.curve_mapping);
+    value.curve_mapping = nullptr;
+  }
+  MEM_SAFE_DELETE(value.color_ramp);
+}
 
 void socket_value_init(const eNodeSocketDatatype type, void *data, const int subtype)
 {
@@ -3294,6 +3336,11 @@ void *socket_value_copy(const eNodeSocketDatatype type, const void *src, const b
       }
       result = dst;
     }
+    else if constexpr (std::is_same_v<T, bNodeSocketValueClosure>) {
+      T *dst = MEM_new<T>(func, src_value);
+      socket_value_closure_copy_data(*dst, src_value);
+      result = dst;
+    }
     else {
       result = MEM_new<T>(func, src_value);
     }
@@ -3329,6 +3376,13 @@ void socket_value_copy_content(const eNodeSocketDatatype type,
         }
       }
       dst_value = src_value;
+    }
+    else if constexpr (std::is_same_v<T, bNodeSocketValueClosure>) {
+      if (&dst_value != &src_value) {
+        socket_value_closure_free_data(dst_value);
+        dst_value = src_value;
+        socket_value_closure_copy_data(dst_value, src_value);
+      }
     }
     else {
       dst_value = src_value;
@@ -3558,6 +3612,11 @@ void socket_value_free(const eNodeSocketDatatype type, void *data, const bool do
         /* Release shared data pointer. */
         value.enum_items->remove_user_and_delete_if_last();
       }
+      MEM_delete(&value);
+    }
+    else if constexpr (std::is_same_v<T, bNodeSocketValueClosure>) {
+      auto &value = *static_cast<bNodeSocketValueClosure *>(data);
+      socket_value_closure_free_data(value);
       MEM_delete(&value);
     }
     else {

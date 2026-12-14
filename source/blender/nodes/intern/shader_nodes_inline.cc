@@ -26,6 +26,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
+#include "NOD_builtin_closure_trees.hh"
 #include "NOD_menu_value.hh"
 #include "NOD_multi_function.hh"
 #include "NOD_node_declaration.hh"
@@ -111,6 +112,19 @@ struct ClosureZoneValue {
   const ComputeContext *closure_creation_context = nullptr;
 };
 
+struct ColorRampClosureValue {
+  const ColorBand *color_ramp = nullptr;
+};
+
+struct CurveMappingClosureValue {
+  const CurveMapping *curve_mapping = nullptr;
+  ClosureSocketValueType type = ClosureSocketValueType::None;
+};
+
+struct ClosureValue {
+  std::variant<ClosureZoneValue, ColorRampClosureValue, CurveMappingClosureValue> value;
+};
+
 struct MultiInputValue {
   Vector<SocketValue, 0> values;
 };
@@ -126,7 +140,7 @@ struct SocketValue {
                LinkedSocketValue,
                InputSocketValue,
                PrimitiveSocketValue,
-               ClosureZoneValue,
+               ClosureValue,
                BundleSocketValuePtr,
                MultiInputValue>
       value;
@@ -183,6 +197,42 @@ struct SocketValue {
               {type.base_cpp_type, type.base_cpp_type->default_value()});
         default:
           return std::nullopt;
+      }
+    }
+    return std::nullopt;
+  }
+
+  std::optional<ClosureValue> to_closure() const
+  {
+    if (const auto *closure_value = std::get_if<ClosureValue>(&this->value)) {
+      return *closure_value;
+    }
+    if (const auto *input_socket_value = std::get_if<InputSocketValue>(&this->value)) {
+      const bNodeSocket &socket = *input_socket_value->socket;
+      if (socket.type != SOCK_CLOSURE) {
+        return std::nullopt;
+      }
+      const auto &closure_socket_value = *socket.default_value_typed<bNodeSocketValueClosure>();
+      switch (closure_socket_value.type) {
+        case ClosureSocketValueType::None: {
+          return std::nullopt;
+        }
+        case ClosureSocketValueType::FloatCurve:
+        case ClosureSocketValueType::VectorCurves:
+        case ClosureSocketValueType::RGBCurves: {
+          if (!closure_socket_value.curve_mapping) {
+            return std::nullopt;
+          }
+          return ClosureValue{
+              CurveMappingClosureValue{closure_socket_value.curve_mapping,
+                                       ClosureSocketValueType(closure_socket_value.type)}};
+        }
+        case ClosureSocketValueType::ColorRamp: {
+          if (!closure_socket_value.color_ramp) {
+            return std::nullopt;
+          }
+          return ClosureValue{ColorRampClosureValue{closure_socket_value.color_ramp}};
+        }
       }
     }
     return std::nullopt;
@@ -305,6 +355,14 @@ class ShaderNodesInliner {
     NodeWarningType type;
   };
   Vector<PendingError> pending_errors_;
+
+  /**
+   * Built-in closures for curve mappings and color ramps are implemented by temporarily building
+   * a fake closure that contains the corresponding node. This allows using the already existing
+   * code to constant-fold the closure or to flatten it.
+   */
+  Map<const ColorBand *, const bke::bNodeTreeZone *> color_ramp_closure_zones_;
+  Map<const CurveMapping *, const bke::bNodeTreeZone *> curve_mapping_closure_zones_;
 
  public:
   ShaderNodesInliner(const bNodeTree &src_tree,
@@ -1035,7 +1093,7 @@ class ShaderNodesInliner {
       return;
     }
     /* Just store a reference to the closure. */
-    this->store_socket_value(socket, {ClosureZoneValue{zone, socket.context}});
+    this->store_socket_value(socket, {ClosureValue{ClosureZoneValue{zone, socket.context}}});
   }
 
   void handle_output_socket__evaluate_closure(const SocketInContext &socket)
@@ -1049,9 +1107,8 @@ class ShaderNodesInliner {
       this->schedule_socket(closure_input_socket);
       return;
     }
-    const ClosureZoneValue *closure_zone_value = std::get_if<ClosureZoneValue>(
-        &closure_input_value->value);
-    if (!closure_zone_value) {
+    const std::optional<ClosureValue> closure_value = closure_input_value->to_closure();
+    if (!closure_value.has_value()) {
       /* If the closure is null, the node behaves as if it is muted. */
       if (!this->handle_output_socket__internal_links(socket)) {
         this->store_socket_value_fallback(socket);
@@ -1066,9 +1123,37 @@ class ShaderNodesInliner {
       return;
     }
 
+    std::visit(
+        [&]<typename T>(const T &closure) {
+          if constexpr (std::is_same_v<T, ClosureZoneValue>) {
+            this->handle_output_socket__evaluate_closure__closure_zone(socket, closure);
+          }
+          else if constexpr (std::is_same_v<T, ColorRampClosureValue>) {
+            const bke::bNodeTreeZone &zone = this->get_color_ramp_closure_zone(
+                *closure.color_ramp);
+            this->handle_output_socket__evaluate_closure__closure_zone(
+                socket, ClosureZoneValue{&zone, nullptr});
+          }
+          else if constexpr (std::is_same_v<T, CurveMappingClosureValue>) {
+            const bke::bNodeTreeZone &zone = this->get_curve_mapping_closure_zone(
+                *closure.curve_mapping, closure.type);
+            this->handle_output_socket__evaluate_closure__closure_zone(
+                socket, ClosureZoneValue{&zone, nullptr});
+          }
+          else {
+            BLI_assert_unreachable_static_t(T);
+          }
+        },
+        closure_value->value);
+  }
+
+  void handle_output_socket__evaluate_closure__closure_zone(const SocketInContext &socket,
+                                                            const ClosureZoneValue &closure)
+  {
+    const NodeInContext evaluate_closure_node = socket.owner_node();
     const auto *evaluate_closure_storage = static_cast<const NodeEvaluateClosure *>(
         evaluate_closure_node->storage);
-    const bNode &closure_output_node = *closure_zone_value->zone->output_node();
+    const bNode &closure_output_node = *closure.zone->output_node();
     const auto &closure_storage = *static_cast<const NodeClosureOutput *>(
         closure_output_node.storage);
     const StringRef key = evaluate_closure_storage->output_items.items[socket->index()].name;
@@ -1077,18 +1162,16 @@ class ShaderNodesInliner {
     const ClosureSourceLocation closure_source_location{
         &closure_tree,
         closure_output_node.identifier,
-        closure_zone_value->closure_creation_context ?
-            closure_zone_value->closure_creation_context->hash() :
-            ComputeContextHash{},
-        closure_zone_value->closure_creation_context};
+        closure.closure_creation_context ? closure.closure_creation_context->hash() :
+                                           ComputeContextHash{},
+        closure.closure_creation_context};
     const bke::EvaluateClosureComputeContext &closure_eval_context =
         compute_context_cache_.for_evaluate_closure(socket.context,
                                                     evaluate_closure_node->identifier,
                                                     &socket->owner_tree(),
                                                     closure_source_location);
-    parent_zone_contexts_.add(&closure_eval_context, closure_zone_value->closure_creation_context);
-    this->schedule_side_effect_nodes_in_context(
-        closure_tree, closure_zone_value->zone, &closure_eval_context);
+    parent_zone_contexts_.add(&closure_eval_context, closure.closure_creation_context);
+    this->schedule_side_effect_nodes_in_context(closure_tree, closure.zone, &closure_eval_context);
 
     for (const int i : IndexRange(closure_storage.output_items.items_num)) {
       const NodeClosureOutputItem &item = closure_storage.output_items.items[i];
@@ -1102,6 +1185,27 @@ class ShaderNodesInliner {
       return;
     }
     this->store_socket_value_fallback(socket);
+  }
+
+  const bke::bNodeTreeZone &get_color_ramp_closure_zone(const ColorBand &color_ramp)
+  {
+    return *color_ramp_closure_zones_.lookup_or_add_cb(&color_ramp, [&]() {
+      const BuiltinClosureTree closure_tree = build_color_ramp_closure_tree(color_ramp,
+                                                                            NTREE_SHADER);
+      scope_.add_destruct_call([tree = closure_tree.tree]() { BKE_id_free(nullptr, &tree->id); });
+      return closure_tree.zone;
+    });
+  }
+
+  const bke::bNodeTreeZone &get_curve_mapping_closure_zone(const CurveMapping &curve_mapping,
+                                                           const ClosureSocketValueType type)
+  {
+    return *curve_mapping_closure_zones_.lookup_or_add_cb(&curve_mapping, [&]() {
+      const BuiltinClosureTree closure_tree = build_curve_mapping_closure_tree(
+          curve_mapping, type, NTREE_SHADER);
+      scope_.add_destruct_call([tree = closure_tree.tree]() { BKE_id_free(nullptr, &tree->id); });
+      return closure_tree.zone;
+    });
   }
 
   void handle_output_socket__closure_input(const SocketInContext &socket)
@@ -2339,7 +2443,7 @@ class ShaderNodesInliner {
       BLI_assert_unreachable();
       return;
     }
-    if (std::get_if<ClosureZoneValue>(&value.value)) {
+    if (std::get_if<ClosureValue>(&value.value)) {
       /* This type can't be assigned to a socket. One has to evaluate a closure. */
       BLI_assert_unreachable();
       return;

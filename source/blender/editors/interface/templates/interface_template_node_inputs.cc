@@ -15,8 +15,10 @@
 
 #include "BLT_translation.hh"
 
+#include "NOD_caller_ui.hh"
 #include "NOD_compositor_nodes_caller_ui.hh"
 #include "NOD_node_declaration.hh"
+#include "NOD_socket_declarations.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -42,6 +44,38 @@ using ItemIterator = Vector<nodes::ItemDeclarationPtr>::const_iterator;
 namespace ui {
 namespace nodes {
 
+static void draw_closure_node_input(bContext *C,
+                                    Layout &layout,
+                                    PointerRNA &socket_ptr,
+                                    const bNodeSocket &socket,
+                                    const StringRef text)
+{
+  const auto &default_value = *socket.default_value_typed<bNodeSocketValueClosure>();
+  const auto closure_type = ClosureSocketValueType(default_value.type);
+  const bool has_widget_value = (closure_type == ClosureSocketValueType::ColorRamp &&
+                                 default_value.color_ramp) ||
+                                (ELEM(closure_type,
+                                      ClosureSocketValueType::FloatCurve,
+                                      ClosureSocketValueType::VectorCurves,
+                                      ClosureSocketValueType::RGBCurves) &&
+                                 default_value.curve_mapping);
+  if (!has_widget_value) {
+    return;
+  }
+  const auto *closure_decl = dynamic_cast<const blender::nodes::decl::Closure *>(
+      socket.runtime->declaration);
+  const bool always_expanded = closure_decl && closure_decl->always_expanded;
+  const bool optional_label = closure_decl && closure_decl->optional_label;
+  blender::nodes::draw_builtin_closure_value_panel(*C,
+                                                   layout.column(false),
+                                                   socket_ptr,
+                                                   "show_expanded",
+                                                   closure_type,
+                                                   text,
+                                                   always_expanded,
+                                                   optional_label);
+}
+
 static void draw_node_input(bContext *C, Layout &layout, PointerRNA *node_ptr, bNodeSocket &socket)
 {
   BLI_assert(socket.typeinfo != nullptr);
@@ -58,7 +92,7 @@ static void draw_node_input(bContext *C, Layout &layout, PointerRNA *node_ptr, b
   if (socket.typeinfo->draw == nullptr) {
     return;
   }
-  if (ELEM(socket.type, SOCK_GEOMETRY, SOCK_MATRIX, SOCK_SHADER, SOCK_BUNDLE, SOCK_CLOSURE)) {
+  if (ELEM(socket.type, SOCK_GEOMETRY, SOCK_MATRIX, SOCK_SHADER, SOCK_BUNDLE)) {
     return;
   }
   const bNode &node = *static_cast<bNode *>(node_ptr->data);
@@ -72,6 +106,10 @@ static void draw_node_input(bContext *C, Layout &layout, PointerRNA *node_ptr, b
   PointerRNA socket_ptr = RNA_pointer_create_discrete(node_ptr->owner_id, RNA_NodeSocket, &socket);
   const StringRef text = CTX_IFACE_(bke::node_socket_translation_context(socket),
                                     bke::node_socket_label(socket));
+  if (socket.type == SOCK_CLOSURE) {
+    draw_closure_node_input(C, layout, socket_ptr, socket, text);
+    return;
+  }
   Layout &row = layout.row(true);
   socket.typeinfo->draw(C, &row, &socket_ptr, node_ptr, text);
 }

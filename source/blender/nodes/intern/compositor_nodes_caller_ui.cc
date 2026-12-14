@@ -104,7 +104,8 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
             SOCK_MENU,
             SOCK_STRING,
             SOCK_FONT,
-            SOCK_OBJECT))
+            SOCK_OBJECT,
+            SOCK_CLOSURE))
   {
     return;
   }
@@ -153,6 +154,20 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
                   ui::TEMPLATE_ID_FILTER_ALL,
                   false,
                   name);
+      break;
+    }
+    case SOCK_CLOSURE: {
+      const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
+      ui::Layout &col = layout.column(false);
+      col.active_set(ctx.input_is_active(socket));
+      draw_builtin_closure_value_panel(ctx.C,
+                                       col,
+                                       *socket_props_ptr,
+                                       "show_expanded",
+                                       ClosureSocketValueType(socket_value.type),
+                                       name,
+                                       socket.flag & NODE_INTERFACE_SOCKET_ALWAYS_EXPANDED,
+                                       socket.flag & NODE_INTERFACE_SOCKET_OPTIONAL_LABEL);
       break;
     }
     default: {

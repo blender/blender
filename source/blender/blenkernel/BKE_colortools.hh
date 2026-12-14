@@ -50,6 +50,10 @@ void BKE_curvemapping_set_black_white(CurveMapping *cumap,
                                       const float black[3],
                                       const float white[3]);
 
+struct CurveMappingDeleter {
+  void operator()(CurveMapping *curve_mapping) const;
+};
+
 enum class CurveMapSlopeType : int8_t {
   Negative = 0,
   Positive = 1,

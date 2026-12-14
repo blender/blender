@@ -203,7 +203,7 @@ void NodeTreeEvaluator::map_unlinked_input(const bNodeSocket &input, Operation *
   const InputDescriptor input_descriptor = input_descriptor_from_input_socket(&input);
   if (!input_descriptor.implicit_input.has_value()) {
     SingleValueNodeInputOperation *input_operation = new SingleValueNodeInputOperation(
-        this->context(), input);
+        this->context(), input, compute_context_);
     operations_stream_.append(std::unique_ptr<SingleValueNodeInputOperation>(input_operation));
     input_operation->evaluate();
     operation->map_input_to_result(input.identifier, &input_operation->get_result());

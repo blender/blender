@@ -17,6 +17,7 @@
 #include "BLI_resource_scope.hh"
 
 #include "FN_lazy_function.hh"
+#include "FN_multi_function.hh"
 
 namespace blender::nodes {
 
@@ -88,6 +89,13 @@ class Closure : public ImplicitSharingMixin {
         captured_values_(std::move(captured_values))
   {
   }
+
+  static ClosurePtr from_multi_function(std::shared_ptr<ClosureSignature> signature,
+                                        std::shared_ptr<mf::MultiFunction> multi_function,
+                                        Vector<bke::SocketValueVariant> default_input_values,
+                                        std::optional<ClosureSourceLocation> source_location,
+                                        std::shared_ptr<ClosureEvalLog> eval_log,
+                                        std::unique_ptr<ResourceScope> scope);
 
   const ClosureSignature &signature() const
   {

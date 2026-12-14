@@ -13,6 +13,8 @@
 #include "BLI_function_ref.hh"
 #include "BLI_string_ref.hh"
 
+#include "DNA_node_types.h"
+
 namespace blender {
 
 struct bContext;
@@ -51,5 +53,23 @@ void draw_interface_panel_content(
                      const std::optional<StringRef>)> fn_draw_property_for_socket,
     bool skip_first = false,
     std::optional<StringRef> parent_name = std::nullopt);
+
+void draw_builtin_closure_value(ui::Layout &layout,
+                                PointerRNA &ptr,
+                                ClosureSocketValueType type,
+                                bool preview,
+                                StringRefNull expanded_prop,
+                                StringRefNull curve_mapping_name = "curve_mapping",
+                                StringRefNull color_ramp_name = "color_ramp");
+
+void draw_builtin_closure_value_panel(const bContext &C,
+                                      ui::Layout &layout,
+                                      PointerRNA &ptr,
+                                      const StringRefNull expanded_prop,
+                                      ClosureSocketValueType type,
+                                      StringRef label,
+                                      bool always_expanded,
+                                      bool optional_label);
+
 }  // namespace nodes
 }  // namespace blender

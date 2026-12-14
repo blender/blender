@@ -26,6 +26,8 @@
 #include "BKE_action.hh"
 #include "BKE_animsys.hh"
 #include "BKE_attribute.hh"
+#include "BKE_colorband.hh"
+#include "BKE_colortools.hh"
 #include "BKE_compositor.hh"
 #include "BKE_geometry_fields.hh"
 #include "BKE_geometry_set.hh"
@@ -59,6 +61,7 @@
 #include "NOD_geometry.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
+#include "NOD_geometry_nodes_closure_builtin.hh"
 #include "NOD_geometry_nodes_execute.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
 #include "NOD_geometry_nodes_srna.hh"
@@ -1101,9 +1104,9 @@ static void ensure_geometry_nodes_input_type(PointerRNA &props,
                                              const nodes::GeometryNodesInputType fallback_type)
 {
   BLI_assert(valid_types.contains(fallback_type));
-  const auto old_type = nodes::GeometryNodesInputType(RNA_enum_get(&props, "type"));
+  const auto old_type = RNA_enum_get<nodes::GeometryNodesInputType>(&props, "type");
   if (!valid_types.contains(old_type)) {
-    RNA_enum_set(&props, "type", int(fallback_type));
+    RNA_enum_set(&props, "type", fallback_type);
   }
 }
 
@@ -1434,15 +1437,98 @@ static bke::bNodeSocketType *make_socket_type_bundle()
   return socktype;
 }
 
+static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClosure &value)
+{
+  switch (ClosureSocketValueType(value.type)) {
+    case ClosureSocketValueType::None: {
+      return {};
+    }
+    case ClosureSocketValueType::FloatCurve: {
+      if (!value.curve_mapping) {
+        return {};
+      }
+      return nodes::closure_from_float_curve_mapping(*value.curve_mapping);
+    }
+    case ClosureSocketValueType::VectorCurves: {
+      if (!value.curve_mapping) {
+        return {};
+      }
+      return nodes::closure_from_vector_curves_mapping(*value.curve_mapping);
+    }
+    case ClosureSocketValueType::RGBCurves: {
+      if (!value.curve_mapping) {
+        return {};
+      }
+      return nodes::closure_from_rgb_curves_mapping(*value.curve_mapping);
+    }
+    case ClosureSocketValueType::ColorRamp: {
+      if (!value.color_ramp) {
+        return {};
+      }
+      return nodes::closure_from_color_ramp(*value.color_ramp);
+    }
+  }
+  return {};
+}
+
+static PropertyRNA *make_builtin_closure_value_prop(rna::StructBuilder srna,
+                                                    const bNodeTreeInterfaceSocket &socket)
+{
+  const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
+  if (socket_value.type != ClosureSocketValueType::None) {
+    srna.add_bool("show_expanded")
+        .label("Show Expanded")
+        .description("Show the full editor for this input")
+        .no_deg_update();
+  }
+  if (ELEM(socket_value.type,
+           ClosureSocketValueType::FloatCurve,
+           ClosureSocketValueType::VectorCurves,
+           ClosureSocketValueType::RGBCurves))
+  {
+    rna::PointerPropertyBuilder prop = srna.add_pointer("curve_mapping")
+                                           .struct_type(RNA_CurveMapping)
+                                           .label(socket.name().c_str())
+                                           .description(socket.description().c_str())
+                                           .overridable_library();
+    if (socket_value.curve_mapping) {
+      std::shared_ptr<CurveMapping> default_curve_mapping(
+          BKE_curvemapping_copy(socket_value.curve_mapping), CurveMappingDeleter());
+      prop.default_struct_func([default_curve_mapping]() -> void * {
+        return BKE_curvemapping_copy(default_curve_mapping.get());
+      });
+    }
+    return prop;
+  }
+  if (socket_value.type == ClosureSocketValueType::ColorRamp) {
+    rna::PointerPropertyBuilder prop = srna.add_pointer("color_ramp")
+                                           .struct_type(RNA_ColorRamp)
+                                           .label(socket.name().c_str())
+                                           .description(socket.description().c_str())
+                                           .overridable_library();
+    if (socket_value.color_ramp) {
+      std::shared_ptr<ColorBand> default_color_ramp(
+          BKE_colorband_copy_or_null(socket_value.color_ramp), ColorRampDeleter());
+      prop.default_struct_func([default_color_ramp]() -> void * {
+        return BKE_colorband_copy_or_null(default_color_ramp.get());
+      });
+    }
+    return prop;
+  }
+  return nullptr;
+}
+
 static bke::bNodeSocketType *make_socket_type_closure()
 {
   bke::bNodeSocketType *socktype = make_standard_socket_type(SOCK_CLOSURE, PROP_NONE);
   socktype->base_cpp_type = &CPPType::get<nodes::ClosurePtr>();
-  socktype->get_base_cpp_value = [](const void * /*socket_value*/, void *r_value) {
-    new (r_value) nodes::ClosurePtr();
+  socktype->get_base_cpp_value = [](const void *socket_value, void *r_value) {
+    new (r_value) nodes::ClosurePtr(
+        closure_socket_default_value(*static_cast<const bNodeSocketValueClosure *>(socket_value)));
   };
-  socktype->get_geometry_nodes_cpp_value = [](const void * /*socket_value*/) {
-    return SocketValueVariant::from(nodes::ClosurePtr());
+  socktype->get_geometry_nodes_cpp_value = [](const void *socket_value) {
+    return SocketValueVariant::from(
+        closure_socket_default_value(*static_cast<const bNodeSocketValueClosure *>(socket_value)));
   };
   static SocketValueVariant default_value = SocketValueVariant::from(nodes::ClosurePtr());
   socktype->geometry_nodes_default_value = &default_value;
@@ -1450,10 +1536,102 @@ static bke::bNodeSocketType *make_socket_type_closure()
                                                 rna::StructBuilder srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    make_common_fallback_props(srna, socket, r_generated);
+    const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
+    make_common_type_prop(srna,
+                          socket,
+                          nodes::geometry_nodes_input_type_items_fallback_or_builtin_closure,
+                          socket_value.type == ClosureSocketValueType::None ?
+                              nodes::GeometryNodesInputType::Fallback :
+                              nodes::GeometryNodesInputType::BuiltinClosure,
+                          r_generated);
+    srna.add_enum("closure_type")
+        .items(rna_enum_socket_closure_type_items)
+        .default_value(int(socket_value.type))
+        .label("Subtype")
+        .update(nodes::geometry_nodes_property_update);
+    if (PropertyRNA *prop = make_builtin_closure_value_prop(srna, socket)) {
+      rna::PropertyBuilder(prop).update(nodes::geometry_nodes_property_update);
+    }
   };
   socktype->update_props_on_interface_change__geometry_nodes =
-      update_props_on_interface_change__fallback;
+      [](const bke::UpdatePropsOnInterfaceChangeParams &p) {
+        const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(
+            p.io_socket.socket_data);
+        if (ELEM(socket_value.type,
+                 ClosureSocketValueType::FloatCurve,
+                 ClosureSocketValueType::VectorCurves,
+                 ClosureSocketValueType::RGBCurves,
+                 ClosureSocketValueType::ColorRamp))
+        {
+          RNA_enum_set(&p.props, "type", int(nodes::GeometryNodesInputType::BuiltinClosure));
+          RNA_enum_set(&p.props, "closure_type", int(socket_value.type));
+        }
+        else {
+          RNA_enum_set(&p.props, "type", int(nodes::GeometryNodesInputType::Fallback));
+          RNA_enum_set(&p.props, "closure_type", int(ClosureSocketValueType::None));
+        }
+      };
+  socktype->get_eval_value_from_rna_props__geometry_nodes =
+      [](bke::GetSocketEvalValueParams &p) -> std::optional<SocketValueVariant> {
+    PropertyRNA *type_prop = RNA_struct_find_property(&p.props, "type");
+    if (!type_prop) {
+      return std::nullopt;
+    }
+    if (nodes::GeometryNodesInputType(RNA_property_enum_get(&p.props, type_prop)) !=
+        nodes::GeometryNodesInputType::BuiltinClosure)
+    {
+      return std::nullopt;
+    }
+    const ClosureSocketValueType closure_type = RNA_enum_get<ClosureSocketValueType>(
+        &p.props, "closure_type");
+
+    auto get_curve_mapping = [&]() -> const CurveMapping * {
+      PointerRNA curve_mapping_ptr = RNA_pointer_get(&p.props, "curve_mapping");
+      if (!curve_mapping_ptr) {
+        return nullptr;
+      }
+      if (curve_mapping_ptr.type != RNA_CurveMapping) {
+        return nullptr;
+      }
+      return curve_mapping_ptr.data_as<CurveMapping>();
+    };
+    switch (closure_type) {
+      case ClosureSocketValueType::None: {
+        break;
+      }
+      case ClosureSocketValueType::FloatCurve: {
+        if (const CurveMapping *curve_mapping = get_curve_mapping()) {
+          return SocketValueVariant::from(nodes::closure_from_float_curve_mapping(*curve_mapping));
+        }
+        break;
+      }
+      case ClosureSocketValueType::VectorCurves: {
+        if (const CurveMapping *curve_mapping = get_curve_mapping()) {
+          return SocketValueVariant::from(
+              nodes::closure_from_vector_curves_mapping(*curve_mapping));
+        }
+        break;
+      }
+      case ClosureSocketValueType::RGBCurves: {
+        if (const CurveMapping *curve_mapping = get_curve_mapping()) {
+          return SocketValueVariant::from(nodes::closure_from_rgb_curves_mapping(*curve_mapping));
+        }
+        break;
+      }
+      case ClosureSocketValueType::ColorRamp: {
+        PointerRNA color_ramp_ptr = RNA_pointer_get(&p.props, "color_ramp");
+        if (!color_ramp_ptr) {
+          break;
+        }
+        if (color_ramp_ptr.type != RNA_ColorRamp) {
+          break;
+        }
+        const ColorBand *color_ramp = color_ramp_ptr.data_as<ColorBand>();
+        return SocketValueVariant::from(nodes::closure_from_color_ramp(*color_ramp));
+      }
+    }
+    return std::nullopt;
+  };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                   rna::StructBuilder srna,
                                                   const bNodeTreeInterfaceSocket &socket,
@@ -1463,7 +1641,20 @@ static bke::bNodeSocketType *make_socket_type_closure()
                           nodes::compositor_nodes_input_type_items_fallback,
                           nodes::CompositorNodesInputType::Fallback,
                           r_generated);
+    if (PropertyRNA *prop = make_builtin_closure_value_prop(srna, socket)) {
+      rna::PropertyBuilder(prop).update(NC_SCENE | ND_SEQUENCER,
+                                        sequencer_compositor_input_update);
+    }
   };
+  socktype->make_scene_compositor_effect_input_srna =
+      [](const bNodeTree & /*tree*/,
+         rna::StructBuilder srna,
+         const bNodeTreeInterfaceSocket &socket,
+         nodes::GeneratedTreeSrnaData & /*r_generated*/) {
+        if (PropertyRNA *property = make_builtin_closure_value_prop(srna, socket)) {
+          set_scene_compositor_effect_property_common_properties(property);
+        }
+      };
   return socktype;
 }
 

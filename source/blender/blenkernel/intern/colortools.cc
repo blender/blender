@@ -183,6 +183,11 @@ CurveMapping *BKE_curvemapping_copy(const CurveMapping *cumap)
   return nullptr;
 }
 
+void CurveMappingDeleter::operator()(CurveMapping *curve_mapping) const
+{
+  BKE_curvemapping_free(curve_mapping);
+}
+
 void BKE_curvemapping_set_black_white_ex(const float black[3],
                                          const float white[3],
                                          float r_bwmul[3])

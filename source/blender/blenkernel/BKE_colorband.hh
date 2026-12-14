@@ -37,4 +37,8 @@ void BKE_colorband_foreach_working_space_color(ColorBand *coba,
 
 void BKE_colorband_idproperty_type_register();
 
+struct ColorRampDeleter {
+  void operator()(ColorBand *color_ramp) const;
+};
+
 }  // namespace blender

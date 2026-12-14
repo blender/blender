@@ -26,6 +26,7 @@ namespace blender::seq {
 void set_input_result_from_rna(PointerRNA &inputs_ptr,
                                const bNodeTreeInterfaceSocket &socket,
                                eNodeSocketDatatype socket_type,
+                               const ComputeContext &compute_context,
                                compositor::Result &result);
 
 class CompositorContext : public compositor::Context {

@@ -57,6 +57,34 @@ static bool use_link_for_tracing(const bNodeLink &link)
   return true;
 }
 
+static bool is_closure_socket_with_builtin_signature(const nodes::SocketInContext &socket)
+{
+  const auto *socket_decl = dynamic_cast<const decl::Closure *>(socket->runtime->declaration);
+  if (!socket_decl) {
+    return false;
+  }
+  if (socket_decl->closure_type == ClosureSocketValueType::None) {
+    return false;
+  }
+  return true;
+}
+
+static bool is_closure_input_with_signature(const nodes::SocketInContext &socket)
+{
+  if (!socket->is_input()) {
+    return false;
+  }
+  return is_closure_socket_with_builtin_signature(socket);
+}
+
+static bool is_closure_origin_with_signature(const nodes::SocketInContext &socket)
+{
+  if (socket->is_input() && socket->is_logically_linked()) {
+    return false;
+  }
+  return is_closure_socket_with_builtin_signature(socket);
+}
+
 static Vector<SocketInContext> find_origin_sockets_through_contexts(
     SocketInContext start_socket,
     bke::ComputeContextCache &compute_context_cache,
@@ -705,6 +733,13 @@ LinkedClosureSignatures gather_linked_target_closure_signatures(
             }
           }
         }
+        if (is_closure_input_with_signature(socket)) {
+          const auto &closure_decl = dynamic_cast<const decl::Closure &>(
+              *socket->runtime->declaration);
+          result.items.append(
+              {*ClosureSignature::from_builtin(closure_decl.closure_type), true, socket});
+          return true;
+        }
         return false;
       },
       true);
@@ -727,6 +762,13 @@ LinkedClosureSignatures gather_linked_origin_closure_signatures(
           result.items.append({ClosureSignature::from_closure_output_node(node, false),
                                bool(storage.flag & NODE_CLOSURE_FLAG_DEFINE_SIGNATURE),
                                socket});
+          return true;
+        }
+        if (is_closure_origin_with_signature(socket)) {
+          const auto &closure_decl = dynamic_cast<const decl::Closure &>(
+              *socket->runtime->declaration);
+          result.items.append(
+              {*ClosureSignature::from_builtin(closure_decl.closure_type), true, socket});
           return true;
         }
         return false;

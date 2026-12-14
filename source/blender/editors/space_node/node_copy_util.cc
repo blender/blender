@@ -970,6 +970,10 @@ static bNode *create_proxy_input_node(const bNodeTreeInterfaceSocket &io_socket,
     /* No proxy needed if the socket type does not have input values. */
     return nullptr;
   }
+  if (socket_type == SOCK_CLOSURE) {
+    /* There is no input node for built-in closure types (like color ramps) yet. */
+    return nullptr;
+  }
   if (bNode *proxy_node = bke::node_interface::create_proxy_const_input_node(
           socket_type, src_tree, src_socket, C, dst_tree, anim_basepaths))
   {

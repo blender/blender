@@ -1369,6 +1369,14 @@ static void rna_def_node_interface_socket(BlenderRNA *brna)
       .description("Draw the menu socket as an expanded drop-down menu")
       .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
+  srna.add_bool("always_expanded")
+      .sdna("flag", NODE_INTERFACE_SOCKET_ALWAYS_EXPANDED)
+      .animatable(false)
+      .label("Always Expanded")
+      .description(
+          "Always show the full editor for the input value instead of a collapsed preview")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+
   srna.add_bool("optional_label")
       .sdna("flag", NODE_INTERFACE_SOCKET_OPTIONAL_LABEL)
       .animatable(false)

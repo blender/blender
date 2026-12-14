@@ -40,6 +40,12 @@ static constexpr EnumPropertyItem input_type_item_attribute = {
     int(GeometryNodesInputType::Attribute), "ATTRIBUTE", 0, "Attribute", "Pass an attribute"};
 static constexpr EnumPropertyItem input_type_item_layer = {
     int(GeometryNodesInputType::Layer), "LAYER", 0, "Layer", "Pass a layer selection"};
+static constexpr EnumPropertyItem input_type_item_builtin_closure = {
+    int(GeometryNodesInputType::BuiltinClosure),
+    "BUILTIN_CLOSURE",
+    0,
+    "Built-in Closure",
+    "Pass a built-in closure (like a curve mapping or color ramp)"};
 
 static const EnumPropertyItem geometry_nodes_input_type_items_fallback_data[] = {
     input_type_item_fallback,
@@ -72,6 +78,15 @@ static const EnumPropertyItem geometry_nodes_input_type_items_value_or_attribute
 
 const Span<EnumPropertyItem> geometry_nodes_input_type_items_value_or_attribute_or_layer =
     geometry_nodes_input_type_items_value_or_attribute_or_layer_data;
+
+static const EnumPropertyItem geometry_nodes_input_type_items_fallback_or_builtin_closure_data[] =
+    {
+        input_type_item_fallback,
+        input_type_item_builtin_closure,
+};
+
+const Span<EnumPropertyItem> geometry_nodes_input_type_items_fallback_or_builtin_closure =
+    geometry_nodes_input_type_items_fallback_or_builtin_closure_data;
 
 static const ModifierData *find_modifier_data_from_system_property(const PointerRNA *ptr)
 {

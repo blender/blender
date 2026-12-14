@@ -911,4 +911,46 @@ void template_curve_mapping(Layout *layout,
   block_lock_clear(block);
 }
 
+void template_curve_mapping_preview(Layout *layout,
+                                    PointerRNA *ptr,
+                                    StringRefNull propname,
+                                    const CurveMappingLabels labels,
+                                    std::function<void(bContext &)> on_click)
+{
+  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  if (!prop) {
+    RNA_warning(
+        "curve property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    return;
+  }
+  if (RNA_property_type(prop) != PROP_POINTER) {
+    RNA_warning(
+        "curve is not a pointer: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    return;
+  }
+  PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
+  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_CurveMapping)) {
+    return;
+  }
+
+  Block *block = layout->absolute().block();
+
+  ID *id = cptr.owner_id;
+  block_lock_set(block, (id && !ID_IS_EDITABLE(id)), ERROR_LIBDATA_MESSAGE);
+
+  const int width = std::max<int>(layout->width(), UI_UNIT_X);
+  CurveMapping *cumap = static_cast<CurveMapping *>(cptr.data);
+
+  ButtonCurveMapping *curve_but = static_cast<ButtonCurveMapping *>(
+      uiDefBut(block, ButtonType::Curve, "", 0, 0, width, UI_UNIT_Y, cumap, 0.0f, 1.0f, ""));
+  curve_but->gradient_type = GRAD_NONE;
+  curve_but->is_preview = true;
+  curve_but->preview_labels = labels;
+  curve_but->rnapoin = *ptr;
+  curve_but->rnaprop = prop;
+  curve_but->preview_on_click = std::move(on_click);
+
+  block_lock_clear(block);
+}
+
 }  // namespace blender::ui

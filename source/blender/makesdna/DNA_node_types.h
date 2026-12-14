@@ -59,6 +59,8 @@ struct ImBuf;
 struct Material;
 struct PreviewImage;
 struct Tex;
+struct ColorBand;
+struct CurveMapping;
 struct bGPdata;
 struct bNodeLink;
 struct bNode;
@@ -2196,6 +2198,21 @@ struct bNodeSocketValueMenu {
 #endif
 };
 
+enum class ClosureSocketValueType : uint8_t {
+  None = 0,
+  FloatCurve = 1,
+  VectorCurves = 2,
+  RGBCurves = 3,
+  ColorRamp = 4,
+};
+
+struct bNodeSocketValueClosure {
+  ClosureSocketValueType type = ClosureSocketValueType::None;
+  char _pad[7] = {};
+  CurveMapping *curve_mapping = nullptr;
+  ColorBand *color_ramp = nullptr;
+};
+
 struct GeometryNodeAssetTraits {
   int flag = 0;
   char _pad[4] = {};
@@ -3753,7 +3770,8 @@ struct NodeEvaluateClosure {
   NodeEvaluateClosureInputItems input_items;
   NodeEvaluateClosureOutputItems output_items;
   NodeEvaluateClosureFlag flag = {};
-  char _pad[7] = {};
+  ClosureSocketValueType closure_socket_type = ClosureSocketValueType::None;
+  char _pad[6] = {};
 };
 
 struct IndexSwitchItem {

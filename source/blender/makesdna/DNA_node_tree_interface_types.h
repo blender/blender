@@ -71,6 +71,8 @@ enum NodeTreeInterfaceSocketFlag : int {
   NODE_INTERFACE_SOCKET_OPTIONAL_LABEL = 1 << 10,
   /* Whether the socket is selected in the node group interface tree view. */
   NODE_INTERFACE_SOCKET_SELECT = 1 << 11,
+  /* Built-in closure value widgets (e.g. curves) are always drawn expanded. */
+  NODE_INTERFACE_SOCKET_ALWAYS_EXPANDED = 1 << 12,
 };
 ENUM_OPERATORS(NodeTreeInterfaceSocketFlag);
 

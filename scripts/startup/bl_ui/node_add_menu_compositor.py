@@ -431,10 +431,9 @@ class NODE_MT_compositor_utilities_closure_base(node_add_menu.NodeMenu):
     menu_path = "Utilities/Closure"
 
     def draw(self, context):
-        del context
         layout = self.layout
         self.closure_zone(layout, label="Closure")
-        self.node_operator(layout, "NodeEvaluateClosure")
+        self.evaluate_closure_node(context, layout)
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 

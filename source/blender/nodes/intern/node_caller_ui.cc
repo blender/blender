@@ -19,6 +19,7 @@
 #include "BLT_translation.hh"
 
 #include "UI_interface.hh"
+#include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
 
 namespace blender::nodes {
@@ -181,6 +182,113 @@ void draw_interface_panel_content(
         break;
       }
     }
+  }
+}
+
+static std::function<void(bContext &)> toggle_expanded_fn(const PointerRNA &ptr,
+                                                          const StringRefNull expanded_prop)
+{
+  return [ptr = ptr, expanded_prop = std::string(expanded_prop)](bContext &C) mutable {
+    PropertyRNA *prop = RNA_struct_find_property(&ptr, expanded_prop.c_str());
+    if (!prop) {
+      return;
+    }
+    RNA_property_boolean_set(&ptr, prop, !RNA_property_boolean_get(&ptr, prop));
+    RNA_property_update(&C, &ptr, prop);
+  };
+}
+
+static void draw_curve_mapping(ui::Layout &layout,
+                               PointerRNA &ptr,
+                               const StringRefNull prop_name,
+                               const ui::CurveMappingLabels labels,
+                               const bool preview,
+                               const StringRefNull expanded_prop)
+{
+  if (preview) {
+    ui::template_curve_mapping_preview(
+        &layout, &ptr, prop_name, labels, toggle_expanded_fn(ptr, expanded_prop));
+  }
+  else {
+    ui::template_curve_mapping(
+        &layout, &ptr, prop_name, labels, false, false, false, false, false);
+  }
+}
+
+void draw_builtin_closure_value(ui::Layout &layout,
+                                PointerRNA &ptr,
+                                const ClosureSocketValueType type,
+                                const bool preview,
+                                const StringRefNull expanded_prop,
+                                const StringRefNull curve_mapping_name,
+                                const StringRefNull color_ramp_name)
+{
+  switch (type) {
+    case ClosureSocketValueType::None: {
+      break;
+    }
+    case ClosureSocketValueType::FloatCurve: {
+      draw_curve_mapping(
+          layout, ptr, curve_mapping_name, ui::CurveMappingLabels::None, preview, expanded_prop);
+      break;
+    }
+    case ClosureSocketValueType::VectorCurves: {
+      draw_curve_mapping(
+          layout, ptr, curve_mapping_name, ui::CurveMappingLabels::XYZ, preview, expanded_prop);
+      break;
+    }
+    case ClosureSocketValueType::RGBCurves: {
+      draw_curve_mapping(
+          layout, ptr, curve_mapping_name, ui::CurveMappingLabels::CRGB, preview, expanded_prop);
+      break;
+    }
+    case ClosureSocketValueType::ColorRamp: {
+      if (preview) {
+        ui::template_color_ramp_preview(
+            &layout, &ptr, color_ramp_name, toggle_expanded_fn(ptr, expanded_prop));
+      }
+      else {
+        ui::template_color_ramp(&layout, &ptr, color_ramp_name, false);
+      }
+      break;
+    }
+  }
+}
+
+void draw_builtin_closure_value_panel(const bContext &C,
+                                      ui::Layout &layout,
+                                      PointerRNA &ptr,
+                                      const StringRefNull expanded_prop,
+                                      const ClosureSocketValueType type,
+                                      const StringRef label,
+                                      const bool always_expanded,
+                                      const bool optional_label)
+{
+  if (type == ClosureSocketValueType::None) {
+    return;
+  }
+  if (always_expanded) {
+    if (!optional_label) {
+      layout.label(label, ICON_NONE);
+    }
+    draw_builtin_closure_value(layout, ptr, type, false, expanded_prop);
+    return;
+  }
+  ui::PanelLayout panel = layout.panel_prop_custom_header(&C, &ptr, expanded_prop);
+  if (!panel.header) {
+    return;
+  }
+  ui::Layout &split = panel.header->split(ui::Layout::PROPERTY_SPLIT_FACTOR, true);
+  ui::Layout &name_row = split.row(true);
+  name_row.panel_header_arrow(panel.body != nullptr);
+  name_row.label(label, ICON_NONE);
+  ui::Layout &value_row = split.row(true);
+  panel.header->decorator(nullptr, nullptr, 0);
+  if (panel.body) {
+    draw_builtin_closure_value(*panel.body, ptr, type, false, expanded_prop);
+  }
+  else {
+    draw_builtin_closure_value(value_row, ptr, type, true, expanded_prop);
   }
 }
 

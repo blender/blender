@@ -8165,14 +8165,32 @@ static int colorband_stop_at(const Block *block, const Button *but, const ColorB
   return cur;
 }
 
+static int handle_preview_button_click(bContext *C,
+                                       const std::function<void(bContext &)> &on_click,
+                                       HandleButtonData *data,
+                                       const wmEvent *event)
+{
+  if (on_click && event->type == LEFTMOUSE && event->val == KM_PRESS) {
+    on_click(*C);
+    ED_region_tag_redraw(data->region);
+    return WM_UI_HANDLER_BREAK;
+  }
+  return WM_UI_HANDLER_CONTINUE;
+}
+
 static int do_but_COLORBAND(
     bContext *C, Block *block, Button *but, HandleButtonData *data, const wmEvent *event)
 {
+  ButtonColorBand *but_colorband = static_cast<ButtonColorBand *>(but);
+
   int mx = event->xy[0];
   int my = event->xy[1];
   window_to_block(data->region, block, &mx, &my);
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
+    if (but_colorband->is_preview) {
+      return handle_preview_button_click(C, but_colorband->preview_on_click, data, event);
+    }
     /* Show hints in the status bar. */
     if (!data->changed_wokspace_status) {
       WorkspaceStatus status(C);
@@ -8388,12 +8406,16 @@ static int do_but_CURVE(
 {
   bool changed = false;
   Scene *scene = CTX_data_scene(C);
+  ButtonCurveMapping *but_cumap = static_cast<ButtonCurveMapping *>(but);
 
   int mx = event->xy[0];
   int my = event->xy[1];
   window_to_block(data->region, block, &mx, &my);
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
+    if (but_cumap->is_preview) {
+      return handle_preview_button_click(C, but_cumap->preview_on_click, data, event);
+    }
     if (event->type == LEFTMOUSE && event->val == KM_PRESS) {
       CurveMapping *cumap = reinterpret_cast<CurveMapping *>(but->poin);
       CurveMap *cuma = cumap->cm + cumap->cur;

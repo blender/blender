@@ -453,16 +453,12 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
     return;
   }
 
-  ui::Layout &row = layout.row(true);
-  row.use_property_decorate_set(true);
-  row.active_set(ctx.input_is_active(socket));
-
   /* Use #ui::Layout::prop_search to draw pointer properties because #ui::Layout::prop would not
    * have enough information about what type of ID to select for editing the values. This is
    * because pointer IDProperties contain no information about their type. */
   const eNodeSocketDatatype type = socket.socket_typeinfo().type;
 
-  if (ELEM(type, SOCK_GEOMETRY, SOCK_MATRIX, SOCK_BUNDLE, SOCK_CLOSURE)) {
+  if (ELEM(type, SOCK_GEOMETRY, SOCK_MATRIX, SOCK_BUNDLE)) {
     return;
   }
 
@@ -478,6 +474,30 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       name = name.substr(prefix_size + 1);
     }
   }
+
+  if (type == SOCK_CLOSURE) {
+    const auto input_type = GeometryNodesInputType(RNA_enum_get(socket_props_ptr, "type"));
+    if (input_type != GeometryNodesInputType::BuiltinClosure) {
+      return;
+    }
+    const auto closure_type = ClosureSocketValueType(
+        RNA_enum_get(socket_props_ptr, "closure_type"));
+    ui::Layout &col = layout.column(false);
+    col.active_set(ctx.input_is_active(socket));
+    draw_builtin_closure_value_panel(ctx.C,
+                                     col,
+                                     *socket_props_ptr,
+                                     "show_expanded",
+                                     closure_type,
+                                     name,
+                                     socket.flag & NODE_INTERFACE_SOCKET_ALWAYS_EXPANDED,
+                                     socket.flag & NODE_INTERFACE_SOCKET_OPTIONAL_LABEL);
+    return;
+  }
+
+  ui::Layout &row = layout.row(true);
+  row.use_property_decorate_set(true);
+  row.active_set(ctx.input_is_active(socket));
 
   switch (type) {
     case SOCK_OBJECT: {

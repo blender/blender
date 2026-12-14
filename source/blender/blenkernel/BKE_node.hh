@@ -1185,13 +1185,15 @@ inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
     case SOCK_INT_VECTOR:
       fn.template operator()<bNodeSocketValueIntVector>();
       return true;
+    case SOCK_CLOSURE:
+      fn.template operator()<bNodeSocketValueClosure>();
+      return true;
 
     case SOCK_CUSTOM:
     case SOCK_SHADER:
     case SOCK_MATRIX:
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:
-    case SOCK_CLOSURE:
     case SOCK_DYNAMIC:
       return true;
   }

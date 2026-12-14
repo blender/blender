@@ -6,8 +6,11 @@
 
 #include "BLI_string_utf8.hh"
 
+#include "BKE_colorband.hh"
+#include "BKE_colortools.hh"
 #include "BKE_idprop.hh"
 
+#include "NOD_builtin_closure_trees.hh"
 #include "NOD_geo_closure.hh"
 #include "NOD_socket_items_blend.hh"
 #include "NOD_socket_items_ops.hh"
@@ -232,6 +235,55 @@ static void node_operators()
   socket_items::ops::make_common_operators<ClosureOutputItemsAccessor>();
 }
 
+static void add_builtin_closure_node_in_zone(LinkSearchOpParams &params,
+                                             const bNodeSocketValueClosure &closure_value,
+                                             bNode &input_node,
+                                             bNode &output_node)
+{
+  bNodeTree &tree = params.node_tree;
+  const BuiltinClosureNodeInfo node_info = get_builtin_closure_node_info(
+      closure_value.type, eNodeTree_Type(tree.type));
+  bNode &inner_node = params.add_node(node_info.idname);
+  inner_node.location[0] = 200;
+  output_node.location[0] = inner_node.location[0] + inner_node.width + 60;
+
+  switch (closure_value.type) {
+    case ClosureSocketValueType::FloatCurve:
+    case ClosureSocketValueType::VectorCurves:
+    case ClosureSocketValueType::RGBCurves: {
+      if (closure_value.curve_mapping) {
+        CurveMapping &curve_mapping = *static_cast<CurveMapping *>(inner_node.storage);
+        BKE_curvemapping_free_data(&curve_mapping);
+        BKE_curvemapping_copy_data(&curve_mapping, closure_value.curve_mapping);
+      }
+      break;
+    }
+    case ClosureSocketValueType::ColorRamp: {
+      if (closure_value.color_ramp) {
+        BKE_colorband_copy_data(static_cast<ColorBand *>(inner_node.storage),
+                                closure_value.color_ramp);
+      }
+      break;
+    }
+    case ClosureSocketValueType::None: {
+      BLI_assert_unreachable();
+      break;
+    }
+  }
+
+  /* Replace the default link created by syncing with links to the inner node. */
+  for (bNodeLink &link : tree.links.items_mutable()) {
+    if (link.fromnode == &input_node && link.tonode == &output_node) {
+      bke::node_remove_link(&tree, link);
+    }
+  }
+  bNodeSocket &inner_value_input = *static_cast<bNodeSocket *>(
+      BLI_findlink(&inner_node.inputs, node_info.value_input_index));
+  bke::node_add_link(tree, input_node, *input_node.outputs.first(), inner_node, inner_value_input);
+  bke::node_add_link(
+      tree, inner_node, *inner_node.outputs.first(), output_node, *output_node.inputs.first());
+}
+
 static void node_gather_link_searches(GatherLinkSearchOpParams &params)
 {
   const bNodeSocket &other_socket = params.other_socket();
@@ -253,6 +305,16 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
 
     SpaceNode &snode = *CTX_wm_space_node(&params.C);
     sync_sockets_closure(snode, input_node, output_node, nullptr);
+
+    const auto &closure_value = *params.socket.default_value_typed<bNodeSocketValueClosure>();
+    if (ELEM(closure_value.type,
+             ClosureSocketValueType::FloatCurve,
+             ClosureSocketValueType::VectorCurves,
+             ClosureSocketValueType::RGBCurves,
+             ClosureSocketValueType::ColorRamp))
+    {
+      add_builtin_closure_node_in_zone(params, closure_value, input_node, output_node);
+    }
   });
 }
 

@@ -3241,7 +3241,7 @@ static void widget_type_color_disabled(WidgetType *wt, const WidgetStateInfo *st
   wt->wcol_theme = &wcol_theme_s;
 }
 
-static void widget_active_color(uiWidgetColors *wcol)
+void widget_color_hover(uiWidgetColors *wcol)
 {
   const bool dark = (srgb_to_grayscale_byte(wcol->text) > srgb_to_grayscale_byte(wcol->inner));
   color_mul_hsl_v3(wcol->inner, 1.0f, 1.15f, dark ? 1.2f : 1.1f);
@@ -3332,7 +3332,7 @@ static void widget_state(WidgetType *wt, const WidgetStateInfo *state, EmbossTyp
      * as buttons can be created and updated without respect to mouse
      * position and so can draw without UI_HOVER set.  See D6503. */
     if (state->but_flag & UI_HOVER) {
-      widget_active_color(&wt->wcol);
+      widget_color_hover(&wt->wcol);
     }
   }
 
@@ -4269,7 +4269,7 @@ static void widget_numbut_draw(const Button *but,
       wcol_zone.item[3] = 180;
     }
     if (state->but_drawflag & BUT_HOVER_LEFT) {
-      widget_active_color(&wcol_zone);
+      widget_color_hover(&wcol_zone);
     }
 
     rect_zone = *rect;
@@ -4292,7 +4292,7 @@ static void widget_numbut_draw(const Button *but,
       wcol_zone.item[3] = 180;
     }
     if (state->but_drawflag & BUT_HOVER_RIGHT) {
-      widget_active_color(&wcol_zone);
+      widget_color_hover(&wcol_zone);
     }
 
     rect_zone = *rect;
@@ -4313,7 +4313,7 @@ static void widget_numbut_draw(const Button *but,
     if ((state->but_flag & UI_HOVER) &&
         !(state->but_drawflag & (BUT_HOVER_LEFT | BUT_HOVER_RIGHT)))
     {
-      widget_active_color(&wcol_zone);
+      widget_color_hover(&wcol_zone);
     }
 
     rect_zone = *rect;
@@ -5952,10 +5952,13 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
         break;
 
       case ButtonType::ColorBand: {
-        /* Horizontal padding to make room for handles at edges. */
-        const int padding = BLI_rcti_size_y(rect) / 6;
-        rect->xmin += padding;
-        rect->xmax -= padding;
+        ButtonColorBand *but_coba = static_cast<ButtonColorBand *>(but);
+        if (!but_coba->is_preview) {
+          /* Horizontal padding to make room for handles at edges. */
+          const int padding = BLI_rcti_size_y(rect) / 6;
+          rect->xmin += padding;
+          rect->xmax -= padding;
+        }
         draw_but_COLORBAND(but, &tui->wcol_regular, rect);
         break;
       }

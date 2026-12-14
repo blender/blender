@@ -17,6 +17,7 @@
 #include "PRF_profile.hh"
 
 #include "COM_algorithm_parallel_reduction.hh"
+#include "COM_closure.hh"
 #include "COM_ocio_color_space_conversion_shader.hh"
 #include "COM_realize_on_domain_operation.hh"
 #include "COM_scheduler.hh"
@@ -183,10 +184,16 @@ static std::optional<int> get_socket_dimension(const bNodeTreeInterfaceSocket *s
 void set_input_result_from_rna(PointerRNA &inputs_ptr,
                                const bNodeTreeInterfaceSocket &socket,
                                const eNodeSocketDatatype socket_type,
+                               const ComputeContext &compute_context,
                                compositor::Result &result)
 {
   PointerRNA input_props_ptr = RNA_pointer_get(&inputs_ptr, socket.identifier);
   result.allocate_single_value();
+  if (socket_type == SOCK_CLOSURE) {
+    result.set_single_value(compositor::Closure::create_builtin_from_properties(
+        input_props_ptr, socket, compute_context));
+    return;
+  }
   set_single_input_from_rna_value(
       &input_props_ptr, socket_type, result, get_socket_dimension(&socket, socket_type));
 }

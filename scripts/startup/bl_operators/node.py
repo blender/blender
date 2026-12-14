@@ -564,6 +564,13 @@ class NODE_OT_add_node(NodeAddOperator, SingleNodeOperator, Operator):
         options={'SKIP_SAVE'},
     )
 
+    sync_sockets: BoolProperty(
+        name="Sync Sockets",
+        default=False,
+        description="Run the node.sockets_sync operator immediately on the new node which update its sockets",
+        options={'SKIP_SAVE'},
+    )
+
     # Default execute simply adds a node.
     def execute(self, context):
         if self.properties.is_property_set("type"):
@@ -574,6 +581,8 @@ class NODE_OT_add_node(NodeAddOperator, SingleNodeOperator, Operator):
                     for socket in node.outputs:
                         if socket.name != self.visible_output:
                             socket.hide = True
+                if self.sync_sockets:
+                    bpy.ops.node.sockets_sync(node_name=node.name)
             return {'FINISHED'}
         else:
             return {'CANCELLED'}
@@ -593,6 +602,13 @@ class NODE_OT_swap_node(NodeSwapOperator, SingleNodeOperator, Operator):
     visible_output: StringProperty(
         name="Output Name",
         description="If provided, all outputs that are named differently will be hidden",
+        options={'SKIP_SAVE'},
+    )
+
+    sync_sockets: BoolProperty(
+        name="Sync Sockets",
+        default=False,
+        description="Sync the sockets immediately after adding the node",
         options={'SKIP_SAVE'},
     )
 
@@ -657,6 +673,8 @@ class NODE_OT_swap_node(NodeSwapOperator, SingleNodeOperator, Operator):
 
                 if self.visible_output:
                     self.swap_visible_output(tree, old_node, output_name=self.visible_output)
+                if self.sync_sockets:
+                    bpy.ops.node.sockets_sync(node_name=old_node.name)
 
                 continue
 
@@ -667,6 +685,8 @@ class NODE_OT_swap_node(NodeSwapOperator, SingleNodeOperator, Operator):
                 for socket in new_node.outputs:
                     if socket.name != self.visible_output:
                         socket.hide = True
+            if self.sync_sockets:
+                bpy.ops.node.sockets_sync(node_name=new_node.name)
 
             new_node.location_absolute = old_node.location_absolute
             if old_node.bl_idname == "NodeReroute":

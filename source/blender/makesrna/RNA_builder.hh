@@ -28,6 +28,8 @@
  * implementation is not compiled), and at runtime with function pointers.
  */
 
+#include <functional>
+
 #include "BLI_span.hh"
 
 #include "RNA_define.hh"
@@ -1001,6 +1003,8 @@ class PointerPropertyBuilder : public PropertyBuilderBase<PointerPropertyBuilder
                                 PointerPropertyTypeFunc type_fn = nullptr);
   /** Default ID, by #ID.session_uid. */
   PointerPropertyBuilder &default_session_uid(uint32_t id_session_uid);
+  /** TODO: Comment. */
+  PointerPropertyBuilder &default_struct_func(std::function<void *()> create_default_fn);
   /** Poll function filtering the IDs that can be assigned, for Python properties. */
   PointerPropertyBuilder &poll(const void *func);
 

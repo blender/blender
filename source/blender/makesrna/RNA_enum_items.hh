@@ -182,6 +182,7 @@ DEF_ENUM(rna_enum_navigation_mode_items)
 
 DEF_ENUM(rna_enum_node_socket_in_out_items)
 DEF_ENUM(rna_enum_node_socket_type_items)
+DEF_ENUM(rna_enum_socket_closure_type_items)
 
 DEF_ENUM(rna_enum_node_tree_interface_item_type_items)
 DEF_ENUM(rna_enum_node_socket_structure_type_items)
