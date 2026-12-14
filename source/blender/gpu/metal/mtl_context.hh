@@ -522,6 +522,11 @@ class MTLCommandBufferManager {
 
   /* If wait is true, CPU will stall until GPU work has completed. */
   bool submit(bool wait);
+  /**
+   * Whether the last submitted command buffer completed with an error. Only meaningful after
+   * #submit waited for it.
+   */
+  bool last_submission_failed() const;
 
   /* Fetch/query current encoder. */
   bool is_inside_render_pass();

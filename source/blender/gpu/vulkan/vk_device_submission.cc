@@ -96,10 +96,10 @@ TimelineValue VKDevice::render_graph_submit(render_graph::VKRenderGraph *render_
   return timeline;
 }
 
-void VKDevice::wait_for_timeline(TimelineValue timeline)
+bool VKDevice::wait_for_timeline(TimelineValue timeline)
 {
   if (timeline == 0) {
-    return;
+    return true;
   }
   VkSemaphoreWaitInfo vk_semaphore_wait_info = {
       VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO, nullptr, 0, 1, &vk_timeline_semaphore_, &timeline};
@@ -109,6 +109,7 @@ void VKDevice::wait_for_timeline(TimelineValue timeline)
     CLOG_ERROR(
         &LOG, "Vulkan: failed to wait for synchronization timeline [%s]", to_string(wait_result));
   }
+  return wait_result == VK_SUCCESS;
 }
 
 void VKDevice::wait_queue_idle()
@@ -242,8 +243,13 @@ void VKDevice::submission_runner(VKDevice *device)
 
       {
         std::scoped_lock lock_queue(*device->queue_mutex_);
-        device->functions.vkQueueSubmit(
+        const VkResult result = device->functions.vkQueueSubmit(
             device->vk_queue_, 1, &vk_submit_info, submit_task->signal_fence);
+        if (result != VK_SUCCESS) {
+          /* No timeline signal will be submitted. Continuing would leave readers waiting for
+           * an unreachable timeline, with no valid result to publish. */
+          CLOG_FATAL(&LOG, "Vulkan: failed to submit GPU work [%s]", to_string(result));
+        }
       }
       command_buffers_in_use.append_timeline(submit_task->timeline, vk_command_buffer);
       vk_command_buffer = VK_NULL_HANDLE;

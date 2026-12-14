@@ -55,9 +55,11 @@ void MTLVertBuf::release_data()
   }
 }
 
-void MTLVertBuf::upload_data()
+bool MTLVertBuf::upload_data()
 {
   this->bind();
+  return vbo_ != nullptr && vbo_->get_metal_buffer() != nil &&
+         vbo_->get_size() >= this->size_used_get();
 }
 
 void MTLVertBuf::bind()
@@ -202,20 +204,39 @@ void MTLVertBuf::bind()
 }
 
 /* Update Sub currently only used by hair */
-void MTLVertBuf::update_sub(uint start, uint len, const void *data)
+bool MTLVertBuf::update_sub(uint start, uint len, const void *data)
 {
   /* Fetch and verify active context. */
   MTLContext *ctx = MTLContext::get();
-  BLI_assert(ctx);
+  BLI_assert(ctx != nullptr);
+  if (ctx == nullptr) {
+    return false;
+  }
   BLI_assert(ctx->device);
+
+  /* Check against the vertex data, not the allocation, which has a minimum size. */
+  const size_t size = this->size_used_get();
+  BLI_assert_msg(start <= size && len <= size - start, "Out of bound write to vertex buffer");
+  BLI_assert(data != nullptr || len == 0);
+  if (start > size || len > size - start || (data == nullptr && len != 0)) {
+    return false;
+  }
 
   /* Ensure vertbuf has been created. */
   this->bind();
-  BLI_assert(start + len <= alloc_size_);
+  if (vbo_ == nullptr || vbo_->get_metal_buffer() == nil || vbo_->get_size() < size) {
+    return false;
+  }
+  if (len == 0) {
+    return true;
+  }
 
   /* Create temporary scratch buffer allocation for sub-range of data. */
   MTLTemporaryBuffer scratch_allocation =
       ctx->get_scratch_buffer_manager().scratch_buffer_allocate_range_aligned(len, 256);
+  if (scratch_allocation.data == nullptr || scratch_allocation.metal_buffer == nil) {
+    return false;
+  }
   memcpy(scratch_allocation.data, data, len);
   if ([scratch_allocation.metal_buffer storageMode] == MTLStorageModeManaged) {
     [scratch_allocation.metal_buffer
@@ -224,14 +245,14 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
   id<MTLBuffer> data_buffer = scratch_allocation.metal_buffer;
   uint64_t data_buffer_offset = scratch_allocation.buffer_offset;
 
-  BLI_assert(vbo_ != nullptr && data != nullptr);
-  BLI_assert((start + len) <= vbo_->get_size());
-
   /* Fetch destination buffer. */
   id<MTLBuffer> dst_buffer = vbo_->get_metal_buffer();
 
   /* Ensure blit command encoder for copying data. */
   id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
+  if (enc == nil) {
+    return false;
+  }
   [enc copyFromBuffer:data_buffer
            sourceOffset:data_buffer_offset
                toBuffer:dst_buffer
@@ -242,6 +263,7 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
   if (dst_buffer.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dst_buffer];
   }
+  return true;
 }
 
 void MTLVertBuf::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges)
@@ -354,13 +376,30 @@ void MTLVertBuf::bind_as_texture(uint binding)
   GPU_texture_bind(buffer_texture_, binding);
 }
 
-void MTLVertBuf::read(void *data) const
+/**
+ * Wait like #GPU_finish() and return false when the command buffer it submitted failed. Command
+ * buffers committed earlier, e.g. by #GPU_flush(), are not checked: their status isn't tracked.
+ */
+static bool finish_and_check_status(MTLContext &ctx)
+{
+  if (!ctx.main_command_buffer.submit(true)) {
+    /* Nothing was pending, only earlier submissions were waited for. */
+    return true;
+  }
+  return !ctx.main_command_buffer.last_submission_failed();
+}
+
+bool MTLVertBuf::read(void *data) const
 {
   /* Fetch active context. */
   MTLContext *ctx = MTLContext::get();
-  BLI_assert(ctx);
-
-  BLI_assert(vbo_ != nullptr);
+  BLI_assert(ctx != nullptr);
+  BLI_assert(data != nullptr);
+  if (ctx == nullptr || data == nullptr || vbo_ == nullptr || vbo_->get_metal_buffer() == nil ||
+      vbo_->get_size() < this->size_used_get())
+  {
+    return false;
+  }
 
   if (usage_ != GPU_USAGE_DEVICE_ONLY) {
 
@@ -368,11 +407,16 @@ void MTLVertBuf::read(void *data) const
     id<MTLBuffer> source_buffer = vbo_->get_metal_buffer();
     if (source_buffer.storageMode == MTLStorageModeManaged) {
       id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
+      if (enc == nil) {
+        return false;
+      }
       [enc synchronizeResource:source_buffer];
     }
 
     /* Ensure GPU has finished operating on commands which may modify data. */
-    GPU_finish();
+    if (!finish_and_check_status(*ctx)) {
+      return false;
+    }
 
     /* Simple direct read. */
     void *host_ptr = vbo_->get_host_ptr();
@@ -382,14 +426,25 @@ void MTLVertBuf::read(void *data) const
     /* Copy private data into temporary staging buffer. */
     gpu::MTLBuffer *dst_tmp_vbo_ = MTLContext::get_global_memory_manager()->allocate(alloc_size_,
                                                                                      true);
+    if (dst_tmp_vbo_ == nullptr) {
+      return false;
+    }
 
     id<MTLBuffer> source_buffer = vbo_->get_metal_buffer();
     id<MTLBuffer> dest_buffer = dst_tmp_vbo_->get_metal_buffer();
     BLI_assert(source_buffer != nil);
     BLI_assert(dest_buffer != nil);
+    if (dest_buffer == nil || dst_tmp_vbo_->get_size() < this->size_used_get()) {
+      dst_tmp_vbo_->free();
+      return false;
+    }
 
     /* Ensure a blit command encoder is active for buffer copy operation. */
     id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
+    if (enc == nil) {
+      dst_tmp_vbo_->free();
+      return false;
+    }
     [enc copyFromBuffer:source_buffer
              sourceOffset:0
                  toBuffer:dest_buffer
@@ -402,14 +457,18 @@ void MTLVertBuf::read(void *data) const
       [enc synchronizeResource:dest_buffer];
     }
 
-    /* wait for GPU. */
-    GPU_finish();
+    /* Wait for the copy. */
+    if (!finish_and_check_status(*ctx)) {
+      dst_tmp_vbo_->free();
+      return false;
+    }
 
     /* Simple direct read. */
     void *host_ptr = dst_tmp_vbo_->get_host_ptr();
     memcpy(data, host_ptr, this->size_used_get());
     dst_tmp_vbo_->free();
   }
+  return true;
 }
 
 void MTLVertBuf::wrap_handle(uint64_t handle)

@@ -43,9 +43,15 @@ void GLVertBuf::release_data()
   MEM_SAFE_DELETE(data_);
 }
 
-void GLVertBuf::upload_data()
+bool GLVertBuf::upload_data()
 {
   this->bind();
+  if (vbo_id_ == 0) {
+    return false;
+  }
+  /* Use the size of the last upload instead of querying the buffer, which can synchronize with
+   * the driver. An out of memory error of #glBufferData is not detected here. */
+  return is_wrapper_ || vbo_size_ >= this->size_used_get();
 }
 
 void GLVertBuf::bind()
@@ -102,12 +108,19 @@ void GLVertBuf::bind_as_texture(uint binding)
   GPU_texture_bind(buffer_texture_, binding);
 }
 
-void GLVertBuf::read(void *data) const
+bool GLVertBuf::read(void *data) const
 {
   BLI_assert(is_active());
+  BLI_assert(data != nullptr);
+  if (data == nullptr || !is_active()) {
+    return false;
+  }
   void *result = glMapBuffer(GL_ARRAY_BUFFER, GL_READ_ONLY);
+  if (result == nullptr) {
+    return false;
+  }
   memcpy(data, result, size_used_get());
-  glUnmapBuffer(GL_ARRAY_BUFFER);
+  return glUnmapBuffer(GL_ARRAY_BUFFER) == GL_TRUE;
 }
 
 void GLVertBuf::wrap_handle(uint64_t handle)
@@ -130,9 +143,22 @@ bool GLVertBuf::is_active() const
   return vbo_id_ == active_vbo_id;
 }
 
-void GLVertBuf::update_sub(uint start, uint len, const void *data)
+bool GLVertBuf::update_sub(uint start, uint len, const void *data)
 {
+  BLI_assert(data != nullptr || len == 0);
+  if (vbo_id_ == 0 || (data == nullptr && len != 0)) {
+    return false;
+  }
+  /* This is called in loops, so check against the size of the last upload and bind the buffer
+   * instead of querying the driver. The size of wrapped buffers is unknown. */
+  BLI_assert_msg(is_wrapper_ || (start <= vbo_size_ && len <= vbo_size_ - start),
+                 "Out of bound write to vertex buffer");
+  if (!is_wrapper_ && (start > vbo_size_ || len > vbo_size_ - start)) {
+    return false;
+  }
+  glBindBuffer(GL_ARRAY_BUFFER, vbo_id_);
   glBufferSubData(GL_ARRAY_BUFFER, start, len, data);
+  return true;
 }
 
 void GLVertBuf::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges)

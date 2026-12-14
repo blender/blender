@@ -29,10 +29,10 @@ class VKVertexBuffer : public VertBuf {
   void bind_as_texture(uint binding) override;
   void wrap_handle(uint64_t handle) override;
 
-  void update_sub(uint start_offset, uint data_size_in_bytes, const void *data) override;
+  bool update_sub(uint start_offset, uint data_size_in_bytes, const void *data) override;
   void copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges) override;
 
-  void read(void *data) const override;
+  bool read(void *data) const override;
 
   VkBuffer vk_handle() const
   {
@@ -70,13 +70,13 @@ class VKVertexBuffer : public VertBuf {
  protected:
   void acquire_data() override;
   void release_data() override;
-  void upload_data() override;
+  bool upload_data() override;
 
  private:
   void allocate();
 
-  void upload_data_direct(const VKBuffer &host_buffer);
-  void upload_data_via_staging_buffer(VKContext &context);
+  bool upload_data_direct(const VKBuffer &host_buffer);
+  bool upload_data_via_staging_buffer(VKContext &context);
 
   /* VKTexture requires access to `buffer_` to convert a vertex buffer to a texture. */
   friend class VKTexture;

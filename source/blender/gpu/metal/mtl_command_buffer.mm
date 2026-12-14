@@ -191,6 +191,12 @@ bool MTLCommandBufferManager::submit(bool wait)
   return true;
 }
 
+bool MTLCommandBufferManager::last_submission_failed() const
+{
+  return last_submitted_command_buffer_ != nil &&
+         [last_submitted_command_buffer_ status] == MTLCommandBufferStatusError;
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
