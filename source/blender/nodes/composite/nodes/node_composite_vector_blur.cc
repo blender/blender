@@ -610,17 +610,20 @@ class VectorBlurOperation : public NodeOperation {
 
     Result &input = get_input("Image");
     GPU_texture_extend_mode(input, GPU_SAMPLER_EXTEND_MODE_EXTEND);
+    GPU_texture_filter_mode(input, true);
     input.bind_as_texture(shader, "input_tx");
 
     Result &depth = get_input("Z");
     if (!depth.is_single_value()) {
       GPU_texture_extend_mode(depth, GPU_SAMPLER_EXTEND_MODE_EXTEND);
+      GPU_texture_filter_mode(depth, true);
     }
     gpu::Texture *depth_texture = depth.bind_as_texture_or_single_value(shader, "depth_tx");
 
     Result &velocity = get_input("Speed");
     if (!velocity.is_single_value()) {
       GPU_texture_extend_mode(velocity, GPU_SAMPLER_EXTEND_MODE_EXTEND);
+      GPU_texture_filter_mode(velocity, true);
     }
     gpu::Texture *velocity_texture = velocity.bind_as_texture_or_single_value(shader,
                                                                               "velocity_tx");
