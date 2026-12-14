@@ -522,23 +522,6 @@ BLI_NOINLINE static void free_ibos(const MutableSpan<gpu::IndexBufPtr> ibos,
   mask.foreach_index([&](const int node_index) { ibos[node_index].reset(); });
 }
 
-/**
- * Upload a node's index data to the shared IBO. Zero-length ranges (a leaf with no visible
- * geometry) are skipped.
- */
-static void update_ibos_subrange(gpu::IndexBuf &ibo_shared,
-                                 const IndexRange dst_range,
-                                 const uint32_t *host_data)
-{
-  if (dst_range.is_empty()) {
-    return;
-  }
-  GPU_indexbuf_update_sub(&ibo_shared,
-                          uint(dst_range.start()) * sizeof(uint32_t),
-                          uint(dst_range.size()) * sizeof(uint32_t),
-                          host_data);
-}
-
 static ScratchOffsets build_scratch_offsets(const Buffer &buffer, const IndexMask &node_mask)
 {
   ScratchOffsets result;
@@ -3545,13 +3528,22 @@ void DrawCacheImpl::IBOFamily::commit_subranges(const IndexMask &node_mask,
                                                 const ScratchOffsets &scratch_offsets,
                                                 const Span<uint32_t> scratch_buffer)
 {
+  Vector<gpu::IndexBufUpdateRange> ranges;
+  ranges.reserve(node_mask.size());
   node_mask.foreach_index([&](const int node_index, const int scratch_index) {
     const IndexRange dst_range = buffer.index_range(node_index);
-    update_ibos_subrange(
-        *ibo, dst_range, scratch_buffer.data() + scratch_offsets.offsets[scratch_index]);
+    if (!dst_range.is_empty()) {
+      ranges.append(gpu::IndexBufUpdateRange{
+          .source_start = uint(scratch_offsets.offsets[scratch_index] * sizeof(uint32_t)),
+          .dest_start = uint(dst_range.start() * sizeof(uint32_t)),
+          .size = uint(dst_range.size() * sizeof(uint32_t))});
+    }
     ibos[node_index] = gpu::IndexBufPtr(
         GPU_indexbuf_create_subrange(ibo.get(), uint(dst_range.start()), uint(dst_range.size())));
   });
+  if (!ranges.is_empty()) {
+    ibo->update_sub(ranges, scratch_buffer.data());
+  }
 }
 
 void DrawCacheImpl::IBOFamily::ensure_capacity()
