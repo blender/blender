@@ -59,6 +59,8 @@ void register_node_type_sh_background()
   ntype.declare = file_ns::node_declare;
   ntype.add_ui_poll = world_shader_nodes_poll;
   ntype.gpu_fn = file_ns::node_shader_gpu_background;
+  ntype.deduplicate_equal = bke::node_equal_common;
+  ntype.deduplicate_hash = bke::node_hash_common;
 
   bke::node_register_type(ntype);
 }

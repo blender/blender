@@ -232,6 +232,13 @@ struct bNodeSocketType {
   int input_link_limit = 0;
   int output_link_limit = 0;
 
+  /*
+   * Optional callbacks for comparing and hashing default values during shader node deduplication.
+   * Equal values must have equal hashes. Both callbacks must be set to enable deduplication.
+   */
+  bool (*default_value_equal)(const bNodeSocket &a, const bNodeSocket &b) = nullptr;
+  uint64_t (*default_value_hash)(const bNodeSocket &socket) = nullptr;
+
   /* Callback to free the socket type. */
   void (*free_self)(bNodeSocketType *stype) = nullptr;
 
@@ -364,6 +371,13 @@ struct bNodeType {
   void (*freefunc)(bNode *node) = nullptr;
   /** Make a copy of the node instance. */
   void (*copyfunc)(bNodeTree *dest_ntree, bNode *dest_node, const bNode *src_node) = nullptr;
+
+  /*
+   * Optional callbacks for comparing and hashing node state during shader node deduplication.
+   * Equal nodes must have equal hashes. Both callbacks must be set to enable deduplication.
+   */
+  bool (*deduplicate_equal)(const bNode &a, const bNode &b) = nullptr;
+  uint64_t (*deduplicate_hash)(const bNode &node) = nullptr;
 
   /* Registerable API callback versions, called in addition to C callbacks */
   void (*initfunc_api)(const bContext *C, PointerRNA *ptr) = nullptr;
@@ -799,6 +813,12 @@ void node_unique_id(bNodeTree &ntree, bNode &node);
 void node_remove_node(
     Main *bmain, bNodeTree &ntree, bNode &node, bool do_id_user, bool remove_animation = true);
 
+/**
+ * Remove nodes belonging to a non-localized tree, updating links and node indexing in batches.
+ * Associated animation data is not removed.
+ */
+void nodes_remove(bNodeTree &ntree, Span<bNode *> nodes, bool do_id_user);
+
 float2 node_dimensions_get(const bNode &node);
 void node_tag_update_id(bNode &node);
 
@@ -1097,6 +1117,10 @@ void socket_value_copy_content(eNodeSocketDatatype type,
                                const void *src,
                                bool do_id_user);
 
+/** Compare equality of two socket values & compute hash. */
+bool socket_default_value_equal(const bNodeSocket &sock_a, const bNodeSocket &sock_b);
+uint64_t socket_default_value_hash(const bNodeSocket &socket);
+
 void socket_value_id_user_increment(eNodeSocketDatatype type, void *data);
 void socket_value_id_user_decrement(eNodeSocketDatatype type, void *data);
 
@@ -1210,6 +1234,51 @@ void node_position_relative(bNode &from_node,
                             const bNodeSocket &to_sock);
 
 void node_position_propagate(bNode &node);
+
+/**
+ * Compare the storage of two nodes for equality.
+ *
+ * \return true if the storage contents are considered equal, false otherwise.
+ */
+bool node_storage_equal(const bNode &node_a, const bNode &node_b);
+
+/**
+ * Compute a hash of the node's storage contents.
+ *
+ * \return A hash value representing the storage contents.
+ */
+uint64_t node_storage_hash(const bNode &node);
+
+/**
+ * Compare the node type, `custom1` to `custom4` and the referenced ID, but not the storage.
+ * Nodes with storage can use this in their #bNodeType::deduplicate_equal callback and compare
+ * their storage separately. Sockets and ID properties are not compared.
+ *
+ * \return true if the compared node contents are considered equal, false otherwise.
+ */
+bool node_equal_no_storage(const bNode &node_a, const bNode &node_b);
+
+/**
+ * Hash of the data compared by #node_equal_no_storage. Nodes that compare equal hash equal.
+ *
+ * \return A hash value representing the node contents except the storage.
+ */
+uint64_t node_hash_no_storage(const bNode &node);
+
+/**
+ * Compare the data compared by #node_equal_no_storage and the storage
+ * (see #node_storage_equal). Sockets and ID properties are not compared.
+ *
+ * \return true if the node contents are considered equal, false otherwise.
+ */
+bool node_equal_common(const bNode &node_a, const bNode &node_b);
+
+/**
+ * Hash of the data compared by #node_equal_common. Nodes that compare equal hash equal.
+ *
+ * \return A hash value representing the common node contents.
+ */
+uint64_t node_hash_common(const bNode &node);
 
 /**
  * \note Recursive.

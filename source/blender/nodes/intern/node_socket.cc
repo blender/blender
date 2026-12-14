@@ -789,6 +789,8 @@ static bke::bNodeSocketType *make_standard_socket_type(
   /* extra type info for standard socket types */
   stype->type = type;
   stype->subtype = subtype;
+  stype->default_value_equal = bke::socket_default_value_equal;
+  stype->default_value_hash = bke::socket_default_value_hash;
 
   /* XXX bad-level call! needed for setting draw callbacks */
   ED_init_standard_node_socket_type(stype);
