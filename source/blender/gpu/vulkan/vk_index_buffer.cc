@@ -106,33 +106,59 @@ void VKIndexBuffer::read(uint32_t *data) const
   }
 }
 
-void VKIndexBuffer::update_sub(uint start, uint len, const void *data)
+void VKIndexBuffer::update_sub(Span<IndexBufUpdateRange> ranges, const void *data)
 {
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_indexbuf_validate_non_overlapping_update_ranges(ranges);
+  }
   if (!buffer_.is_allocated()) {
     /* Allocating huge buffers can fail, in that case we skip copying data. */
     return;
   }
-  BLI_assert_msg(start + len <= buffer_.size_in_bytes(), "Out of bound write to index buffer");
-  /* TODO(jbakker): we should support multi update_sub to reduce synchronization issues and improve
-   * using update_sub for initial update. */
+  size_t total_size = 0;
+  for (const IndexBufUpdateRange &range : ranges) {
+    BLI_assert_msg(size_t(range.dest_start) + range.size <= buffer_.size_in_bytes(),
+                   "Out of bound write to index buffer");
+    total_size += range.size;
+  }
+  if (total_size == 0) {
+    return;
+  }
+
+  /* Direct upload */
   if (buffer_.is_mapped() && !data_uploaded_) {
-    buffer_.update_sub_immediately(start, len, data);
-    data_uploaded_ = true;
-  }
-  else {
-    VKContext &context = *VKContext::get();
-    VKStagingBuffer staging_buffer(buffer_, VKStagingBuffer::Direction::HostToDevice, start, len);
-    VKBuffer &host_buffer = staging_buffer.host_buffer_get();
-    if (!host_buffer.is_mapped()) {
-      CLOG_ERROR(&LOG,
-                 "Unable to update index buffer via a staging buffer as the staging buffer could "
-                 "not be allocated. The previous contents of the updated range are kept.");
-      return;
+    for (const IndexBufUpdateRange &range : ranges) {
+      buffer_.update_sub_immediately(
+          range.dest_start, range.size, static_cast<const uint8_t *>(data) + range.source_start);
     }
-    host_buffer.update_sub_immediately(0, len, data);
-    staging_buffer.copy_to_device(context);
+    buffer_.flush();
+    buffer_.tag_host_written();
     data_uploaded_ = true;
+    return;
   }
+
+  /* Staging buffer. */
+  VKContext &context = *VKContext::get();
+  VKStagingBuffer staging_buffer(buffer_, VKStagingBuffer::Direction::HostToDevice, 0, total_size);
+  VKBuffer &host_buffer = staging_buffer.host_buffer_get();
+  if (!host_buffer.is_mapped()) {
+    CLOG_ERROR(&LOG,
+               "Unable to update index buffer via a staging buffer as the staging buffer could "
+               "not be allocated. The previous contents of the updated range are kept.");
+    return;
+  }
+  Vector<VkBufferCopy> regions;
+  regions.reserve(ranges.size());
+  size_t staging_offset = 0;
+  for (const IndexBufUpdateRange &range : ranges) {
+    host_buffer.update_sub_immediately(
+        staging_offset, range.size, static_cast<const uint8_t *>(data) + range.source_start);
+    regions.append(VkBufferCopy{
+        .srcOffset = staging_offset, .dstOffset = range.dest_start, .size = range.size});
+    staging_offset += range.size;
+  }
+  staging_buffer.copy_to_device(context, regions);
+  data_uploaded_ = true;
 }
 
 void VKIndexBuffer::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)
@@ -185,6 +211,8 @@ void VKIndexBuffer::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> range
   node.data.dst_buffer = buffer_.resource();
   node.data.regions = std::move(regions);
   node.finalize(render_graph, node.data);
+  /* GPU work has been recorded against this buffer, so the host-write fast path in
+   * update_sub is no longer safe. */
   data_uploaded_ = true;
 }
 

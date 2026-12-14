@@ -182,8 +182,9 @@ bool validate_intervals(Span<Interval> src_intervals,
     return std::max(a.lo, b.lo) < std::min(a.hi, b.hi);
   };
   const int range_len = src_intervals.size();
-  for (const int i : IndexRange(range_len)) {
-    for (const int j : IndexRange::from_begin_end(i + 1, range_len)) {
+  const int dst_range_len = dst_intervals.size();
+  for (const int i : IndexRange(dst_range_len)) {
+    for (const int j : IndexRange::from_begin_end(i + 1, dst_range_len)) {
       if (intervals_overlap(dst_intervals[i], dst_intervals[j])) {
         CLOG_ERROR(&LOG,
                    "%s: ranges %d and %d overlap in the %s buffer (caller must split the "
@@ -276,6 +277,21 @@ bool gpu_indexbuf_validate_non_overlapping_copy_ranges(IndexBuf &dst_buf,
                             dst_intervals,
                             &src_buf == &dst_buf,
                             "gpu_indexbuf_validate_non_overlapping_copy_ranges");
+}
+
+bool gpu_indexbuf_validate_non_overlapping_update_ranges(Span<IndexBufUpdateRange> ranges)
+{
+  Vector<Interval> dst_intervals;
+  dst_intervals.reserve(ranges.size());
+  for (const IndexBufUpdateRange &range : ranges) {
+    const uint64_t lo = uint64_t(range.dest_start);
+    dst_intervals.append({lo, lo + range.size});
+  }
+  const Vector<Interval> empty_src_intervals;
+  return validate_intervals(empty_src_intervals,
+                            dst_intervals,
+                            false,
+                            "gpu_indexbuf_validate_non_overlapping_update_ranges");
 }
 
 }  // namespace blender::gpu

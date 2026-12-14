@@ -100,9 +100,17 @@ void GLIndexBuf::upload_data()
   bind();
 }
 
-void GLIndexBuf::update_sub(uint start, uint len, const void *data)
+void GLIndexBuf::update_sub(Span<IndexBufUpdateRange> ranges, const void *data)
 {
-  glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, start, len, data);
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_indexbuf_validate_non_overlapping_update_ranges(ranges);
+  }
+  for (const IndexBufUpdateRange &range : ranges) {
+    glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,
+                    range.dest_start,
+                    range.size,
+                    static_cast<const uint8_t *>(data) + range.source_start);
+  }
 }
 
 void GLIndexBuf::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)

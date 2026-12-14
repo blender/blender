@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "BLI_span.hh"
+
 #include "vk_buffer.hh"
 #include "vk_common.hh"
 
@@ -58,6 +60,14 @@ class VKStagingBuffer {
    * Copy the content of the host buffer to the device buffer.
    */
   void copy_to_device(VKContext &context);
+
+  /**
+   * Copy the content of the host buffer to the device buffer, using one region per range.
+   *
+   * Each region's `srcOffset` is relative to the start of the host buffer, its `dstOffset` to the
+   * start of the device buffer. Recorded as a single render-graph node.
+   */
+  void copy_to_device(VKContext &context, Span<VkBufferCopy> regions);
 
   /**
    * Copy the content of the device buffer to the host buffer.

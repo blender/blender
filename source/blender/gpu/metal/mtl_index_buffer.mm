@@ -153,66 +153,72 @@ void MTLIndexBuf::upload_data()
   }
 }
 
-void MTLIndexBuf::update_sub(uint32_t start, uint32_t len, const void *data)
+void MTLIndexBuf::update_sub(Span<IndexBufUpdateRange> ranges, const void *data)
 {
   BLI_assert(!is_subrange_);
 
-  /* If host-side data still exists, modify and upload as normal */
-  if (data_ != nullptr) {
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_indexbuf_validate_non_overlapping_update_ranges(ranges);
+  }
 
-    /* Free index buffer if one exists. */
-    if (ibo_ != nullptr && !this->is_subrange_) {
-      ibo_->free();
-      ibo_ = nullptr;
+  for (const IndexBufUpdateRange &range : ranges) {
+    const uint32_t start = range.dest_start;
+    const uint32_t len = range.size;
+    const void *range_data = static_cast<const uint8_t *>(data) + range.source_start;
+
+    /* If host-side data still exists, modify and upload as normal */
+    if (data_ != nullptr) {
+
+      /* Free index buffer if one exists. */
+      if (ibo_ != nullptr && !this->is_subrange_) {
+        ibo_->free();
+        ibo_ = nullptr;
+      }
+
+      BLI_assert(start + len < this->size_get());
+
+      /* Apply start byte offset to data pointer. */
+      void *modified_base_ptr = data_;
+      uint8_t *ptr = static_cast<uint8_t *>(modified_base_ptr);
+      ptr += start;
+      modified_base_ptr = static_cast<void *>(ptr);
+
+      /* Modify host-side data. */
+      memcpy(modified_base_ptr, range_data, len);
+      continue;
     }
 
-    BLI_assert(start + len < this->size_get());
+    /* Staging buffer. */
+    BLI_assert(ibo_ != nullptr);
+    MTLContext *ctx = MTLContext::get();
+    BLI_assert(ctx);
+    MTLTemporaryBuffer range_staging =
+        ctx->get_scratch_buffer_manager().scratch_buffer_allocate_range(len);
+    memcpy(range_staging.data, range_data, len);
 
-    /* Apply start byte offset to data pointer. */
-    void *modified_base_ptr = data_;
-    uint8_t *ptr = static_cast<uint8_t *>(modified_base_ptr);
-    ptr += start;
-    modified_base_ptr = static_cast<void *>(ptr);
+    /* Copy updated contents into primary buffer. */
+    id<MTLBuffer> dest_buffer = ibo_->get_metal_buffer();
+    BLI_assert(dest_buffer != nil);
 
-    /* Modify host-side data. */
-    memcpy(modified_base_ptr, data, len);
-    return;
+    id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
+    [enc copyFromBuffer:range_staging.metal_buffer
+             sourceOffset:(uint32_t)range_staging.buffer_offset
+                 toBuffer:dest_buffer
+        destinationOffset:start
+                     size:len];
+
+    /* Synchronize changes back to host to ensure CPU-side data is up-to-date. */
+    if (dest_buffer.storageMode == MTLStorageModeManaged) {
+      [enc synchronizeResource:dest_buffer];
+    }
+
+    /* Invalidate patched/optimized buffers. */
+    this->free_optimized_buffer();
+
+    /* Flag buffer as incompatible with optimized/patched buffers as contents
+     * have partial modifications. */
+    this->flag_can_optimize(false);
   }
-
-  /* Verify buffer. */
-  BLI_assert(ibo_ != nullptr);
-
-  /* Otherwise, we will inject a data update, using staged data, into the command stream.
-   * Stage update contents in temporary buffer. */
-  MTLContext *ctx = MTLContext::get();
-  BLI_assert(ctx);
-  MTLTemporaryBuffer range = ctx->get_scratch_buffer_manager().scratch_buffer_allocate_range(len);
-  memcpy(range.data, data, len);
-
-  /* Copy updated contents into primary buffer.
-   * These changes need to be uploaded via blit to ensure the data copies happen in-order. */
-  id<MTLBuffer> dest_buffer = ibo_->get_metal_buffer();
-  BLI_assert(dest_buffer != nil);
-
-  id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
-  [enc copyFromBuffer:range.metal_buffer
-           sourceOffset:(uint32_t)range.buffer_offset
-               toBuffer:dest_buffer
-      destinationOffset:start
-                   size:len];
-
-  /* Synchronize changes back to host to ensure CPU-side data is up-to-date for non
-   * Shared buffers. */
-  if (dest_buffer.storageMode == MTLStorageModeManaged) {
-    [enc synchronizeResource:dest_buffer];
-  }
-
-  /* Invalidate patched/optimized buffers. */
-  this->free_optimized_buffer();
-
-  /* Flag buffer as incompatible with optimized/patched buffers as contents
-   * have partial modifications. */
-  this->flag_can_optimize(false);
 }
 
 void MTLIndexBuf::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)

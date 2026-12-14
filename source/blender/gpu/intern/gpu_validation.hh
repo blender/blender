@@ -156,4 +156,14 @@ bool gpu_indexbuf_validate_non_overlapping_copy_ranges(IndexBuf &dst_buf,
                                                        IndexBuf &src_buf,
                                                        Span<IndexBufCopyRange> ranges);
 
+/**
+ * Check that the destination ranges of one or more batched #gpu::IndexBuf::update_sub operations
+ * are mutually non-overlapping. The source ranges read from the host data block, where overlapping
+ * reads are always well defined, so only the destinations are checked. Backends must call this
+ * when `G.debug & G_DEBUG_GPU` is set; the check itself is not gated. On an overlap the error is
+ * logged (category `gpu.validation`) and false returned; the update is performed regardless so
+ * that behavior does not depend on the debug flag.
+ */
+bool gpu_indexbuf_validate_non_overlapping_update_ranges(Span<IndexBufUpdateRange> ranges);
+
 }  // namespace blender::gpu

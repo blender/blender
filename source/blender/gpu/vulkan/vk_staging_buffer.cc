@@ -55,6 +55,18 @@ void VKStagingBuffer::copy_to_device(VKContext &context)
   node.finalize(render_graph, node.data);
 }
 
+void VKStagingBuffer::copy_to_device(VKContext &context, Span<VkBufferCopy> regions)
+{
+  BLI_assert(host_buffer_.is_allocated() && host_buffer_.is_mapped());
+  render_graph::VKRenderGraph &render_graph = context.render_graph();
+  render_graph::VKNodeData<render_graph::VKCopyBufferNode> node =
+      render_graph.alloc_node<render_graph::VKCopyBufferNode>();
+  node.data.src_buffer = host_buffer_.resource();
+  node.data.dst_buffer = device_buffer_.resource();
+  node.data.regions = Vector<VkBufferCopy>(regions);
+  node.finalize(render_graph, node.data);
+}
+
 void VKStagingBuffer::copy_from_device(VKContext &context)
 {
   BLI_assert(host_buffer_.is_allocated() && host_buffer_.is_mapped());
