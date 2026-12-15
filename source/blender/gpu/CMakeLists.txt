@@ -21,7 +21,6 @@ set(INC
   ../draw/engines/gpencil
   ../draw/engines/select
   ../draw/engines/workbench
-  ../draw/engines/workbench/shaders/infos
   ../draw/intern
   ../draw/intern/shaders
   metal/kernels
@@ -530,9 +529,6 @@ endif()
 set(GLSL_SRC
   GPU_shader_shared.hh
 
-  shaders/infos/gpu_index_load_infos.hh
-
-  shaders/infos/gpu_shader_fullscreen_infos.hh
   shaders/infos/gpu_shader_print_infos.hh
   shaders/infos/gpu_srgb_to_framebuffer_space_infos.hh
 
@@ -566,13 +562,10 @@ set(GLSL_SRC
   shaders/gpu_shader_image.bsl.hh
   shaders/gpu_shader_simple.bsl.hh
 
-  shaders/common/gpu_shader_attribute_load_lib.glsl
   shaders/common/gpu_shader_attribute_load.bsl.hh
   shaders/common/gpu_shader_bicubic_sampler.bsl.hh
   shaders/common/gpu_shader_debug_gradients.bsl.hh
-  shaders/common/gpu_shader_fullscreen_vert.glsl
   shaders/common/gpu_shader_fullscreen.bsl.hh
-  shaders/common/gpu_shader_index_load_lib.glsl
   shaders/common/gpu_shader_index_load.bsl.hh
   shaders/common/gpu_shader_index_range_lib.bsl.hh
   shaders/common/gpu_shader_math_angle.bsl.hh

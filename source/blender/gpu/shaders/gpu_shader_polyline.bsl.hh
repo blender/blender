@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gpu_shader_attribute_load_lib.glsl"
+#include "gpu_shader_attribute_load.bsl.hh"
 #include "gpu_shader_colorspace.bsl.hh"
 #include "gpu_shader_index_load.bsl.hh"
 

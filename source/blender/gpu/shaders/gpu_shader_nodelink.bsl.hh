@@ -18,7 +18,7 @@
 
 #include "GPU_shader_shared.hh"
 
-#include "gpu_shader_attribute_load_lib.glsl"
+#include "gpu_shader_attribute_load.bsl.hh"
 #include "gpu_shader_math_vector_compare.bsl.hh"
 
 namespace builtin::nodelink {

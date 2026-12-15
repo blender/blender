@@ -11,8 +11,6 @@
 #  include "gpu_shader_compat.hh"
 
 #  include "GPU_shader_shared.hh"
-
-#  include "gpu_shader_fullscreen_infos.hh"
 #endif
 
 #include "gpu_shader_create_info.hh"
