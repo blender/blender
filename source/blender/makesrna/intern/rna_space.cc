@@ -6879,6 +6879,7 @@ static void rna_def_space_image(BlenderRNA *brna)
       .funcs("rna_SpaceImageEditor_render_slot_get",
              "rna_SpaceImageEditor_render_slot_set",
              "rna_SpaceImageEditor_render_slot_itemf")
+      .enum_no_translate()
       .animatable(false)
       .label("Slot")
       .description("Render slot to display and composite")
