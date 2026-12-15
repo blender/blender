@@ -1,0 +1,151 @@
+/* SPDX-FileCopyrightText: 2020-2023 Blender Authors
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+#pragma once
+
+#include "gpu_shader_smaa_lib.bsl.hh"
+
+namespace workbench::smaa {
+
+struct VertOut {
+  [[smooth]] float2 uvs;
+  [[smooth]] float2 pixcoord;
+  [[smooth]] float4 offset0;
+  [[smooth]] float4 offset1;
+  [[smooth]] float4 offset2;
+};
+
+struct Constant {
+  [[compilation_constant]] int stage;
+};
+
+[[vertex]]
+void vert_main([[resource_table]] const Constant &consts,
+               [[resource_table]] SMAA &aa,
+               [[vertex_id]] const int vert_id,
+               [[out]] VertOut &v_out,
+               [[position]] float4 &out_pos)
+{
+  int v = vert_id % 3;
+  float x = -1.0f + float((v & 1) << 2);
+  float y = -1.0f + float((v & 2) << 1);
+  out_pos = float4(x, y, 1.0f, 1.0f);
+  v_out.uvs = (out_pos.xy + 1.0f) * 0.5f;
+  v_out.pixcoord = float2(0.0f);
+
+  float4 offset[3];
+
+  if (consts.stage == 0) [[static_branch]] {
+    aa.SMAAEdgeDetectionVS(v_out.uvs, offset);
+  }
+  else if (consts.stage == 1) [[static_branch]] {
+    aa.SMAABlendingWeightCalculationVS(v_out.uvs, v_out.pixcoord, offset);
+  }
+  else if (consts.stage == 2) [[static_branch]] {
+    aa.SMAANeighborhoodBlendingVS(v_out.uvs, offset[0]);
+  }
+
+  v_out.offset0 = offset[0];
+  v_out.offset1 = offset[1];
+  v_out.offset2 = offset[2];
+}
+
+struct Stage0 {
+  [[sampler(0)]] sampler2D color_tx;
+  [[sampler(1)]] sampler2D reveal_tx;
+};
+
+struct Stage1 {
+  [[sampler(0)]] sampler2D edges_tx;
+  [[sampler(1)]] sampler2D area_tx;
+  [[sampler(2)]] sampler2D search_tx;
+};
+
+struct Stage2 {
+  [[sampler(0)]] sampler2D color_tx;
+  [[sampler(1)]] sampler2D blend_tx;
+  [[push_constant]] float mix_factor;
+  [[push_constant]] float taa_accumulated_weight;
+};
+
+struct FragOutStage0 {
+  [[frag_color(0)]] float2 edges;
+};
+
+struct FragOutStage1 {
+  [[frag_color(0)]] float4 weights;
+};
+
+struct FragOutStage2 {
+  [[frag_color(0)]] float4 color;
+};
+
+[[fragment]]
+void frag_main([[resource_table]] const Constant &consts,
+               [[resource_table]] SMAA &aa,
+               [[resource_table, condition(stage == 0)]] const Stage0 &stage_0,
+               [[resource_table, condition(stage == 1)]] const Stage1 &stage_1,
+               [[resource_table, condition(stage == 2)]] const Stage2 &stage_2,
+               [[in]] const VertOut &v_out,
+               [[out, condition(stage == 0)]] FragOutStage0 &frag_out_0,
+               [[out, condition(stage == 1)]] FragOutStage1 &frag_out_1,
+               [[out, condition(stage == 2)]] FragOutStage2 &frag_out_2,
+               [[frag_coord]] const float4 frag_co)
+{
+  float4 offset[3];
+  offset[0] = v_out.offset0;
+  offset[1] = v_out.offset1;
+  offset[2] = v_out.offset2;
+
+  if (consts.stage == 0) [[static_branch]] {
+    /* Detect edges in color and revealage buffer. */
+    frag_out_0.edges = aa.SMAALumaEdgeDetectionPS(v_out.uvs, offset, stage_0.color_tx);
+    frag_out_0.edges = max(frag_out_0.edges,
+                           aa.SMAALumaEdgeDetectionPS(v_out.uvs, offset, stage_0.reveal_tx));
+    /* Discard if there is no edge. */
+    if (dot(frag_out_0.edges, float2(1.0f, 1.0f)) == 0.0f) {
+      gpu_discard_fragment();
+      return;
+    }
+  }
+  else if (consts.stage == 1) [[static_branch]] {
+    frag_out_1.weights = aa.SMAABlendingWeightCalculationPS(v_out.uvs,
+                                                            v_out.pixcoord,
+                                                            offset,
+                                                            stage_1.edges_tx,
+                                                            stage_1.area_tx,
+                                                            stage_1.search_tx,
+                                                            float4(0));
+  }
+  else if (consts.stage == 2) [[static_branch]] {
+    frag_out_2.color = float4(0.0f);
+    if (stage_2.mix_factor > 0.0f) {
+      frag_out_2.color += aa.SMAANeighborhoodBlendingPS(
+                              v_out.uvs, offset[0], stage_2.color_tx, stage_2.blend_tx) *
+                          stage_2.mix_factor;
+    }
+    if (stage_2.mix_factor < 1.0f) {
+      frag_out_2.color += texture(stage_2.color_tx, v_out.uvs) * (1.0f - stage_2.mix_factor);
+    }
+    frag_out_2.color /= stage_2.taa_accumulated_weight;
+    /* Exit log2 space used for Anti-aliasing. */
+    frag_out_2.color.rgb = exp2(frag_out_2.color.rgb) - 1.0f;
+
+    /* Avoid float precision issue. */
+    if (frag_out_2.color.a > 0.999f) {
+      frag_out_2.color.a = 1.0f;
+    }
+  }
+}
+}  // namespace workbench::smaa
+
+PipelineGraphic workbench_smaa_stage_0(workbench::smaa::vert_main,
+                                       workbench::smaa::frag_main,
+                                       workbench::smaa::Constant{.stage = 0});
+PipelineGraphic workbench_smaa_stage_1(workbench::smaa::vert_main,
+                                       workbench::smaa::frag_main,
+                                       workbench::smaa::Constant{.stage = 1});
+PipelineGraphic workbench_smaa_stage_2(workbench::smaa::vert_main,
+                                       workbench::smaa::frag_main,
+                                       workbench::smaa::Constant{.stage = 2});

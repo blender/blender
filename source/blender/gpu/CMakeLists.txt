@@ -19,8 +19,6 @@ set(INC
   ../compositor/shaders/infos
   ../draw/engines/eevee
   ../draw/engines/gpencil
-  ../draw/engines/gpencil/shaders/infos
-  ../draw/engines/overlay/shaders/infos
   ../draw/engines/select
   ../draw/engines/workbench
   ../draw/engines/workbench/shaders/infos
@@ -610,6 +608,7 @@ set(GLSL_SRC
   shaders/common/gpu_shader_sampling.bsl.hh
   shaders/common/gpu_shader_shared_exponent.bsl.hh
   shaders/common/gpu_shader_smaa_lib.glsl
+  shaders/common/gpu_shader_smaa_lib.bsl.hh
   shaders/common/gpu_shader_test_lib.bsl.hh
   shaders/common/gpu_shader_tiled_image_lookup.bsl.hh
   shaders/common/gpu_shader_utildefines.bsl.hh

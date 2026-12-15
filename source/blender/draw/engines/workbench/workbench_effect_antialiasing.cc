@@ -174,6 +174,7 @@ void AntiAliasingPass::sync(const SceneState &scene_state, SceneResources &resou
   smaa_edge_detect_ps_.shader_set(ShaderCache::get().smaa_edge_detect.get());
   smaa_edge_detect_ps_.bind_texture("color_tx", &taa_accumulation_tx_);
   smaa_edge_detect_ps_.push_constant("viewport_metrics", &smaa_viewport_metrics_, 1);
+  smaa_edge_detect_ps_.push_constant("luminance_coefficients", float3(1.0f));
   smaa_edge_detect_ps_.clear_color(float4(0.0f));
   smaa_edge_detect_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);
 

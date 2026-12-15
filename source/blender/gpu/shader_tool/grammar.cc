@@ -279,6 +279,9 @@ struct ScopeParser {
         case Word:
           next();
           break;
+        case BracketOpen: /* For HLSL SamplerState. Only used in SMAA. */
+          local_scope(ScopeType::Function);
+          break;
         default:
           error("Unexpected token \"" + to_str(peek()) + "\"");
           return;

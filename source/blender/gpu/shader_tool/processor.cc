@@ -532,6 +532,13 @@ metadata::Source SourceProcessor::parse_include_and_symbols(
   /* Add source file line directive first so that error lines are correct. */
   str = line_directive_prefix(filename) + str;
 
+  const bool do_preprocessor = str.find("pragma bsl preprocessor") != string::npos;
+  std::unordered_map<std::string, std::string> empty_defines;
+
+  if (do_preprocessor && external_defines == nullptr) {
+    external_defines = &empty_defines;
+  }
+
   Parser &parser = sources.new_source(error_handler);
   try {
     parser.set_str(str);
@@ -567,7 +574,7 @@ metadata::Source SourceProcessor::parse_include_and_symbols(
 
     parser.apply_mutations();
 
-    scan_external_symbols(sources, symbols, visited_files);
+    scan_external_symbols(sources, symbols, visited_files, external_defines);
 
     parser.include_id = sources.include_id_get();
 
@@ -666,6 +673,11 @@ void SourceProcessor::cleanup_whitespace(ParserT &parser, bool do_leading)
  * This allow the create infos to use shared defines values. */
 void SourceProcessor::parse_defines(Parser &parser)
 {
+  /* Special case for this macro heavy file. The whole define parsing is EOL anyway. */
+  if (filename.ends_with("gpu_shader_smaa_lib.bsl.hh")) {
+    return;
+  }
+
   parser().foreach_match<true>("#A", [&](const vector<Token> &tokens) {
     if (tokens[1].str() == "define") {
       if (tokens[1].next().str().starts_with("gather_")) {
