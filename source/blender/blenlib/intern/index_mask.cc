@@ -406,6 +406,9 @@ struct ParallelSegmentsCollector {
 
 IndexMask IndexMask::complement(const IndexMask &universe, LinearAllocator<> &memory) const
 {
+  if (this->is_empty()) {
+    return universe;
+  }
   ExprBuilder builder;
   const Expr &expr = builder.subtract(&universe, {this});
   return evaluate_expression(expr, memory);

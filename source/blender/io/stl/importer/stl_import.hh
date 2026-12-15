@@ -8,8 +8,6 @@
 
 #pragma once
 
-#include <cstdio>
-
 #include "IO_stl.hh"
 
 namespace blender {
@@ -21,8 +19,6 @@ struct Scene;
 struct ViewLayer;
 
 namespace io::stl {
-
-void stl_import_report_error(FILE *file);
 
 /* Used from Geo nodes import for Mesh* access */
 Mesh *read_stl_file(const STLImportParams &import_params);

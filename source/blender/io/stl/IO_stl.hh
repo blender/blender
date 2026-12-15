@@ -30,7 +30,6 @@ struct STLImportParams {
   bool use_facet_normal = false;
   bool use_scene_unit = false;
   float global_scale = 1.0f;
-  bool use_mesh_validate = true;
 
   ReportList *reports = nullptr;
 };

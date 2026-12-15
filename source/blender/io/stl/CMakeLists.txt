@@ -19,7 +19,6 @@ set(SRC
   IO_stl.cc
   importer/stl_import.cc
   importer/stl_import_ascii_reader.cc
-  importer/stl_import_binary_reader.cc
   importer/stl_import_mesh.cc
   exporter/stl_export.cc
   exporter/stl_export_writer.cc
@@ -29,7 +28,6 @@ set(SRC
   IO_stl.hh
   importer/stl_import.hh
   importer/stl_import_ascii_reader.hh
-  importer/stl_import_binary_reader.hh
   importer/stl_import_mesh.hh
   exporter/stl_export.hh
   exporter/stl_export_writer.hh

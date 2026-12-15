@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "BLI_span.hh"
+
 namespace blender {
 
 struct Mesh;
@@ -30,7 +32,7 @@ struct Mesh;
 
 namespace io::stl {
 
-Mesh *read_stl_ascii(const char *filepath, bool use_custom_normals);
+Mesh *read_stl_ascii(Span<char> data, bool use_custom_normals);
 
 }  // namespace io::stl
 }  // namespace blender
