@@ -2002,8 +2002,11 @@ static ImageSaveData *image_save_as_init(bContext *C, wmOperator *op)
     RNA_string_set(op->ptr, "filepath", isd->opts.filepath);
   }
 
-  /* Enable save_copy by default for render results. */
-  if (image->source == IMA_SRC_VIEWER && !RNA_struct_property_is_set(op->ptr, "copy")) {
+  /* Enable save_copy by default for render results. Scene render result and viewer images
+   * are always saved as a copy. */
+  if ((image->source == IMA_SRC_VIEWER && !RNA_struct_property_is_set(op->ptr, "copy")) ||
+      BKE_image_owner_scene(image) != nullptr)
+  {
     RNA_boolean_set(op->ptr, "copy", true);
   }
 
@@ -2101,9 +2104,11 @@ static bool image_save_as_draw_check_prop(PointerRNA *ptr, PropertyRNA *prop, vo
 {
   ImageSaveData *isd = static_cast<ImageSaveData *>(user_data);
   const char *prop_id = RNA_property_identifier(prop);
+  /* Scene render result and viewer images are always saved as a copy. */
+  const bool always_copy = BKE_image_owner_scene(isd->image) != nullptr;
 
   return !(STREQ(prop_id, "filepath") || STREQ(prop_id, "directory") ||
-           STREQ(prop_id, "filename") ||
+           STREQ(prop_id, "filename") || (STREQ(prop_id, "copy") && always_copy) ||
            /* when saving a copy, relative path has no effect */
            (STREQ(prop_id, "relative_path") && RNA_boolean_get(ptr, "copy")) ||
            (STREQ(prop_id, "save_as_render") && isd->image->source == IMA_SRC_VIEWER));

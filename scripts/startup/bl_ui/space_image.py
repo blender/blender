@@ -236,7 +236,9 @@ class IMAGE_MT_image(Menu):
         if ima:
             layout.operator("image.save", text="Save", icon='FILE_TICK')
             layout.operator("image.save_as", text="Save As...")
-            layout.operator("image.save_as", text="Save a Copy...").copy = True
+            # Render results are always saved as a copy.
+            if not show_render:
+                layout.operator("image.save_as", text="Save a Copy...").copy = True
 
         if ima and ima.source == 'SEQUENCE':
             layout.operator("image.save_sequence")
