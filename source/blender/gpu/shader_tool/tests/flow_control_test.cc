@@ -911,6 +911,22 @@ void foo() {
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(error, "");
   }
+
+  /* Initialization of a const variable. The 'const' qualifier is dropped so that the inlined
+   * body can assign to the variable. */
+  {
+    string input = R"(
+[[force_inline]] int get_val() {
+  return 42;
+}
+void foo() {
+  const int result = get_val();
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+    EXPECT_EQ(output.find("const"), string::npos);
+  }
 }
 
 }  // namespace blender::gpu::tests

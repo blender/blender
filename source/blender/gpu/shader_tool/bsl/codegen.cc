@@ -3071,7 +3071,19 @@ struct CodegenContext : NodeErrorHandler {
       builder << cls->identifier + trivia(decl.type().identifier());
     }
     else {
-      cls = &id_type(decl.type(), scope);
+      /* Initialization from an inlined function emits an assignment after the declaration, which
+       * cannot write to a 'const' variable. Mutate the variable to a mutable one by dropping the
+       * keyword. Single declarators only, to match the check in 'assignment'. */
+      bool const_to_mutable = false;
+      if (!skip_value && decl.has_single_declarator() && decl.type().is_const() &&
+          !decl.type().is_constexpr())
+      {
+        Declarator d = decl.child_first(NodeType::Declarator);
+        AssignStmt init = d.initial_value();
+        const_to_mutable = init.is_valid() &&
+                           get_inlined_function(init.expr(), scope).first != nullptr;
+      }
+      cls = &id_type(decl.type(), scope, const_to_mutable);
     }
 
     for (Declarator d : decl.children_of_type<Declarator>()) {
@@ -3082,11 +3094,16 @@ struct CodegenContext : NodeErrorHandler {
     return true;
   }
 
-  const SymbolClass &id_type(IdType type, const SymbolScope &scope)
+  const SymbolClass &id_type(IdType type, const SymbolScope &scope, bool const_to_mutable = false)
   {
     match_if(Static);
     match_if(TokenType::Constexpr);
-    match_if(TokenType::Const);
+    if (const_to_mutable) {
+      skip_if(TokenType::Const);
+    }
+    else {
+      match_if(TokenType::Const);
+    }
     skip_if(Struct, Class, Enum);
     if (type.is_decltype()) {
       ast::Expr expr = type.decltype_expr();
@@ -3276,7 +3293,8 @@ struct CodegenContext : NodeErrorHandler {
         /* Could be supported, but keep it simple for now. Continuing will trigger an error. */
       }
       else {
-        /* Need to stop the declaration here. */
+        /* Need to stop the declaration here. Note that 'var_decl' dropped the 'const' keyword of
+         * the declaration so that the assignment below is valid. */
         builder.ss << ";";
         string val = inline_function(fn, call, scope);
         /* Resume. */
