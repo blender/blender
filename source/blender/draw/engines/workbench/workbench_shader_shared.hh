@@ -28,7 +28,7 @@ struct WorldData {
   float shadow_mul;
   float shadow_add;
   /* - 16 bytes alignment - */
-  struct SolidLightData lights[4];
+  SolidLightData lights[4];
   float4 ambient_color;
 
   int cavity_sample_start;
