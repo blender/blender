@@ -563,6 +563,8 @@ metadata::Source SourceProcessor::parse_include_and_symbols(
 
     parser.apply_mutations();
 
+    scan_external_symbols(sources, symbols, visited_files, external_defines);
+
     lower_preprocessor(parser, external_defines);
 
     parser.language = Language::BSL;
@@ -573,8 +575,6 @@ metadata::Source SourceProcessor::parse_include_and_symbols(
     lower_attribute_sequences_ast(parser);
 
     parser.apply_mutations();
-
-    scan_external_symbols(sources, symbols, visited_files, external_defines);
 
     parser.include_id = sources.include_id_get();
 
