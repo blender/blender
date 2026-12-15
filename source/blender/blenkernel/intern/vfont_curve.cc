@@ -554,6 +554,14 @@ static bool vfont_char_is_combining(const char32_t charcode, const float char_wi
   return (char_width == 0.0f) && (BLI_wcwidth_or_error(charcode) == 0);
 }
 
+/**
+ * Return true for characters a line can wrap at.
+ */
+static bool vfont_char_is_wrap_candidate(const char32_t charcode)
+{
+  return ELEM(charcode, ' ', '-');
+}
+
 static char32_t vfont_char_apply_smallcaps(char32_t charcode, const bool is_smallcaps)
 {
   if (is_smallcaps) [[unlikely]] {
@@ -1021,7 +1029,7 @@ static bool vfont_to_curve(Object *ob,
             break;
           }
 
-          if (ELEM(mem[j], ' ', '-')) {
+          if (vfont_char_is_wrap_candidate(mem[j])) {
             ct -= (i - (j - 1));
             cnr -= (i - (j - 1));
             if (mem[j] == ' ') {
