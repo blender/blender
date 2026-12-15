@@ -105,7 +105,6 @@ static void image_user_refresh_scene(const bContext *C, SpaceImage *sima)
     Scene *render_scene = ED_render_job_get_current_scene(C);
     if (render_scene) {
       sima->iuser_scene = render_scene;
-      BKE_image_scene_render_ensure(render_scene);
     }
   }
 

@@ -236,7 +236,7 @@ static void clear_viewer_image(wmWindowManager &window_manager, Scene &scene)
 {
   WM_jobs_kill_type(&window_manager, &scene, WM_JOB_TYPE_COMPOSITE);
 
-  Image *image = BKE_image_scene_viewer_ensure(&scene);
+  Image *image = BKE_image_scene_viewer_get(&scene);
   BKE_image_free_buffers_ex(image, true);
   WM_main_add_notifier(NC_SCENE | ND_COMPO_RESULT, nullptr);
 }
@@ -283,13 +283,11 @@ void ED_node_compositor_job(Main *bmain,
     return;
   }
 
-  BKE_image_scene_render_ensure(scene);
   BKE_image_backup_render(scene, false);
 
-  /* Create the viewer image on the main thread, the compositor job fills it. */
   Image *viewer_image = nullptr;
   if (flag_is_set(needed_side_effect_outputs, compositor::SideEffectOutputTypes::ViewerNode)) {
-    viewer_image = BKE_image_scene_viewer_ensure(scene);
+    viewer_image = BKE_image_scene_viewer_get(scene);
   }
 
   wmWindow *window = window_manager->runtime->winactive ? window_manager->runtime->winactive :

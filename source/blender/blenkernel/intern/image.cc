@@ -2897,8 +2897,8 @@ Image *BKE_image_space_image_get(const SpaceImage *sima)
     if (sima->iuser_scene == nullptr) {
       return nullptr;
     }
-    return BKE_image_space_shows_viewer(sima) ? BKE_image_scene_viewer_find(sima->iuser_scene) :
-                                                BKE_image_scene_render_find(sima->iuser_scene);
+    return BKE_image_space_shows_viewer(sima) ? BKE_image_scene_viewer_get(sima->iuser_scene) :
+                                                BKE_image_scene_render_get(sima->iuser_scene);
   }
   return sima->image;
 }
@@ -2912,43 +2912,26 @@ static Image *image_scene_runtime_create(Scene *scene, const char *name, const e
   return ima;
 }
 
-Image *BKE_image_scene_render_ensure(Scene *scene)
+void BKE_image_scene_images_create(Scene *scene)
 {
-  if (scene->runtime->render_image == nullptr) {
-    scene->runtime->render_image = image_scene_runtime_create(
-        scene, "Render Result", IMA_TYPE_R_RESULT);
-  }
-
-  BKE_image_ensure_renderslots(scene);
-
-  BLI_assert(scene->runtime->render_image->source == IMA_SRC_VIEWER &&
-             scene->runtime->render_image->type == IMA_TYPE_R_RESULT);
-  return scene->runtime->render_image;
+  BLI_assert(scene->runtime->render_image == nullptr && scene->runtime->viewer_image == nullptr);
+  scene->runtime->render_image = image_scene_runtime_create(
+      scene, "Render Result", IMA_TYPE_R_RESULT);
+  scene->runtime->viewer_image = image_scene_runtime_create(
+      scene, "Viewer Node", IMA_TYPE_COMPOSITE);
 }
 
-Image *BKE_image_scene_render_find(const Scene *scene)
+Image *BKE_image_scene_render_get(const Scene *scene)
 {
   return scene->runtime->render_image;
 }
 
-Image *BKE_image_scene_viewer_ensure(Scene *scene)
-{
-  if (scene->runtime->viewer_image == nullptr) {
-    scene->runtime->viewer_image = image_scene_runtime_create(
-        scene, "Viewer Node", IMA_TYPE_COMPOSITE);
-  }
-
-  BLI_assert(scene->runtime->viewer_image->source == IMA_SRC_VIEWER &&
-             scene->runtime->viewer_image->type == IMA_TYPE_COMPOSITE);
-  return scene->runtime->viewer_image;
-}
-
-Image *BKE_image_scene_viewer_find(const Scene *scene)
+Image *BKE_image_scene_viewer_get(const Scene *scene)
 {
   return scene->runtime->viewer_image;
 }
 
-Image *BKE_image_scene_image_find_by_name(Main *bmain, const StringRef name)
+Image *BKE_image_scene_image_get_by_name(Main *bmain, const StringRef name)
 {
   /* Scene of the active window, which matches the context scene in most cases.
    * This function only exist for Python API approximate backwards compatibility. */
@@ -2968,10 +2951,10 @@ Image *BKE_image_scene_image_find_by_name(Main *bmain, const StringRef name)
   }
 
   if (name == "Render Result") {
-    return BKE_image_scene_render_find(scene);
+    return BKE_image_scene_render_get(scene);
   }
   if (name == "Viewer Node") {
-    return BKE_image_scene_viewer_find(scene);
+    return BKE_image_scene_viewer_get(scene);
   }
   return nullptr;
 }
@@ -2996,10 +2979,10 @@ void BKE_image_foreach(Main &bmain, const FunctionRef<void(Image &ima)> fn)
   }
 
   for (Scene &scene : bmain.scenes) {
-    if (Image *ima = BKE_image_scene_render_find(&scene)) {
+    if (Image *ima = BKE_image_scene_render_get(&scene)) {
       fn(*ima);
     }
-    if (Image *ima = BKE_image_scene_viewer_find(&scene)) {
+    if (Image *ima = BKE_image_scene_viewer_get(&scene)) {
       fn(*ima);
     }
   }

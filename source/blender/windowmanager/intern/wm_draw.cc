@@ -496,7 +496,7 @@ static bool wm_draw_region_stereo_set(Scene *scene,
       if (region->regiontype == RGN_TYPE_WINDOW) {
         SpaceNode *snode = area->spacedata.first_as<SpaceNode>();
         if ((snode->flag & SNODE_BACKDRAW) && ED_node_is_compositor(snode)) {
-          if (Image *ima = BKE_image_scene_viewer_find(scene)) {
+          if (Image *ima = BKE_image_scene_viewer_get(scene)) {
             ima->eye = sview;
           }
           return true;

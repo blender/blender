@@ -81,7 +81,7 @@ static eDRWColorManagementType drw_color_management_type_for_space_node(const Sc
                                                                         const SpaceNode &snode)
 {
   if ((snode.flag & SNODE_BACKDRAW) && ED_node_is_compositor(&snode)) {
-    const blender::Image *image = BKE_image_scene_viewer_find(DEG_get_original(&scene));
+    const blender::Image *image = BKE_image_scene_viewer_get(DEG_get_original(&scene));
     if (image && (image->flag & IMA_VIEW_AS_RENDER) == 0) {
       return eDRWColorManagementType::ViewTransform;
     }

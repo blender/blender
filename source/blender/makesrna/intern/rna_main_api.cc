@@ -429,7 +429,7 @@ static bool rna_Main_images_lookup_string(PointerRNA *ptr, const char *key, Poin
   /* The render result and viewer images are embedded in the scene and not part of Main. For
    * Python RNA backwards compatibility they can still be found by name even if not in the list. */
   if (id == nullptr) {
-    Image *ima = BKE_image_scene_image_find_by_name(bmain, key);
+    Image *ima = BKE_image_scene_image_get_by_name(bmain, key);
     id = (ima) ? &ima->id : nullptr;
   }
 

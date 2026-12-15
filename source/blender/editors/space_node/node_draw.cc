@@ -5090,7 +5090,7 @@ void node_draw_space(const bContext &C, ARegion &region)
     int viewer_size_y = 0;
     void *lock;
 
-    Image *ima = BKE_image_scene_viewer_find(&scene);
+    Image *ima = BKE_image_scene_viewer_get(&scene);
     ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
     if (ibuf) {
       viewer_size_x = ibuf->x;

@@ -80,7 +80,7 @@ static void rna_Image_save_render(Image *image,
   /* Save the render result of the given scene, not of the scene owning the image.
    * This argument only exists for backwards compatibility. */
   if (image->type == IMA_TYPE_R_RESULT) {
-    image = BKE_image_scene_render_find(scene);
+    image = BKE_image_scene_render_get(scene);
     if (image == nullptr) {
       BKE_reportf(reports, RPT_ERROR, "Scene '%s' has no render result", scene->id.name + 2);
       return;

@@ -833,8 +833,8 @@ static bool screen_opengl_render_init(bContext *C, wmOperator *op)
   /* create render */
   oglrender->re = RE_NewSceneRender(scene);
 
-  /* Create render result image, and back up previous render to its slot. */
-  Image *ima = BKE_image_scene_render_ensure(scene);
+  /* Clear render result image, and back up previous render to its slot. */
+  Image *ima = BKE_image_scene_render_get(scene);
   BKE_image_signal(oglrender->bmain, ima, nullptr, IMA_SIGNAL_FREE);
   BKE_image_backup_render(oglrender->scene, true);
 

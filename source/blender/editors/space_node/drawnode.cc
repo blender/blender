@@ -1827,7 +1827,7 @@ void draw_nodespace_back_pix(const bContext &C,
   GPU_depth_test(GPU_DEPTH_NONE);
 
   void *lock;
-  Image *ima = BKE_image_scene_viewer_find(scene);
+  Image *ima = BKE_image_scene_viewer_get(scene);
   ImBuf *ibuf = BKE_image_acquire_ibuf_gpu(ima, nullptr, &lock);
   if (ibuf) {
     /* somehow the offset has to be calculated inverse */

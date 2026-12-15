@@ -4229,7 +4229,7 @@ static wmOperatorStatus image_read_viewlayers_exec(bContext *C, wmOperator * /*o
   SpaceImage *sima = CTX_wm_space_image(C);
   Image *ima;
 
-  ima = BKE_image_scene_render_ensure(scene);
+  ima = BKE_image_scene_render_get(scene);
   if (ED_space_image(sima) == nullptr) {
     ED_space_image_set(bmain, sima, ima, false);
   }

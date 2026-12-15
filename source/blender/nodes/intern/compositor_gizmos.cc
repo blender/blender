@@ -128,7 +128,7 @@ static Image *gizmo_viewer_image_get(const bContext &C)
   if (const SpaceImage *sima = CTX_wm_space_image(&C)) {
     return ED_space_image(sima);
   }
-  return BKE_image_scene_viewer_find(CTX_data_scene(&C));
+  return BKE_image_scene_viewer_get(CTX_data_scene(&C));
 }
 
 static bool gizmo_is_interacting(const wmGizmo &gz)

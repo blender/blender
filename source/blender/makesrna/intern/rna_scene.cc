@@ -1289,13 +1289,13 @@ static bool rna_Scene_compositing_node_group_poll(PointerRNA * /*ptr*/, PointerR
 
 static PointerRNA rna_Scene_render_image_get(PointerRNA *ptr)
 {
-  Image *ima = BKE_image_scene_render_find(id_cast<Scene *>(ptr->owner_id));
+  Image *ima = BKE_image_scene_render_get(id_cast<Scene *>(ptr->owner_id));
   return RNA_id_pointer_create(reinterpret_cast<ID *>(ima));
 }
 
 static PointerRNA rna_Scene_viewer_image_get(PointerRNA *ptr)
 {
-  Image *ima = BKE_image_scene_viewer_find(id_cast<Scene *>(ptr->owner_id));
+  Image *ima = BKE_image_scene_viewer_get(id_cast<Scene *>(ptr->owner_id));
   return RNA_id_pointer_create(reinterpret_cast<ID *>(ima));
 }
 

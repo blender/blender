@@ -2186,7 +2186,7 @@ static Image *rna_SpaceImageEditor_render_image_get(const SpaceImage *sima)
   if (!(sima->flag & SI_RENDER_VIEWER) || sima->iuser_scene == nullptr) {
     return nullptr;
   }
-  return BKE_image_scene_render_find(sima->iuser_scene);
+  return BKE_image_scene_render_get(sima->iuser_scene);
 }
 
 /* Scene with the render slots shown in the Render Viewer. */

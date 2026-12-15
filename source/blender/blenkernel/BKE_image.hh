@@ -335,15 +335,17 @@ void BKE_image_walk_all_users(
 void BKE_image_views_init_from_scene(Image *ima, const Scene *scene);
 
 /**
- * Get the render result image of the scene, creating it and its render slots if needed.
+ * Create the render result and viewer images of the scene, as part of its runtime data.
  */
-Image *BKE_image_scene_render_ensure(Scene *scene);
-Image *BKE_image_scene_render_find(const Scene *scene);
+void BKE_image_scene_images_create(Scene *scene);
 /**
- * Get the compositor viewer node image of the scene, creating it if needed.
+ * Render result image of the scene. Null for evaluated scenes.
  */
-Image *BKE_image_scene_viewer_ensure(Scene *scene);
-Image *BKE_image_scene_viewer_find(const Scene *scene);
+Image *BKE_image_scene_render_get(const Scene *scene);
+/**
+ * Compositor viewer node image of the scene. Null for evaluated scenes.
+ */
+Image *BKE_image_scene_viewer_get(const Scene *scene);
 /**
  * Image shown in an image editor.
  */
@@ -366,7 +368,7 @@ bool BKE_image_space_shows_viewer(const SpaceImage *sima);
  * Find the "Render Result" or "Viewer Node" image for the scene of the active window, for
  * Python API backwards compatibility only.
  */
-Image *BKE_image_scene_image_find_by_name(Main *bmain, StringRef name);
+Image *BKE_image_scene_image_get_by_name(Main *bmain, StringRef name);
 /**
  * Scene owning a runtime scene image like the render result, null for other images.
  */

@@ -238,7 +238,7 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   RE_draw_lock_cb(re, nullptr, nullptr);
   RE_test_break_cb(re, nullptr, render_break);
 
-  ima = BKE_image_scene_render_ensure(scene);
+  ima = BKE_image_scene_render_get(scene);
   BKE_image_signal(mainp, ima, nullptr, IMA_SIGNAL_FREE);
   BKE_image_backup_render(scene, true);
 
@@ -522,7 +522,7 @@ static void render_image_update_pass_and_layer(RenderJob *rj, RenderResult *rr, 
 static void image_rect_update(void *rjv, RenderResult *rr)
 {
   RenderJob *rj = static_cast<RenderJob *>(rjv);
-  Image *ima = BKE_image_scene_render_find(rj->scene);
+  Image *ima = BKE_image_scene_render_get(rj->scene);
   if (ima == nullptr) {
     return;
   }
@@ -971,7 +971,7 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   }
 
   /* get a render result image, and make sure it is empty */
-  ima = BKE_image_scene_render_ensure(scene);
+  ima = BKE_image_scene_render_get(scene);
   BKE_image_signal(rj->main, ima, nullptr, IMA_SIGNAL_FREE);
   BKE_image_backup_render(rj->scene, true);
 

@@ -2,9 +2,6 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-
 #include "COM_node_operation.hh"
 
 #include "node_composite_util.hh"
@@ -25,11 +22,6 @@ static void node_init(bNodeTree * /*ntree*/, bNode *node)
   node->storage = iuser;
   iuser->sfra = 1;
   node->custom1 = NODE_VIEWER_SHORTCUT_NONE;
-}
-
-static void node_init_api(const bContext *C, PointerRNA * /*node_ptr*/)
-{
-  BKE_image_scene_viewer_ensure(CTX_data_scene(C));
 }
 
 using namespace blender::compositor;
@@ -66,7 +58,6 @@ static void node_register()
   ntype.nclass = NODE_CLASS_OUTPUT;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  ntype.initfunc_api = node_init_api;
   bke::node_type_storage(ntype,
                          "ImageUser",
                          node_free_standard_storage<ImageUser>,

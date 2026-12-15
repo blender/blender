@@ -295,6 +295,7 @@ static void scene_init_data(ID *id)
   BKE_view_layer_add(nullptr, scene, DATA_("ViewLayer"), nullptr, VIEWLAYER_ADD_NEW);
 
   scene->runtime = MEM_new<SceneRuntime>(__func__);
+  BKE_image_scene_images_create(scene);
 }
 
 static void scene_copy_data(Main *bmain,
@@ -409,6 +410,11 @@ static void scene_copy_data(Main *bmain,
   bke::compositor::copy_effects(*scene_dst, *scene_src, flag_subdata);
 
   scene_dst->runtime = MEM_new<SceneRuntime>(__func__);
+
+  /* Scene images are shown and used through the original scene only. */
+  if ((flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) == 0) {
+    BKE_image_scene_images_create(scene_dst);
+  }
 }
 
 static void scene_free_data(ID *id)
@@ -1437,6 +1443,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   id_us_ensure_real(&sce->id);
 
   sce->runtime = MEM_new<SceneRuntime>(__func__);
+  BKE_image_scene_images_create(sce);
 
   /* Render results are not saved. On undo, the render slots are kept from before the undo, see
    * #scene_undo_preserve. */
@@ -1709,10 +1716,9 @@ static void scene_undo_preserve(BlendLibReader *reader, ID *id_new, ID *id_old)
   std::swap(scene_old->last_render_slot, scene_new->last_render_slot);
   std::swap(scene_old->runtime->render_image, scene_new->runtime->render_image);
   std::swap(scene_old->runtime->viewer_image, scene_new->runtime->viewer_image);
-  for (Image *ima : {scene_new->runtime->render_image, scene_new->runtime->viewer_image}) {
-    if (ima) {
-      ima->runtime->owner_scene = scene_new;
-    }
+  for (Scene *scene : {scene_old, scene_new}) {
+    scene->runtime->render_image->runtime->owner_scene = scene;
+    scene->runtime->viewer_image->runtime->owner_scene = scene;
   }
 }
 

@@ -25,7 +25,7 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
 
   blender::Image *get_image(Scene *scene) override
   {
-    return BKE_image_scene_viewer_find(scene);
+    return BKE_image_scene_viewer_get(scene);
   }
 
   ImageUser *get_image_user() override

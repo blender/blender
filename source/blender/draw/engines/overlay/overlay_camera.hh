@@ -720,8 +720,8 @@ class Cameras : Overlay {
         if (bgpic->source != CAM_BGIMG_SOURCE_IMAGE) {
           const Scene *scene = DEG_get_original(state.scene);
           image = (bgpic->source == CAM_BGIMG_SOURCE_RENDER_RESULT) ?
-                      BKE_image_scene_render_find(scene) :
-                      BKE_image_scene_viewer_find(scene);
+                      BKE_image_scene_render_get(scene) :
+                      BKE_image_scene_viewer_get(scene);
 
           scene_iuser = bgpic->iuser;
           scene_iuser.layer = 0;

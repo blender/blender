@@ -265,7 +265,7 @@ static wmOperatorStatus snode_bg_viewmove_invoke(bContext *C, wmOperator *op, co
 
   void *lock;
 
-  ima = BKE_image_scene_viewer_find(scene);
+  ima = BKE_image_scene_viewer_get(scene);
   ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) {
@@ -442,7 +442,7 @@ static wmOperatorStatus backimage_fit_exec(bContext *C, wmOperator * /*op*/)
 
   float facx, facy;
 
-  ima = BKE_image_scene_viewer_find(scene);
+  ima = BKE_image_scene_viewer_get(scene);
   ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
 
   if ((ibuf == nullptr) || (ibuf->x == 0) || (ibuf->y == 0)) {
@@ -532,7 +532,7 @@ bool ED_space_node_get_position(
   }
 
   void *lock;
-  Image *ima = BKE_image_scene_viewer_find(scene);
+  Image *ima = BKE_image_scene_viewer_get(scene);
   ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
   if (!ibuf) {
     BKE_image_release_ibuf(ima, ibuf, lock);
@@ -572,7 +572,7 @@ bool ED_space_node_color_sample(
     return false;
   }
 
-  ima = BKE_image_scene_viewer_find(scene);
+  ima = BKE_image_scene_viewer_get(scene);
   ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
   if (!ibuf) {
     return false;
@@ -629,7 +629,7 @@ static void sample_apply(bContext *C, wmOperator *op, const wmEvent *event)
   ImBuf *ibuf;
   float fx, fy, bufx, bufy;
 
-  ima = BKE_image_scene_viewer_find(scene);
+  ima = BKE_image_scene_viewer_get(scene);
   ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
   if (!ibuf) {
     info->draw = 0;
