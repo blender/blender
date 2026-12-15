@@ -70,6 +70,9 @@ struct ImageLayersRuntime {
   /** #RenderResult::layers_version of the render result layers, zero if none. */
   std::atomic<uint64_t> render_result_layers_version = 0;
 
+  /** Frame the layers and buffers were loaded from, for image sequences. */
+  int framenr = 0;
+
   /** Replaced older layers and views, kept as other threads may still use them. */
   Vector<ListBaseT<ImageLayer>> old_layers;
   Vector<ListBaseT<ImageView>> old_views;
@@ -187,7 +190,6 @@ MovieReader *openanim_noload(const char *filepath,
 /* should be used in conjunction with an ID * to Image. */
 struct ImageUser;
 struct RenderData;
-struct RenderPass;
 struct RenderResult;
 
 /* signals */
@@ -411,17 +413,6 @@ void BKE_image_editors_update_frame(const Main *bmain, int cfra);
  */
 bool BKE_image_user_id_has_animation(ID *id);
 void BKE_image_user_id_eval_animation(Depsgraph *depsgraph, ID *id);
-
-/**
- * Sets index offset for multi-layer files and because rendered results use fake layer/passes,
- * don't correct for wrong indices here.
- */
-RenderPass *BKE_image_multilayer_index(RenderResult *rr, ImageUser *iuser);
-
-/**
- * Sets index offset for multi-view files.
- */
-void BKE_image_multiview_index(const Image *ima, ImageUser *iuser);
 
 /**
  * Return true if this is a multilayer image.

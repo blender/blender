@@ -451,6 +451,12 @@ bool RE_seq_render_active(struct Scene *scene, const struct RenderData *rd);
 bool RE_layers_have_name(struct RenderResult *result);
 bool RE_passes_have_name(struct RenderLayer *rl);
 
+/**
+ * Compare pass names in the order of render result passes: known pass types first in pass type
+ * order, then other passes by name. Returns negative, zero or positive like `strcmp`.
+ */
+int RE_pass_name_compare(const char *name_a, const char *name_b);
+
 struct RenderPass *RE_pass_find_by_name(struct RenderLayer *rl,
                                         const char *name,
                                         const char *viewname);

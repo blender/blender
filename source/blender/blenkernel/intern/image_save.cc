@@ -553,13 +553,6 @@ static bool image_save_single(ReportList *reports,
         view_iuser.view = i;
         view_iuser.flag &= ~IMA_SHOW_STEREO;
 
-        if (rr) {
-          BKE_image_multilayer_index(rr, &view_iuser);
-        }
-        else {
-          BKE_image_multiview_index(ima, &view_iuser);
-        }
-
         ibuf = BKE_image_acquire_ibuf(ima, &view_iuser, &lock);
         ibuf->color_mode = color_mode;
 
@@ -615,13 +608,10 @@ static bool image_save_single(ReportList *reports,
         view_iuser.flag &= ~IMA_SHOW_STEREO;
 
         if (rr) {
-          int id = BLI_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
-          view_iuser.view = id;
-          BKE_image_multilayer_index(rr, &view_iuser);
+          view_iuser.view = BLI_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
         }
         else {
           view_iuser.view = i;
-          BKE_image_multiview_index(ima, &view_iuser);
         }
 
         ibuf = BKE_image_acquire_ibuf(ima, &view_iuser, &lock);

@@ -542,38 +542,34 @@ static void render_result_add_view(RenderResult *rr, const char *name)
   }
 }
 
-static int order_render_passes(const void *a, const void *b)
+int RE_pass_name_compare(const char *name_a, const char *name_b)
 {
-  /* 1 if `a` is after `b`. */
-  const RenderPass *rpa = static_cast<const RenderPass *>(a);
-  const RenderPass *rpb = static_cast<const RenderPass *>(b);
-  uint passtype_a = passtype_from_name(rpa->name);
-  uint passtype_b = passtype_from_name(rpb->name);
+  const uint passtype_a = passtype_from_name(name_a);
+  const uint passtype_b = passtype_from_name(name_b);
 
   /* Render passes with default type always go first. */
   if (passtype_b && !passtype_a) {
     return 1;
   }
   if (passtype_a && !passtype_b) {
-    return 0;
+    return -1;
   }
 
   if (passtype_a && passtype_b) {
-    if (passtype_a > passtype_b) {
-      return 1;
-    }
-    if (passtype_a < passtype_b) {
-      return 0;
-    }
+    return (passtype_a > passtype_b) - (passtype_a < passtype_b);
   }
-  else {
-    int cmp = strncmp(rpa->name, rpb->name, EXR_PASS_MAXNAME);
-    if (cmp > 0) {
-      return 1;
-    }
-    if (cmp < 0) {
-      return 0;
-    }
+  return strncmp(name_a, name_b, EXR_PASS_MAXNAME);
+}
+
+static int order_render_passes(const void *a, const void *b)
+{
+  /* 1 if `a` is after `b`. */
+  const RenderPass *rpa = static_cast<const RenderPass *>(a);
+  const RenderPass *rpb = static_cast<const RenderPass *>(b);
+
+  const int cmp = RE_pass_name_compare(rpa->name, rpb->name);
+  if (cmp != 0) {
+    return cmp > 0;
   }
 
   /* they have the same type */

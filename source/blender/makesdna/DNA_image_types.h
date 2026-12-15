@@ -147,8 +147,7 @@ struct ImageUser {
 
   /** Multi-view selection. */
   short view = 0;
-  /** Index of the selected buffer. */
-  short multi_index = 0;
+  short _pad0 = 0;
 
   /** UDIM tile selection. */
   int tile = 0;
@@ -264,7 +263,6 @@ struct Image {
 
   /* sources from: */
   ListBaseT<ImageAnim> anims = {nullptr, nullptr};
-  struct RenderResult *rr = nullptr;
 
   /** Moved to #Scene.render_slots, read for versioning only. */
   DNA_DEPRECATED ListBaseT<RenderSlot> renderslots = {nullptr, nullptr};
