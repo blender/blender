@@ -21,16 +21,21 @@ namespace blender::gpu::shader {
 struct PipelineState {
   Vector<SpecializationConstant::Value> specialization_constants_;
   /* Vertex input */
-  GPUPrimType primitive_;
+  GPUPrimType primitive_ = GPU_PRIM_NONE;
   /* Pre-fragment and Fragment stage. */
-  GPUState state_ = {{GPU_WRITE_COLOR}};
-  uint32_t viewport_count_;
+  GPUState state_;
+  uint32_t viewport_count_ = 0;
   /* Attachment formats. */
-  TextureTargetFormat depth_format_;
-  TextureTargetFormat stencil_format_;
+  TextureTargetFormat depth_format_ = TextureTargetFormat::Invalid;
+  TextureTargetFormat stencil_format_ = TextureTargetFormat::Invalid;
   Vector<TextureTargetFormat> color_formats_;
 
   using Self = PipelineState;
+
+  PipelineState()
+  {
+    state_.write_mask = GPU_WRITE_COLOR;
+  }
 
   Self &state(GPUWriteMask write_mask,
               GPUBlend blend,

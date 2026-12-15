@@ -50,6 +50,9 @@ union GPUState {
   };
   /* Here to allow fast bit-wise ops. */
   uint64_t data;
+
+  /* Force zero initialization, so comparing/hashing data doesn't fail due to padded bits.*/
+  GPUState() : data(0) {}
 };
 
 BLI_STATIC_ASSERT(sizeof(GPUState) == sizeof(uint64_t), "GPUState is too big.");
