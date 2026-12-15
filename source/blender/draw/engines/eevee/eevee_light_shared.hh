@@ -109,7 +109,7 @@ struct LightLocalCommon {
 /* Untyped local light data. Gets reinterpreted to LightSpotData and LightAreaData.
  * Allow access to local light common data without casting. */
 struct LightLocalData {
-  struct LightLocalCommon local;
+  LightLocalCommon local;
 
   /** Number of allocated tilemap for this local light. */
   int tilemaps_count; /* Leaked from LightLocalCommon because of alignment. */
@@ -124,7 +124,7 @@ struct LightLocalData {
 
 /* Despite the name, is also used for omni light. */
 struct LightSpotData {
-  struct LightLocalCommon local;
+  LightLocalCommon local;
 
   /** Number of allocated tilemap for this local light. */
   int tilemaps_count; /* Leaked from LightLocalCommon because of alignment. */
@@ -141,7 +141,7 @@ struct LightSpotData {
 };
 
 struct LightAreaData {
-  struct LightLocalCommon local;
+  LightLocalCommon local;
 
   /** Number of allocated tilemap for this local light. */
   int tilemaps_count; /* Leaked from LightLocalCommon because of alignment. */
@@ -186,7 +186,7 @@ struct LightData {
    * Used for shading and shadowing local lights, or shadowing sun lights.
    * IMPORTANT: Not used for shading sun lights as this matrix is jittered.
    */
-  struct Transform object_to_world;
+  Transform object_to_world;
 
   /** Power depending on shader type. Referenced by LightingType. */
   float4 power_factor;
@@ -195,12 +195,12 @@ struct LightData {
 
   uint resource_id;
 
-  enum LightFlag flags;
+  LightFlag flags;
 
   /** Light Color. */
   packed_float3 color;
   /** Light Type. */
-  enum eLightType type;
+  eLightType type;
 
   /** --- Shadow Data --- */
   /** Near clip distances. Float stored as orderedIntBitsToFloat for atomic operations. */

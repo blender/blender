@@ -85,7 +85,7 @@ struct LightPool {
 /* Temporary gpencil FX reflection used by the gpencil::Instance. */
 struct tVfx {
   /** Single linked-list. */
-  struct tVfx *next = nullptr;
+  tVfx *next = nullptr;
   ::std::unique_ptr<PassSimple> vfx_ps = ::std::make_unique<PassSimple>("vfx");
   /* Frame-buffer reference since it may not be allocated yet. */
   gpu::FrameBuffer **target_fb = nullptr;
@@ -94,7 +94,7 @@ struct tVfx {
 /* Temporary gpencil layer reflection used by the gpencil::Instance. */
 struct tLayer {
   /** Single linked-list. */
-  struct tLayer *next;
+  tLayer *next;
   /** Geometry pass (draw all strokes). */
   ::std::unique_ptr<PassSimple> geom_ps;
   /** Blend pass to composite onto the target buffer (blends modes). NULL if not needed. */
@@ -111,7 +111,7 @@ struct tLayer {
 /* Temporary object reflection used by the gpencil::Instance. */
 struct tObject {
   /** Single linked-list. */
-  struct tObject *next;
+  tObject *next;
 
   struct {
     tLayer *first, *last;
@@ -201,15 +201,15 @@ struct Instance final : public DrawEngine {
   using tLayer_Pool = draw::detail::SubPassVector<tLayer>;
 
   /* tObject */
-  struct BLI_memblock *gp_object_pool = BLI_memblock_create(sizeof(tObject));
+  BLI_memblock *gp_object_pool = BLI_memblock_create(sizeof(tObject));
   /* tLayer */
   tLayer_Pool *gp_layer_pool = new tLayer_Pool();
   /* tVfx */
   tVfx_Pool *gp_vfx_pool = new tVfx_Pool();
   /* MaterialPool */
-  struct BLI_memblock *gp_material_pool = BLI_memblock_create(sizeof(MaterialPool));
+  BLI_memblock *gp_material_pool = BLI_memblock_create(sizeof(MaterialPool));
   /* LightPool */
-  struct BLI_memblock *gp_light_pool = BLI_memblock_create(sizeof(LightPool));
+  BLI_memblock *gp_light_pool = BLI_memblock_create(sizeof(LightPool));
 
   const DRWContext *draw_ctx = nullptr;
 
@@ -260,11 +260,11 @@ struct Instance final : public DrawEngine {
   /* Used for DoF Setup. */
   Object *camera;
   /* Copy of draw_ctx->view_layer for convenience. */
-  struct ViewLayer *view_layer;
+  ViewLayer *view_layer;
   /* Copy of draw_ctx->scene for convenience. */
-  struct Scene *scene;
+  Scene *scene;
   /* Copy of draw_ctx->vie3d for convenience. */
-  struct View3D *v3d;
+  View3D *v3d;
 
   /* Active object. */
   Object *obact;
@@ -414,7 +414,7 @@ struct Instance final : public DrawEngine {
 
 struct GPENCIL_Data {
   void *engine_type; /* Required */
-  struct Instance *instance;
+  Instance *instance;
 
   char info[GPU_INFO_SIZE];
 };

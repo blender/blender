@@ -310,8 +310,8 @@ struct ThemeSizes {
 };
 
 struct UniformData {
-  struct ThemeColors colors;
-  struct ThemeSizes sizes;
+  ThemeColors colors;
+  ThemeSizes sizes;
 
   /** Other global states. */
 

@@ -81,7 +81,7 @@ enum RayPipelineType : uint32_t {
 struct PipelineInfoData {
   /* Hash scale is subpixel (0.1), or pixel (1.0) under motion for stability.  */
   float alpha_hash_scale;
-  enum RayPipelineType ray_type;
+  RayPipelineType ray_type;
   /* True if the main camera view has inverted handedness.
    * This is the case if the camera has negative scale on one axis. */
   bool32_t is_main_view_inverted;
@@ -101,15 +101,15 @@ struct PipelineInfoData {
 
 /* Combines data from several modules to avoid wasting binding slots. */
 struct UniformData {
-  struct AOData ao;
-  struct CameraData camera;
-  struct ClampData clamp;
-  struct FilmData film;
-  struct HiZData hiz;
-  struct RenderBuffersInfoData render_pass;
-  struct ShadowSceneData shadow;
-  struct VolumesInfoData volumes;
-  struct SceneData scene;
+  AOData ao;
+  CameraData camera;
+  ClampData clamp;
+  FilmData film;
+  HiZData hiz;
+  RenderBuffersInfoData render_pass;
+  ShadowSceneData shadow;
+  VolumesInfoData volumes;
+  SceneData scene;
 };
 
 /**

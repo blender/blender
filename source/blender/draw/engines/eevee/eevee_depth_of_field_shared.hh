@@ -49,7 +49,7 @@ struct DepthOfFieldData {
   /** Maximum absolute allowed Circle of confusion (CoC). Min of computed max and user max. */
   float coc_abs_max;
   /** Copy of camera type. */
-  enum eCameraType camera_type;
+  eCameraType camera_type;
   /** Weights of spatial filtering in stabilize pass. Not array to avoid alignment restriction. */
   float4 filter_samples_weight;
   float filter_center_weight;

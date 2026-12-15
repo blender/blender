@@ -125,8 +125,8 @@ struct FrustumPlanes {
 struct ViewCullingData {
   /** \note float3 array padded to float4. */
   /** Frustum corners. */
-  struct FrustumCorners frustum_corners;
-  struct FrustumPlanes frustum_planes;
+  FrustumCorners frustum_corners;
+  FrustumPlanes frustum_planes;
   float4 bound_sphere;
 };
 
@@ -484,7 +484,7 @@ struct ObjectInfos {
   /** Used for Light Linking in EEVEE */
   uint light_and_shadow_set_membership;
   float random;
-  enum eObjectInfoFlag flag;
+  eObjectInfoFlag flag;
   float shadow_terminator_normal_offset;
   float shadow_terminator_geometry_offset;
   float _pad1;
@@ -589,10 +589,10 @@ struct ScalingRange {
 
 struct GSplatInfos {
   /* Data ranges for unpacking. */
-  struct ScalingRange splat_mean_range;
-  struct ScalingRange splat_scale_range;
-  struct ScalingRange radiance_base_range;
-  struct ScalingRange radiance_sh_range;
+  ScalingRange splat_mean_range;
+  ScalingRange splat_scale_range;
+  ScalingRange radiance_base_range;
+  ScalingRange radiance_sh_range;
 };
 
 struct VolumeInfos {

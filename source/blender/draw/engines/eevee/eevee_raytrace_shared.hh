@@ -101,8 +101,8 @@ struct RayTraceData {
   uint _pad0;
   uint _pad1;
 
-  struct ScreenThicknessParameters fast_gi_thickness;
-  struct ScreenThicknessParameters ray_thickness;
+  ScreenThicknessParameters fast_gi_thickness;
+  ScreenThicknessParameters ray_thickness;
 };
 
 struct AOData {

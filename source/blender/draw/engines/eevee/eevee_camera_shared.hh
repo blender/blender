@@ -75,7 +75,7 @@ struct CameraData {
   /** Clipping distances. */
   float clip_near;
   float clip_far;
-  enum eCameraType type;
+  eCameraType type;
   /** World space distance between view corners at unit distance from camera. */
   float screen_diagonal_length;
   float _pad1;

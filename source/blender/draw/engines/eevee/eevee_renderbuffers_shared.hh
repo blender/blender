@@ -35,7 +35,7 @@ struct AOVsInfoData {
 };
 
 struct RenderBuffersInfoData {
-  struct AOVsInfoData aovs;
+  AOVsInfoData aovs;
   /* Color. */
   int color_len;
   int normal_id;

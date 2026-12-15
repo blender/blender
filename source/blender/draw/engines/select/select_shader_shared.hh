@@ -23,7 +23,7 @@ enum SelectType : uint32_t {
 
 struct SelectInfoData {
   int2 cursor;
-  enum SelectType mode;
+  SelectType mode;
   /* Circular radius around cursor. 0 for no radius check. */
   int radius;
 };

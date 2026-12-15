@@ -61,19 +61,19 @@ struct SphereProbeData {
   packed_float3 location;
   /** Shape of the parallax projection. */
   float parallax_distance;
-  enum LightProbeShape parallax_shape;
-  enum LightProbeShape influence_shape;
+  LightProbeShape parallax_shape;
+  LightProbeShape influence_shape;
   /** Influence factor based on the distance to the parallax shape. */
   float influence_scale;
   float influence_bias;
 
-  struct SphereProbeUvArea atlas_coord;
+  SphereProbeUvArea atlas_coord;
 
   /**
    * Irradiance at the probe location encoded as spherical harmonics.
    * Only contain the average luminance. Used for cube-map normalization.
    */
-  struct ReflectionProbeLowFreqLight low_freq_light;
+  ReflectionProbeLowFreqLight low_freq_light;
 };
 
 /** Viewport Display Pass. */
@@ -216,9 +216,9 @@ struct Surfel {
   /** Index of this surfel inside the sorted list. Allow access to previous and next surfel id. */
   int index_in_sorted_list;
   /** Surface radiance: Emission + Direct Lighting. */
-  struct SurfelRadiance radiance_direct;
+  SurfelRadiance radiance_direct;
   /** Surface radiance: Indirect Lighting. Double buffered to avoid race conditions. */
-  struct SurfelRadiance radiance_indirect[2];
+  SurfelRadiance radiance_indirect[2];
 };
 
 struct CaptureInfoData {
@@ -268,7 +268,7 @@ struct CaptureInfoData {
   bool32_t capture_emission;
   int _pad0;
   /* World light probe atlas coordinate. */
-  struct SphereProbeUvArea world_atlas_coord;
+  SphereProbeUvArea world_atlas_coord;
 };
 
 struct SurfelListInfoData {

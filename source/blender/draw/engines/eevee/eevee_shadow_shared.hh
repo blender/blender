@@ -74,13 +74,13 @@ struct ShadowTileMapData {
   /** Shift between previous and current grid_offset. Allows update tagging. */
   int2 grid_shift;
   /** True for punctual lights. */
-  enum eShadowProjectionType projection_type;
+  eShadowProjectionType projection_type;
   /** Multiple of SHADOW_TILEDATA_PER_TILEMAP. Offset inside the tile buffer. */
   int tiles_index;
   /** Index of persistent data in the persistent data buffer. */
   int clip_data_index;
   /** Light type this tilemap is from. */
-  enum eLightType light_type;
+  eLightType light_type;
   /** Entire tilemap (all tiles) needs to be tagged as dirty. */
   bool32_t is_dirty;
   /** Effective minimum resolution after update throttle. */
@@ -139,7 +139,7 @@ struct ShadowTileMapClip {
   int clip_near;
   int clip_far;
   /* Transform the shadow is rendered with. Used to detect updates on GPU. */
-  struct Transform object_to_world;
+  Transform object_to_world;
   /* Integer offset of the center of the 16x16 tiles from the origin of the tile space. */
   int2 grid_offset;
   int _pad0;

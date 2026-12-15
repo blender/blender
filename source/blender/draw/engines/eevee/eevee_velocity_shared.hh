@@ -54,8 +54,8 @@ struct VelocityGeometryIndex {
 };
 
 struct VelocityIndex {
-  struct VelocityObjectIndex obj;
-  struct VelocityGeometryIndex geo;
+  VelocityObjectIndex obj;
+  VelocityGeometryIndex geo;
 };
 
 #ifndef GPU_SHADER

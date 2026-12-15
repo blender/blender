@@ -77,8 +77,8 @@ inline uint debug_color_pack(float4 v_color)
 /* The debug draw buffer is laid-out as the following struct.
  * But we use plain array in shader code instead because of driver issues. */
 struct DRWDebugDrawBuffer {
-  struct DrawCommand command;
-  struct DRWDebugVertPair verts[DRW_DEBUG_DRAW_VERT_MAX];
+  DrawCommand command;
+  DRWDebugVertPair verts[DRW_DEBUG_DRAW_VERT_MAX];
 };
 
 /* Equivalent to `DRWDebugDrawBuffer.command.v_count`. */
