@@ -1150,7 +1150,9 @@ struct Preprocessor {
         while (!definition.empty() && ELEM(definition.front(), ' ', '\t', '\r', '\n')) {
           definition.remove_prefix(1);
         }
-        while (!definition.empty() && ELEM(definition.back(), ' ', '\t', '\r', '\n')) {
+        /* Also trim line continuations, which would otherwise continue the definition onto the
+         * next line when written back. */
+        while (!definition.empty() && ELEM(definition.back(), ' ', '\t', '\r', '\n', '\\')) {
           definition.remove_suffix(1);
         }
       }
