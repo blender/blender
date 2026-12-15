@@ -189,6 +189,13 @@ static void rna_Texture_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
   }
 }
 
+static void rna_ImageTexture_image_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  Tex *tex = static_cast<Tex *>(ptr->data);
+  BKE_image_signal(bmain, tex->ima, &tex->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
+  rna_Texture_update(bmain, scene, ptr);
+}
+
 static void rna_Texture_mapping_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   ID *id = ptr->owner_id;
@@ -1236,7 +1243,7 @@ static void rna_def_texture_image(BlenderRNA *brna)
       .editable()
       .overridable_library()
       .label("Image")
-      .update("rna_Texture_update")
+      .update("rna_ImageTexture_image_update")
       .funcs(nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 
   srna.add_pointer("image_user")

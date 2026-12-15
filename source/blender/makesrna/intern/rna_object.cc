@@ -335,6 +335,7 @@ const Span<EnumPropertyItem> rna_enum_object_axis_flip_items =
 #  include "BKE_editmesh.hh"
 #  include "BKE_effect.h"
 #  include "BKE_global.hh"
+#  include "BKE_image.hh"
 #  include "BKE_key.hh"
 #  include "BKE_layer.hh"
 #  include "BKE_lib_id.hh"
@@ -530,6 +531,11 @@ static void rna_Object_dependency_update(Main *bmain, Scene * /*scene*/, Pointer
 
 void rna_Object_data_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
+  Object *ob = id_cast<Object *>(ptr->owner_id);
+  if (ob->type == OB_EMPTY && ob->iuser && ob->data && GS(ob->data->name) == ID_IM) {
+    BKE_image_signal(bmain, id_cast<Image *>(ob->data), ob->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
+  }
+
   rna_Object_internal_update_data_dependency(bmain, scene, ptr);
 }
 

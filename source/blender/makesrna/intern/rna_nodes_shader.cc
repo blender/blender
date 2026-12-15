@@ -209,6 +209,8 @@ static const EnumPropertyItem rna_enum_shader_vect_transform_space_items[] = {
 #  include "DNA_space_types.h"
 #  include "DNA_text_types.h"
 
+#  include "BKE_image.hh"
+
 #  include "DEG_depsgraph_query.hh"
 
 #  include "NOD_shader_raycast.hh"
@@ -223,6 +225,10 @@ static void rna_Node_tex_image_update(Main *bmain, Scene * /*scene*/, PointerRNA
 {
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bNode *node = ptr->data_as<bNode>();
+
+  /* Image and environment texture nodes store the image user at the same offset. */
+  NodeTexImage *storage = static_cast<NodeTexImage *>(node->storage);
+  BKE_image_signal(bmain, id_cast<Image *>(node->id), &storage->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
 
   BKE_ntree_update_tag_node_property(ntree, node);
   BKE_main_ensure_invariants(*bmain, ntree->id);

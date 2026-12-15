@@ -111,6 +111,7 @@ const Span<EnumPropertyItem> rna_enum_symmetrize_direction_items =
 #  include "BKE_collection.hh"
 #  include "BKE_colortools.hh"
 #  include "BKE_context.hh"
+#  include "BKE_image.hh"
 #  include "BKE_layer.hh"
 #  include "BKE_material.hh"
 #  include "BKE_object.hh"
@@ -465,6 +466,13 @@ static void rna_PaintModeSettings_canvas_source_update(bContext *C, PointerRNA *
     DEG_id_tag_update(&ob->id, 0);
     WM_main_add_notifier(NC_GEOM | ND_DATA, &ob->id);
   }
+}
+
+static void rna_PaintModeSettings_canvas_image_update(bContext *C, PointerRNA *ptr)
+{
+  PaintModeSettings *settings = static_cast<PaintModeSettings *>(ptr->data);
+  BKE_image_signal(
+      CTX_data_main(C), settings->canvas_image, &settings->image_user, IMA_SIGNAL_USER_NEW_IMAGE);
 }
 
 /** \} */
@@ -1497,7 +1505,8 @@ static void rna_def_paint_mode(BlenderRNA *brna)
       .editable()
       .context_update()
       .label("Texture")
-      .description("Image used as painting target");
+      .description("Image used as painting target")
+      .update("rna_PaintModeSettings_canvas_image_update");
 }
 
 static void rna_def_image_paint(BlenderRNA *brna)

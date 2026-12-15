@@ -378,7 +378,9 @@ static void add_image_textures(Main *bmain,
     bNode *image_node = add_node(ntree, SH_NODE_TEX_IMAGE, node_locx_image, node_locy);
     BLI_assert(image_node);
     image_node->id = &image->id;
-    static_cast<NodeTexImage *>(image_node->storage)->projection = value.projection_type;
+    NodeTexImage *tex_image = static_cast<NodeTexImage *>(image_node->storage);
+    tex_image->projection = value.projection_type;
+    BKE_image_signal(bmain, image, &tex_image->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
 
     /* Add normal map node if needed. */
     bNode *normal_map = nullptr;

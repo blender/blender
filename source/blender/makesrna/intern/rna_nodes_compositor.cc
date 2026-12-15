@@ -260,6 +260,11 @@ static void rna_Image_Node_update_id(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   bNode *node = ptr->data_as<bNode>();
 
+  BKE_image_signal(bmain,
+                   id_cast<Image *>(node->id),
+                   static_cast<ImageUser *>(node->storage),
+                   IMA_SIGNAL_USER_NEW_IMAGE);
+
   bke::node_tag_update_id(*node);
   rna_Node_update_relations(bmain, scene, ptr);
 }

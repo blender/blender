@@ -15,7 +15,25 @@
 #include "rna_internal.hh"
 #include "rna_nodetree_common.hh"
 
-#ifndef RNA_RUNTIME
+#ifdef RNA_RUNTIME
+
+#  include "BKE_image.hh"
+
+namespace blender {
+
+static void rna_TextureNodeImage_image_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  bNode *node = ptr->data_as<bNode>();
+  BKE_image_signal(bmain,
+                   id_cast<Image *>(node->id),
+                   static_cast<ImageUser *>(node->storage),
+                   IMA_SIGNAL_USER_NEW_IMAGE);
+  rna_Node_update(bmain, scene, ptr);
+}
+
+}  // namespace blender
+
+#else
 
 namespace blender {
 
@@ -64,7 +82,7 @@ static void def_tex_image(BlenderRNA * /*brna*/, rna::StructBuilder srna)
       .editable()
       .overridable_library()
       .label("Image")
-      .update(NC_NODE | NA_EDITED, "rna_Node_update")
+      .update(NC_NODE | NA_EDITED, "rna_TextureNodeImage_image_update")
       .funcs(nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 
   srna.add_pointer("image_user")

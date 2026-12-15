@@ -131,6 +131,10 @@ static CLG_LogRef LOG = {"image"};
 static void image_free_old_layers(Image *ima);
 static void image_init(Image *ima, eImageSource source, eImageType type);
 static void image_free_layers(ListBaseT<ImageLayer> *layers);
+static const ImageLayer *image_user_find_layer(const Image *ima, const ImageUser *iuser);
+static const ImagePass *image_user_find_pass(const Image *ima,
+                                             const ImageLayer *layer,
+                                             const ImageUser *iuser);
 static const ImagePass *image_user_find_pass(const Image *ima, const ImageUser *iuser);
 static int image_effective_view(Image *ima, const ImageUser *iuser);
 static void image_free_packedfiles(Image *ima);
@@ -566,6 +570,15 @@ IDTypeInfo IDType_ID_IM = {
 static int image_num_viewfiles(Image *ima);
 static ImBuf *image_load_image_file(
     Image *ima, ImageUser *iuser, ImageCacheKey key, int cfra, bool is_sequence);
+static ImBuf *load_image_single(Image *ima,
+                                ImageUser *iuser,
+                                int cfra,
+                                const ImageCacheKey &key,
+                                int view_id,
+                                bool has_packed,
+                                bool is_sequence,
+                                bool layers_only,
+                                bool *r_cache_ibuf);
 static ImBuf *image_acquire_ibuf(Image *ima,
                                  ImageUser *iuser,
                                  void **r_lock,
@@ -3423,10 +3436,79 @@ void BKE_imageuser_default(ImageUser *iuser)
   iuser->sfra = 1;
 }
 
+/**
+ * Build #Image.layers from the header of a multi-layer EXR file, without reading pixels.
+ * The caller must hold the cache mutex.
+ */
+static void image_ensure_layers_from_header(Image *ima, const ImageUser *iuser)
+{
+  if (image_has_layers(ima) || !ELEM(ima->type, IMA_TYPE_IMAGE, IMA_TYPE_MULTILAYER) ||
+      !ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED))
+  {
+    return;
+  }
+
+  /* Avoid file access for other image types, packed files keep their original path. */
+  const char **exr_extensions = IMB_ftype_file_extensions(IMB_FTYPE_OPENEXR);
+  if (exr_extensions == nullptr || !BLI_path_extension_check_array(ima->filepath, exr_extensions))
+  {
+    return;
+  }
+
+  /* Loaded buffers would be freed when the file turned into a multi-layer EXR on disk. */
+  if (ima->runtime->cache != nullptr) {
+    return;
+  }
+
+  /* The image user frame may not be computed yet, while the file path of a sequence is one of
+   * its frames, e.g. the one picked when opening. */
+  ImageUser header_iuser;
+  if (iuser) {
+    header_iuser = *iuser;
+  }
+  else {
+    BKE_imageuser_default(&header_iuser);
+  }
+  if (ima->source == IMA_SRC_SEQUENCE) {
+    header_iuser.framenr = BKE_image_sequence_guess_offset(ima);
+  }
+
+  bool cache_ibuf;
+  load_image_single(ima,
+                    &header_iuser,
+                    header_iuser.framenr,
+                    ImageCacheKey{},
+                    0,
+                    BKE_image_has_packedfile(ima),
+                    ima->source == IMA_SRC_SEQUENCE,
+                    true,
+                    &cache_ibuf);
+}
+
+/** #BKE_image_init_imageuser, with the cache mutex held. */
+static void image_init_imageuser(Image *ima, ImageUser *iuser)
+{
+  /* Legacy indices are for the previously assigned image, while names can match. */
+  iuser->layer = iuser->pass = 0;
+
+  image_ensure_layers_from_header(ima, iuser);
+
+  /* Fix the layer and pass names when the layers are known, keeping the current names if the
+   * image has them. Otherwise the names select a layer and pass when used. */
+  const ImageLayer *layer = image_has_layers(ima) ? image_user_find_layer(ima, iuser) : nullptr;
+  if (layer == nullptr) {
+    return;
+  }
+  const ImagePass *pass = image_user_find_pass(ima, layer, iuser);
+  STRNCPY(iuser->layer_name, layer->name);
+  STRNCPY(iuser->pass_name, pass ? pass->name : "");
+  iuser->layer = iuser->pass = 0;
+}
+
 void BKE_image_init_imageuser(Image *ima, ImageUser *iuser)
 {
-  iuser->layer = iuser->pass = iuser->view = 0;
-  iuser->layer_name[0] = iuser->pass_name[0] = '\0';
+  std::scoped_lock lock(ima->runtime->cache_mutex);
+  image_init_imageuser(ima, iuser);
 }
 
 static void image_free_tile(Image *ima, ImageTile *tile)
@@ -3644,12 +3726,8 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       BKE_image_walk_all_users(bmain, ima, image_tag_reload);
       break;
     case IMA_SIGNAL_USER_NEW_IMAGE:
-      if (iuser) {
-        if (ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
-          if (ima->type == IMA_TYPE_MULTILAYER) {
-            BKE_image_init_imageuser(ima, iuser);
-          }
-        }
+      if (iuser && ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
+        image_init_imageuser(ima, iuser);
       }
       break;
     case IMA_SIGNAL_COLORMANAGE:
@@ -3660,6 +3738,11 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
   /* NOTE: It is important that the image is unlocked before calling the node tree updates since
    * its update functions might need to acquire image buffers from this image. */
   ima->runtime->cache_mutex.unlock();
+
+  /* Only the image user changed, the caller updates its owner. */
+  if (signal == IMA_SIGNAL_USER_NEW_IMAGE) {
+    return;
+  }
 
   BKE_ntree_update_tag_id_changed(bmain, &ima->id);
   BKE_ntree_update(*bmain);
@@ -4161,6 +4244,15 @@ const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima)
 
   static const ListBaseT<ImageLayer> empty_layers = {};
   return image_has_layers(ima) ? ima->layers : empty_layers;
+}
+
+const ListBaseT<ImageLayer> &BKE_image_ensure_layers(Image *ima, const ImageUser *iuser)
+{
+  {
+    std::scoped_lock lock(ima->runtime->cache_mutex);
+    image_ensure_layers_from_header(ima, iuser);
+  }
+  return BKE_image_layers(ima);
 }
 
 bool BKE_image_layers_have_name(const Image *ima)
@@ -4948,6 +5040,7 @@ static ImBuf *load_image_single(Image *ima,
                                 const int view_id,
                                 const bool has_packed,
                                 const bool is_sequence,
+                                const bool layers_only,
                                 bool *r_cache_ibuf)
 {
   char filepath[FILE_MAX];
@@ -4955,6 +5048,9 @@ static ImBuf *load_image_single(Image *ima,
   ExrReadHandle *exr_handle = nullptr;
   ImBufFlags flag = ImBufFlags::ByteData | ImBufFlags::MultiLayer | ImBufFlags::Metadata |
                     imbuf_alpha_flags_for_image(ima);
+  if (layers_only) {
+    flag |= ImBufFlags::Test;
+  }
 
   *r_cache_ibuf = true;
   const int tile_number = image_get_tile_number_from_iuser(ima, iuser);
@@ -4980,7 +5076,7 @@ static ImBuf *load_image_single(Image *ima,
     }
   }
   else {
-    if (is_sequence) {
+    if (is_sequence && !layers_only) {
       ima->lastframe = cfra;
     }
 
@@ -5015,7 +5111,12 @@ static ImBuf *load_image_single(Image *ima,
        * multi-layer pixels are loaded into the Image.layers cache. The
        * loaded ibuf only contains metadata, so it is discarded here. */
       if (exr_handle) {
-        image_create_multilayer(ima, ibuf, exr_handle, key, iuser);
+        if (layers_only) {
+          image_create_layers(ima, exr_handle, IMB_exr_get_passes(exr_handle));
+        }
+        else {
+          image_create_multilayer(ima, ibuf, exr_handle, key, iuser);
+        }
         IMB_exr_close(exr_handle);
         ima->type = IMA_TYPE_MULTILAYER;
       }
@@ -5024,6 +5125,12 @@ static ImBuf *load_image_single(Image *ima,
       /* Null ibuf in the cache means the image failed to load. For multi-layer
        * EXR the pixels live in the per-Image cache, so leaving ibuf null here
        * is intentional. */
+      *r_cache_ibuf = false;
+    }
+    else if (layers_only) {
+      /* Not a multi-layer EXR file, only the header was read. */
+      IMB_freeImBuf(ibuf);
+      ibuf = nullptr;
       *r_cache_ibuf = false;
     }
     else {
@@ -5088,7 +5195,8 @@ static ImBuf *image_load_image_file(
 
   if (!is_multiview) {
     bool put_in_cache;
-    ibuf = load_image_single(ima, iuser, cfra, key, 0, has_packed, is_sequence, &put_in_cache);
+    ibuf = load_image_single(
+        ima, iuser, cfra, key, 0, has_packed, is_sequence, false, &put_in_cache);
     if (put_in_cache) {
       key.view = IMA_NO_VIEW;
       imagecache_put(ima, key, ibuf);
@@ -5109,7 +5217,7 @@ static ImBuf *image_load_image_file(
         continue;
       }
       ibuf_arr[i] = load_image_single(
-          ima, iuser, cfra, key, i, has_packed, is_sequence, &cache_ibuf_arr[i]);
+          ima, iuser, cfra, key, i, has_packed, is_sequence, false, &cache_ibuf_arr[i]);
     }
 
     /* multi-views/multi-layers OpenEXR files directly populate ima, and return null ibuf... */

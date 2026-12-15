@@ -1376,6 +1376,10 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
   }
 
   tex_image->id = &image->id;
+  BKE_image_signal(&bmain_,
+                   image,
+                   &static_cast<NodeTexImage *>(tex_image->storage)->iuser,
+                   IMA_SIGNAL_USER_NEW_IMAGE);
 
   colorspace_to_image_texture(usd_shader, file_input, !extra.is_color_corrected, image);
 

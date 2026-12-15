@@ -71,6 +71,7 @@
 #include "BKE_geometry_set_instances.hh"
 #include "BKE_global.hh"
 #include "BKE_grease_pencil.hh"
+#include "BKE_image.hh"
 #include "BKE_key.hh"
 #include "BKE_lattice.hh"
 #include "BKE_layer.hh"
@@ -1512,6 +1513,7 @@ static wmOperatorStatus object_image_add_exec(bContext *C, wmOperator *op)
   BKE_object_empty_draw_type_set(ob, OB_EMPTY_IMAGE);
 
   ob->data = id_cast<ID *>(ima);
+  BKE_image_signal(CTX_data_main(C), ima, ob->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
 
   return OPERATOR_FINISHED;
 }

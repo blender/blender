@@ -80,6 +80,7 @@ const Span<EnumPropertyItem> rna_enum_ramp_blend_items = rna_enum_ramp_blend_ite
 #  include "BKE_context.hh"
 #  include "BKE_editmesh.hh"
 #  include "BKE_grease_pencil.hh"
+#  include "BKE_image.hh"
 #  include "BKE_lib_id.hh"
 #  include "BKE_main.hh"
 #  include "BKE_material.hh"
@@ -133,6 +134,24 @@ static void rna_MaterialGpencil_update(Main *bmain, Scene *scene, PointerRNA *pt
   }
 
   WM_main_add_notifier(NC_GPENCIL | ND_DATA, ma);
+}
+
+static void rna_MaterialGpencil_stroke_image_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  MaterialGPencilStyle *gp_style = static_cast<MaterialGPencilStyle *>(ptr->data);
+  if (gp_style->stroke_iuser) {
+    BKE_image_signal(bmain, gp_style->sima, gp_style->stroke_iuser, IMA_SIGNAL_USER_NEW_IMAGE);
+  }
+  rna_MaterialGpencil_update(bmain, scene, ptr);
+}
+
+static void rna_MaterialGpencil_fill_image_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  MaterialGPencilStyle *gp_style = static_cast<MaterialGPencilStyle *>(ptr->data);
+  if (gp_style->fill_iuser) {
+    BKE_image_signal(bmain, gp_style->ima, gp_style->fill_iuser, IMA_SIGNAL_USER_NEW_IMAGE);
+  }
+  rna_MaterialGpencil_update(bmain, scene, ptr);
 }
 
 static void rna_MaterialLineArt_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -958,7 +977,7 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
       .editable()
       .overridable_library()
       .label("Image")
-      .update(NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_update");
+      .update(NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_stroke_image_update");
 
   /* fill style */
   srna.add_enum("fill_style")
@@ -985,7 +1004,7 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
       .editable()
       .overridable_library()
       .label("Image")
-      .update(NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_update");
+      .update(NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_fill_image_update");
 
   srna.add_pointer("stroke_image_user")
       .never_unlink()

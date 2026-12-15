@@ -527,7 +527,10 @@ static void rna_Image_layers_begin(CollectionPropertyIterator *iter, PointerRNA 
 {
   Image *image = static_cast<Image *>(ptr->data);
   rna_iterator_listbase_begin(
-      iter, ptr, const_cast<ListBaseT<ImageLayer> *>(&BKE_image_layers(image)), nullptr);
+      iter,
+      ptr,
+      const_cast<ListBaseT<ImageLayer> *>(&BKE_image_ensure_layers(image, nullptr)),
+      nullptr);
 }
 
 static bool rna_Image_has_data_get(PointerRNA *ptr)

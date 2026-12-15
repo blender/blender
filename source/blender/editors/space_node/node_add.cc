@@ -1009,6 +1009,11 @@ static wmOperatorStatus node_add_image_exec(bContext *C, wmOperator *op)
     else {
       node->id = id_cast<ID *>(image);
       bke::node_tag_update_id(*node);
+
+      ImageUser *iuser = ELEM(type, SH_NODE_TEX_IMAGE, SH_NODE_TEX_ENVIRONMENT) ?
+                             &static_cast<NodeTexImage *>(node->storage)->iuser :
+                             static_cast<ImageUser *>(node->storage);
+      BKE_image_signal(bmain, image, iuser, IMA_SIGNAL_USER_NEW_IMAGE);
     }
     BKE_ntree_update_tag_node_property(&node_tree, node);
     nodes.append(node);

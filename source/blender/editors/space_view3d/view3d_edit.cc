@@ -27,6 +27,7 @@
 #include "BKE_action.hh"
 #include "BKE_armature.hh"
 #include "BKE_camera.h"
+#include "BKE_image.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
@@ -743,6 +744,7 @@ static wmOperatorStatus camera_background_image_add_exec(bContext *C, wmOperator
 
   bgpic = BKE_camera_background_image_new(cam);
   bgpic->ima = ima;
+  BKE_image_signal(CTX_data_main(C), ima, &bgpic->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
 
   cam->flag |= CAM_SHOW_BG_IMAGE;
 

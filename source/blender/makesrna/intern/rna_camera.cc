@@ -31,6 +31,7 @@
 #  include "BLI_string.hh"
 
 #  include "BKE_camera.h"
+#  include "BKE_image.hh"
 #  include "BKE_lib_id.hh"
 #  include "BKE_main.hh"
 #  include "BKE_object.hh"
@@ -192,6 +193,12 @@ static void rna_Camera_background_images_remove(Camera *cam,
   bgpic_ptr->invalidate();
 
   WM_main_add_notifier(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, cam);
+}
+
+static void rna_CameraBackgroundImage_image_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
+{
+  CameraBGImage *bgpic = static_cast<CameraBGImage *>(ptr->data);
+  BKE_image_signal(bmain, bgpic->ima, &bgpic->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
 }
 
 static void rna_Camera_background_images_clear(Camera *cam)
@@ -375,7 +382,7 @@ static void rna_def_camera_background_image(BlenderRNA *brna)
       .description("Image displayed and edited in this space")
       .editable()
       .overridable_library()
-      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, "rna_CameraBackgroundImage_image_update");
 
   srna.add_pointer("clip")
       .sdna("clip")

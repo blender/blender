@@ -430,6 +430,12 @@ bool BKE_image_has_layers(const Image *ima);
 const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima);
 
 /**
+ * #BKE_image_layers, first reading them from the file header if the image is not loaded yet.
+ * \param iuser: Selects the file of an image sequence or UDIM tile to read, may be null.
+ */
+const ListBaseT<ImageLayer> &BKE_image_ensure_layers(Image *ima, const ImageUser *iuser);
+
+/**
  * Return true if #Image.layers has meaningful layer names to show in the UI,
  * e.g. it's not a single unnamed layer.
  */

@@ -389,12 +389,9 @@ static bool eyedropper_cryptomatte_sample_image_fl(bContext *C,
   ImageUser image_user_for_frame = crypto->iuser;
   BKE_image_user_frame_calc(image, &image_user_for_frame, scene->r.cfra);
 
-  /* Load the image to build its layers, e.g. after opening a file. */
-  void *lock;
-  ImBuf *ibuf = BKE_image_acquire_ibuf(image, &image_user_for_frame, &lock);
-  BKE_image_release_ibuf(image, ibuf, lock);
-
-  if (image->type != IMA_TYPE_MULTILAYER || !BKE_image_has_layers(image)) {
+  if (BKE_image_ensure_layers(image, &image_user_for_frame).is_empty() ||
+      image->type != IMA_TYPE_MULTILAYER)
+  {
     return false;
   }
 

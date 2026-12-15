@@ -1513,13 +1513,17 @@ static wmOperatorStatus image_open_exec(bContext *C, wmOperator *op)
     else {
       iuser->offset = frame_ofs - 1;
     }
-    BKE_image_init_imageuser(ima, iuser);
   }
 
   /* XXX BKE_packedfile_unpack_image frees image buffers */
   ED_preview_kill_jobs(CTX_wm_manager(C), bmain);
 
   BKE_image_signal(bmain, ima, iuser, IMA_SIGNAL_RELOAD);
+
+  if (iuser) {
+    BKE_image_init_imageuser(ima, iuser);
+  }
+
   WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, ima);
 
   op->customdata = nullptr;

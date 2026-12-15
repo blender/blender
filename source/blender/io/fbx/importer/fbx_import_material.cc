@@ -340,6 +340,7 @@ static void add_image_texture(Main *bmain,
   BLI_assert(image_node);
   image_node->id = &image->id;
   NodeTexImage *tex_image = static_cast<NodeTexImage *>(image_node->storage);
+  BKE_image_signal(bmain, image, &tex_image->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
 
   /* Wrap mode. */
   tex_image->extension = SHD_IMAGE_EXTENSION_REPEAT;
