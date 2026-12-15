@@ -1500,7 +1500,7 @@ void ARMATURE_OT_select_deform(wmOperatorType *ot)
 {
   ot->name = "Select Deform Bones";
   ot->idname = "ARMATURE_OT_select_deform";
-  ot->description = "Select bones the have the deform option enabled (or disabled)";
+  ot->description = "Select bones that have the deform option enabled (or disabled)";
 
   ot->exec = armature_select_deform_exec;
   ot->poll = ED_operator_editarmature;
