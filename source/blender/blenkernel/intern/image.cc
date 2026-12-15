@@ -6000,6 +6000,12 @@ static void image_update_views_format(Image *ima)
     return;
   }
 
+  /* Packed file views should not be updated based on the files on disk,
+   * theire images and mapping to views are fixed. */
+  if (BKE_image_has_packedfile(ima)) {
+    return;
+  }
+
   /* R_IMF_VIEWS_INDIVIDUAL: find the view files again, for the current image file path. */
   const Vector<std::pair<std::string, std::string>> names_and_suffixes =
       image_individual_view_suffixes(ima);
