@@ -6,13 +6,18 @@
 #include <string>
 #include <vector>
 
+#include <toml.hpp>
+
 #include "BKE_blender_version.h"
 #include "BKE_global.hh"
 #include "BKE_gtest_base.hh"
 #include "BKE_recents.hh"
+#include "BKE_toml_byte_string.hh"
 
 #include "testing/testing.h"
 #include "gmock/gmock.h"
+
+BKE_TOML_BYTE_STRING_ASSERT_CONVERSION();
 
 namespace blender::bke::tests {
 
@@ -21,6 +26,7 @@ using testing::ElementsAre;
 using testing::FloatEq;
 
 using TableArray = std::vector<std::map<std::string, std::string>>;
+using ByteStringTableArray = std::vector<std::map<std::string, TomlByteString>>;
 
 /* Runs with `G.background = true` so the module never touches the real
  * on-disk user config while the test suite is running. */
@@ -115,6 +121,57 @@ TEST_F(RecentsTest, ArrayOfTablesRoundTrip)
   EXPECT_EQ(section.get<TableArray>("items"), items);
 
   section.remove_section();
+}
+
+TEST_F(RecentsTest, ByteStringRoundTrip)
+{
+  /* Project paths may not be valid UTF8, unlike TOML strings, see: #166232. */
+  Section section("unit_test.byte_string");
+
+  section.set<TomlByteString>("utf8", "/tmp/Caf\xc3\xa9");
+  EXPECT_EQ(section.get<TomlByteString>("utf8"), "/tmp/Caf\xc3\xa9");
+  /* Valid UTF8 is stored as a string. */
+  EXPECT_EQ(section.get<std::string>("utf8"), "/tmp/Caf\xc3\xa9");
+
+  /* Latin-1, a surrogate & a 5-byte sequence, the last two are accepted
+   * by `BLI_str_utf8_invalid_byte` but not by TOML. */
+  const TomlByteString path = "/tmp/Caf\xe9/\xed\xa1\x81/\xf8\x88\x80\x80\x80";
+  section.set<TomlByteString>("non_utf8", path);
+  EXPECT_EQ(section.get<TomlByteString>("non_utf8"), path);
+  /* Non UTF8 is stored as an array, so reading it as a string yields the default. */
+  EXPECT_EQ(section.get<std::string>("non_utf8"), "");
+
+  /* Nested in a table array, as used by `project.recent`. */
+  const ByteStringTableArray items = {{{"name", "Cafe"}, {"path", path}}};
+  section.set<ByteStringTableArray>("items", items);
+  EXPECT_EQ(section.get<ByteStringTableArray>("items"), items);
+
+  section.remove_section();
+}
+
+TEST(TomlByteStringTest, FormatParseRoundTrip)
+{
+  /* Unlike #Section which only stores values, write & parse the text, which must be valid TOML. */
+  const auto format_parse_fn = []<typename T>(const T &value) {
+    const toml::value table = toml::table{{"value", value}};
+    return toml::find<T>(toml::parse_str(toml::format(table)), "value");
+  };
+
+  const TomlByteString paths[] = {
+      "/tmp/Caf\xe9", /* Trailing invalid byte. */
+      "\xe9",         /* Only an invalid byte. */
+      "\xe9/tmp",     /* Leading invalid byte. */
+      "/\xe9\xe8/",   /* Consecutive invalid bytes. */
+      "\xc3\xa9\xe9", /* Invalid byte after a multi-byte character. */
+      "/tmp/\xc3",    /* Truncated multi-byte character. */
+  };
+  for (const TomlByteString &path : paths) {
+    EXPECT_EQ(format_parse_fn(path), path);
+  }
+
+  /* Nested in a table array, as used by `project.recent`. */
+  const ByteStringTableArray items = {{{"name", "Cafe"}, {"path", paths[0]}}};
+  EXPECT_EQ(format_parse_fn(items), items);
 }
 
 TEST_F(RecentsTest, BuiltinRootDefaultsAreReadable)

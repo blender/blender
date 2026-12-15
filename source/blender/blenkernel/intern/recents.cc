@@ -21,10 +21,15 @@
 #include "BKE_blender_version.h"
 #include "BKE_global.hh"
 #include "BKE_recents.hh"
+#include "BKE_toml_byte_string.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_mutex.hh"
 #include "BLI_path_utils.hh"
+
+#include "MEM_guardedalloc.h"
+
+BKE_TOML_BYTE_STRING_ASSERT_CONVERSION();
 
 namespace blender::recents {
 
@@ -405,9 +410,19 @@ template std::vector<float> Section::get<std::vector<float>>(const std::string &
 template void Section::set<std::vector<float>>(const std::string &item_key,
                                                const std::vector<float> &value);
 
+template bke::TomlByteString Section::get<bke::TomlByteString>(const std::string &item_key) const;
+template void Section::set<bke::TomlByteString>(const std::string &item_key,
+                                                const bke::TomlByteString &value);
+
 template std::vector<std::map<std::string, std::string>> Section::get<
     std::vector<std::map<std::string, std::string>>>(const std::string &item_key) const;
 template void Section::set<std::vector<std::map<std::string, std::string>>>(
     const std::string &item_key, const std::vector<std::map<std::string, std::string>> &value);
+
+template std::vector<std::map<std::string, bke::TomlByteString>> Section::get<
+    std::vector<std::map<std::string, bke::TomlByteString>>>(const std::string &item_key) const;
+template void Section::set<std::vector<std::map<std::string, bke::TomlByteString>>>(
+    const std::string &item_key,
+    const std::vector<std::map<std::string, bke::TomlByteString>> &value);
 
 }  // namespace blender::recents

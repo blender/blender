@@ -273,6 +273,12 @@ add_blender_test(
   --python ${CMAKE_CURRENT_LIST_DIR}/bl_ocio_config_tests.py
 )
 
+# Projects, written to `project.toml` & read back.
+add_blender_test(
+  script_project
+  --python ${CMAKE_CURRENT_LIST_DIR}/bl_project_tests.py
+)
+
 # test running operators doesn't segfault under various conditions
 if(WITH_TESTS_EXPERIMENTAL)
   add_blender_test(

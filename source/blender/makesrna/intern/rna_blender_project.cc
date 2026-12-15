@@ -145,6 +145,9 @@ static StructRNA *rna_ProjectVariable_refine(PointerRNA *ptr)
 
   switch (var->type_get()) {
     case ProjectVariableType::STRING:
+      if (var->string_subtype_get() == ProjectVariableStringSubtype::FILEPATH) {
+        return RNA_ProjectVariableFilepath;
+      }
       return RNA_ProjectVariableString;
     case ProjectVariableType::INT:
       return RNA_ProjectVariableInteger;
@@ -295,6 +298,8 @@ static int rna_ProjectVariableString_subtype_get(PointerRNA *ptr)
 
 static void rna_ProjectVariableString_subtype_set(PointerRNA *ptr, int value)
 {
+  /* NOTE: changes the RNA type (see #rna_ProjectVariable_refine), existing Python references
+   * keep their previous type until accessed again. This is the same as changing a light's type. */
   with_blender_project_write_lock([&] {
     ProjectVariable *var = ptr->data_as<ProjectVariable>();
     var->string_subtype_set(ProjectVariableStringSubtype(value));
@@ -465,6 +470,7 @@ void rna_ProjectVariables_remove(BlenderProject *project,
 {
   BLI_assert(ELEM(variable_ptr->type,
                   RNA_ProjectVariableString,
+                  RNA_ProjectVariableFilepath,
                   RNA_ProjectVariableInteger,
                   RNA_ProjectVariableFloat));
 
@@ -776,12 +782,10 @@ static void rna_BlenderProject_asset_library_remove(bContext *C,
 
 namespace blender {
 
-static void rna_def_project_variable_string(BlenderRNA *brna)
+static void rna_def_project_variable_string_props(rna::StructBuilder srna,
+                                                  PropertySubType value_subtype)
 {
-  rna::StructBuilder srna = rna::add_struct(brna, "ProjectVariableString", "ProjectVariable");
-  srna.label("String Project Variable").description("A project variable of type string");
-
-  srna.add_string("value")
+  srna.add_string("value", value_subtype)
       .label("Value")
       .description("The variable's string/path value")
       .funcs("rna_ProjectVariableString_value_get",
@@ -795,6 +799,25 @@ static void rna_def_project_variable_string(BlenderRNA *brna)
       .items(rna_enum_project_variable_string_subtype_items)
       .funcs("rna_ProjectVariableString_subtype_get", "rna_ProjectVariableString_subtype_set")
       .update("rna_ProjectVariable_update");
+}
+
+static void rna_def_project_variable_string(BlenderRNA *brna)
+{
+  rna::StructBuilder srna = rna::add_struct(brna, "ProjectVariableString", "ProjectVariable");
+  srna.label("String Project Variable").description("A project variable of type string");
+  rna_def_project_variable_string_props(srna, PROP_NONE);
+}
+
+/**
+ * File paths may not be valid UTF8, which Python only supports for file-path sub-types.
+ * A separate type is needed since a property's sub-type can't differ per variable.
+ */
+static void rna_def_project_variable_filepath(BlenderRNA *brna)
+{
+  rna::StructBuilder srna = rna::add_struct(brna, "ProjectVariableFilepath", "ProjectVariable");
+  srna.label("Filepath Project Variable")
+      .description("A project variable of type string with the filepath sub-type");
+  rna_def_project_variable_string_props(srna, PROP_FILEPATH);
 }
 
 static void rna_def_project_variable_integer(BlenderRNA *brna)
@@ -854,6 +877,7 @@ static void rna_def_project_variable(BlenderRNA *brna)
 
   /* Define ProjectVariable subtypes. */
   rna_def_project_variable_string(brna);
+  rna_def_project_variable_filepath(brna);
   rna_def_project_variable_integer(brna);
   rna_def_project_variable_float(brna);
 }

@@ -19,6 +19,7 @@
 #include "BLI_listbase_iterator.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BLT_translation.hh"
 
@@ -62,6 +63,32 @@ static void project_mark_dirty(Main *bmain)
       project->is_dirty = true;
     };
   });
+}
+
+/** Read the startup file, see #project_read_homefile_props. */
+static void project_read_homefile(bContext *C, wmOperator *op)
+{
+  wmOperatorType *ot = WM_operatortype_find("WM_OT_read_homefile", false);
+  PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
+  RNA_boolean_set(
+      &props_ptr, "use_factory_startup", RNA_boolean_get(op->ptr, "use_factory_startup"));
+  WM_operator_name_call_ptr(C, ot, wm::OpCallContext::ExecDefault, &props_ptr, nullptr);
+  WM_operator_properties_free(&props_ptr);
+}
+
+static void project_read_homefile_props(wmOperatorType *ot)
+{
+  /* Match #WM_OT_read_homefile so scripts can avoid loading the user's startup file
+   * (tests for e.g.). `--factory-startup` isn't used as it only applies on startup,
+   * "File > New" doesn't use it either. */
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_factory_startup")
+      .label("Factory Startup")
+      .description(
+          "Load the default ('factory startup') blend file. "
+          "This is independent of the normal start-up file that the user can save")
+      .skip_save()
+      .hidden();
 }
 
 /** \} */
@@ -166,9 +193,16 @@ static void new_project_name_from_directory(PointerRNA *ptr, const StringRefNull
   char path[FILE_MAX];
   STRNCPY(path, directory.c_str());
   BLI_path_slash_rstrip(path);
-  const char *name = BLI_path_basename(path);
-  if (name && name[0]) {
+  char name[FILE_MAXFILE];
+  BLI_path_split_file_part(path, name);
+  /* Unlike paths, names must be valid UTF8. */
+  BLI_str_utf8_invalid_strip(name, strlen(name));
+  if (name[0]) {
     RNA_string_set(ptr, "name", name);
+  }
+  else {
+    /* Use the default instead of keeping the name of a previously chosen directory. */
+    RNA_struct_property_unset(ptr, "name");
   }
 }
 
@@ -488,8 +522,7 @@ static wmOperatorStatus project_open_exec(bContext *C, wmOperator *op)
   const bool success = BKE_blender_project_init_from_root_path(CTX_data_main(C),
                                                                project_root_path);
 
-  WM_operator_name_call(
-      C, "WM_OT_read_homefile", wm::OpCallContext::ExecDefault, nullptr, nullptr);
+  project_read_homefile(C, op);
 
   if (!success) {
     BKE_reportf(
@@ -561,6 +594,8 @@ void PROJECT_OT_open(wmOperatorType *ot)
       .label("Skip check to prevent unsaved changes from being lost")
       .skip_save()
       .hidden();
+
+  project_read_homefile_props(ot);
 }
 
 /** \} */
@@ -573,8 +608,7 @@ static wmOperatorStatus project_close_exec(bContext *C, wmOperator *op)
 {
   BKE_blender_project_config_autosave(CTX_data_main(C));
   BKE_blender_project_clear();
-  WM_operator_name_call(
-      C, "WM_OT_read_homefile", wm::OpCallContext::ExecDefault, nullptr, nullptr);
+  project_read_homefile(C, op);
 
   /* Force full redraw of all windows, and refresh their title. */
   WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -624,6 +658,8 @@ void PROJECT_OT_close(wmOperatorType *ot)
       .label("Skip check to prevent unsaved changes from being lost")
       .skip_save()
       .hidden();
+
+  project_read_homefile_props(ot);
 }
 
 /** \} */

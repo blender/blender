@@ -215,6 +215,8 @@ bUserAssetLibrary *ED_userpref_asset_library_new(const bContext *C,
        * without any subdirectory. */
       if (!final_name[0] && !STREQ(final_dirpath, "{project_root}")) {
         BLI_path_split_file_part(final_dirpath, final_name);
+        /* Unlike paths, names must be valid UTF8. */
+        BLI_str_utf8_invalid_strip(final_name, strlen(final_name));
       }
       if (!final_name[0]) {
         STRNCPY_UTF8(final_name, DATA_("Local Asset Library"));

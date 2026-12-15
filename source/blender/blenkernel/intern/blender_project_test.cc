@@ -3,10 +3,17 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BKE_blender_project.hh"
+#include "BKE_global.hh"
 #include "BKE_gtest_base.hh"
 #include "BKE_main.hh"
+#include "BKE_preferences.h"
 
+#include "BLI_fileops.hh"
+#include "BLI_listbase_iterator.hh"
 #include "BLI_path_utils.hh"
+#include "BLI_tempfile.hh"
+
+#include "DNA_userdef_types.h"
 
 #include "testing/testing.h"
 
@@ -431,6 +438,65 @@ TEST_F(BlenderProjectTest, blender_project_variable_remove_test)
     project->remove_variable(var_b);
     EXPECT_EQ(project->variables.size(), 0);
   });
+}
+
+/* Test writing & reading paths which aren't valid UTF8 in the project config. */
+TEST_F(BlenderProjectTest, blender_project_config_non_utf8_test)
+{
+  /* NOTE: the temporary directory, global state & clearing the project could be moved into
+   * #BlenderProjectTest (as other tests do). While this is the only test writing the project
+   * config, keep them here. */
+  char temp_dir[FILE_MAX];
+  BLI_temp_directory_path_get(temp_dir);
+  const std::string root_path = std::string(temp_dir) + "blender_project_config_non_utf8_test";
+  /* Latin-1 "e-acute", not valid UTF8. */
+  const std::string path = "/tmp/Caf\xe9";
+
+  /* Don't update the recent projects in the user's config. */
+  const bool background_backup = G.background;
+  G.background = true;
+  /* Used to resolve asset library paths. */
+  G_MAIN = bmain;
+
+  EXPECT_TRUE(BKE_blender_project_init("My Project", root_path));
+  BKE_blender_project_write_callback(bmain, [&](BlenderProject *project) {
+    ASSERT_NE(project, nullptr);
+    project->set_ocio_config_path(path + "/config.ocio");
+    project->set_splash_image_path(path + "/splash.png");
+
+    ProjectVariable *var = project->new_variable("MyPath", ProjectVariableType::STRING);
+    ASSERT_NE(var, nullptr);
+    var->value_set(path);
+    var->string_subtype_set(ProjectVariableStringSubtype::FILEPATH);
+  });
+  BKE_preferences_project_asset_library_add(&U, "Library", path.c_str());
+  EXPECT_TRUE(BKE_blender_project_config_file_write(bmain));
+
+  BKE_blender_project_clear();
+  EXPECT_TRUE(BKE_blender_project_init_from_root_path(bmain, root_path));
+  BKE_blender_project_read_callback(bmain, [&](const BlenderProject *project) {
+    ASSERT_NE(project, nullptr);
+    EXPECT_EQ(project->get_ocio_config_path(), path + "/config.ocio");
+    EXPECT_EQ(project->get_splash_image_path(), path + "/splash.png");
+
+    ASSERT_EQ(project->variables.size(), 1);
+    const ProjectVariable &var = *project->variables[0];
+    EXPECT_EQ(var.string_subtype_get(), ProjectVariableStringSubtype::FILEPATH);
+    EXPECT_EQ(var.value_string_get(), path);
+  });
+  int libraries_num = 0;
+  for (const bUserAssetLibrary &library : U.asset_libraries) {
+    if (library.flag & ASSET_LIBRARY_PROJECT_DEFINED) {
+      EXPECT_EQ(library.dirpath, path);
+      libraries_num++;
+    }
+  }
+  EXPECT_EQ(libraries_num, 1);
+
+  BKE_blender_project_clear();
+  BLI_delete(root_path.c_str(), true, true);
+  G_MAIN = nullptr;
+  G.background = background_backup;
 }
 
 }  // namespace blender::bke::tests

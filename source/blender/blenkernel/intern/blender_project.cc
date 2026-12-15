@@ -17,6 +17,7 @@
 #include "BKE_path_templates.hh"
 #include "BKE_preferences.h"
 #include "BKE_recents.hh"
+#include "BKE_toml_byte_string.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_function_ref.hh"
@@ -24,6 +25,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_string_ref.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
 #include "RNA_types.hh"
@@ -151,7 +153,16 @@ ProjectVariableStringSubtype ProjectVariable::string_subtype_get() const
 
 void ProjectVariable::string_subtype_set(ProjectVariableStringSubtype type)
 {
+  BLI_assert(this->type_get() == ProjectVariableType::STRING);
   this->ui_data->rna_subtype = PropertySubType(type);
+  if (type == ProjectVariableStringSubtype::NONE) {
+    /* Unlike paths, strings must be valid UTF8. */
+    std::string value = this->value_string_get();
+    if (const int stripped = BLI_str_utf8_invalid_strip(value.data(), value.size())) {
+      value.resize(value.size() - stripped);
+      this->value_set(value);
+    }
+  }
 }
 
 StringRefNull ProjectVariable::value_string_get() const
@@ -559,7 +570,7 @@ std::string BKE_blender_project_path_resolve(const StringRef path,
 {
   /* Resolve path templates. */
   char path_expanded[FILE_MAX];
-  path.copy_utf8_truncated(path_expanded);
+  path.copy_bytes_truncated(path_expanded);
 
   bke::path_templates::VariableMap variables;
   BKE_add_template_variables_for_project(variables, project);
@@ -589,7 +600,7 @@ bool BKE_blender_project_dir_is_project(StringRef path)
  * \{ */
 
 /* Stored as `{name = "...", path = "..."}` tables. */
-using RecentProjectsTOML = std::vector<std::map<std::string, std::string>>;
+using RecentProjectsTOML = std::vector<std::map<std::string, bke::TomlByteString>>;
 
 Vector<RecentProject> BKE_blender_project_recent_get()
 {
@@ -600,10 +611,13 @@ Vector<RecentProject> BKE_blender_project_recent_get()
       continue;
     }
     const auto name = item.find("name");
-    projects.append({path->second,
-                     (name != item.end() && !name->second.empty()) ?
-                         name->second :
-                         BLI_path_basename(path->second.c_str())});
+    std::string project_name = (name != item.end() && !name->second.empty()) ?
+                                   std::string(name->second) :
+                                   BLI_path_basename(path->second.c_str());
+    /* Labels must be valid UTF8, unlike the folder name used when there is no name.
+     * Substitute rather than strip, as stripping could remove all text. */
+    BLI_str_utf8_invalid_substitute(project_name.data(), project_name.size(), '_');
+    projects.append({path->second, std::move(project_name)});
   }
   return projects;
 }

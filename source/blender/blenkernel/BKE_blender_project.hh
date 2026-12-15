@@ -118,6 +118,10 @@ class ProjectVariable : IDProperty {
   ProjectVariableType type_get() const;
 
   ProjectVariableStringSubtype string_subtype_get() const;
+  /**
+   * \note Setting #ProjectVariableStringSubtype::NONE strips invalid UTF8 from the value,
+   * since only file paths may contain non UTF8 bytes.
+   */
   void string_subtype_set(ProjectVariableStringSubtype type);
 
   StringRefNull value_string_get() const;

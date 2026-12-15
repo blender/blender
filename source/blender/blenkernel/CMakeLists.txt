@@ -542,6 +542,7 @@ set(SRC
   BKE_text.h
   BKE_text_suggestions.h
   BKE_texture.h
+  BKE_toml_byte_string.hh
   BKE_tracking.hh
   BKE_type_conversions.hh
   BKE_undo_system.hh
