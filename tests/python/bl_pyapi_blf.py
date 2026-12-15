@@ -2742,6 +2742,19 @@ class TestWrapCombiningEdge(TestImageComparison_MixIn, unittest.TestCase):
             position_offset=(10, -1),
         ),
     ]
+    cases_vfont = [
+        # Words ending with a combining mark wrapped onto their own lines,
+        # all lines must match (alignment & mark placement).
+        CaseVFont(
+            name="combining_align_right",
+            text=unicodedata.normalize("NFD", "Caf\u00E9 Caf\u00E9 Caf\u00E9"),
+            size=(119, 204),
+            expected_dimensions=(1.366071, 2.550223),
+            position_offset=(-33.1, 154.5),
+            text_boxes=[TextBox(0.0, 0.0, 2.0, 0.0)],
+            align_x='RIGHT',
+        ),
+    ]
 
 
 class TestStressEdgeParams(TestImageComparison_MixIn, unittest.TestCase):
@@ -3009,6 +3022,74 @@ class TestTextBoxes(TestImageComparison_MixIn, unittest.TestCase):
             expected_dimensions=(2.079670, 1.667668),
             position_offset=(10.0, 82.5),
             text_boxes=[TextBox(0.0, 0.0, 1.0, 0.0)],
+        ),
+        # Justified text wrapping at a space that overflows the box,
+        # the words before it must fill the box width.
+        CaseVFont(
+            name="justify_wrap_overflowing_space",
+            text="Hotel Mike India",
+            size=(272, 131),
+            expected_dimensions=(3.497500, 1.528846),
+            position_offset=(8.0, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 3.56, 0.0)],
+            align_x='JUSTIFY',
+        ),
+        # Words too wide for the box after blank-space or a hyphen (leading or wrapped)
+        # must not add lines with nothing visible.
+        CaseVFont(
+            name="narrow_wrap_blank",
+            text="  Hotel\n Hotel\n-Hotel\nLima  Hotel",
+            size=(165, 347),
+            expected_dimensions=(2.008242, 4.528846),
+            position_offset=(8.0, 298.5),
+            text_boxes=[TextBox(0.0, 0.0, 1.5, 0.0)],
+        ),
+        # A single word after leading blank-space scales to fit.
+        CaseVFont(
+            name="scale_to_fit_leading_spaces",
+            text="  Supercalifragilistic",
+            size=(155, 36),
+            expected_dimensions=(1.867558, 0.220371),
+            position_offset=(1.0, 13.8),
+            text_boxes=[TextBox(0.0, 0.0, 2.0, 1.0)],
+            overflow='SCALE',
+        ),
+        # Lines wrapped at a hyphen must align the hyphen with the edge of the box.
+        CaseVFont(
+            name="wrap_hyphen_align_right",
+            text="Hotel Kilo-Lima Mike",
+            size=(254, 131),
+            expected_dimensions=(3.237637, 1.528846),
+            position_offset=(-6.9, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 3.5, 0.0)],
+            align_x='RIGHT',
+        ),
+        CaseVFont(
+            name="wrap_hyphen_align_justify",
+            text="Hotel Kilo-Lima Mike",
+            size=(266, 131),
+            expected_dimensions=(3.405907, 1.528846),
+            position_offset=(5.2, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 3.5, 0.0)],
+            align_x='JUSTIFY',
+        ),
+        CaseVFont(
+            name="wrap_hyphen_align_flush",
+            text="Hotel Kilo-Lima Mike",
+            size=(266, 131),
+            expected_dimensions=(3.405907, 1.528846),
+            position_offset=(5.2, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 3.5, 0.0)],
+            align_x='FLUSH',
+        ),
+        # Wrap before a word when its hyphen doesn't fit, as the hyphen ends the line it wraps.
+        CaseVFont(
+            name="wrap_hyphen_overflowing",
+            text="Hotel X-Ray",
+            size=(149, 142),
+            expected_dimensions=(1.783654, 1.686813),
+            position_offset=(9.8, 93.9),
+            text_boxes=[TextBox(0.0, 0.0, 2.4, 0.0)],
         ),
     ]
 
