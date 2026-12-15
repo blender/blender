@@ -456,7 +456,20 @@ struct FCurveSegment {
  * The caller is responsible for freeing the memory.
  */
 ListBaseT<FCurveSegment> find_fcurve_segments(FCurve *fcu);
-void clean_fcurve(bAnimListElem *ale, float thresh, bool cleardefault, bool only_selected_keys);
+/**
+ * Removes any keys that have no impact on animation. If the FCurve is flat, this leaves it with
+ * one key.
+ * \see `delete_non_contributing_fcurves` to delete those FCurves
+ */
+void clean_fcurve(FCurve *fcurve, float thresh, bool cleardefault, bool only_selected_keys);
+/**
+ * If there is just one key in fcurve, check if it's
+ * the default value and if it is, remove the FCurve completely.
+ *
+ * \returns true if the FCurve was deleted. That means the memory was freed so subsequent code
+ * needs to deal with that.
+ */
+bool delete_non_contributing_fcurves(ID &animated_id, FCurve &fcu);
 void blend_to_neighbor_fcurve_segment(FCurve *fcu, FCurveSegment *segment, float factor);
 void breakdown_fcurve_segment(FCurve *fcu, FCurveSegment *segment, float factor);
 void scale_average_fcurve_segment(FCurve *fcu, FCurveSegment *segment, float factor);

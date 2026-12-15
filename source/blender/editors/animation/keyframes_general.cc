@@ -103,12 +103,11 @@ bool duplicate_fcurve_keys(FCurve *fcu)
 /** \name Various Tools
  * \{ */
 
-void clean_fcurve(bAnimListElem *ale,
-                  float thresh,
-                  bool cleardefault,
+void clean_fcurve(FCurve *fcu,
+                  const float thresh,
+                  const bool cleardefault,
                   const bool only_selected_keys)
 {
-  FCurve *fcu = static_cast<FCurve *>(ale->key_data);
   BezTriple *old_bezts, *bezt, *beztn;
   BezTriple *lastb;
   int totCount, i;
@@ -216,33 +215,38 @@ void clean_fcurve(bAnimListElem *ale,
   if (old_bezts) {
     MEM_delete(old_bezts);
   }
+}
 
-  /* final step, if there is just one key in fcurve, check if it's
-   * the default value and if is, remove fcurve completely. */
-  if (cleardefault && fcu->totvert == 1) {
-    float default_value = 0.0f;
-    PointerRNA ptr;
-    PropertyRNA *prop;
-    PointerRNA id_ptr = RNA_id_pointer_create(ale->id);
+bool delete_non_contributing_fcurves(ID &animated_id, FCurve &fcu)
+{
+  if (fcu.totvert > 1) {
+    return false;
+  }
+  float default_value = 0.0f;
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  PointerRNA id_ptr = RNA_id_pointer_create(&animated_id);
 
-    /* get property to read from, and get value as appropriate */
-    if (RNA_path_resolve_property(&id_ptr, fcu->rna_path_parsed(), &ptr, &prop)) {
-      if (RNA_property_type(prop) == PROP_FLOAT) {
-        default_value = RNA_property_float_get_default_index(&ptr, prop, fcu->array_index);
-      }
-    }
-
-    if (fcu->bezt->vec[1][1] == default_value) {
-      BKE_fcurve_delete_keys_all(*fcu);
-
-      /* check if curve is really unused and if it is, return signal for deletion */
-      if (BKE_fcurve_is_empty(fcu)) {
-        AnimData *adt = ale->adt;
-        animrig::animdata_fcurve_delete(adt, fcu);
-        ale->key_data = nullptr;
-      }
+  /* Get property to read from, and get value as appropriate. */
+  if (RNA_path_resolve_property(&id_ptr, fcu.rna_path_parsed(), &ptr, &prop)) {
+    if (RNA_property_type(prop) == PROP_FLOAT) {
+      default_value = RNA_property_float_get_default_index(&ptr, prop, fcu.array_index);
     }
   }
+
+  if (fcu.bezt->vec[1][1] != default_value) {
+    /* FCurve modifies default value. This is information we should not delete. */
+    return false;
+  }
+
+  BKE_fcurve_delete_keys_all(fcu);
+
+  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  if (!adt || !BKE_fcurve_is_empty(&fcu)) {
+    return false;
+  }
+  animrig::animdata_fcurve_delete(adt, &fcu);
+  return true;
 }
 
 /**

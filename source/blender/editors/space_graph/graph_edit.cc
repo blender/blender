@@ -868,7 +868,13 @@ static void clean_graph_keys(bAnimContext *ac, float thresh, bool clean_chan)
   const bool only_selected_keys = !clean_chan;
   /* Loop through filtered data and clean curves. */
   for (bAnimListElem &ale : anim_data) {
-    clean_fcurve(&ale, thresh, clean_chan, only_selected_keys);
+    FCurve *fcu = static_cast<FCurve *>(ale.key_data);
+    clean_fcurve(fcu, thresh, clean_chan, only_selected_keys);
+    if (clean_chan && ale.id) {
+      if (delete_non_contributing_fcurves(*ale.id, *fcu)) {
+        ale.key_data = nullptr;
+      }
+    }
 
     ale.update |= ANIM_UPDATE_DEFAULT;
   }
