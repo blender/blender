@@ -1168,18 +1168,6 @@ void DataChannel::datachannel_hash(UniqueHashBytes &hash) const
   }
 }
 
-template<> FCurve *DataChannel::get_source<FCurve>() const
-{
-  BLI_assert(ELEM(this->data_type_, DataChannelType::FCURVE, DataChannelType::DRIVER));
-  return static_cast<FCurve *>(this->source().data);
-}
-
-template<> GreasePencilLayer *DataChannel::get_source<GreasePencilLayer>() const
-{
-  BLI_assert(this->data_type_ == DataChannelType::GREASE_PENCIL);
-  return static_cast<GreasePencilLayer *>(this->source().data);
-}
-
 /* ===== F-Curve Channel ===== */
 static std::optional<StringRefNull> last_rna_path_member(const ParsedRNAPathRef path)
 {
@@ -1343,7 +1331,7 @@ void FCurveChannel::gather_channel_data()
                       ProfileCategory::Editor);
 
   BLI_assert(this->data_type_ == DataChannelType::FCURVE);
-  const FCurve *fcurve = this->get_source<FCurve>();
+  const FCurve *fcurve = this->source().data_as<FCurve>();
   if (!fcurve || !fcurve->bezt) {
     /* Sampled FCurves cannot be edited and don't show up in the dopesheet. */
     return;
@@ -1385,7 +1373,7 @@ void FCurveChannel::gather_channel_data()
 
 void FCurveChannel::gather_channel_settings()
 {
-  const FCurve *fcurve = this->get_source<FCurve>();
+  const FCurve *fcurve = this->source().data_as<FCurve>();
 
   this->channel_settings_.set_state(ChannelSettingKey::VISIBLE_ANIM_EDITOR,
                                     fcurve->flag & FCURVE_VISIBLE);
@@ -1401,7 +1389,7 @@ void FCurveChannel::gather_channel_settings()
 void FCurveChannel::set_setting(const ChannelSettingKey setting, const bool value)
 {
   this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
-  FCurve *fcurve = this->get_source<FCurve>();
+  FCurve *fcurve = this->source().data_as<FCurve>();
 
   switch (setting) {
     case ChannelSettingKey::VISIBLE_ANIM_EDITOR: {
@@ -1434,7 +1422,7 @@ void FCurveChannel::set_setting(const ChannelSettingKey setting, const bool valu
 
 void FCurveChannel::change_datapoint_selection(const SelectionMode mode, const Bounds<float> range)
 {
-  FCurve *fcurve = this->get_source<FCurve>();
+  FCurve *fcurve = this->source().data_as<FCurve>();
   change_fcurve_key_selection(*fcurve,
                               mode,
                               {this->fcurve_to_scene_time_.unmap(range.min),
@@ -1450,7 +1438,8 @@ StringRefNull FCurveChannel::label() const
   }
 
   char local_label[1024];
-  if (getname_anim_fcurve(local_label, const_cast<ID *>(animated_id), this->get_source<FCurve>()))
+  if (getname_anim_fcurve(
+          local_label, const_cast<ID *>(animated_id), this->source().data_as<FCurve>()))
   {
     this->label_ = local_label;
   }
@@ -1461,12 +1450,12 @@ StringRefNull FCurveChannel::label() const
 int FCurveChannel::animated_property_icon() const
 {
   return animated_property_icon_from_id_tag(this->tags(),
-                                            this->get_source<FCurve>()->rna_path_parsed());
+                                            this->source().data_as<FCurve>()->rna_path_parsed());
 }
 
 std::optional<ParsedSourcePath> FCurveChannel::sorting_rna_path() const
 {
-  FCurve *fcurve = this->get_source<FCurve>();
+  FCurve *fcurve = this->source().data_as<FCurve>();
   ParsedSourcePath rna_path = fcurve->rna_path_parsed();
   rna_path.append_lookup(fcurve->array_index);
   return rna_path;
@@ -1493,7 +1482,8 @@ StringRefNull DriverChannel::label() const
   }
 
   char local_label[1024];
-  if (getname_anim_fcurve(local_label, const_cast<ID *>(animated_id), this->get_source<FCurve>()))
+  if (getname_anim_fcurve(
+          local_label, const_cast<ID *>(animated_id), this->source().data_as<FCurve>()))
   {
     this->label_ = local_label;
   }
@@ -1504,13 +1494,13 @@ StringRefNull DriverChannel::label() const
 int DriverChannel::animated_property_icon() const
 {
   return animated_property_icon_from_id_tag(this->tags(),
-                                            this->get_source<FCurve>()->rna_path_parsed());
+                                            this->source().data_as<FCurve>()->rna_path_parsed());
 }
 
 void DriverChannel::set_setting(const ChannelSettingKey setting, const bool value)
 {
   this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
-  FCurve *fcurve = this->get_source<FCurve>();
+  FCurve *fcurve = this->source().data_as<FCurve>();
   switch (setting) {
     case ChannelSettingKey::VISIBLE_ANIM_EDITOR: {
       flag_update(fcurve->flag, FCURVE_VISIBLE, value);
@@ -1535,7 +1525,7 @@ void DriverChannel::set_setting(const ChannelSettingKey setting, const bool valu
 
 void DriverChannel::change_datapoint_selection(const SelectionMode mode, const Bounds<float> range)
 {
-  FCurve *fcurve = this->get_source<FCurve>();
+  FCurve *fcurve = this->source().data_as<FCurve>();
   change_fcurve_key_selection(*fcurve, mode, range);
 }
 
@@ -1547,7 +1537,7 @@ void DriverChannel::gather_channel_data()
 
 void DriverChannel::gather_channel_settings()
 {
-  const FCurve *fcurve = this->get_source<FCurve>();
+  const FCurve *fcurve = this->source().data_as<FCurve>();
 
   this->channel_settings_.set_state(ChannelSettingKey::VISIBLE_ANIM_EDITOR,
                                     fcurve->flag & FCURVE_VISIBLE);
@@ -1580,7 +1570,7 @@ void GreasePencilChannel::gather_channel_data()
 
   BLI_assert(this->data_type_ == DataChannelType::GREASE_PENCIL);
 
-  GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
+  GreasePencilLayer *gp_layer = this->source().data_as<GreasePencilLayer>();
 
   bke::greasepencil::Layer &layer = gp_layer->wrap();
   this->datapoints_.resize(layer.frames().size());
@@ -1610,7 +1600,7 @@ void GreasePencilChannel::gather_channel_data()
 
 void GreasePencilChannel::gather_channel_settings()
 {
-  GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
+  GreasePencilLayer *gp_layer = this->source().data_as<GreasePencilLayer>();
   bke::greasepencil::Layer &layer = gp_layer->wrap();
   /* Checking the flag explicitly since we need to separate the self visibility from the hierarchy
    * visibility. */
@@ -1628,7 +1618,7 @@ void GreasePencilChannel::gather_channel_settings()
 void GreasePencilChannel::set_setting(const ChannelSettingKey setting, const bool value)
 {
   this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
-  GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
+  GreasePencilLayer *gp_layer = this->source().data_as<GreasePencilLayer>();
   bke::greasepencil::Layer &layer = gp_layer->wrap();
   switch (setting) {
     case ChannelSettingKey::VISIBLE_V3D:
@@ -1645,7 +1635,7 @@ void GreasePencilChannel::set_setting(const ChannelSettingKey setting, const boo
 void GreasePencilChannel::change_datapoint_selection(const SelectionMode mode,
                                                      const Bounds<float> range)
 {
-  GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
+  GreasePencilLayer *gp_layer = this->source().data_as<GreasePencilLayer>();
   bke::greasepencil::Layer &layer = gp_layer->wrap();
   /* not using ed::greasepencil::select_frames_range because that uses inclusive/exclusive. for its
    * selection range. */

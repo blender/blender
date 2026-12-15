@@ -757,7 +757,7 @@ static wmOperatorStatus graph_local_view_exec(bContext *C, wmOperator *op)
       if (enter_local_view && !channel->is_selected()) {
         continue;
       }
-      fcurves.append(channel->get_source<FCurve>());
+      fcurves.append(channel->source().data_as<FCurve>());
     }
   }
   else {

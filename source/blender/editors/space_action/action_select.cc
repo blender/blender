@@ -383,7 +383,7 @@ static bool is_any_data_selected(ed::animfilter::DataChannel &channel)
   switch (channel.data_type()) {
     case DataChannelType::DRIVER:
     case DataChannelType::FCURVE: {
-      FCurve *fcurve = channel.get_source<FCurve>();
+      FCurve *fcurve = channel.source().data_as<FCurve>();
       if (!fcurve->bezt) {
         return false;
       }
@@ -395,7 +395,7 @@ static bool is_any_data_selected(ed::animfilter::DataChannel &channel)
       break;
     }
     case DataChannelType::GREASE_PENCIL: {
-      GreasePencilLayer *gp_layer = channel.get_source<GreasePencilLayer>();
+      GreasePencilLayer *gp_layer = channel.source().data_as<GreasePencilLayer>();
       if (ed::greasepencil::has_any_frame_selected(gp_layer->wrap())) {
         return true;
       }
@@ -2416,7 +2416,7 @@ static wmOperatorStatus select_by_type_exec(bContext *C, wmOperator *op)
         if (data_channel.data_type() != DataChannelType::FCURVE) {
           return;
         }
-        FCurve *fcurve = data_channel.get_source<FCurve>();
+        FCurve *fcurve = data_channel.source().data_as<FCurve>();
         if (fcurve == nullptr) {
           BLI_assert_unreachable();
           return;

@@ -1249,7 +1249,7 @@ static bool delete_selected_keys(ed::animfilter::DataChannel &data_channel)
   switch (data_channel.data_type()) {
     case DataChannelType::DRIVER:
     case DataChannelType::FCURVE: {
-      FCurve *fcurve = data_channel.get_source<FCurve>();
+      FCurve *fcurve = data_channel.source().data_as<FCurve>();
       changed = BKE_fcurve_delete_keys_selected(*fcurve);
       if (changed) {
         BKE_fcurve_handles_recalc(*fcurve);
@@ -1263,7 +1263,7 @@ static bool delete_selected_keys(ed::animfilter::DataChannel &data_channel)
         BLI_assert_unreachable();
         break;
       }
-      Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
+      Layer &layer = data_channel.source().data_as<GreasePencilLayer>()->wrap();
       GreasePencil *grease_pencil = id_cast<GreasePencil *>(id_tag->source_data().owner_id);
       changed = ed::greasepencil::remove_all_selected_frames(*grease_pencil, layer);
       if (changed) {
@@ -1308,7 +1308,7 @@ static bool delete_action_keys(bContext &C)
       switch (data_channel->data_type()) {
         case DataChannelType::DRIVER:
         case DataChannelType::FCURVE: {
-          FCurve *fcurve = data_channel->get_source<FCurve>();
+          FCurve *fcurve = data_channel->source().data_as<FCurve>();
           if (deleted_data.contains(fcurve)) {
             break;
           }

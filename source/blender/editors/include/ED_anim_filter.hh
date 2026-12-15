@@ -821,8 +821,6 @@ class DataChannel : public AnimationChannel {
   {
     return this->data_type_;
   }
-
-  template<typename T> T *get_source() const;
 };
 
 class FCurveChannel : public DataChannel {

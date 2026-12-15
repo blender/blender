@@ -1650,7 +1650,7 @@ static void draw_fcurve_of_channel(ed::animfilter::DataChannel &channel,
                                    const FCurveDrawSettings &draw_settings)
 {
   using namespace ed::animfilter;
-  FCurve *fcurve = channel.get_source<FCurve>();
+  FCurve *fcurve = channel.source().data_as<FCurve>();
 
   TimeMapping fcu_to_scene_time;
   if (channel.data_type() == DataChannelType::FCURVE) {
@@ -1678,7 +1678,7 @@ void graph_draw_fcurves(const Span<ed::animfilter::DataChannel *> data_channels,
   /* Drawing in 3 passes so selected curves are drawn over unselected and the active curve is drawn
    * on top. */
   for (DataChannel *data_channel : data_channels) {
-    FCurve *fcurve = data_channel->get_source<FCurve>();
+    FCurve *fcurve = data_channel->source().data_as<FCurve>();
     if (!(fcurve->flag & FCURVE_VISIBLE)) {
       continue;
     }

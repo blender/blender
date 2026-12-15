@@ -241,7 +241,7 @@ static std::optional<rctf> get_channel_fcurve_bounds(ed::animfilter::FCurveChann
                                                      ID *id,
                                                      std::optional<float2> range = {})
 {
-  FCurve *fcurve = channel.get_source<FCurve>();
+  FCurve *fcurve = channel.source().data_as<FCurve>();
   float *range_ptr = nullptr;
   if (range.has_value()) {
     range_ptr = range.value();
@@ -2569,7 +2569,7 @@ static wmOperatorStatus animchannels_group_exec(bContext *C, wmOperator *op)
       if (!data_channel->is_selected()) {
         continue;
       }
-      FCurve *fcu = data_channel->get_source<FCurve>();
+      FCurve *fcu = data_channel->source().data_as<FCurve>();
       ChannelTag *action_tag = data_channel->tags().first_by_type(ChannelTagType::ACTION);
       ChannelTag *slot_tag = data_channel->tags().first_by_type(ChannelTagType::ACTION_SLOT);
       if (!action_tag || !slot_tag) {
@@ -2673,7 +2673,7 @@ static wmOperatorStatus animchannels_ungroup_exec(bContext *C, wmOperator * /*op
       if (data_channel.data_type() != DataChannelType::FCURVE) {
         return;
       }
-      FCurve *fcurve = data_channel.get_source<FCurve>();
+      FCurve *fcurve = data_channel.source().data_as<FCurve>();
       if (fcurve->grp == nullptr || fcurve->grp->channelbag == nullptr) {
         return;
       }
@@ -5686,7 +5686,7 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
               return;
             }
             FCurveChannel &fcurve_channel = static_cast<FCurveChannel &>(data_channel);
-            FCurve *fcurve = data_channel.get_source<FCurve>();
+            FCurve *fcurve = data_channel.source().data_as<FCurve>();
             const TimeMapping fcurve_to_scene_time = fcurve_channel.get_time_mapping();
             const int2 fcurve_range(fcurve_to_scene_time.unmap(frame_range[0]),
                                     fcurve_to_scene_time.unmap(frame_range[1]));
@@ -6371,7 +6371,7 @@ void delete_datachannel_source(DataChannel &data_channel, Set<void *> &deleted_d
 {
   switch (data_channel.data_type()) {
     case DataChannelType::DRIVER: {
-      FCurve *fcurve = data_channel.get_source<FCurve>();
+      FCurve *fcurve = data_channel.source().data_as<FCurve>();
       ID *id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
       if (!id) {
         BLI_assert_unreachable();
@@ -6386,7 +6386,7 @@ void delete_datachannel_source(DataChannel &data_channel, Set<void *> &deleted_d
     }
 
     case DataChannelType::FCURVE: {
-      FCurve *fcurve = data_channel.get_source<FCurve>();
+      FCurve *fcurve = data_channel.source().data_as<FCurve>();
       const ChannelTag *action_tag = data_channel.tags().first_by_type(ChannelTagType::ACTION);
       if (!action_tag) {
         /* This can happen for NLA curves since they are not part of an action. */
@@ -6409,7 +6409,7 @@ void delete_datachannel_source(DataChannel &data_channel, Set<void *> &deleted_d
         return;
       }
       GreasePencil *grease_pencil = id_cast<GreasePencil *>(id_tag->source_data().owner_id);
-      Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
+      Layer &layer = data_channel.source().data_as<GreasePencilLayer>()->wrap();
       if (!deleted_data.add(&layer)) {
         return;
       }
