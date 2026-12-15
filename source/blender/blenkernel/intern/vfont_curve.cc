@@ -775,6 +775,11 @@ struct TempLineInfo {
    * wraps at a hyphen, which is included as it's visible (unlike a space).
    */
   int width_char_nr;
+  /**
+   * The end of the line, relative to the character that ends it (new-line, terminator or
+   * wrap candidate), which is placed after the spacing following the last character.
+   */
+  float x_end_relative;
 };
 
 /**
@@ -964,6 +969,11 @@ static bool vfont_to_curve(Object *ob,
     int char_nr = 0;
     /** Number of spaces on the line. */
     int wspace_nr = 0;
+    /**
+     * The width of the line up to the end of its last character (or tab stop),
+     * without the spacing that follows it.
+     */
+    float width = 0.0f;
   };
   /* Layout state of the text, stored at wrap candidates so wrapping can rewind to them.
    * State the line's end resets (the base character for combining marks) isn't stored,
@@ -1042,12 +1052,16 @@ static bool vfont_to_curve(Object *ob,
     const bool is_space = ELEM(charcode, ' ', '\n', '\t');
 
     twidth = vfont_char_width(cu, che, ct->is_smallcaps);
+    /* Combining characters are drawn over the character before them, so they don't need to fit. */
+    const bool is_combining = (che != nullptr) && vfont_char_is_combining(charcode, twidth);
 
     /* Calculate positions. */
 
-    if ((tb_scale.w != 0.0f) && (ct->do_break == 0)) { /* May need wrapping. */
+    if ((tb_scale.w != 0.0f) && (ct->do_break == 0) && !is_combining) { /* May need wrapping. */
       const float x_available = cu_offset_scale.x + tb_scale.w;
-      const float x_used = (layout.offset.x - tb_scale.x) + twidth;
+      /* Nothing follows the last character, so the spacing after it doesn't need to fit. */
+      const float x_used = ELEM(charcode, '\n', '\0') ? (cu_offset_scale.x + layout.line.width) :
+                                                        ((layout.offset.x - tb_scale.x) + twidth);
 
       if (word_wrap == false) {
         /* When scale to fit is used, don't do any wrapping.
@@ -1136,7 +1150,8 @@ static bool vfont_to_curve(Object *ob,
 
       layout.offset.y -= linedist;
 
-      float line_end_x = layout.offset.x - XTRAX_WITH_CHAR_WIDTH(twidth);
+      /* The end of the line, after the last character but without the spacing that follows it. */
+      float line_end_x = MARGIN_X_MIN + layout.line.width;
       int width_char_nr = layout.line.char_nr;
       if (ct->do_break && (charcode == '-')) {
         /* A hyphen the line wraps at is visible, so the line ends after it. */
@@ -1149,6 +1164,7 @@ static bool vfont_to_curve(Object *ob,
       lineinfo[lnr].char_nr = layout.line.char_nr;
       lineinfo[lnr].wspace_nr = layout.line.wspace_nr;
       lineinfo[lnr].width_char_nr = width_char_nr;
+      lineinfo[lnr].x_end_relative = line_end_x - layout.offset.x;
 
       if (tb_bounds_for_cursor != nullptr) {
         tb_bounds_for_cursor[curbox].char_index_last = i;
@@ -1171,11 +1187,13 @@ static bool vfont_to_curve(Object *ob,
         }
       }
 
-      current_line_length += layout.offset.x - MARGIN_X_MIN;
       if (ct->do_break) {
-        current_line_length += twidth;
+        /* The line continues after the break character, include it & the spacing after it. */
+        current_line_length += (layout.offset.x - MARGIN_X_MIN) + twidth +
+                               XTRAX_WITH_CHAR_WIDTH(twidth);
       }
       else {
+        current_line_length += layout.line.width;
         longest_line_length = std::max(current_line_length, longest_line_length);
         current_line_length = 0.0f;
       }
@@ -1199,6 +1217,7 @@ static bool vfont_to_curve(Object *ob,
       tabfac = (layout.offset.x - MARGIN_X_MIN + 0.01f);
       tabfac = 2.0f * ceilf(tabfac / 2.0f);
       layout.offset.x = MARGIN_X_MIN + tabfac;
+      layout.line.width = tabfac;
       offset_x_base = layout.offset.x;
       che_base = nullptr;
       base_ymax_accum = 0.0f;
@@ -1208,7 +1227,7 @@ static bool vfont_to_curve(Object *ob,
       /* Won't have been changed since last assignment, ensure this remains the case. */
       BLI_assert(twidth == vfont_char_width(cu, che, ct->is_smallcaps));
 
-      if ((che != nullptr) && vfont_char_is_combining(charcode, twidth)) [[unlikely]] {
+      if (is_combining) [[unlikely]] {
         /* Combining character: center the mark over the previous base character.
          * This mirrors the fallback algorithm used by BLF (see #blf_glyph_step)
          * and HarfBuzz when GPOS tables are absent. */
@@ -1278,8 +1297,16 @@ static bool vfont_to_curve(Object *ob,
         che_base = che;
         base_ymax_accum = che ? che->bounds.ymax : 0.0f;
         base_ymin_accum = che ? che->bounds.ymin : 0.0f;
-        layout.offset.x += vfont_char_advance(cu, *info, charcode, twidth) +
-                           XTRAX_WITH_CHAR_WIDTH(twidth);
+        const float char_advance = vfont_char_advance(cu, *info, charcode, twidth);
+        const float char_xtrax = XTRAX_WITH_CHAR_WIDTH(twidth);
+        /* With contracted spacing, only zero-width characters have no spacing after them. */
+        BLI_assert(!xtrax_contract || ((char_xtrax != 0.0f) == (twidth != 0.0f)));
+        /* With contracted spacing, zero-width characters (such as the "." in LCD style digit
+         * fonts, see: #162036) are placed within the previous character, which ends the line. */
+        if ((twidth != 0.0f) || !xtrax_contract) {
+          layout.line.width = (layout.offset.x + char_advance) - MARGIN_X_MIN;
+        }
+        layout.offset.x += char_advance + char_xtrax;
 
         if (sb) {
           sb->w = (layout.offset.x * font_size) - sb->w;
@@ -1290,6 +1317,8 @@ static bool vfont_to_curve(Object *ob,
     i++;
   }
 
+  /* The terminator ends the last line, so every character's line has line info. */
+  BLI_assert(chartransdata[slen].linenr == lnr - 1);
   /* Ending the last line included it in the longest line length & reset the line state
    * (the terminator has no width), so there is nothing left to include. */
   BLI_assert(current_line_length == 0.0f);
@@ -1504,8 +1533,6 @@ static bool vfont_to_curve(Object *ob,
     }
   }
 
-  MEM_delete(lineinfo);
-
   /* TEXT ON CURVE */
   /* NOTE: Only #OB_CURVES_LEGACY objects could have a path. */
   if (cu.textoncurve && cu.textoncurve->type == OB_CURVES_LEGACY) {
@@ -1534,7 +1561,10 @@ static bool vfont_to_curve(Object *ob,
       ct++;
       for (i = 1; i <= slen; i++, ct++) {
         minx = std::min(minx, ct->offset.x);
-        maxx = std::max(maxx, ct->offset.x);
+        /* Line ends bound the text, visible characters don't start past their line's end. */
+        if (ELEM(mem[i], '\n', '\0') || ct->do_break) {
+          maxx = std::max(maxx, ct->offset.x + lineinfo[ct->linenr].x_end_relative);
+        }
       }
 
       /* We put the x-coordinate exact at the curve, the y is rotated. */
@@ -1839,6 +1869,8 @@ static bool vfont_to_curve(Object *ob,
       ct++;
     }
   }
+
+  MEM_delete(lineinfo);
 
   if (iter_data.status == VFONT_TO_CURVE_SCALE_ONCE) {
     /* That means we were in a final run, just exit. */
