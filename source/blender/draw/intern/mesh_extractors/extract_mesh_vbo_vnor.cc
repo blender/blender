@@ -95,6 +95,48 @@ gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr, MeshBufferCache &
   return vbo;
 }
 
+/**
+ * Like vertex normals of the CPU subdivided mesh, loose geometry uses normalized positions.
+ * Matches #extract_loose_positions_subdiv.
+ */
+static void update_loose_vert_normals_subdiv(const MeshRenderData &mr,
+                                             const DRWSubdivCache &subdiv_cache,
+                                             gpu::VertBuf &vbo)
+{
+  const int loose_edges_num = mr.loose_edges.size();
+  const int resolution = subdiv_cache.resolution;
+  const int verts_per_edge = subdiv_verts_per_coarse_edge(subdiv_cache);
+  const int edges_per_edge = subdiv_edges_per_coarse_edge(subdiv_cache);
+  const Span<float3> cached_positions = subdiv_cache.loose_edge_positions;
+
+  Array<float3> loose_normals(subdiv_full_vbo_size(mr, subdiv_cache) -
+                              subdiv_cache.num_subdiv_loops);
+  if (loose_normals.is_empty()) {
+    return;
+  }
+
+  for (const int i : IndexRange(loose_edges_num)) {
+    const Span<float3> positions = cached_positions.slice(i * resolution, resolution);
+    for (const int edge : IndexRange(edges_per_edge)) {
+      loose_normals[i * verts_per_edge + edge * 2 + 0] = math::normalize(positions[edge + 0]);
+      loose_normals[i * verts_per_edge + edge * 2 + 1] = math::normalize(positions[edge + 1]);
+    }
+  }
+  const int loose_verts_start = loose_edges_num * verts_per_edge;
+  mr.loose_verts.foreach_index([&](const int i, const int pos) {
+    loose_normals[loose_verts_start + pos] = math::normalize(mr.vert_positions[i]);
+  });
+
+  Array<int1010102_norm> loose_data(loose_normals.size());
+  gpu::convert_normals(loose_normals.as_span(), loose_data.as_mutable_span());
+
+  GPU_vertbuf_use(&vbo);
+  GPU_vertbuf_update_sub(&vbo,
+                         subdiv_cache.num_subdiv_loops * sizeof(int1010102_norm),
+                         loose_data.as_span().size_in_bytes(),
+                         loose_data.data());
+}
+
 gpu::VertBufPtr extract_vert_normals_subdiv(const MeshRenderData &mr,
                                             const DRWSubdivCache &subdiv_cache,
                                             gpu::VertBuf &pos)
@@ -105,7 +147,7 @@ gpu::VertBufPtr extract_vert_normals_subdiv(const MeshRenderData &mr,
 
   gpu::VertBufPtr vnor = gpu::VertBufPtr(GPU_vertbuf_create_on_device(format, vbo_size));
   if (subdiv_cache.num_subdiv_loops == 0) {
-    update_loose_normals(mr, subdiv_cache, *vnor);
+    update_loose_vert_normals_subdiv(mr, subdiv_cache, *vnor);
     return vnor;
   }
 
@@ -122,7 +164,7 @@ gpu::VertBufPtr extract_vert_normals_subdiv(const MeshRenderData &mr,
   draw_subdiv_build_lnor_buffer(
       subdiv_cache, &pos, vert_normals.get(), subdiv_cache.subdiv_corner_verts, vnor.get(), true);
 
-  update_loose_normals(mr, subdiv_cache, *vnor);
+  update_loose_vert_normals_subdiv(mr, subdiv_cache, *vnor);
   return vnor;
 }
 
