@@ -12,19 +12,23 @@
 #include "DNA_armature_types.h"
 #include "DNA_curve_types.h"
 #include "DNA_lattice_types.h"
+#include "DNA_lightprobe_types.h"
 #include "DNA_meta_types.h"
 #include "DNA_object_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_vector.hh"
 
 #include "BKE_action.hh"
 #include "BKE_armature.hh"
+#include "BKE_context.hh"
 #include "BKE_editmesh.hh"
 #include "BKE_lattice.hh"
 #include "BKE_layer.hh"
 #include "BKE_object.hh"
+#include "BKE_report.hh"
 #include "BKE_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
@@ -472,6 +476,39 @@ void object_xform_array_m4(Object **objects, uint objects_len, const float matri
       BKE_object_apply_mat4(ob, m4, true, true);
       DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM);
     }
+  }
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Light Probe Baking
+ * \{ */
+
+void object_delete_cancel_lightprobe_baking(bContext *C,
+                                            ReportList *reports,
+                                            const Span<Object *> objects)
+{
+  bool has_volume_lightprobe = false;
+  for (Object *object : objects) {
+    if (object->type == OB_LIGHTPROBE &&
+        id_cast<LightProbe *>(object->data)->type == LIGHTPROBE_TYPE_VOLUME)
+    {
+      has_volume_lightprobe = true;
+      break;
+    }
+  }
+  if (!has_volume_lightprobe) {
+    return;
+  }
+
+  wmWindowManager *wm = CTX_wm_manager(C);
+  const Scene *scene = CTX_data_scene(C);
+  if (WM_jobs_has_running(wm, scene, WM_JOB_TYPE_LIGHT_BAKE)) {
+    WM_jobs_stop_type(wm, scene, WM_JOB_TYPE_LIGHT_BAKE);
+    BKE_report(reports,
+               RPT_WARNING,
+               "Light probe baking canceled because a volume light probe was deleted");
   }
 }
 
