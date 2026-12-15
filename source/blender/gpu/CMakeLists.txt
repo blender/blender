@@ -594,7 +594,7 @@ set(GLSL_SRC
   shaders/common/gpu_shader_math_vector_compare.bsl.hh
   shaders/common/gpu_shader_math_vector_reduce.bsl.hh
   shaders/common/gpu_shader_math_vector_safe.bsl.hh
-  shaders/common/gpu_shader_offset_indices_lib.glsl
+  shaders/common/gpu_shader_offset_indices.bsl.hh
   shaders/common/gpu_shader_print_lib.glsl
   shaders/common/gpu_shader_ray.bsl.hh
   shaders/common/gpu_shader_ray_utils.bsl.hh

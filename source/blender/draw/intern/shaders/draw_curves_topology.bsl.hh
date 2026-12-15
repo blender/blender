@@ -12,7 +12,7 @@
 #pragma once
 
 #include "gpu_shader_attribute_load.bsl.hh"
-#include "gpu_shader_offset_indices_lib.glsl"
+#include "gpu_shader_offset_indices.bsl.hh"
 
 namespace curves {
 

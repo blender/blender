@@ -35,7 +35,7 @@
 #include "gpu_shader_math_vector_compare.bsl.hh"      /* IWYU pragma: export */
 #include "gpu_shader_math_vector_reduce.bsl.hh"       /* IWYU pragma: export */
 #include "gpu_shader_math_vector_safe.bsl.hh"         /* IWYU pragma: export */
-#include "gpu_shader_offset_indices_lib.glsl"         /* IWYU pragma: export */
+#include "gpu_shader_offset_indices.bsl.hh"           /* IWYU pragma: export */
 #include "gpu_shader_ray.bsl.hh"                      /* IWYU pragma: export */
 #include "gpu_shader_ray_utils.bsl.hh"                /* IWYU pragma: export */
 #include "gpu_shader_sampling.bsl.hh"                 /* IWYU pragma: export */
