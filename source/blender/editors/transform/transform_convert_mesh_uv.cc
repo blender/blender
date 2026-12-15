@@ -810,7 +810,7 @@ static float2 isect_face_dst(const BMLoop *l,
   float2 isect_co;
   if (!bm_loop_uv_calc_opposite_co(l, uv, offsets, ray_dir, isect_co)) {
     /* Rare case. */
-    mid_v3_v3v3(isect_co, l->prev->v->co, l_next->v->co);
+    isect_co = math::midpoint(uv_prev, uv_next);
   }
   return isect_co;
 }
