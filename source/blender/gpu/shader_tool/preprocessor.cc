@@ -1741,10 +1741,17 @@ std::string preprocess(std::string_view source,
    * numbers stay consistent with the input source. */
   const int line_offset = int(std::count(external_source.begin(), external_source.end(), '\n'));
 
+  /* Terminate the last line, as a directive on an unterminated last line is not fully erased. */
+  const bool add_newline = source.back() != '\n';
+
   std::string all_source;
   std::string_view all_source_view = source;
-  if (!external_source.empty()) {
+  if (!external_source.empty() || add_newline) {
     all_source = external_source + std::string(source);
+    if (add_newline) {
+      all_source += '\n';
+    }
+
     all_source_view = all_source;
   }
 
