@@ -173,7 +173,7 @@ static void seq_slide_status(TransInfo *t)
   }
 
   const bool handles_selected = t->data_type == &TransConvertType_Sequencer &&
-                                (ts->hold_clamp_min != INT_MIN || ts->hold_clamp_max != INT_MAX);
+                                (ts->soft_clamp_min != INT_MIN || ts->soft_clamp_max != INT_MAX);
   if (has_constraint) {
     status.modal_keymap(IFACE_("Clear Constraints"), keymap, TFM_MODAL_CONS_OFF);
   }
@@ -181,7 +181,7 @@ static void seq_slide_status(TransInfo *t)
     status.modal_keymap(IFACE_("Clamp Handles"),
                         keymap,
                         TFM_MODAL_STRIP_CLAMP,
-                        t->modifiers & MOD_STRIP_CLAMP_HOLDS);
+                        t->modifiers & MOD_STRIP_SOFT_CLAMP);
   }
 
   const eSeqOverlapMode overlap_mode = seq::tool_settings_overlap_mode_get(scene);

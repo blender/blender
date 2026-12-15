@@ -454,8 +454,8 @@ static void create_trans_seq_clamp_data(TransInfo *t, const Scene *scene)
 
   bool only_handles_selected = true;
 
-  /* Prevent snaps and change in `values` past `offset_clamp` for all selected strips. */
-  BLI_rcti_init(&ts->offset_clamp, INT_MIN, INT_MAX, -seq::MAX_CHANNELS, seq::MAX_CHANNELS);
+  /* Calculate maximum allowed delta movement for all transformed strips. */
+  BLI_rcti_init(&ts->hard_clamp, INT_MIN, INT_MAX, -seq::MAX_CHANNELS, seq::MAX_CHANNELS);
 
   VectorSet<Strip *> strips = seq::query_selected_strips(seq::active_seqbase_get(ed));
   for (Strip *strip : strips) {
@@ -467,18 +467,18 @@ static void create_trans_seq_clamp_data(TransInfo *t, const Scene *scene)
     if (!(strip->input1->flag & SEQ_SELECT) &&
         (!strip->input2 || !(strip->input2->flag & SEQ_SELECT)))
     {
-      ts->offset_clamp.xmin = 0;
-      ts->offset_clamp.xmax = 0;
+      ts->hard_clamp.xmin = 0;
+      ts->hard_clamp.xmax = 0;
     }
   }
 
   const bool clamp_default = (U.sequencer_editor_flag & USER_SEQ_ED_CLAMP_STRIPS_BY_DEFAULT);
   if (clamp_default) {
-    t->modifiers |= MOD_STRIP_CLAMP_HOLDS;
+    t->modifiers |= MOD_STRIP_SOFT_CLAMP;
   }
 
-  ts->hold_clamp_min = INT_MIN;
-  ts->hold_clamp_max = INT_MAX;
+  ts->soft_clamp_min = INT_MIN;
+  ts->soft_clamp_max = INT_MAX;
   for (Strip *strip : strips) {
     if (seq::transform_is_locked(seq::channels_displayed_get(ed), strip)) {
       continue;
@@ -491,7 +491,7 @@ static void create_trans_seq_clamp_data(TransInfo *t, const Scene *scene)
     if (clamp_default && (strip->startofs < 0 || strip->end_offset() < 0) &&
         !seq::transform_single_image_check(strip))
     {
-      t->modifiers &= ~MOD_STRIP_CLAMP_HOLDS;
+      t->modifiers &= ~MOD_STRIP_SOFT_CLAMP;
     }
 
     /* If both handles are selected, there must be enough underlying content to clamp holds. */
@@ -506,31 +506,31 @@ static void create_trans_seq_clamp_data(TransInfo *t, const Scene *scene)
         /* Ensure that this strip's left handle cannot pass its right handle. */
         if (!(left_sel && right_sel)) {
           int offset = (strip->right_handle(scene) - 1) - strip->left_handle();
-          ts->offset_clamp.xmax = min_ii(ts->offset_clamp.xmax, offset);
+          ts->hard_clamp.xmax = min_ii(ts->hard_clamp.xmax, offset);
         }
 
         if (can_clamp_holds) {
           /* Ensure that the left handle's frame is greater than or equal to the content start. */
-          ts->hold_clamp_min = max_ii(ts->hold_clamp_min, -strip->startofs);
+          ts->soft_clamp_min = max_ii(ts->soft_clamp_min, -strip->startofs);
         }
       }
       if (right_sel) {
         if (!(left_sel && right_sel)) {
           /* Ensure that this strip's right handle cannot pass its left handle. */
           int offset = (strip->left_handle() + 1) - strip->right_handle(scene);
-          ts->offset_clamp.xmin = max_ii(ts->offset_clamp.xmin, offset);
+          ts->hard_clamp.xmin = max_ii(ts->hard_clamp.xmin, offset);
         }
 
         if (can_clamp_holds) {
           /* Ensure that the right handle's frame is less than or equal to the content end. */
-          ts->hold_clamp_max = min_ii(ts->hold_clamp_max, strip->end_offset());
+          ts->soft_clamp_max = min_ii(ts->soft_clamp_max, strip->end_offset());
         }
       }
     }
     /* No handles are selected. Update y-axis channel clamping data. */
     else {
-      ts->offset_clamp.ymin = max_ii(ts->offset_clamp.ymin, 1 - strip->channel);
-      ts->offset_clamp.ymax = min_ii(ts->offset_clamp.ymax, seq::MAX_CHANNELS - strip->channel);
+      ts->hard_clamp.ymin = max_ii(ts->hard_clamp.ymin, 1 - strip->channel);
+      ts->hard_clamp.ymax = min_ii(ts->hard_clamp.ymax, seq::MAX_CHANNELS - strip->channel);
       only_handles_selected = false;
     }
   }
@@ -539,14 +539,14 @@ static void create_trans_seq_clamp_data(TransInfo *t, const Scene *scene)
    * are handles, since currently it is possible to select whole strips and handles at the same
    * time. This should be removed for 5.0 when we make this behavior impossible. */
   if (only_handles_selected) {
-    ts->offset_clamp.ymin = 0;
-    ts->offset_clamp.ymax = 0;
+    ts->hard_clamp.ymin = 0;
+    ts->hard_clamp.ymax = 0;
   }
 
   /* If either axis is locked (min/max offset is zero), then movement is only possible along one
    * axis, and distinguishing them makes no sense, so just disable both axis constraints. */
-  if ((ts->offset_clamp.xmin == 0 && ts->offset_clamp.xmax == 0) ||
-      (ts->offset_clamp.ymin == 0 && ts->offset_clamp.ymax == 0))
+  if ((ts->hard_clamp.xmin == 0 && ts->hard_clamp.xmax == 0) ||
+      (ts->hard_clamp.ymin == 0 && ts->hard_clamp.ymax == 0))
   {
     t->flag |= T_NO_CONSTRAINT;
   }
@@ -929,20 +929,20 @@ bool transform_convert_sequencer_clamp(const TransInfo *t, float r_val[2])
   bool clamped = false;
 
   /* Unconditional channel, retiming key, and handle clamping. Should never be ignored. */
-  if (BLI_rcti_clamp_pt_v(&ts->offset_clamp, val)) {
+  if (BLI_rcti_clamp_pt_v(&ts->hard_clamp, val)) {
     r_val[0] = float(val[0]);
     r_val[1] = float(val[1]);
     clamped = true;
   }
 
   /* Optional clamping of handles to underlying holds. Can be disabled by the user. */
-  if (t->modifiers & MOD_STRIP_CLAMP_HOLDS) {
-    if (val[0] < ts->hold_clamp_min) {
-      r_val[0] = float(ts->hold_clamp_min);
+  if (t->modifiers & MOD_STRIP_SOFT_CLAMP) {
+    if (val[0] < ts->soft_clamp_min) {
+      r_val[0] = float(ts->soft_clamp_min);
       clamped = true;
     }
-    else if (val[0] > ts->hold_clamp_max) {
-      r_val[0] = float(ts->hold_clamp_max);
+    else if (val[0] > ts->soft_clamp_max) {
+      r_val[0] = float(ts->soft_clamp_max);
       clamped = true;
     }
   }
