@@ -53,7 +53,6 @@ void vert_main([[resource_table]] const Constant &consts,
 
 struct Stage0 {
   [[sampler(0)]] sampler2D color_tx;
-  [[sampler(1)]] sampler2D reveal_tx;
 };
 
 struct Stage1 {
@@ -99,10 +98,8 @@ void frag_main([[resource_table]] const Constant &consts,
   offset[2] = v_out.offset2;
 
   if (consts.stage == 0) [[static_branch]] {
-    /* Detect edges in color and revealage buffer. */
+    /* Detect edges in color. */
     frag_out_0.edges = aa.SMAALumaEdgeDetectionPS(v_out.uvs, offset, stage_0.color_tx);
-    frag_out_0.edges = max(frag_out_0.edges,
-                           aa.SMAALumaEdgeDetectionPS(v_out.uvs, offset, stage_0.reveal_tx));
     /* Discard if there is no edge. */
     if (dot(frag_out_0.edges, float2(1.0f, 1.0f)) == 0.0f) {
       gpu_discard_fragment();
