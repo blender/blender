@@ -406,17 +406,13 @@ void ANIM_sync_data_to_animchannels(const bContext *C)
      * - The ActionGroup syncing is mostly a workaround for the lack of actual bone groups.
      */
 
-    ed::animfilter::ChannelArenaMaybeOwner channels = ed::animfilter::get_summary_tree_for_context(
-        *C);
-    if (!channels->root()) {
-      return;
-    }
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
 
     const bool do_pose_bone_selection_sync = do_sync_channel_selection_to_secondary(
-        channels->filters);
+        arena->filters);
 
     bool has_set_active_group = false;
-    foreach_channel(*channels->root(), [&](AnimationChannel &channel) {
+    foreach_channel(arena, ChannelVisitRule::ALL, [&](AnimationChannel &channel) {
       if (channel.source_is_type(RNA_ActionGroup)) {
         animchan_sync_group(*C, channel, has_set_active_group, do_pose_bone_selection_sync);
       }

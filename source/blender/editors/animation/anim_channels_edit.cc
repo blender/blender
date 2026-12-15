@@ -2658,16 +2658,12 @@ static wmOperatorStatus animchannels_ungroup_exec(bContext *C, wmOperator * /*op
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
     ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
-    if (!arena.has_value()) {
-      return OPERATOR_CANCELLED;
-    }
-
     const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
                                         ChannelVisitRule::DATACHANNEL;
     /* Collecting FCurves first, since ungrouping can free ActionGroups which would be a use after
      * free in the iterator. */
     Set<FCurve *> fcurves_to_ungroup;
-    foreach_channel(*arena->root(), visit_rule, [&fcurves_to_ungroup](AnimationChannel &channel) {
+    foreach_channel(arena, visit_rule, [&fcurves_to_ungroup](AnimationChannel &channel) {
       BLI_assert(channel.type() == AnimationChannelType::DATA);
       DataChannel &data_channel = static_cast<DataChannel &>(channel);
       if (data_channel.data_type() != DataChannelType::FCURVE) {
@@ -2960,24 +2956,20 @@ static wmOperatorStatus animchannels_delete_exec(bContext *C, wmOperator * /*op*
     using namespace ed::animfilter;
 
     ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
-    if (!arena.has_value()) {
-      return OPERATOR_CANCELLED;
-    }
 
     Vector<DataChannel *> datachannels_to_delete;
     const ChannelVisitRule visit_rule = ChannelVisitRule::SELECTED | ChannelVisitRule::VISIBLE |
                                         ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
-    foreach_channel(
-        *arena->root(), visit_rule, [&datachannels_to_delete](AnimationChannel &channel) {
-          /* We visit all children since deleting a summary channel should delete all child
-           * channels. */
-          const ChannelVisitRule data_visit_rule = ChannelVisitRule::DATACHANNEL |
-                                                   ChannelVisitRule::DATA_EDITABLE;
-          foreach_channel(channel, data_visit_rule, [&](AnimationChannel &child_channel) {
-            BLI_assert(child_channel.type() == AnimationChannelType::DATA);
-            datachannels_to_delete.append(static_cast<DataChannel *>(&child_channel));
-          });
-        });
+    foreach_channel(arena, visit_rule, [&datachannels_to_delete](AnimationChannel &channel) {
+      /* We visit all children since deleting a summary channel should delete all child
+       * channels. */
+      const ChannelVisitRule data_visit_rule = ChannelVisitRule::DATACHANNEL |
+                                               ChannelVisitRule::DATA_EDITABLE;
+      foreach_channel(channel, data_visit_rule, [&](AnimationChannel &child_channel) {
+        BLI_assert(child_channel.type() == AnimationChannelType::DATA);
+        datachannels_to_delete.append(static_cast<DataChannel *>(&child_channel));
+      });
+    });
 
     /* We have to track which data was freed because the same data may be present in different
      * channels.*/
@@ -3280,14 +3272,14 @@ static void set_setting_anim_channels(ed::animfilter::ChannelArena &arena,
                                       ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
   if (mode == ACHANNEL_SETFLAG_TOGGLE) {
     mode = ACHANNEL_SETFLAG_CLEAR;
-    foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+    foreach_channel(arena, visit_rule, [&](AnimationChannel &channel) {
       if (channel.channel_settings().get_state(key).value == ChannelSettingValue::OFF) {
         mode = ACHANNEL_SETFLAG_ADD;
       }
     });
   }
 
-  foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+  foreach_channel(arena, visit_rule, [&](AnimationChannel &channel) {
     if (mode == ACHANNEL_SETFLAG_INVERT) {
       channel.set_setting(
           key, channel.channel_settings().get_state(key).value == ChannelSettingValue::OFF);
@@ -5334,23 +5326,18 @@ static wmOperatorStatus graphkeys_view_selected_channels_exec(bContext *C, wmOpe
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
-    if (!arena.has_value()) {
-      return OPERATOR_CANCELLED;
-    }
-    if (!arena->root()) {
-      return OPERATOR_CANCELLED;
-    }
     bDopeSheet *dope_sheet = get_dopesheet_data_from_space(*C);
     if (!dope_sheet) {
       BLI_assert_unreachable();
       return OPERATOR_CANCELLED;
     }
+
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
     const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
                                         ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
     Set<AnimationChannel *> visited_channels;
     ScrArea *area = CTX_wm_area(C);
-    foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
+    foreach_channel(arena, visit_rule, [&](AnimationChannel &channel) {
       ChannelTag *id_tag = channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
       ID *id = id_tag ? id_tag->source_data().owner_id : nullptr;
       std::optional<rctf> channel_data_bounds = get_channel_data_bounds(
@@ -5668,12 +5655,9 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
     ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
-    if (!arena.has_value()) {
-      return OPERATOR_CANCELLED;
-    }
     const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
                                         ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
-    foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
+    foreach_channel(arena, visit_rule, [&](AnimationChannel &channel) {
       /* Iterate all datachannels that are children of selected channels and bake them. This means
        * that any selected summary channel will bake all child data channels. */
       foreach_channel(
@@ -5806,11 +5790,8 @@ static wmOperatorStatus slot_channels_move_to_new_action_exec(bContext *C, wmOpe
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
     ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
-    if (!arena.has_value()) {
-      return OPERATOR_CANCELLED;
-    }
     const ChannelVisitRule visit_rule = ChannelVisitRule::SELECTED | ChannelVisitRule::VISIBLE;
-    foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
+    foreach_channel(arena, visit_rule, [&](AnimationChannel &channel) {
       if (!channel.source_is_type(RNA_ActionSlot)) {
         return;
       }

@@ -1483,15 +1483,13 @@ static bool delete_action_keys(bContext &C)
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
     ChannelArenaMaybeOwner arena = get_summary_tree_for_context(C);
-    if (!arena.has_value()) {
-      return false;
-    }
+
     /* We want to visit all data channels here even if collapsed. Any channel selection will bubble
      * up to the summary so it will be visible to the user. */
     const ChannelVisitRule visit_rule = ChannelVisitRule::DATACHANNEL |
                                         ChannelVisitRule::DATA_EDITABLE;
     Vector<DataChannel *> modified_channels;
-    foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
+    foreach_channel(arena, visit_rule, [&](AnimationChannel &channel) {
       BLI_assert(channel.type() == AnimationChannelType::DATA);
       DataChannel &data_channel = static_cast<DataChannel &>(channel);
       if (!delete_selected_keys(data_channel)) {

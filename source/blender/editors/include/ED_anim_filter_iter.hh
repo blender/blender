@@ -12,6 +12,8 @@
 namespace blender::ed::animfilter {
 
 class AnimationChannel;
+class ChannelArena;
+class ChannelArenaMaybeOwner;
 class SummaryChannel;
 
 /* The row_index is the depth first number of the row accounting for child channels. */
@@ -25,6 +27,8 @@ using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel)>;
 void foreach_channel(SummaryChannel &root, ForEachChannelCallback callback);
 
 enum ChannelVisitRule : uint8_t {
+  /* Visit all channels. */
+  ALL = 0,
   /* Only visit channels that aren't hidden under collapsed parents. */
   VISIBLE = 1 << 0,
   /* The channel has to be selected. */
@@ -50,6 +54,30 @@ ENUM_OPERATORS(ChannelVisitRule);
  * multiple channels meaning it will be read in subsequent loops.
  */
 void foreach_channel(AnimationChannel &root,
+                     ChannelVisitRule visit_rule,
+                     ForEachChannelCallback callback);
+
+/**
+ * Iterate the child channels of `arena.root()` in depth-first order.
+ *
+ * \param visit_rule determines if the callback is called on a channel or not.
+ *
+ * \warning Do not free source data structs in this loop as the same data may be referenced by
+ * multiple channels meaning it will be read in subsequent loops.
+ */
+void foreach_channel(ChannelArena &arena,
+                     ChannelVisitRule visit_rule,
+                     ForEachChannelCallback callback);
+
+/**
+ * Iterate the child channels of `arena->root()` in depth-first order.
+ *
+ * \param visit_rule determines if the callback is called on a channel or not.
+ *
+ * \warning Do not free source data structs in this loop as the same data may be referenced by
+ * multiple channels meaning it will be read in subsequent loops.
+ */
+void foreach_channel(ChannelArenaMaybeOwner &arena,
                      ChannelVisitRule visit_rule,
                      ForEachChannelCallback callback);
 
