@@ -28,6 +28,9 @@ struct AttribInterp {
   [[storage(CUSTOM_DATA_SOURCE_DATA_BUF_SLOT, read)]] uint (&src_data)[];
   [[storage(CUSTOM_DATA_DESTINATION_DATA_BUF_SLOT, write)]] uint (&dst_data)[];
 
+  /* Only used for byte colors (#U16). */
+  [[push_constant]] const float4x4 rec709_to_scene_linear;
+
   uint get_vertex_count(uint coarse_face) const
   {
     uint number_of_patches = face_ptex_offset[coarse_face + 1] - face_ptex_offset[coarse_face];
@@ -50,6 +53,20 @@ struct AttribInterp {
     return extra_coarse_face_data[coarse_face] & srt.shader_data.coarse_face_loopstart_mask;
   }
 };
+
+float srgb_to_linear_rgb(float color)
+{
+  if (color < 0.04045f) {
+    return (color < 0.0f) ? 0.0f : color * (1.0f / 12.92f);
+  }
+  return pow((color + 0.055f) * (1.0f / 1.055f), 2.4f);
+}
+
+float3 srgb_to_linear_rgb(float3 color)
+{
+  return float3(
+      srgb_to_linear_rgb(color.x), srgb_to_linear_rgb(color.y), srgb_to_linear_rgb(color.z));
+}
 
 template<typename T, int Dim, enum ComponentType Comp> T read(const AttribInterp &res, uint index)
 {
@@ -264,6 +281,12 @@ template<typename T, int Dim, enum ComponentType Comp, bool Normalize>
 
     if constexpr (Normalize) {
       result.xyz = normalize(result.xyz);
+    }
+
+    if constexpr (Comp == U16) {
+      /* Byte colors are interpolated in sRGB space to match CPU subdivision,
+       * then converted to scene linear. */
+      result.xyz = (res.rec709_to_scene_linear * float4(srgb_to_linear_rgb(result.xyz), 0.0f)).xyz;
     }
 
     write<T, Dim, Comp>(res, srt.shader_data.dst_offset, loop_index, result);

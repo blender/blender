@@ -25,6 +25,7 @@
 #include "BKE_subdiv_modifier.hh"
 
 #include "BLI_linklist.hh"
+#include "BLI_math_matrix_types.hh"
 #include "BLI_mutex.hh"
 #include "BLI_task.hh"
 #include "BLI_virtual_array.hh"
@@ -38,6 +39,8 @@
 #include "GPU_state.hh"
 #include "GPU_uniform_buffer.hh"
 #include "GPU_vertex_buffer.hh"
+
+#include "IMB_colormanagement.hh"
 
 #include "opensubdiv_capi_type.hh"
 #include "opensubdiv_evaluator_capi.hh"
@@ -1066,6 +1069,16 @@ void draw_subdiv_interp_custom_data(const DRWSubdivCache &cache,
 
   gpu::Shader *shader = DRW_shader_subdiv_custom_data_get(comp_type, dimensions);
   GPU_shader_bind(shader);
+
+  if (comp_type == GPU_COMP_U16) {
+    /* Byte colors are converted to scene linear after interpolation. */
+    float4x4 rec709_to_scene_linear = float4x4::identity();
+    for (const int i : IndexRange(3)) {
+      IMB_colormanagement_rec709_to_scene_linear(rec709_to_scene_linear[i],
+                                                 float4x4::identity()[i]);
+    }
+    GPU_shader_uniform_mat4(shader, "rec709_to_scene_linear", rec709_to_scene_linear.ptr());
+  }
 
   /* subdiv_face_offset is always at binding point 0 for each shader using it. */
   GPU_vertbuf_bind_as_ssbo(cache.subdiv_face_offset_buffer, SUBDIV_FACE_OFFSET_BUF_SLOT);

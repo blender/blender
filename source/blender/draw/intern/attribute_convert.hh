@@ -164,7 +164,5 @@ template<> struct AttributeConverter<float4> {
 
 GPUVertFormat init_format_for_attribute(bke::AttrType data_type, StringRef vbo_name);
 
-void vertbuf_data_extract_direct(GSpan attribute, gpu::VertBuf &vbo);
-
 }  // namespace draw
 }  // namespace blender

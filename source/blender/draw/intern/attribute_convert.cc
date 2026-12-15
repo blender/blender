@@ -6,8 +6,6 @@
  * \ingroup gpu
  */
 
-#include "BLI_array_utils.hh"
-
 #include "BKE_attribute_math.hh"
 
 #include "GPU_vertex_buffer.hh"
@@ -30,28 +28,6 @@ GPUVertFormat init_format_for_attribute(const bke::AttrType data_type, const Str
     }
   });
   return format;
-}
-
-void vertbuf_data_extract_direct(const GSpan attribute, gpu::VertBuf &vbo)
-{
-  bke::attribute_math::to_static_type(attribute.type(), [&]<typename T>() {
-    using Converter = AttributeConverter<T>;
-    using VBOType = typename Converter::VBOType;
-    if constexpr (!std::is_void_v<VBOType>) {
-      const Span<T> src = attribute.typed<T>();
-      MutableSpan<VBOType> data = vbo.data<VBOType>();
-      if constexpr (std::is_same_v<T, VBOType>) {
-        array_utils::copy(src, data);
-      }
-      else {
-        threading::parallel_for(src.index_range(), 8192, [&](const IndexRange range) {
-          for (const int i : range) {
-            data[i] = Converter::convert(src[i]);
-          }
-        });
-      }
-    }
-  });
 }
 
 }  // namespace blender::draw
