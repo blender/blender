@@ -133,8 +133,6 @@ BLOCKLIST_AMD_GL = [
 BLOCKLIST_INTEL_WINDOWS = [
     # Fails sporadically and causes all subsequent volume tests to fail (See #153612).
     "volume_instance.blend",
-    # Blocked due to driver difference (driver needs patching).
-    "render_passes_transmission_direct.blend",
 ]
 
 BLOCKLIST_NVIDIA_GL = [
