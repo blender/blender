@@ -20,11 +20,13 @@
 #include "BKE_report.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_color.hh"
+#include "BLI_group_values.hh"
 #include "BLI_hash.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_quaternion_types.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_task.hh"
 #include "BLI_vector.hh"
 
 #include "DEG_depsgraph_query.hh"
@@ -123,23 +125,28 @@ static void generate_vertex_map(const Mesh *mesh,
     return;
   }
 
-  /* We are exporting UVs. Need to build mappings of what
-   * any unique (vertex, UV) values will map into the PLY data. */
-  Map<uv_vertex_key, int> vertex_map;
-  vertex_map.reserve(mesh->verts_num);
-  r_ply_to_vertex.reserve(mesh->verts_num);
-  r_uvs.reserve(mesh->verts_num);
-
-  for (int loop_index = 0; loop_index < int(corner_verts.size()); loop_index++) {
-    int vertex_index = corner_verts[loop_index];
-    uv_vertex_key key{uv_map[loop_index], vertex_index};
-    int ply_index = vertex_map.lookup_or_add(key, int(vertex_map.size()));
-    r_vertex_to_ply[vertex_index] = ply_index;
-    r_loop_to_ply[loop_index] = ply_index;
-    while (r_uvs.size() <= ply_index) {
-      r_uvs.append(key.uv);
-      r_ply_to_vertex.append(key.vertex_index);
+  /* We are exporting UVs. Every unique (vertex, UV) pair becomes a PLY vertex. */
+  Array<uv_vertex_key> keys(corner_verts.size(), NoInitialization());
+  threading::parallel_for(keys.index_range(), 4096, [&](const IndexRange range) {
+    for (const int corner : range) {
+      new (&keys[corner]) uv_vertex_key{uv_map[corner], corner_verts[corner]};
     }
+  });
+  Vector<int> first_corners;
+  const int ply_verts_num = array_utils::group_values_to_indices(
+      keys.as_span(), keys.index_range(), r_loop_to_ply.as_mutable_span(), &first_corners);
+  r_uvs.resize(ply_verts_num);
+  r_ply_to_vertex.resize(ply_verts_num);
+  threading::parallel_for(IndexRange(ply_verts_num), 4096, [&](const IndexRange range) {
+    for (const int ply_index : range) {
+      const uv_vertex_key &key = keys[first_corners[ply_index]];
+      r_uvs[ply_index] = key.uv;
+      r_ply_to_vertex[ply_index] = key.vertex_index;
+    }
+  });
+  /* Use the PLY vertex of the last corner of every vertex. */
+  for (const int corner : corner_verts.index_range()) {
+    r_vertex_to_ply[corner_verts[corner]] = r_loop_to_ply[corner];
   }
 
   /* Add zero UVs for any loose vertices. */
