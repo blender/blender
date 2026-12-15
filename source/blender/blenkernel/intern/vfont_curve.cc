@@ -571,7 +571,7 @@ static bool vfont_char_is_combining(const char32_t charcode, const float char_wi
 /**
  * Return true for characters a line can wrap at.
  */
-[[maybe_unused]] static bool vfont_char_is_wrap_candidate(const char32_t charcode)
+static bool vfont_char_is_wrap_candidate(const char32_t charcode)
 {
   return ELEM(charcode, ' ', '-');
 }
@@ -768,16 +768,20 @@ struct TempLineInfo {
   float x_max;
   /** Number of characters. */
   int char_nr;
-  /** Number of white-spaces of line. */
+  /** Number of spaces within the line's width (see #width_char_nr). */
   int wspace_nr;
   /**
-   * Number of characters within the line's width, this differs from `char_nr` when the line
-   * wraps at a hyphen, which is included as it's visible (unlike a space).
+   * Number of characters within the line's width, this differs from `char_nr` when:
+   * - The line wraps at a hyphen, which is included as it's visible.
+   * - The line wraps at a space, trailing blank-space is excluded as it hangs past the end
+   *   of the line, so the visible text is aligned (as word processors do).
+   * - Other lines exclude trailing blank-space when it doesn't fit in the text-box.
    */
   int width_char_nr;
   /**
    * The end of the line, relative to the character that ends it (new-line, terminator or
-   * wrap candidate), which is placed after the spacing following the last character.
+   * wrap candidate), which is placed after the spacing following the last character
+   * (and any trailing blank-space).
    */
   float x_end_relative;
 };
@@ -957,14 +961,28 @@ static bool vfont_to_curve(Object *ob,
   const bool xtrax_contract = cu.spacing < 1.0f;
   const float xtrax = xtrax_contract ? (cu.spacing - 1.0f) : (0.5f * cu.spacing - 0.5f);
 #define XTRAX_WITH_CHAR_WIDTH(twidth) (xtrax_contract ? (xtrax * (twidth)) : xtrax)
+  /* Layout state after the line's last visible character (not blank-space),
+   * where the line ends when trailing blank-space hangs (see #TempLineInfo::width_char_nr). */
+  struct LineVisibleEnd {
+    /** The index of the character, -1 when the line has none (see #LineState::is_blank). */
+    int index = -1;
+    /** The width of the line up to the character, without the spacing that follows it. */
+    float width = 0.0f;
+    /** The line's #LineState::char_nr & #LineState::wspace_nr, including the character. */
+    int char_nr = 0;
+    int wspace_nr = 0;
+  };
   /* Layout state of the current line, reset at the start of each line. */
   struct LineState {
     /**
-     * True until the line has a character that isn't blank-space.
-     * Wrap candidates on a blank line aren't used since they'd leave a line with nothing visible
+     * Return true while the line has no visible character (only blank-space).
+     * Wrap candidates on a blank line aren't stored since they'd leave a line with nothing visible
      * (or a lone hyphen), like the start of the text, which never wraps at its first character.
      */
-    bool is_blank = true;
+    bool is_blank() const
+    {
+      return visible_end.index == -1;
+    }
     /** Number of characters on the line. */
     int char_nr = 0;
     /** Number of spaces on the line. */
@@ -974,6 +992,7 @@ static bool vfont_to_curve(Object *ob,
      * without the spacing that follows it.
      */
     float width = 0.0f;
+    LineVisibleEnd visible_end;
   };
   /* Layout state of the text, stored at wrap candidates so wrapping can rewind to them.
    * State the line's end resets (the base character for combining marks) isn't stored,
@@ -1041,14 +1060,6 @@ static bool vfont_to_curve(Object *ob,
       che = nullptr;
     }
 
-    if (charcode == ' ') {
-      /* Spaces aren't visible, so a line can wrap at one that doesn't fit. */
-      wrap_candidate = {
-          /*index*/ i,
-          /*layout*/ layout,
-      };
-    }
-
     const bool is_space = ELEM(charcode, ' ', '\n', '\t');
 
     twidth = vfont_char_width(cu, che, ct->is_smallcaps);
@@ -1057,11 +1068,14 @@ static bool vfont_to_curve(Object *ob,
 
     /* Calculate positions. */
 
-    if ((tb_scale.w != 0.0f) && (ct->do_break == 0) && !is_combining) { /* May need wrapping. */
-      const float x_available = cu_offset_scale.x + tb_scale.w;
-      /* Nothing follows the last character, so the spacing after it doesn't need to fit. */
-      const float x_used = ELEM(charcode, '\n', '\0') ? (cu_offset_scale.x + layout.line.width) :
-                                                        ((layout.offset.x - tb_scale.x) + twidth);
+    const float x_available = cu_offset_scale.x + tb_scale.w;
+    /* May need wrapping, blank-space doesn't need to fit as it hangs past the end of the line
+     * (see #TempLineInfo::width_char_nr). */
+    if ((tb_scale.w != 0.0f) && (ct->do_break == 0) && !is_space && !is_combining) {
+      /* At the end of the text, only up to its last visible character needs to fit. */
+      const float x_used = (charcode == '\0') ?
+                               (cu_offset_scale.x + layout.line.visible_end.width) :
+                               ((layout.offset.x - tb_scale.x) + twidth);
 
       if (word_wrap == false) {
         /* When scale to fit is used, don't do any wrapping.
@@ -1076,17 +1090,17 @@ static bool vfont_to_curve(Object *ob,
       }
       else if (x_used > x_available) {
         // CLOG_WARN(&LOG, "linewidth exceeded: %c%c%c...", mem[i], mem[i+1], mem[i+2]);
-        /* Use the line's most recent wrap candidate, unless it's on a blank line
-         * (see #LineState::is_blank), where any earlier wrap candidates would be too.
-         * A new-line ends the line without wrapping. */
-        if ((charcode != '\n') && (wrap_candidate.index != -1) &&
-            !wrap_candidate.layout.line.is_blank)
+        /* Use the line's most recent wrap candidate.
+         * At the end of the text, only use it when a visible character follows it,
+         * otherwise wrapping adds a line with nothing visible. */
+        if ((wrap_candidate.index != -1) &&
+            ((charcode != '\0') || (layout.line.visible_end.index > wrap_candidate.index)))
         {
-          /* Wrap candidates are spaces & hyphens at or before this character on the same line
-           * (a space that doesn't fit wraps at itself).
+          /* Wrap candidates are spaces & hyphens before this character on the same line
+           * (this character isn't blank-space, as blank-space doesn't need to fit).
            * Wrap candidates are reset at the end of each line, so they're never a line end. */
           BLI_assert(vfont_char_is_wrap_candidate(mem[wrap_candidate.index]));
-          BLI_assert(wrap_candidate.index <= i);
+          BLI_assert(wrap_candidate.index < i);
           BLI_assert(chartransdata[wrap_candidate.index].do_break == 0);
           /* Every character after the wrap candidate was counted once,
            * so restoring the line state rewinds the count. */
@@ -1120,9 +1134,9 @@ static bool vfont_to_curve(Object *ob,
       }
     }
 
-    if (charcode == '-') {
-      /* Unlike a space, a hyphen is visible at the end of the line it wraps, so store it after
-       * checking it fits (an earlier wrap candidate is used when it doesn't).
+    if (vfont_char_is_wrap_candidate(charcode) && !layout.line.is_blank()) {
+      /* Unlike a space, a hyphen is visible at the end of the line it wraps, so store wrap
+       * candidates after checking they fit (an earlier wrap candidate is used when it doesn't).
        * Without an earlier wrap candidate the line overflows regardless, so it's still stored. */
       wrap_candidate = {
           /*index*/ i,
@@ -1135,9 +1149,6 @@ static bool vfont_to_curve(Object *ob,
       layout.wnr++;
     }
     layout.in_space = is_space;
-    if (!is_space) {
-      layout.line.is_blank = false;
-    }
     ct->wordnr = layout.wnr;
 
     if (charcode == '\n' || charcode == 0 || ct->do_break) {
@@ -1153,16 +1164,32 @@ static bool vfont_to_curve(Object *ob,
       /* The end of the line, after the last character but without the spacing that follows it. */
       float line_end_x = MARGIN_X_MIN + layout.line.width;
       int width_char_nr = layout.line.char_nr;
+      int wspace_nr = layout.line.wspace_nr;
       if (ct->do_break && (charcode == '-')) {
         /* A hyphen the line wraps at is visible, so the line ends after it. */
         line_end_x = layout.offset.x + vfont_char_advance(cu, *info, charcode, twidth);
         width_char_nr++;
       }
+      else if (ct->do_break || ((tb_scale.w != 0.0f) && ((line_end_x - tb_scale.x) > x_available)))
+      {
+        /* A line only wraps at a space after visible text (see #LineState::is_blank). */
+        BLI_assert(!ct->do_break || !layout.line.is_blank());
+        /* The visible end is on this line. */
+        BLI_assert(layout.line.visible_end.char_nr <= layout.line.char_nr);
+        BLI_assert(layout.line.visible_end.wspace_nr <= layout.line.wspace_nr);
+
+        /* Trailing blank-space hangs past the end of a line wrapped at a space.
+         * Other lines hang all of it when it doesn't fit, as LibreOffice does
+         * (CSS aligns blank-space up to the edge of the box instead). */
+        line_end_x = MARGIN_X_MIN + layout.line.visible_end.width;
+        width_char_nr = layout.line.visible_end.char_nr;
+        wspace_nr = layout.line.visible_end.wspace_nr;
+      }
 
       lineinfo[lnr].x_min = line_end_x - tb_scale.x;
       lineinfo[lnr].x_max = tb_scale.w;
       lineinfo[lnr].char_nr = layout.line.char_nr;
-      lineinfo[lnr].wspace_nr = layout.line.wspace_nr;
+      lineinfo[lnr].wspace_nr = wspace_nr;
       lineinfo[lnr].width_char_nr = width_char_nr;
       lineinfo[lnr].x_end_relative = line_end_x - layout.offset.x;
 
@@ -1194,7 +1221,8 @@ static bool vfont_to_curve(Object *ob,
                                XTRAX_WITH_CHAR_WIDTH(twidth);
       }
       else {
-        current_line_length += layout.line.width;
+        /* Trailing blank-space hangs past the end of the line, so it doesn't need to fit. */
+        current_line_length += layout.line.visible_end.width;
         longest_line_length = std::max(current_line_length, longest_line_length);
         current_line_length = 0.0f;
       }
@@ -1313,6 +1341,15 @@ static bool vfont_to_curve(Object *ob,
           sb->w = (layout.offset.x * font_size) - sb->w;
         }
       }
+
+      if (!is_space) {
+        layout.line.visible_end = {
+            /*index*/ i,
+            /*width*/ layout.line.width,
+            /*char_nr*/ layout.line.char_nr,
+            /*wspace_nr*/ layout.line.wspace_nr,
+        };
+      }
     }
     ct++;
     i++;
@@ -1336,6 +1373,18 @@ static bool vfont_to_curve(Object *ob,
       ef->select_char_info_flag &= info->flag;
     }
   }
+
+  /* Return true for characters past the line's width (see #TempLineInfo::width_char_nr):
+   * trailing blank-space that hangs past the end of the line & the character that ends it,
+   * unless it's a hyphen the line wraps at. */
+  auto char_is_past_line_width_fn = [mem, chartransdata, lineinfo](const int char_index) -> bool {
+    const CharTrans &char_ct = chartransdata[char_index];
+    const bool result = char_ct.charnr >= lineinfo[char_ct.linenr].width_char_nr;
+    /* Visible characters are always within the line's width. */
+    BLI_assert(!result || ELEM(mem[char_index], ' ', '\t', '\n', '\0'));
+    UNUSED_VARS_NDEBUG(mem);
+    return result;
+  };
 
   if (cu.spacemode != CU_ALIGN_X_LEFT) {
     ct = chartransdata;
@@ -1375,7 +1424,10 @@ static bool vfont_to_curve(Object *ob,
         }
       }
       for (i = 0; i <= slen; i++) {
-        ct->offset.x += ct->charnr * lineinfo[ct->linenr].x_min;
+        li = &lineinfo[ct->linenr];
+        /* Characters past the line's width (see #TempLineInfo::width_char_nr)
+         * move with the end of the line. */
+        ct->offset.x += std::min(int(ct->charnr), li->width_char_nr) * li->x_min;
         ct++;
       }
     }
@@ -1389,11 +1441,12 @@ static bool vfont_to_curve(Object *ob,
         }
 
         if ((mem[j] != '\n') && (chartransdata[j].do_break != 0)) {
-          /* Skip terminator spaces (those that became the wrap break point):
+          /* Skip spaces that hang past the end of the line (see #TempLineInfo::width_char_nr),
+           * including terminator spaces (those that became the wrap break point):
            * they were removed from `wspace_nr` so they don't receive slack
            * and dividing by `wspace_nr` here would be a divide-by-zero on
            * lines whose only space was consumed by the wrap. */
-          if (mem[i] == ' ' && chartransdata[i].do_break == 0) {
+          if (mem[i] == ' ' && !char_is_past_line_width_fn(i)) {
             TempLineInfo *li;
 
             li = &lineinfo[ct->linenr];
@@ -1524,7 +1577,9 @@ static bool vfont_to_curve(Object *ob,
         const CharTrans *last_char_line = &chartransdata[char_idx_offset + line->char_nr];
 
         bounds->xmin = min_ff(bounds->xmin, first_char_line->offset.x);
-        bounds->xmax = max_ff(bounds->xmax, last_char_line->offset.x);
+        /* Exclude trailing blank-space that hangs past the end of the line,
+         * otherwise the bounds can reach into a neighboring text-box. */
+        bounds->xmax = max_ff(bounds->xmax, last_char_line->offset.x + line->x_end_relative);
         char_idx_offset += line->char_nr + 1;
       }
       /* Move the bounds into a space compatible with `cursor_location`. */

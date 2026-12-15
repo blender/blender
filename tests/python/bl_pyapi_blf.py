@@ -2935,6 +2935,19 @@ class TestTextOnCurve(TestImageComparison_MixIn, unittest.TestCase):
             with_context_fn=_line,
             align_x='CENTER',
         ),
+        # The longest line must be centered on the path without its (hanging) trailing blank-space.
+        # Use 2 trailing spaces, a single space starts where the visible text ends,
+        # so including it wouldn't change the length of the line.
+        CaseVFont(
+            name="line_wrap_trailing_spaces_align_center",
+            text="Whiskey   Kilo",
+            size=(212, 131),
+            expected_dimensions=(2.665522, 1.528846),
+            position_offset=(-182.3, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 2.5, 0.0)],
+            with_context_fn=_line,
+            align_x='CENTER',
+        ),
     ]
 
 
@@ -3144,6 +3157,92 @@ class TestTextBoxes(TestImageComparison_MixIn, unittest.TestCase):
             expected_dimensions=(1.783654, 1.686813),
             position_offset=(9.8, 93.9),
             text_boxes=[TextBox(0.0, 0.0, 2.4, 0.0)],
+        ),
+        # Trailing blank-space on a wrapped line hangs past the end of the line,
+        # aligning the visible text with the edge of the box.
+        CaseVFont(
+            name="wrap_trailing_spaces_align_right",
+            text="Hotel Kilo  Mike",
+            size=(237, 131),
+            expected_dimensions=(3.008929, 1.528846),
+            position_offset=(-58.8, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 4.0, 0.0)],
+            align_x='RIGHT',
+        ),
+        CaseVFont(
+            name="wrap_trailing_spaces_align_justify",
+            text="Hotel Kilo  Mike",
+            size=(301, 131),
+            expected_dimensions=(3.896291, 1.528846),
+            position_offset=(5.2, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 4.0, 0.0)],
+            align_x='JUSTIFY',
+        ),
+        CaseVFont(
+            name="wrap_trailing_spaces_align_flush",
+            text="Hotel Kilo  Mike",
+            size=(301, 131),
+            expected_dimensions=(3.898352, 1.528846),
+            position_offset=(5.2, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 4.0, 0.0)],
+            align_x='FLUSH',
+        ),
+        CaseVFont(
+            name="wrap_trailing_tab_align_right",
+            text="Hotel\t Mike",
+            size=(138, 131),
+            expected_dimensions=(1.635302, 1.528846),
+            position_offset=(-85.7, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 3.0, 0.0)],
+            align_x='RIGHT',
+        ),
+        # Blank-space past the edge of the box hangs instead of wrapping,
+        # so the next line doesn't start with the rest of a run of spaces.
+        CaseVFont(
+            name="wrap_spaces_overflowing",
+            text="Hotel.  Mike",
+            size=(150, 131),
+            expected_dimensions=(1.804945, 1.528846),
+            position_offset=(5.2, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 1.95, 0.0)],
+        ),
+        # Lines also aren't added for blank-space before a new-line or at the end of the text.
+        CaseVFont(
+            name="trailing_spaces_overflowing",
+            text="Hotel      \nMike      ",
+            size=(137, 131),
+            expected_dimensions=(1.611950, 1.528846),
+            position_offset=(5.2, 82.5),
+            text_boxes=[TextBox(0.0, 0.0, 1.95, 0.0)],
+        ),
+        # Before a new-line, blank-space is aligned when it fits, otherwise all of it hangs.
+        CaseVFont(
+            name="trailing_spaces_overflowing_align_right",
+            text="Hotel \nHotel      \nMike",
+            size=(151, 203),
+            expected_dimensions=(1.813874, 2.528846),
+            position_offset=(2.7, 154.5),
+            text_boxes=[TextBox(0.0, 0.0, 1.95, 0.0)],
+            align_x='RIGHT',
+        ),
+        # A single word scales to fit when followed by blank-space or ending with a hyphen.
+        CaseVFont(
+            name="scale_to_fit_trailing_spaces",
+            text="Supercalifragilistic   ",
+            size=(163, 37),
+            expected_dimensions=(1.980467, 0.233694),
+            position_offset=(9.1, 14.0),
+            text_boxes=[TextBox(0.0, 0.0, 2.0, 1.0)],
+            overflow='SCALE',
+        ),
+        CaseVFont(
+            name="scale_to_fit_trailing_hyphen",
+            text="Supercalifragilistic-",
+            size=(163, 37),
+            expected_dimensions=(1.979603, 0.225261),
+            position_offset=(9.2, 13.9),
+            text_boxes=[TextBox(0.0, 0.0, 2.0, 1.0)],
+            overflow='SCALE',
         ),
     ]
 
