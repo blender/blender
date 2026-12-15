@@ -68,25 +68,29 @@ ImBuf *IMB_font_preview(const char *filepath,
   float name_w;
   float name_h;
   BLF_width_and_height(style, sample, &name_w, &name_h);
-  const float scale = float(width) / name_w * 0.98f;
-  style.size = scale * 50.0f;
-  name_w *= scale;
-  name_h *= scale;
+  ImBuf *ibuf = nullptr;
+  /* Unlikely but possible when none of the glyphs can be drawn, see: #167687. */
+  if (name_w > 0.0f && name_h > 0.0f) {
+    const float scale = float(width) / name_w * 0.98f;
+    style.size = scale * 50.0f;
+    name_w *= scale;
+    name_h *= scale;
 
-  const int height = int(name_h * 1.8f);
-  ImBuf *ibuf = IMB_allocImBuf(width, height, ImBufFlags::ByteData);
-  /* fill with white and zero alpha */
-  const float col[4] = {1.0f, 1.0f, 1.0f, 0.0f};
-  IMB_rectfill(ibuf, col);
+    const int height = int(name_h * 1.8f);
+    ibuf = IMB_allocImBuf(width, height, ImBufFlags::ByteData);
+    /* Fill with white and zero alpha. */
+    const float col[4] = {1.0f, 1.0f, 1.0f, 0.0f};
+    IMB_rectfill(ibuf, col);
 
-  BLFBuffer buffer;
-  buffer.byte_data = ibuf->byte_data_for_write();
-  buffer.size = int2(width, height);
+    BLFBuffer buffer;
+    buffer.byte_data = ibuf->byte_data_for_write();
+    buffer.size = int2(width, height);
 
-  BLFDrawParams params;
-  params.position = float3(0.0f, height * 0.3f, 0.0f);
-  params.color = float4(color);
-  BLF_draw_buffer(style, params, buffer, sample);
+    BLFDrawParams params;
+    params.position = float3(0.0f, height * 0.3f, 0.0f);
+    params.color = float4(color);
+    BLF_draw_buffer(style, params, buffer, sample);
+  }
 
   BLF_unload(font_id);
 

@@ -1151,8 +1151,12 @@ static Block *alert_create(bContext *C, ARegion *region, void *user_data)
     /* Clear so the OK button is left alone. */
     block_func_set(block, nullptr, nullptr, nullptr);
 
-    const float pad = std::max((1.0f - ((200.0f * UI_SCALE_FAC) / float(text_width))) / 2.0f,
-                               0.01f);
+    const float pad_min = 0.01f;
+    /* Zero width is unlikely but possible when none of the glyphs can be drawn, see: #167687. */
+    const float pad = (text_width > 0) ?
+                          std::max((1.0f - ((200.0f * UI_SCALE_FAC) / float(text_width))) / 2.0f,
+                                   pad_min) :
+                          pad_min;
     Layout &split = layout.split(pad, true);
     split.column(true);
     Layout &buttons = split.split(1.0f - (pad * 2.0f), true);

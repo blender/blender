@@ -283,14 +283,27 @@ void BLF_boundbox(const BLFStyle &style, StringRef str, rcti *r_box, ResultBLF *
     ATTR_NONNULL(3);
 
 /**
- * Width and height of the string bounding box.
+ * Width of the string bounding box.
+ *
+ * \note May be zero, see #BLF_width_and_height.
  */
 float BLF_width(const BLFStyle &style,
                 StringRef str,
                 ResultBLF *r_info = nullptr) ATTR_WARN_UNUSED_RESULT;
+/**
+ * Height of the string bounding box.
+ *
+ * \note May be zero, see #BLF_width_and_height.
+ */
 float BLF_height(const BLFStyle &style,
                  StringRef str,
                  ResultBLF *r_info = nullptr) ATTR_WARN_UNUSED_RESULT;
+/**
+ * Width and height of the string bounding box.
+ *
+ * \note May be zero for non-empty strings, depending on the font (see: #167687).
+ * \note Blank-space (empty glyphs) have no height.
+ */
 void BLF_width_and_height(const BLFStyle &style, StringRef str, float *r_width, float *r_height)
     ATTR_NONNULL(3, 4);
 
