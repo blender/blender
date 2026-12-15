@@ -241,6 +241,14 @@ class SocketTooltipBuilder {
     if (socket_decl &&
         socket_decl->default_input_type != NodeDefaultInputType::NODE_DEFAULT_INPUT_VALUE)
     {
+      if (!nodes::node_tree_type_supports_default_input_type(eNodeTree_Type(tree_.type),
+                                                             socket_decl->default_input_type))
+      {
+        /* The implicit input isn't used in this tree type. For example, texture nodes in shader
+         * trees use coordinates that depend on the node and render engine, not a position field.
+         * The actual value isn't known here, so don't show one. */
+        return;
+      }
       this->start_block(TooltipBlockType::Value);
       build_tooltip_value_implicit_default(socket_decl->default_input_type);
       return;
