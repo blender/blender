@@ -150,6 +150,10 @@ void ED_space_image_viewer_activate(Main *bmain, Scene &scene)
     if (WM_window_get_active_scene(&win) != &scene) {
       continue;
     }
+    /* Keep the render window showing the render result. */
+    if (WM_window_is_temp_screen(&win)) {
+      continue;
+    }
 
     /* Show the active viewer in one Render Viewer, if none shows it yet. */
     const bScreen *screen = WM_window_get_active_screen(&win);
