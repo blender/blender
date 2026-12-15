@@ -1287,8 +1287,7 @@ struct Preprocessor {
       return expression_parser.eval() != 0;
     }
     catch (const std::exception &e) {
-      std::cout << "\"" << lex_.substr(start, end) << "\" > \"" << expand->str() << "\" ";
-      std::cerr << "Error: " << e.what() << "\n";
+      error_handler_.report(start, std::string("Invalid condition expression: ") + e.what());
       return false;
     }
   }
