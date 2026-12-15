@@ -773,7 +773,7 @@ static void rna_def_collection_exporters(BlenderRNA *brna, rna::CollectionProper
       .label("Type")
       .description("The type of export handler to add")
       .items(rna_enum_dummy_DEFAULT_items)
-      .funcs(nullptr, nullptr, "rna_CollectionExport_type_itemf")
+      .items_func("rna_CollectionExport_type_itemf")
       .enum_no_context()
       .required();
   func.add_string("name").label("Name").description("Name of the new export handler");

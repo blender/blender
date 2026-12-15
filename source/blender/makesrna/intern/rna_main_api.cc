@@ -1199,7 +1199,7 @@ void RNA_def_main_node_groups(BlenderRNA *brna, rna::CollectionPropertyBuilder c
       .label("Type")
       .description("The type of node_group to add")
       .items(rna_enum_dummy_DEFAULT_items)
-      .funcs(nullptr, nullptr, "rna_Main_nodetree_type_itemf")
+      .items_func("rna_Main_nodetree_type_itemf")
       .enum_no_context()
       .required();
   /* return type */

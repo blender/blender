@@ -146,7 +146,7 @@ void RNA_api_workspace_tool(rna::StructBuilder srna)
   func.add_string("gizmo_group").label("Gizmo Group").maxlength(MAX_NAME);
   func.add_enum("brush_type")
       .items(rna_enum_dummy_NULL_items)
-      .funcs(nullptr, nullptr, "rna_WorkSpaceTool_brush_type_itemf")
+      .items_func("rna_WorkSpaceTool_brush_type_itemf")
       .default_value(-1)
       .label("Brush Type")
       .description("Limit this tool to a specific type of brush");

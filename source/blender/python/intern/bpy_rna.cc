@@ -10726,7 +10726,7 @@ static PyObject *pyrna_register_class(PyObject * /*self*/, PyObject *py_class)
         srna_new, RNA_property_identifier(parent_name_prop));
     if (name_prop && name_prop != parent_name_prop && RNA_property_type(name_prop) == PROP_STRING)
     {
-      rna::StringPropertyBuilder(srna_new, nullptr, name_prop).name_property(true);
+      rna::StringPropertyBuilder(srna_new, name_prop).name_property(true);
     }
     else if (name_prop == RNA_struct_name_property(RNA_PropertyGroup)) {
       /* The `name` property inherited from 'PropertyGroup' is read-only, to avoid issues

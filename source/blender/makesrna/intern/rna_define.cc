@@ -1079,16 +1079,16 @@ rna::StructBuilder &rna::StructBuilder::sdna_from(const char *structname, const 
 
 rna::StringPropertyBuilder &rna::StringPropertyBuilder::name_property(const bool allow_replace)
 {
-  BLI_assert(srna_);
-  if (srna_->nameproperty != nullptr && !allow_replace) {
+  BLI_assert(owner_);
+  if (owner_->nameproperty != nullptr && !allow_replace) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", name property is already set.",
-               srna_->identifier.c_str(),
+               owner_->identifier.c_str(),
                prop_->identifier.c_str());
     DefRNA.error = true;
   }
   else {
-    srna_->nameproperty = prop_;
+    owner_->nameproperty = prop_;
   }
   return *this;
 }
@@ -1602,19 +1602,19 @@ static PropertyRNA *rna_def_array_property(StructOrFunctionRNA *cont,
 rna::BoolPropertyBuilder rna::StructBuilder::add_bool(const UString identifier,
                                                       const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_scalar_property(srna_, identifier, PROP_BOOLEAN, subtype)};
+  return {srna_, rna_def_scalar_property(srna_, identifier, PROP_BOOLEAN, subtype)};
 }
 
 rna::IntPropertyBuilder rna::StructBuilder::add_int(const UString identifier,
                                                     const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_scalar_property(srna_, identifier, PROP_INT, subtype)};
+  return {srna_, rna_def_scalar_property(srna_, identifier, PROP_INT, subtype)};
 }
 
 rna::FloatPropertyBuilder rna::StructBuilder::add_float(const UString identifier,
                                                         const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_scalar_property(srna_, identifier, PROP_FLOAT, subtype)};
+  return {srna_, rna_def_scalar_property(srna_, identifier, PROP_FLOAT, subtype)};
 }
 
 rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const UString identifier,
@@ -1628,8 +1628,7 @@ rna::BoolArrayPropertyBuilder rna::StructBuilder::add_bool_array(const UString i
                                                                  const Span<int> lengths,
                                                                  const PropertySubType subtype)
 {
-  return {
-      srna_, nullptr, rna_def_array_property(srna_, identifier, PROP_BOOLEAN, subtype, lengths)};
+  return {srna_, rna_def_array_property(srna_, identifier, PROP_BOOLEAN, subtype, lengths)};
 }
 
 rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const UString identifier,
@@ -1643,7 +1642,7 @@ rna::IntArrayPropertyBuilder rna::StructBuilder::add_int_array(const UString ide
                                                                const Span<int> lengths,
                                                                const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_array_property(srna_, identifier, PROP_INT, subtype, lengths)};
+  return {srna_, rna_def_array_property(srna_, identifier, PROP_INT, subtype, lengths)};
 }
 
 rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const UString identifier,
@@ -1657,19 +1656,19 @@ rna::FloatArrayPropertyBuilder rna::StructBuilder::add_float_array(const UString
                                                                    const Span<int> lengths,
                                                                    const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_array_property(srna_, identifier, PROP_FLOAT, subtype, lengths)};
+  return {srna_, rna_def_array_property(srna_, identifier, PROP_FLOAT, subtype, lengths)};
 }
 
 rna::StringPropertyBuilder rna::StructBuilder::add_string(const UString identifier,
                                                           const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_STRING, subtype)};
+  return {srna_, rna_def_property(srna_, identifier, PROP_STRING, subtype)};
 }
 
 rna::EnumPropertyBuilder rna::StructBuilder::add_enum(const UString identifier,
                                                       const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_ENUM, subtype)};
+  return {srna_, rna_def_property(srna_, identifier, PROP_ENUM, subtype)};
 }
 
 rna::EnumPropertyBuilder rna::StructBuilder::add_enum_flag(const UString identifier,
@@ -1677,126 +1676,123 @@ rna::EnumPropertyBuilder rna::StructBuilder::add_enum_flag(const UString identif
 {
   PropertyRNA *prop = rna_def_property(srna_, identifier, PROP_ENUM, subtype);
   prop->flag |= PROP_ENUM_FLAG;
-  return {srna_, nullptr, prop};
+  return {srna_, prop};
 }
 
 rna::PointerPropertyBuilder rna::StructBuilder::add_pointer(const UString identifier,
                                                             const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_POINTER, subtype)};
+  return {srna_, rna_def_property(srna_, identifier, PROP_POINTER, subtype)};
 }
 
 rna::CollectionPropertyBuilder rna::StructBuilder::add_collection(const UString identifier,
                                                                   const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_property(srna_, identifier, PROP_COLLECTION, subtype)};
+  return {srna_, rna_def_property(srna_, identifier, PROP_COLLECTION, subtype)};
 }
 
 rna::PropertyBuilder rna::StructBuilder::add_property(const UString identifier,
                                                       const PropertyType type,
                                                       const PropertySubType subtype)
 {
-  return {srna_, nullptr, rna_def_property(srna_, identifier, type, subtype)};
+  return {srna_, rna_def_property(srna_, identifier, type, subtype)};
 }
 
-rna::BoolPropertyBuilder rna::FunctionBuilder::add_bool(const UString identifier,
-                                                        const PropertySubType subtype)
+rna::BoolParameterBuilder rna::FunctionBuilder::add_bool(const UString identifier,
+                                                         const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_property(func_, identifier, PROP_BOOLEAN, subtype)};
+  return {func_, rna_def_property(func_, identifier, PROP_BOOLEAN, subtype)};
 }
 
-rna::IntPropertyBuilder rna::FunctionBuilder::add_int(const UString identifier,
-                                                      const PropertySubType subtype)
+rna::IntParameterBuilder rna::FunctionBuilder::add_int(const UString identifier,
+                                                       const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_property(func_, identifier, PROP_INT, subtype)};
+  return {func_, rna_def_property(func_, identifier, PROP_INT, subtype)};
 }
 
-rna::FloatPropertyBuilder rna::FunctionBuilder::add_float(const UString identifier,
-                                                          const PropertySubType subtype)
+rna::FloatParameterBuilder rna::FunctionBuilder::add_float(const UString identifier,
+                                                           const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_property(func_, identifier, PROP_FLOAT, subtype)};
+  return {func_, rna_def_property(func_, identifier, PROP_FLOAT, subtype)};
 }
 
-rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const UString identifier,
-                                                                   const int length,
-                                                                   const PropertySubType subtype)
+rna::BoolArrayParameterBuilder rna::FunctionBuilder::add_bool_array(const UString identifier,
+                                                                    const int length,
+                                                                    const PropertySubType subtype)
 {
   return add_bool_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const UString identifier,
-                                                                   const Span<int> lengths,
-                                                                   const PropertySubType subtype)
+rna::BoolArrayParameterBuilder rna::FunctionBuilder::add_bool_array(const UString identifier,
+                                                                    const Span<int> lengths,
+                                                                    const PropertySubType subtype)
 {
-  return {
-      nullptr, func_, rna_def_array_property(func_, identifier, PROP_BOOLEAN, subtype, lengths)};
+  return {func_, rna_def_array_property(func_, identifier, PROP_BOOLEAN, subtype, lengths)};
 }
 
-rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const UString identifier,
-                                                                 const int length,
-                                                                 const PropertySubType subtype)
+rna::IntArrayParameterBuilder rna::FunctionBuilder::add_int_array(const UString identifier,
+                                                                  const int length,
+                                                                  const PropertySubType subtype)
 {
   return add_int_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const UString identifier,
-                                                                 const Span<int> lengths,
-                                                                 const PropertySubType subtype)
+rna::IntArrayParameterBuilder rna::FunctionBuilder::add_int_array(const UString identifier,
+                                                                  const Span<int> lengths,
+                                                                  const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_array_property(func_, identifier, PROP_INT, subtype, lengths)};
+  return {func_, rna_def_array_property(func_, identifier, PROP_INT, subtype, lengths)};
 }
 
-rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const UString identifier,
-                                                                     const int length,
-                                                                     const PropertySubType subtype)
+rna::FloatArrayParameterBuilder rna::FunctionBuilder::add_float_array(
+    const UString identifier, const int length, const PropertySubType subtype)
 {
   return add_float_array(identifier, Span<int>(&length, 1), subtype);
 }
 
-rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const UString identifier,
-                                                                     const Span<int> lengths,
-                                                                     const PropertySubType subtype)
+rna::FloatArrayParameterBuilder rna::FunctionBuilder::add_float_array(
+    const UString identifier, const Span<int> lengths, const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_array_property(func_, identifier, PROP_FLOAT, subtype, lengths)};
+  return {func_, rna_def_array_property(func_, identifier, PROP_FLOAT, subtype, lengths)};
 }
 
-rna::StringPropertyBuilder rna::FunctionBuilder::add_string(const UString identifier,
-                                                            const PropertySubType subtype)
-{
-  return {nullptr, func_, rna_def_property(func_, identifier, PROP_STRING, subtype)};
-}
-
-rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum(const UString identifier,
-                                                        const PropertySubType subtype)
-{
-  return {nullptr, func_, rna_def_property(func_, identifier, PROP_ENUM, subtype)};
-}
-
-rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum_flag(const UString identifier,
+rna::StringParameterBuilder rna::FunctionBuilder::add_string(const UString identifier,
                                                              const PropertySubType subtype)
+{
+  return {func_, rna_def_property(func_, identifier, PROP_STRING, subtype)};
+}
+
+rna::EnumParameterBuilder rna::FunctionBuilder::add_enum(const UString identifier,
+                                                         const PropertySubType subtype)
+{
+  return {func_, rna_def_property(func_, identifier, PROP_ENUM, subtype)};
+}
+
+rna::EnumParameterBuilder rna::FunctionBuilder::add_enum_flag(const UString identifier,
+                                                              const PropertySubType subtype)
 {
   PropertyRNA *prop = rna_def_property(func_, identifier, PROP_ENUM, subtype);
   prop->flag |= PROP_ENUM_FLAG;
-  return {nullptr, func_, prop};
+  return {func_, prop};
 }
 
-rna::PointerPropertyBuilder rna::FunctionBuilder::add_pointer(const UString identifier,
-                                                              const PropertySubType subtype)
+rna::PointerParameterBuilder rna::FunctionBuilder::add_pointer(const UString identifier,
+                                                               const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_property(func_, identifier, PROP_POINTER, subtype)};
+  return {func_, rna_def_property(func_, identifier, PROP_POINTER, subtype)};
 }
 
-rna::CollectionPropertyBuilder rna::FunctionBuilder::add_collection(const UString identifier,
-                                                                    const PropertySubType subtype)
+rna::CollectionParameterBuilder rna::FunctionBuilder::add_collection(const UString identifier,
+                                                                     const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_property(func_, identifier, PROP_COLLECTION, subtype)};
+  return {func_, rna_def_property(func_, identifier, PROP_COLLECTION, subtype)};
 }
 
-rna::PropertyBuilder rna::FunctionBuilder::add_property(const UString identifier,
-                                                        const PropertyType type,
-                                                        const PropertySubType subtype)
+rna::ParameterBuilder rna::FunctionBuilder::add_property(const UString identifier,
+                                                         const PropertyType type,
+                                                         const PropertySubType subtype)
 {
-  return {nullptr, func_, rna_def_property(func_, identifier, type, subtype)};
+  return {func_, rna_def_property(func_, identifier, type, subtype)};
 }
 
 rna::BoolPropertyBuilder rna::StructBuilder::add_bool(const char *identifier,
@@ -1896,176 +1892,173 @@ rna::PropertyBuilder rna::StructBuilder::add_property(const char *identifier,
   return add_property(UString(identifier), type, subtype);
 }
 
-rna::BoolPropertyBuilder rna::FunctionBuilder::add_bool(const char *identifier,
-                                                        const PropertySubType subtype)
+rna::BoolParameterBuilder rna::FunctionBuilder::add_bool(const char *identifier,
+                                                         const PropertySubType subtype)
 {
   return add_bool(UString(identifier), subtype);
 }
 
-rna::IntPropertyBuilder rna::FunctionBuilder::add_int(const char *identifier,
-                                                      const PropertySubType subtype)
+rna::IntParameterBuilder rna::FunctionBuilder::add_int(const char *identifier,
+                                                       const PropertySubType subtype)
 {
   return add_int(UString(identifier), subtype);
 }
 
-rna::FloatPropertyBuilder rna::FunctionBuilder::add_float(const char *identifier,
-                                                          const PropertySubType subtype)
+rna::FloatParameterBuilder rna::FunctionBuilder::add_float(const char *identifier,
+                                                           const PropertySubType subtype)
 {
   return add_float(UString(identifier), subtype);
 }
 
-rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
-                                                                   const int length,
-                                                                   const PropertySubType subtype)
+rna::BoolArrayParameterBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
+                                                                    const int length,
+                                                                    const PropertySubType subtype)
 {
   return add_bool_array(UString(identifier), length, subtype);
 }
 
-rna::BoolArrayPropertyBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
-                                                                   const Span<int> lengths,
-                                                                   const PropertySubType subtype)
+rna::BoolArrayParameterBuilder rna::FunctionBuilder::add_bool_array(const char *identifier,
+                                                                    const Span<int> lengths,
+                                                                    const PropertySubType subtype)
 {
   return add_bool_array(UString(identifier), lengths, subtype);
 }
 
-rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
-                                                                 const int length,
-                                                                 const PropertySubType subtype)
+rna::IntArrayParameterBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
+                                                                  const int length,
+                                                                  const PropertySubType subtype)
 {
   return add_int_array(UString(identifier), length, subtype);
 }
 
-rna::IntArrayPropertyBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
-                                                                 const Span<int> lengths,
-                                                                 const PropertySubType subtype)
+rna::IntArrayParameterBuilder rna::FunctionBuilder::add_int_array(const char *identifier,
+                                                                  const Span<int> lengths,
+                                                                  const PropertySubType subtype)
 {
   return add_int_array(UString(identifier), lengths, subtype);
 }
 
-rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const char *identifier,
-                                                                     const int length,
-                                                                     const PropertySubType subtype)
+rna::FloatArrayParameterBuilder rna::FunctionBuilder::add_float_array(
+    const char *identifier, const int length, const PropertySubType subtype)
 {
   return add_float_array(UString(identifier), length, subtype);
 }
 
-rna::FloatArrayPropertyBuilder rna::FunctionBuilder::add_float_array(const char *identifier,
-                                                                     const Span<int> lengths,
-                                                                     const PropertySubType subtype)
+rna::FloatArrayParameterBuilder rna::FunctionBuilder::add_float_array(
+    const char *identifier, const Span<int> lengths, const PropertySubType subtype)
 {
   return add_float_array(UString(identifier), lengths, subtype);
 }
 
-rna::StringPropertyBuilder rna::FunctionBuilder::add_string(const char *identifier,
-                                                            const PropertySubType subtype)
+rna::StringParameterBuilder rna::FunctionBuilder::add_string(const char *identifier,
+                                                             const PropertySubType subtype)
 {
   return add_string(UString(identifier), subtype);
 }
 
-rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum(const char *identifier,
-                                                        const PropertySubType subtype)
+rna::EnumParameterBuilder rna::FunctionBuilder::add_enum(const char *identifier,
+                                                         const PropertySubType subtype)
 {
   return add_enum(UString(identifier), subtype);
 }
 
-rna::EnumPropertyBuilder rna::FunctionBuilder::add_enum_flag(const char *identifier,
-                                                             const PropertySubType subtype)
+rna::EnumParameterBuilder rna::FunctionBuilder::add_enum_flag(const char *identifier,
+                                                              const PropertySubType subtype)
 {
   return add_enum_flag(UString(identifier), subtype);
 }
 
-rna::PointerPropertyBuilder rna::FunctionBuilder::add_pointer(const char *identifier,
-                                                              const PropertySubType subtype)
+rna::PointerParameterBuilder rna::FunctionBuilder::add_pointer(const char *identifier,
+                                                               const PropertySubType subtype)
 {
   return add_pointer(UString(identifier), subtype);
 }
 
-rna::CollectionPropertyBuilder rna::FunctionBuilder::add_collection(const char *identifier,
-                                                                    const PropertySubType subtype)
+rna::CollectionParameterBuilder rna::FunctionBuilder::add_collection(const char *identifier,
+                                                                     const PropertySubType subtype)
 {
   return add_collection(UString(identifier), subtype);
 }
 
-rna::PropertyBuilder rna::FunctionBuilder::add_property(const char *identifier,
-                                                        const PropertyType type,
-                                                        const PropertySubType subtype)
+rna::ParameterBuilder rna::FunctionBuilder::add_property(const char *identifier,
+                                                         const PropertyType type,
+                                                         const PropertySubType subtype)
 {
   return add_property(UString(identifier), type, subtype);
 }
 
 rna::BoolPropertyBuilder::BoolPropertyBuilder(PropertyRNA *prop)
-    : BoolPropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_BOOLEAN && prop->arraydimension == 0);
 }
 
-rna::IntPropertyBuilder::IntPropertyBuilder(PropertyRNA *prop)
-    : IntPropertyBuilderBase(nullptr, nullptr, prop)
+rna::IntPropertyBuilder::IntPropertyBuilder(PropertyRNA *prop) : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_INT && prop->arraydimension == 0);
 }
 
 rna::FloatPropertyBuilder::FloatPropertyBuilder(PropertyRNA *prop)
-    : FloatPropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_FLOAT && prop->arraydimension == 0);
 }
 
 rna::BoolArrayPropertyBuilder::BoolArrayPropertyBuilder(PropertyRNA *prop)
-    : BoolPropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_BOOLEAN && prop->arraydimension != 0);
 }
 
 rna::IntArrayPropertyBuilder::IntArrayPropertyBuilder(PropertyRNA *prop)
-    : IntPropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_INT && prop->arraydimension != 0);
 }
 
 rna::FloatArrayPropertyBuilder::FloatArrayPropertyBuilder(PropertyRNA *prop)
-    : FloatPropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_FLOAT && prop->arraydimension != 0);
 }
 
 rna::StringPropertyBuilder::StringPropertyBuilder(PropertyRNA *prop)
-    : PropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_STRING);
 }
 
 rna::EnumPropertyBuilder::EnumPropertyBuilder(PropertyRNA *prop)
-    : PropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_ENUM);
 }
 
 rna::PointerPropertyBuilder::PointerPropertyBuilder(PropertyRNA *prop)
-    : PropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_POINTER);
 }
 
 rna::CollectionPropertyBuilder::CollectionPropertyBuilder(PropertyRNA *prop)
-    : PropertyBuilderBase(nullptr, nullptr, prop)
+    : StructPropertyMixin(nullptr, prop)
 {
   BLI_assert(prop->type == PROP_COLLECTION);
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::flag(const PropertyFlag flag)
+static void property_flag(PropertyRNA *prop, const PropertyFlag flag)
 {
-  switch (prop_->type) {
+  switch (prop->type) {
     case PROP_ENUM: {
       /* In some cases the flag will have been set, ignore that case. */
-      if ((flag & PROP_ENUM_FLAG) && (prop_->flag & PROP_ENUM_FLAG) == 0) {
-        EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
+      if ((flag & PROP_ENUM_FLAG) && (prop->flag & PROP_ENUM_FLAG) == 0) {
+        EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
         if (!eprop->items.is_empty()) {
           StructRNA *srna = DefRNA.laststruct;
           CLOG_ERROR(&LOG,
                      "\"%s.%s\", PROP_ENUM_FLAG must be set before setting items",
                      srna->identifier.c_str(),
-                     prop_->identifier.c_str());
+                     prop->identifier.c_str());
           DefRNA.error = true;
         }
       }
@@ -2074,234 +2067,306 @@ template<typename Self> Self &rna::PropertyBuilderBase<Self>::flag(const Propert
       break;
   }
 
-  prop_->flag |= flag;
+  prop->flag |= flag;
   if (flag & PROP_ID_REFCOUNT) {
-    prop_->flag_internal |= PROP_INTERN_PTR_ID_REFCOUNT_FORCED;
+    prop->flag_internal |= PROP_INTERN_PTR_ID_REFCOUNT_FORCED;
   }
-  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::hide_from_ui_workaround()
+static void property_clear_flag(PropertyRNA *prop, const PropertyFlag flag)
+{
+  prop->flag &= ~flag;
+  if (flag & PROP_PTR_NO_OWNERSHIP) {
+    prop->flag_internal |= PROP_INTERN_PTR_OWNERSHIP_FORCED;
+  }
+  if (flag & PROP_ID_REFCOUNT) {
+    prop->flag_internal |= PROP_INTERN_PTR_ID_REFCOUNT_FORCED;
+  }
+}
+
+static void property_override_flag(PropertyRNA *prop, const PropertyOverrideFlag flag)
+{
+  prop->flag_override |= flag;
+}
+
+static void property_clear_override_flag(PropertyRNA *prop, const PropertyOverrideFlag flag)
+{
+  prop->flag_override &= ~flag;
+}
+
+static void property_set_flag(PropertyRNA *prop, const PropertyFlag flag, const bool value)
+{
+  if (value) {
+    property_flag(prop, flag);
+  }
+  else {
+    property_clear_flag(prop, flag);
+  }
+}
+
+static void property_set_override_flag(PropertyRNA *prop,
+                                       const PropertyOverrideFlag flag,
+                                       const bool value)
+{
+  if (value) {
+    property_override_flag(prop, flag);
+  }
+  else {
+    property_clear_override_flag(prop, flag);
+  }
+}
+
+static void property_parameter_flag(PropertyRNA *prop, const ParameterFlag flag)
+{
+  prop->flag_parameter |= flag;
+}
+
+template<typename Self> Self &rna::StructPropertyMixin<Self>::hide_from_ui_workaround()
 {
   /* Re-use the hidden flag.
    * This function is mainly used so it's clear that this is a workaround. */
-  return flag(PROP_HIDDEN);
-}
-
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::clear_flag(const PropertyFlag flag)
-{
-  prop_->flag &= ~flag;
-  if (flag & PROP_PTR_NO_OWNERSHIP) {
-    prop_->flag_internal |= PROP_INTERN_PTR_OWNERSHIP_FORCED;
-  }
-  if (flag & PROP_ID_REFCOUNT) {
-    prop_->flag_internal |= PROP_INTERN_PTR_ID_REFCOUNT_FORCED;
-  }
+  property_flag(prop(), PROP_HIDDEN);
   return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::editable(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::editable(const bool value)
 {
-  return value ? flag(PROP_EDITABLE) : clear_flag(PROP_EDITABLE);
+  property_set_flag(prop(), PROP_EDITABLE, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::animatable(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::animatable(const bool value)
 {
-  return value ? flag(PROP_ANIMATABLE) : clear_flag(PROP_ANIMATABLE);
+  property_set_flag(prop(), PROP_ANIMATABLE, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::hidden(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::hidden(const bool value)
 {
-  return value ? flag(PROP_HIDDEN) : clear_flag(PROP_HIDDEN);
+  property_set_flag(prop(), PROP_HIDDEN, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::skip_save(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::skip_save(const bool value)
 {
-  return value ? flag(PROP_SKIP_SAVE) : clear_flag(PROP_SKIP_SAVE);
+  property_set_flag(prop(), PROP_SKIP_SAVE, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::no_deg_update(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::no_deg_update(const bool value)
 {
-  return value ? flag(PROP_NO_DEG_UPDATE) : clear_flag(PROP_NO_DEG_UPDATE);
+  property_set_flag(prop(), PROP_NO_DEG_UPDATE, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::context_update(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::context_update(const bool value)
 {
-  return value ? flag(PROP_CONTEXT_UPDATE) : clear_flag(PROP_CONTEXT_UPDATE);
+  property_set_flag(prop(), PROP_CONTEXT_UPDATE, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::deg_sync_only(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::deg_sync_only(const bool value)
 {
-  return value ? flag(PROP_DEG_SYNC_ONLY) : clear_flag(PROP_DEG_SYNC_ONLY);
+  property_set_flag(prop(), PROP_DEG_SYNC_ONLY, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::skip_preset(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::skip_preset(const bool value)
 {
-  return value ? flag(PROP_SKIP_PRESET) : clear_flag(PROP_SKIP_PRESET);
+  property_set_flag(prop(), PROP_SKIP_PRESET, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::library_editable(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::library_editable(const bool value)
 {
-  return value ? flag(PROP_LIB_EXCEPTION) : clear_flag(PROP_LIB_EXCEPTION);
+  property_set_flag(prop(), PROP_LIB_EXCEPTION, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::idproperty(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::idproperty(const bool value)
 {
-  return value ? flag(PROP_IDPROPERTY) : clear_flag(PROP_IDPROPERTY);
+  property_set_flag(prop(), PROP_IDPROPERTY, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::force_geometry_eval(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::force_geometry_eval(const bool value)
 {
-  return value ? flag(PROP_FORCE_GEOMETRY_EVAL) : clear_flag(PROP_FORCE_GEOMETRY_EVAL);
+  property_set_flag(prop(), PROP_FORCE_GEOMETRY_EVAL, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::force_undo(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::force_undo(const bool value)
 {
-  return value ? flag(PROP_FORCE_UNDO) : clear_flag(PROP_FORCE_UNDO);
+  property_set_flag(prop(), PROP_FORCE_UNDO, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::registerable()
+template<typename Self> Self &rna::StructPropertyMixin<Self>::registerable()
 {
-  return flag(PROP_REGISTER);
+  property_flag(prop(), PROP_REGISTER);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::registerable_optional()
+template<typename Self> Self &rna::StructPropertyMixin<Self>::registerable_optional()
 {
-  return flag(PROP_REGISTER_OPTIONAL);
+  property_flag(prop(), PROP_REGISTER_OPTIONAL);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::overridable_library(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::overridable_library(const bool value)
 {
-  return value ? override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY) :
-                 clear_override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  property_set_override_flag(prop(), PROPOVERRIDE_OVERRIDABLE_LIBRARY, value);
+  return self();
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::override_no_comparison(const bool value)
+Self &rna::StructPropertyMixin<Self>::override_no_comparison(const bool value)
 {
-  return value ? override_flag(PROPOVERRIDE_NO_COMPARISON) :
-                 clear_override_flag(PROPOVERRIDE_NO_COMPARISON);
+  property_set_override_flag(prop(), PROPOVERRIDE_NO_COMPARISON, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::override_ignore(const bool value)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::override_ignore(const bool value)
 {
-  return value ? override_flag(PROPOVERRIDE_IGNORE) : clear_override_flag(PROPOVERRIDE_IGNORE);
+  property_set_override_flag(prop(), PROPOVERRIDE_IGNORE, value);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::required()
+template<typename Self> Self &rna::ParameterMixin<Self>::required()
 {
-  return parameter_flag(PARM_REQUIRED);
+  property_parameter_flag(prop(), PARM_REQUIRED);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::output()
+template<typename Self> Self &rna::ParameterMixin<Self>::output()
 {
-  return parameter_flag(PARM_OUTPUT);
+  property_parameter_flag(prop(), PARM_OUTPUT);
+  return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::pyfunc_register_optional()
+template<typename Self> Self &rna::ParameterMixin<Self>::pyfunc_register_optional()
 {
-  return parameter_flag(PARM_PYFUNC_REGISTER_OPTIONAL);
+  property_parameter_flag(prop(), PARM_PYFUNC_REGISTER_OPTIONAL);
+  return self();
 }
 
 /* Flags specific to property types. */
 
-template<typename Self> Self &rna::IntPropertyBuilderBase<Self>::proportional(const bool value)
+template<typename Self> Self &rna::IntBaseStructMixin<Self>::proportional(const bool value)
 {
-  return value ? flag(PROP_PROPORTIONAL) : clear_flag(PROP_PROPORTIONAL);
+  property_set_flag(prop(), PROP_PROPORTIONAL, value);
+  return self();
 }
 
-template<typename Self> Self &rna::IntPropertyBuilderBase<Self>::textedit_update(const bool value)
+template<typename Self> Self &rna::IntBaseStructMixin<Self>::textedit_update(const bool value)
 {
-  return value ? flag(PROP_TEXTEDIT_UPDATE) : clear_flag(PROP_TEXTEDIT_UPDATE);
+  property_set_flag(prop(), PROP_TEXTEDIT_UPDATE, value);
+  return self();
 }
 
-template<typename Self> Self &rna::FloatPropertyBuilderBase<Self>::proportional(const bool value)
+template<typename Self> Self &rna::FloatBaseStructMixin<Self>::proportional(const bool value)
 {
-  return value ? flag(PROP_PROPORTIONAL) : clear_flag(PROP_PROPORTIONAL);
+  property_set_flag(prop(), PROP_PROPORTIONAL, value);
+  return self();
 }
 
-template<typename Self>
-Self &rna::FloatPropertyBuilderBase<Self>::textedit_update(const bool value)
+template<typename Self> Self &rna::FloatBaseStructMixin<Self>::textedit_update(const bool value)
 {
-  return value ? flag(PROP_TEXTEDIT_UPDATE) : clear_flag(PROP_TEXTEDIT_UPDATE);
+  property_set_flag(prop(), PROP_TEXTEDIT_UPDATE, value);
+  return self();
 }
 
-rna::StringPropertyBuilder &rna::StringPropertyBuilder::never_null(const bool value)
+template<typename Self> Self &rna::StringMixin<Self>::never_null(const bool value)
 {
-  return value ? flag(PROP_NEVER_NULL) : clear_flag(PROP_NEVER_NULL);
+  property_set_flag(prop(), PROP_NEVER_NULL, value);
+  return self();
 }
 
 rna::StringPropertyBuilder &rna::StringPropertyBuilder::never_unlink(const bool value)
 {
-  return value ? flag(PROP_NEVER_UNLINK) : clear_flag(PROP_NEVER_UNLINK);
+  property_set_flag(prop_, PROP_NEVER_UNLINK, value);
+  return *this;
 }
 
 rna::StringPropertyBuilder &rna::StringPropertyBuilder::path_output(const bool value)
 {
-  return value ? flag(PROP_PATH_OUTPUT) : clear_flag(PROP_PATH_OUTPUT);
+  property_set_flag(prop_, PROP_PATH_OUTPUT, value);
+  return *this;
 }
 
-rna::StringPropertyBuilder &rna::StringPropertyBuilder::path_supports_blend_relative(
-    const bool value)
+template<typename Self>
+Self &rna::StringMixin<Self>::path_supports_blend_relative(const bool value)
 {
-  return value ? flag(PROP_PATH_SUPPORTS_BLEND_RELATIVE) :
-                 clear_flag(PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  property_set_flag(prop(), PROP_PATH_SUPPORTS_BLEND_RELATIVE, value);
+  return self();
 }
 
 rna::StringPropertyBuilder &rna::StringPropertyBuilder::path_supports_templates(const bool value)
 {
-  return value ? flag(PROP_PATH_SUPPORTS_TEMPLATES) : clear_flag(PROP_PATH_SUPPORTS_TEMPLATES);
+  property_set_flag(prop_, PROP_PATH_SUPPORTS_TEMPLATES, value);
+  return *this;
 }
 
 rna::StringPropertyBuilder &rna::StringPropertyBuilder::textedit_update(const bool value)
 {
-  return value ? flag(PROP_TEXTEDIT_UPDATE) : clear_flag(PROP_TEXTEDIT_UPDATE);
+  property_set_flag(prop_, PROP_TEXTEDIT_UPDATE, value);
+  return *this;
 }
 
-rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::enum_no_translate(const bool value)
+template<typename Self> Self &rna::EnumMixin<Self>::enum_no_translate(const bool value)
 {
-  return value ? flag(PROP_ENUM_NO_TRANSLATE) : clear_flag(PROP_ENUM_NO_TRANSLATE);
+  property_set_flag(prop(), PROP_ENUM_NO_TRANSLATE, value);
+  return self();
 }
 
-rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::enum_no_context(const bool value)
+template<typename Self> Self &rna::EnumMixin<Self>::enum_no_context(const bool value)
 {
-  return value ? flag(PROP_ENUM_NO_CONTEXT) : clear_flag(PROP_ENUM_NO_CONTEXT);
+  property_set_flag(prop(), PROP_ENUM_NO_CONTEXT, value);
+  return self();
 }
 
-rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::never_null(const bool value)
+template<typename Self> Self &rna::PointerMixin<Self>::never_null(const bool value)
 {
-  return value ? flag(PROP_NEVER_NULL) : clear_flag(PROP_NEVER_NULL);
+  property_set_flag(prop(), PROP_NEVER_NULL, value);
+  return self();
 }
 
 rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::never_unlink(const bool value)
 {
-  return value ? flag(PROP_NEVER_UNLINK) : clear_flag(PROP_NEVER_UNLINK);
+  property_set_flag(prop_, PROP_NEVER_UNLINK, value);
+  return *this;
 }
 
 rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::no_ownership(const bool value)
 {
-  return value ? flag(PROP_PTR_NO_OWNERSHIP) : clear_flag(PROP_PTR_NO_OWNERSHIP);
+  property_set_flag(prop_, PROP_PTR_NO_OWNERSHIP, value);
+  return *this;
 }
 
 rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::id_self_check(const bool value)
 {
-  return value ? flag(PROP_ID_SELF_CHECK) : clear_flag(PROP_ID_SELF_CHECK);
+  property_set_flag(prop_, PROP_ID_SELF_CHECK, value);
+  return *this;
 }
 
 rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::id_refcount(const bool value)
 {
-  return value ? flag(PROP_ID_REFCOUNT) : clear_flag(PROP_ID_REFCOUNT);
+  property_set_flag(prop_, PROP_ID_REFCOUNT, value);
+  return *this;
 }
 
-rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::rna_pointer()
+rna::PointerParameterBuilder &rna::PointerParameterBuilder::rna_pointer()
 {
-  return parameter_flag(PARM_RNAPTR);
+  property_parameter_flag(prop_, PARM_RNAPTR);
+  return *this;
 }
 
-rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::rna_pointer_ref()
+rna::PointerParameterBuilder &rna::PointerParameterBuilder::rna_pointer_ref()
 {
   /* #PROP_THICK_WRAP is set by default for pointer parameters, to store a copy. */
-  return parameter_flag(PARM_RNAPTR).clear_flag(PROP_THICK_WRAP);
+  property_parameter_flag(prop_, PARM_RNAPTR);
+  property_clear_flag(prop_, PROP_THICK_WRAP);
+  return *this;
 }
 
 /* Dynamic arrays and strings. */
@@ -2314,107 +2379,92 @@ static void rna_def_property_dynamic_array(PropertyRNA *prop, const char *getlen
   }
 }
 
-rna::BoolArrayPropertyBuilder &rna::BoolArrayPropertyBuilder::dynamic(const char *getlength)
+template<typename Self> Self &rna::BoolArrayMixin<Self>::dynamic(const char *getlength)
 {
-  rna_def_property_dynamic_array(prop_, getlength);
-  return *this;
+  rna_def_property_dynamic_array(prop(), getlength);
+  return self();
 }
 
-rna::IntArrayPropertyBuilder &rna::IntArrayPropertyBuilder::dynamic(const char *getlength)
+template<typename Self> Self &rna::IntArrayMixin<Self>::dynamic(const char *getlength)
 {
-  rna_def_property_dynamic_array(prop_, getlength);
-  return *this;
+  rna_def_property_dynamic_array(prop(), getlength);
+  return self();
 }
 
-rna::FloatArrayPropertyBuilder &rna::FloatArrayPropertyBuilder::dynamic(const char *getlength)
+template<typename Self> Self &rna::FloatArrayMixin<Self>::dynamic(const char *getlength)
 {
-  rna_def_property_dynamic_array(prop_, getlength);
-  return *this;
+  rna_def_property_dynamic_array(prop(), getlength);
+  return self();
 }
 
 rna::IntArrayPropertyBuilder &rna::IntArrayPropertyBuilder::py_copy()
 {
-  return flag(PROP_THICK_WRAP);
+  property_flag(prop_, PROP_THICK_WRAP);
+  return *this;
 }
 
 rna::FloatArrayPropertyBuilder &rna::FloatArrayPropertyBuilder::py_copy()
 {
-  return flag(PROP_THICK_WRAP);
+  property_flag(prop_, PROP_THICK_WRAP);
+  return *this;
 }
 
-rna::StringPropertyBuilder &rna::StringPropertyBuilder::buffer(const int maxlength)
+rna::StringParameterBuilder &rna::StringParameterBuilder::buffer(const int maxlength)
 {
-  return flag(PROP_THICK_WRAP).maxlength(maxlength);
+  property_flag(prop_, PROP_THICK_WRAP);
+  return this->maxlength(maxlength);
 }
 
-rna::StringPropertyBuilder &rna::StringPropertyBuilder::allocated()
+rna::StringParameterBuilder &rna::StringParameterBuilder::allocated()
 {
-  return flag(PROP_DYNAMIC);
+  property_flag(prop_, PROP_DYNAMIC);
+  return *this;
 }
 
 rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::never_null(const bool value)
 {
-  return value ? flag(PROP_NEVER_NULL) : clear_flag(PROP_NEVER_NULL);
+  property_set_flag(prop_, PROP_NEVER_NULL, value);
+  return *this;
 }
 
 rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::no_ownership(const bool value)
 {
-  return value ? flag(PROP_PTR_NO_OWNERSHIP) : clear_flag(PROP_PTR_NO_OWNERSHIP);
+  property_set_flag(prop_, PROP_PTR_NO_OWNERSHIP, value);
+  return *this;
 }
 
 rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::override_library_insertion(
     const bool value)
 {
-  return value ? override_flag(PROPOVERRIDE_LIBRARY_INSERTION) :
-                 clear_override_flag(PROPOVERRIDE_LIBRARY_INSERTION);
+  property_set_override_flag(prop_, PROPOVERRIDE_LIBRARY_INSERTION, value);
+  return *this;
 }
 
 rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::override_no_prop_name(
     const bool value)
 {
-  return value ? override_flag(PROPOVERRIDE_NO_PROP_NAME) :
-                 clear_override_flag(PROPOVERRIDE_NO_PROP_NAME);
+  property_set_override_flag(prop_, PROPOVERRIDE_NO_PROP_NAME, value);
+  return *this;
 }
 
-template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::override_flag(const PropertyOverrideFlag flag)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::tags(const int tags)
 {
-  prop_->flag_override |= flag;
+  prop()->tags |= tags;
   return self();
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::clear_override_flag(const PropertyOverrideFlag flag)
-{
-  prop_->flag_override &= ~flag;
-  return self();
-}
-
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::tags(const int tags)
-{
-  prop_->tags |= tags;
-  return self();
-}
-
-template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::parameter_flag(const ParameterFlag flag)
-{
-  prop_->flag_parameter |= flag;
-  return self();
-}
-
-template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::path_template_type(
+Self &rna::StructPropertyMixin<Self>::path_template_type(
     const PropertyPathTemplateType path_template_type)
 {
-  prop_->path_template_type = path_template_type;
+  prop()->path_template_type = path_template_type;
   return self();
 }
 
-template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::subtype(const PropertySubType subtype)
+template<typename Self, typename Owner>
+Self &rna::PropertyMixin<Self, Owner>::subtype(const PropertySubType subtype)
 {
-  prop_->subtype = subtype;
+  prop()->subtype = subtype;
   return self();
 }
 
@@ -2489,26 +2539,28 @@ void RNA_def_property_array_length_set(PropertyRNA *prop, const int length)
   rna_def_property_array(prop, length);
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::label(const char *label)
+template<typename Self, typename Owner>
+Self &rna::PropertyMixin<Self, Owner>::label(const char *label)
 {
-  prop_->name = label;
+  prop()->name = label;
   return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::description(const char *description)
+template<typename Self, typename Owner>
+Self &rna::PropertyMixin<Self, Owner>::description(const char *description)
 {
-  prop_->description = description;
+  prop()->description = description;
   return self();
 }
 
 #ifndef RNA_RUNTIME
-template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::deprecated(const char *note,
-                                                 const short version,
-                                                 const short removal_version)
+template<typename Self, typename Owner>
+Self &rna::PropertyMixin<Self, Owner>::deprecated(const char *note,
+                                                  const short version,
+                                                  const short removal_version)
 {
   StructRNA *srna = DefRNA.laststruct;
-  BLI_assert(prop_->deprecated == nullptr);
+  BLI_assert(prop()->deprecated == nullptr);
   BLI_assert(note != nullptr);
   BLI_assert(version > 0);
   BLI_assert(removal_version > version);
@@ -2525,7 +2577,7 @@ Self &rna::PropertyBuilderBase<Self>::deprecated(const char *note,
             "\nWARNING: \"%s.%s\" deprecation starting at %d.%d marks this property to be removed "
             "in the current Blender version!\n\n",
             srna->identifier.c_str(),
-            prop_->identifier.c_str(),
+            prop()->identifier.c_str(),
             version / 100,
             version % 100);
   }
@@ -2534,20 +2586,20 @@ Self &rna::PropertyBuilderBase<Self>::deprecated(const char *note,
   deprecated->note = note;
   deprecated->version = version;
   deprecated->removal_version = removal_version;
-  prop_->deprecated = deprecated;
+  prop()->deprecated = deprecated;
   return self();
 }
 #endif
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::icon(const int icon, const int consecutive)
+Self &rna::StructPropertyMixin<Self>::icon(const int icon, const int consecutive)
 {
-  prop_->icon = icon;
+  prop()->icon = icon;
   if (consecutive != 0) {
-    flag(PROP_ICONS_CONSECUTIVE);
+    property_flag(prop(), PROP_ICONS_CONSECUTIVE);
   }
   if (consecutive < 0) {
-    flag(PROP_ICONS_REVERSE);
+    property_flag(prop(), PROP_ICONS_REVERSE);
   }
   return self();
 }
@@ -2593,62 +2645,61 @@ static void rna_def_property_ui_range_check(const PropertyRNA *prop,
 #endif
 }
 
-template<typename Self>
-Self &rna::IntPropertyBuilderBase<Self>::soft_range(const int min, const int max)
+template<typename Self> Self &rna::IntBaseMixin<Self>::soft_range(const int min, const int max)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
-  rna_def_property_ui_range_check(prop_, min, max, iprop->step, 0);
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
+  rna_def_property_ui_range_check(prop(), min, max, iprop->step, 0);
   iprop->softmin = min;
   iprop->softmax = max;
   return self();
 }
 
-template<typename Self> Self &rna::IntPropertyBuilderBase<Self>::step(const int step)
+template<typename Self> Self &rna::IntBaseMixin<Self>::step(const int step)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
-  rna_def_property_ui_range_check(prop_, iprop->softmin, iprop->softmax, step, 0);
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
+  rna_def_property_ui_range_check(prop(), iprop->softmin, iprop->softmax, step, 0);
   iprop->step = step;
   return self();
 }
 
 template<typename Self>
-Self &rna::FloatPropertyBuilderBase<Self>::soft_range(const float min, const float max)
+Self &rna::FloatBaseMixin<Self>::soft_range(const float min, const float max)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
-  rna_def_property_ui_range_check(prop_, min, max, fprop->step, fprop->precision);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
+  rna_def_property_ui_range_check(prop(), min, max, fprop->step, fprop->precision);
   fprop->softmin = min;
   fprop->softmax = max;
   return self();
 }
 
-template<typename Self> Self &rna::FloatPropertyBuilderBase<Self>::step(const float step)
+template<typename Self> Self &rna::FloatBaseMixin<Self>::step(const float step)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
-  rna_def_property_ui_range_check(prop_, fprop->softmin, fprop->softmax, step, fprop->precision);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
+  rna_def_property_ui_range_check(prop(), fprop->softmin, fprop->softmax, step, fprop->precision);
   fprop->step = step;
   return self();
 }
 
-template<typename Self> Self &rna::FloatPropertyBuilderBase<Self>::precision(const int precision)
+template<typename Self> Self &rna::FloatBaseMixin<Self>::precision(const int precision)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
-  rna_def_property_ui_range_check(prop_, fprop->softmin, fprop->softmax, fprop->step, precision);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
+  rna_def_property_ui_range_check(prop(), fprop->softmin, fprop->softmax, fprop->step, precision);
   fprop->precision = precision;
   return self();
 }
 
 template<typename Self>
-Self &rna::IntPropertyBuilderBase<Self>::scale_type(const PropertyScaleType scale_type)
+Self &rna::IntBaseStructMixin<Self>::scale_type(const PropertyScaleType scale_type)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
   iprop->ui_scale_type = scale_type;
   return self();
 }
 
 template<typename Self>
-Self &rna::FloatPropertyBuilderBase<Self>::scale_type(const PropertyScaleType scale_type)
+Self &rna::FloatBaseStructMixin<Self>::scale_type(const PropertyScaleType scale_type)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
   fprop->ui_scale_type = scale_type;
   return self();
 }
@@ -2669,12 +2720,11 @@ static void rna_def_property_range_check(const PropertyRNA *prop,
 #endif
 }
 
-template<typename Self>
-Self &rna::IntPropertyBuilderBase<Self>::range(const int min, const int max)
+template<typename Self> Self &rna::IntBaseMixin<Self>::range(const int min, const int max)
 {
-  rna_def_property_range_check(prop_, min, max);
+  rna_def_property_range_check(prop(), min, max);
 
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
   iprop->hardmin = min;
   iprop->hardmax = max;
   iprop->softmin = std::max(min, iprop->hardmin);
@@ -2682,12 +2732,11 @@ Self &rna::IntPropertyBuilderBase<Self>::range(const int min, const int max)
   return self();
 }
 
-template<typename Self>
-Self &rna::FloatPropertyBuilderBase<Self>::range(const float min, const float max)
+template<typename Self> Self &rna::FloatBaseMixin<Self>::range(const float min, const float max)
 {
-  rna_def_property_range_check(prop_, min, max);
+  rna_def_property_range_check(prop(), min, max);
 
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
   fprop->hardmin = min;
   fprop->hardmax = max;
   fprop->softmin = std::max(min, fprop->hardmin);
@@ -2696,94 +2745,104 @@ Self &rna::FloatPropertyBuilderBase<Self>::range(const float min, const float ma
 }
 
 #ifndef RNA_RUNTIME
-rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::struct_type(const char *type)
+template<typename Self> Self &rna::PointerMixin<Self>::struct_type(const char *type)
 {
-  PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop_);
+  PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop());
   pprop->pointer_type = reinterpret_cast<StructRNA *>(const_cast<char *>(type));
-  return *this;
+  return self();
 }
 
-rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::struct_type(const char *type)
+template<typename Self> Self &rna::CollectionMixin<Self>::struct_type(const char *type)
 {
-  CollectionPropertyRNA *cprop = reinterpret_cast<CollectionPropertyRNA *>(prop_);
+  CollectionPropertyRNA *cprop = reinterpret_cast<CollectionPropertyRNA *>(prop());
   cprop->item_type = reinterpret_cast<StructRNA *>(const_cast<char *>(type));
-  return *this;
+  return self();
 }
 #else
-rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::struct_type(StructRNA *type)
+/** Owner struct of a property, null for function parameters. */
+static StructRNA *owner_struct(StructRNA *srna)
+{
+  return srna;
+}
+static StructRNA *owner_struct(FunctionRNA * /*func*/)
+{
+  return nullptr;
+}
+
+template<typename Self> Self &rna::PointerMixin<Self>::struct_type(StructRNA *type)
 {
   /* Never valid when defined from python. */
   StructRNA *srna = DefRNA.laststruct;
-  const void *cont = srna_ ? static_cast<const void *>(srna_) : func_;
+  /* Check between the owner struct and `srna` is mandatory, since when defined from python
+   * `DefRNA.laststruct` is not valid.
+   * This is not an issue as bpy code already checks for this case on its own. */
+  const bool check_struct = owner_struct(self().owner_) == srna && srna != nullptr;
 
   const bool is_id_type = (type->flag & STRUCT_ID) != 0;
 
-  PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop_);
+  PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop());
   pprop->pointer_type = type;
 
   /* ID pointers are editable. */
   if (is_id_type) {
-    flag(PROP_EDITABLE);
+    property_flag(prop(), PROP_EDITABLE);
   }
 
-  /* Check between `cont` and `srna` is mandatory, since when defined from python
-   * `DefRNA.laststruct` is not valid.
-   * This is not an issue as bpy code already checks for this case on its own. */
-  if (cont == srna && (srna->flag & STRUCT_NO_DATABLOCK_IDPROPERTIES) != 0 && is_id_type) {
+  if (check_struct && (srna->flag & STRUCT_NO_DATABLOCK_IDPROPERTIES) != 0 && is_id_type) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", this struct type (probably an Operator, Keymap or UserPreference) "
                "does not accept ID pointer properties.",
-               CONTAINER_RNA_ID(cont),
-               prop_->identifier.c_str());
+               srna->identifier.c_str(),
+               prop()->identifier.c_str());
     DefRNA.error = true;
-    return *this;
+    return self();
   }
-  if (cont == srna && (srna->flag & STRUCT_NO_DNASTRUCT_IDPROPERTIES) != 0 &&
+  if (check_struct && (srna->flag & STRUCT_NO_DNASTRUCT_IDPROPERTIES) != 0 &&
       RNA_struct_idprops_contains_struct(type))
   {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", this struct type (probably an Operator) "
                "does not accept struct properties (e.g. CurveMapping).",
-               CONTAINER_RNA_ID(cont),
-               prop_->identifier.c_str());
+               srna->identifier.c_str(),
+               prop()->identifier.c_str());
     DefRNA.error = true;
-    return *this;
+    return self();
   }
 
-  if ((prop_->flag_internal & PROP_INTERN_PTR_ID_REFCOUNT_FORCED) == 0 && type &&
+  if ((prop()->flag_internal & PROP_INTERN_PTR_ID_REFCOUNT_FORCED) == 0 && type &&
       (type->flag & STRUCT_ID_REFCOUNT))
   {
     /* Do not use #flag, to avoid this automatic flag definition to set
      * #PROP_INTERN_PTR_ID_REFCOUNT_FORCED. */
-    prop_->flag |= PROP_ID_REFCOUNT;
+    prop()->flag |= PROP_ID_REFCOUNT;
   }
 
   if (is_id_type) {
-    flag(PROP_PTR_NO_OWNERSHIP);
+    property_flag(prop(), PROP_PTR_NO_OWNERSHIP);
   }
-  return *this;
+  return self();
 }
 
-rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::struct_type(StructRNA *type)
+template<typename Self> Self &rna::CollectionMixin<Self>::struct_type(StructRNA *type)
 {
-  CollectionPropertyRNA *cprop = reinterpret_cast<CollectionPropertyRNA *>(prop_);
+  CollectionPropertyRNA *cprop = reinterpret_cast<CollectionPropertyRNA *>(prop());
   cprop->item_type = type;
 
   if (type->flag & STRUCT_ID) {
-    flag(PROP_PTR_NO_OWNERSHIP);
+    property_flag(prop(), PROP_PTR_NO_OWNERSHIP);
   }
-  return *this;
+  return self();
 }
 #endif
 
-rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::native_type(const char *native_enum_type)
+template<typename Self> Self &rna::EnumMixin<Self>::native_type(const char *native_enum_type)
 {
-  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
+  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop());
   eprop->native_enum_type = native_enum_type;
-  return *this;
+  return self();
 }
 
-rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropertyItem> items)
+template<typename Self> Self &rna::EnumMixin<Self>::items(const Span<EnumPropertyItem> items)
 {
   int i, defaultfound = 0, defaultflag = 0;
 
@@ -2794,7 +2853,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
   int enum_dna_size = -1;
   int enum_dna_value_min = 0, enum_dna_value_max = 0;
   /* If this is larger, this is likely a string which can sometimes store enums. */
-  if (PropertyDefRNA *dp = rna_find_struct_property_def(srna, prop_)) {
+  if (PropertyDefRNA *dp = rna_find_struct_property_def(srna, prop())) {
     if (dp->dnatype.is_empty()) {
       /* Unfortunately this happens when #PropertyDefRNA::dnastructname is for example
        * `type->region_type` there isn't a convenient way to access the int size. */
@@ -2813,7 +2872,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
         CLOG_ERROR(&LOG,
                    "\"%s.%s\", enum type \"%s\" size is not known.",
                    srna->identifier.c_str(),
-                   prop_->identifier.c_str(),
+                   prop()->identifier.c_str(),
                    dp->dnatype.c_str());
       }
       else {
@@ -2824,7 +2883,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
   }
 #endif
 
-  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
+  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop());
   eprop->items = items;
   for (i = 0; i < items.size(); i++) {
     if (items[i].identifier[0]) {
@@ -2834,14 +2893,14 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
         CLOG_ERROR(&LOG,
                    "\"%s.%s\", enum identifiers must not contain spaces.",
                    srna->identifier.c_str(),
-                   prop_->identifier.c_str());
+                   prop()->identifier.c_str());
         DefRNA.error = true;
         break;
       }
 
       /* When the integer size is known, check the flag wont fit. */
       if (enum_dna_size != -1) {
-        if (prop_->flag & PROP_ENUM_FLAG) {
+        if (prop()->flag & PROP_ENUM_FLAG) {
           uint32_t enum_type_mask = 0;
           if (enum_dna_size == 1) {
             enum_type_mask = 0xff;
@@ -2854,7 +2913,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
               CLOG_ERROR(&LOG,
                          "\"%s.%s\", enum value for '%s' does not fit into %d byte(s).",
                          srna->identifier.c_str(),
-                         prop_->identifier.c_str(),
+                         prop()->identifier.c_str(),
                          items[i].identifier,
                          enum_dna_size);
               DefRNA.error = true;
@@ -2868,7 +2927,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
               CLOG_ERROR(&LOG,
                          "\"%s.%s\", enum value for '%s' is outside of range [%d - %d].",
                          srna->identifier.c_str(),
-                         prop_->identifier.c_str(),
+                         prop()->identifier.c_str(),
                          items[i].identifier,
                          enum_dna_value_min,
                          enum_dna_value_max);
@@ -2880,7 +2939,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
       }
 #endif
 
-      if (prop_->flag & PROP_ENUM_FLAG) {
+      if (prop()->flag & PROP_ENUM_FLAG) {
         defaultflag |= items[i].value;
       }
       else {
@@ -2891,7 +2950,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
     }
   }
 
-  if (prop_->flag & PROP_ENUM_FLAG) {
+  if (prop()->flag & PROP_ENUM_FLAG) {
     /* This may have been initialized from the DNA defaults.
      * In rare cases the DNA defaults define flags assigned to other RNA properties.
      * In this case it's necessary to mask the default. */
@@ -2908,30 +2967,30 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropert
     }
   }
 
-  return *this;
+  return self();
 }
 
-rna::StringPropertyBuilder &rna::StringPropertyBuilder::maxlength(const int maxlength)
+template<typename Self> Self &rna::StringMixin<Self>::maxlength(const int maxlength)
 {
-  StringPropertyRNA *sprop = reinterpret_cast<StringPropertyRNA *>(prop_);
+  StringPropertyRNA *sprop = reinterpret_cast<StringPropertyRNA *>(prop());
   sprop->maxlength = maxlength;
-  return *this;
+  return self();
 }
 
-rna::BoolPropertyBuilder &rna::BoolPropertyBuilder::default_value(const bool value)
+template<typename Self> Self &rna::BoolMixin<Self>::default_value(const bool value)
 {
-  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop_);
+  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop());
   BLI_assert(ELEM(value, false, true));
 #ifndef RNA_RUNTIME
   /* Default may be set from items. */
   if (bprop->defaultvalue) {
     StructRNA *srna = DefRNA.laststruct;
     CLOG_ERROR(
-        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop_->identifier.c_str());
+        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop()->identifier.c_str());
   }
 #endif
   bprop->defaultvalue = value;
-  return *this;
+  return self();
 }
 
 /** Copy array defaults, owned by the property. */
@@ -2971,130 +3030,128 @@ static const T *rna_def_property_default_array(PropertyRNA *prop,
   return array;
 }
 
-rna::BoolArrayPropertyBuilder &rna::BoolArrayPropertyBuilder::default_value(const bool value)
+template<typename Self> Self &rna::BoolArrayMixin<Self>::default_value(const bool value)
 {
-  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop_);
+  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop());
   BLI_assert(ELEM(value, false, true));
   bprop->defaultvalue = value;
-  return *this;
+  return self();
 }
 
-rna::BoolArrayPropertyBuilder &rna::BoolArrayPropertyBuilder::default_value(
-    const Span<bool> values)
+template<typename Self> Self &rna::BoolArrayMixin<Self>::default_value(const Span<bool> values)
 {
-  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop_);
-  bprop->defaultarray = rna_def_property_default_array(prop_, bprop->defaultarray, values);
-  return *this;
+  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop());
+  bprop->defaultarray = rna_def_property_default_array(prop(), bprop->defaultarray, values);
+  return self();
 }
 
-rna::IntPropertyBuilder &rna::IntPropertyBuilder::default_value(const int value)
+template<typename Self> Self &rna::IntMixin<Self>::default_value(const int value)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
 #ifndef RNA_RUNTIME
   if (iprop->defaultvalue != 0) {
     StructRNA *srna = DefRNA.laststruct;
     CLOG_ERROR(
-        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop_->identifier.c_str());
+        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop()->identifier.c_str());
   }
 #endif
   iprop->defaultvalue = value;
-  return *this;
+  return self();
 }
 
-rna::IntArrayPropertyBuilder &rna::IntArrayPropertyBuilder::default_value(const int value)
+template<typename Self> Self &rna::IntArrayMixin<Self>::default_value(const int value)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
 #ifndef RNA_RUNTIME
   if (iprop->defaultvalue != 0) {
     StructRNA *srna = DefRNA.laststruct;
     CLOG_ERROR(
-        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop_->identifier.c_str());
+        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop()->identifier.c_str());
   }
 #endif
   iprop->defaultvalue = value;
-  return *this;
+  return self();
 }
 
-rna::IntArrayPropertyBuilder &rna::IntArrayPropertyBuilder::default_value(const Span<int> values)
+template<typename Self> Self &rna::IntArrayMixin<Self>::default_value(const Span<int> values)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
-  iprop->defaultarray = rna_def_property_default_array(prop_, iprop->defaultarray, values);
-  return *this;
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
+  iprop->defaultarray = rna_def_property_default_array(prop(), iprop->defaultarray, values);
+  return self();
 }
 
-rna::FloatPropertyBuilder &rna::FloatPropertyBuilder::default_value(const float value)
+template<typename Self> Self &rna::FloatMixin<Self>::default_value(const float value)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
 #ifndef RNA_RUNTIME
   if (fprop->defaultvalue != 0) {
     StructRNA *srna = DefRNA.laststruct;
     CLOG_ERROR(
-        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop_->identifier.c_str());
+        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop()->identifier.c_str());
   }
 #endif
   fprop->defaultvalue = value;
-  return *this;
+  return self();
 }
 
-rna::FloatArrayPropertyBuilder &rna::FloatArrayPropertyBuilder::default_value(const float value)
+template<typename Self> Self &rna::FloatArrayMixin<Self>::default_value(const float value)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
 #ifndef RNA_RUNTIME
   if (fprop->defaultvalue != 0) {
     StructRNA *srna = DefRNA.laststruct;
     CLOG_ERROR(
-        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop_->identifier.c_str());
+        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop()->identifier.c_str());
   }
 #endif
   fprop->defaultvalue = value;
-  return *this;
+  return self();
 }
 
-rna::FloatArrayPropertyBuilder &rna::FloatArrayPropertyBuilder::default_value(
-    const Span<float> values)
+template<typename Self> Self &rna::FloatArrayMixin<Self>::default_value(const Span<float> values)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
-  fprop->defaultarray = rna_def_property_default_array(prop_, fprop->defaultarray, values);
-  return *this;
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
+  fprop->defaultarray = rna_def_property_default_array(prop(), fprop->defaultarray, values);
+  return self();
 }
 
-rna::StringPropertyBuilder &rna::StringPropertyBuilder::default_value(const char *value)
+template<typename Self> Self &rna::StringMixin<Self>::default_value(const char *value)
 {
   if (value == nullptr) {
-    return *this;
+    return self();
   }
 
   StructRNA *srna = DefRNA.laststruct;
-  StringPropertyRNA *sprop = reinterpret_cast<StringPropertyRNA *>(prop_);
+  StringPropertyRNA *sprop = reinterpret_cast<StringPropertyRNA *>(prop());
 
   if (!value[0]) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", empty string passed (don't call in this case).",
                srna->identifier.c_str(),
-               prop_->identifier.c_str());
+               prop()->identifier.c_str());
     DefRNA.error = true;
     // BLI_assert(0);
-    return *this;
+    return self();
   }
 #ifndef RNA_RUNTIME
   if (sprop->defaultvalue != nullptr && sprop->defaultvalue[0]) {
     CLOG_ERROR(
-        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop_->identifier.c_str());
+        &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop()->identifier.c_str());
   }
 #endif
   sprop->defaultvalue = value;
-  return *this;
+  return self();
 }
 
-rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::default_value(const int value)
+template<typename Self> Self &rna::EnumMixin<Self>::default_value(const int value)
 {
   StructRNA *srna = DefRNA.laststruct;
   int defaultfound = 0;
 
-  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
+  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop());
   eprop->defaultvalue = value;
 
-  if (prop_->flag & PROP_ENUM_FLAG) {
+  if (prop()->flag & PROP_ENUM_FLAG) {
     /* check all bits are accounted for */
     int totflag = 0;
     for (const EnumPropertyItem &item : eprop->items) {
@@ -3107,7 +3164,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::default_value(const int valu
       CLOG_ERROR(&LOG,
                  "\"%s.%s\", default includes unused bits (%d).",
                  srna->identifier.c_str(),
-                 prop_->identifier.c_str(),
+                 prop()->identifier.c_str(),
                  eprop->defaultvalue & ~totflag);
       DefRNA.error = true;
     }
@@ -3127,13 +3184,13 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::default_value(const int valu
         CLOG_ERROR(&LOG,
                    "\"%s.%s\", default is not in items.",
                    srna->identifier.c_str(),
-                   prop_->identifier.c_str());
+                   prop()->identifier.c_str());
         DefRNA.error = true;
       }
     }
   }
 
-  return *this;
+  return self();
 }
 
 /* SDNA */
@@ -3925,10 +3982,10 @@ rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::sdna(const char 
 
 /* Functions */
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::editable_func(const char *editable)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::editable_func(const char *editable)
 {
   if (editable) {
-    prop_->editable = reinterpret_cast<EditableFunc>(const_cast<char *>(editable));
+    prop()->editable = reinterpret_cast<EditableFunc>(const_cast<char *>(editable));
   }
   return self();
 }
@@ -3962,59 +4019,59 @@ rna::FloatArrayPropertyBuilder &rna::FloatArrayPropertyBuilder::editable_item_fu
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::override_funcs(const char *diff,
+Self &rna::StructPropertyMixin<Self>::override_funcs(const char *diff,
                                                      const char *store,
                                                      const char *apply)
 {
   if (diff) {
-    prop_->override_diff = reinterpret_cast<RNAPropOverrideDiff>(const_cast<char *>(diff));
+    prop()->override_diff = reinterpret_cast<RNAPropOverrideDiff>(const_cast<char *>(diff));
   }
   if (store) {
-    prop_->override_store = reinterpret_cast<RNAPropOverrideStore>(const_cast<char *>(store));
+    prop()->override_store = reinterpret_cast<RNAPropOverrideStore>(const_cast<char *>(store));
   }
   if (apply) {
-    prop_->override_apply = reinterpret_cast<RNAPropOverrideApply>(const_cast<char *>(apply));
+    prop()->override_apply = reinterpret_cast<RNAPropOverrideApply>(const_cast<char *>(apply));
   }
   return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::ui_name_func(const char *name_func)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::ui_name_func(const char *name_func)
 {
   if (name_func) {
-    prop_->ui_name_func = reinterpret_cast<PropUINameFunc>(const_cast<char *>(name_func));
+    prop()->ui_name_func = reinterpret_cast<PropUINameFunc>(const_cast<char *>(name_func));
   }
   return self();
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::ui_description_func(const char *description_func)
+Self &rna::StructPropertyMixin<Self>::ui_description_func(const char *description_func)
 {
   if (description_func) {
-    prop_->ui_description_func = reinterpret_cast<PropUINameFunc>(
+    prop()->ui_description_func = reinterpret_cast<PropUINameFunc>(
         const_cast<char *>(description_func));
   }
   return self();
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::update(const int noteflag, const char *func)
+Self &rna::StructPropertyMixin<Self>::update(const int noteflag, const char *func)
 {
-  prop_->noteflag = noteflag;
-  prop_->update = reinterpret_cast<UpdateFunc>(const_cast<char *>(func));
+  prop()->noteflag = noteflag;
+  prop()->update = reinterpret_cast<UpdateFunc>(const_cast<char *>(func));
   return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::update(const char *func)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::update(const char *func)
 {
   return update(0, func);
 }
 
 template<typename Self>
-Self &rna::BoolPropertyBuilderBase<Self>::funcs(const char *get, const char *set)
+Self &rna::BoolBaseStructMixin<Self>::funcs(const char *get, const char *set)
 {
-  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop_);
+  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop());
 
-  if (prop_->arraydimension) {
+  if (prop()->arraydimension) {
     if (get) {
       bprop->getarray = reinterpret_cast<PropBooleanArrayGetFunc>(const_cast<char *>(get));
     }
@@ -4035,43 +4092,44 @@ Self &rna::BoolPropertyBuilderBase<Self>::funcs(const char *get, const char *set
 
 #endif /* !RNA_RUNTIME */
 
-template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::translation_context(const char *context)
+template<typename Self, typename Owner>
+Self &rna::PropertyMixin<Self, Owner>::translation_context(const char *context)
 {
-  prop_->translation_context = context ? context : BLT_I18NCONTEXT_DEFAULT_BPYRNA;
+  prop()->translation_context = context ? context : BLT_I18NCONTEXT_DEFAULT_BPYRNA;
   return self();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::update(const int noteflag)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::update(const int noteflag)
 {
-  prop_->noteflag = noteflag;
+  prop()->noteflag = noteflag;
 #ifndef RNA_RUNTIME
-  prop_->update = nullptr;
+  prop()->update = nullptr;
 #endif
   return self();
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::update(const RNAPropertyUpdateFunc func)
+Self &rna::StructPropertyMixin<Self>::update(const RNAPropertyUpdateFunc func)
 {
-  prop_->update = static_cast<UpdateFunc>(func);
+  prop()->update = static_cast<UpdateFunc>(func);
   return self();
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::update(const int noteflag, const RNAPropertyUpdateFunc func)
+Self &rna::StructPropertyMixin<Self>::update(const int noteflag, const RNAPropertyUpdateFunc func)
 {
-  prop_->update = static_cast<UpdateFunc>(func);
-  prop_->noteflag = noteflag;
+  prop()->update = static_cast<UpdateFunc>(func);
+  prop()->noteflag = noteflag;
   return self();
 }
 
 template<typename Self>
-Self &rna::PropertyBuilderBase<Self>::update(
+Self &rna::StructPropertyMixin<Self>::update(
     const RNAPropertyUpdateFuncWithContextAndProperty func)
 {
-  prop_->update_context_property = func;
-  return flag(PROP_CONTEXT_PROPERTY_UPDATE);
+  prop()->update_context_property = reinterpret_cast<ContextPropUpdateFunc>(func);
+  property_flag(prop(), PROP_CONTEXT_PROPERTY_UPDATE);
+  return self();
 }
 
 rna::PointerPropertyBuilder &rna::PointerPropertyBuilder::poll(const void *func)
@@ -4098,10 +4156,10 @@ rna::BoolPropertyBuilder &rna::BoolPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4131,10 +4189,10 @@ rna::BoolArrayPropertyBuilder &rna::BoolArrayPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4149,11 +4207,11 @@ rna::BoolArrayPropertyBuilder &rna::BoolArrayPropertyBuilder::funcs(
 
 #ifndef RNA_RUNTIME
 template<typename Self>
-Self &rna::IntPropertyBuilderBase<Self>::funcs(const char *get, const char *set, const char *range)
+Self &rna::IntBaseStructMixin<Self>::funcs(const char *get, const char *set, const char *range)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
 
-  if (prop_->arraydimension) {
+  if (prop()->arraydimension) {
     if (get) {
       iprop->getarray = reinterpret_cast<PropIntArrayGetFunc>(const_cast<char *>(get));
     }
@@ -4197,10 +4255,10 @@ rna::IntPropertyBuilder &rna::IntPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4234,10 +4292,10 @@ rna::IntArrayPropertyBuilder &rna::IntArrayPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4252,14 +4310,14 @@ rna::IntArrayPropertyBuilder &rna::IntArrayPropertyBuilder::funcs(
 
 #ifndef RNA_RUNTIME
 template<typename Self>
-Self &rna::FloatPropertyBuilderBase<Self>::funcs(const char *get,
-                                                 const char *set,
-                                                 const char *range,
-                                                 const char *precision)
+Self &rna::FloatBaseStructMixin<Self>::funcs(const char *get,
+                                             const char *set,
+                                             const char *range,
+                                             const char *precision)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
 
-  if (prop_->arraydimension) {
+  if (prop()->arraydimension) {
     if (get) {
       fprop->getarray = reinterpret_cast<PropFloatArrayGetFunc>(const_cast<char *>(get));
     }
@@ -4306,10 +4364,10 @@ rna::FloatPropertyBuilder &rna::FloatPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4343,10 +4401,10 @@ rna::FloatArrayPropertyBuilder &rna::FloatArrayPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4400,10 +4458,10 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4416,11 +4474,20 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::funcs(
   return *this;
 }
 
-rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items_func(const EnumPropertyItemFunc item)
+#ifndef RNA_RUNTIME
+template<typename Self> Self &rna::EnumMixin<Self>::items_func(const char *item)
 {
-  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
+  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop());
+  eprop->item_fn = reinterpret_cast<PropEnumItemFunc>(const_cast<char *>(item));
+  return self();
+}
+#endif
+
+template<typename Self> Self &rna::EnumMixin<Self>::items_func(const EnumPropertyItemFunc item)
+{
+  EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop());
   eprop->item_fn = item;
-  return *this;
+  return self();
 }
 
 #ifndef RNA_RUNTIME
@@ -4482,10 +4549,10 @@ rna::StringPropertyBuilder &rna::StringPropertyBuilder::funcs(
 
   if (get || set) {
     /* don't save in id properties */
-    clear_flag(PROP_IDPROPERTY);
+    property_clear_flag(prop_, PROP_IDPROPERTY);
 
     if (!set) {
-      clear_flag(PROP_EDITABLE);
+      property_clear_flag(prop_, PROP_EDITABLE);
     }
   }
 
@@ -4610,10 +4677,10 @@ rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::funcs(const char
 }
 
 template<typename Self>
-Self &rna::FloatPropertyBuilderBase<Self>::default_func(const char *get_default)
+Self &rna::FloatBaseStructMixin<Self>::default_func(const char *get_default)
 {
-  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop_);
-  if (prop_->arraydimension) {
+  FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop());
+  if (prop()->arraydimension) {
     if (get_default) {
       fprop->get_default_array = reinterpret_cast<PropFloatArrayGetFuncEx>(
           const_cast<char *>(get_default));
@@ -4627,11 +4694,10 @@ Self &rna::FloatPropertyBuilderBase<Self>::default_func(const char *get_default)
   return self();
 }
 
-template<typename Self>
-Self &rna::IntPropertyBuilderBase<Self>::default_func(const char *get_default)
+template<typename Self> Self &rna::IntBaseStructMixin<Self>::default_func(const char *get_default)
 {
-  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop_);
-  if (prop_->arraydimension) {
+  IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop());
+  if (prop()->arraydimension) {
     if (get_default) {
       iprop->get_default_array = reinterpret_cast<PropIntArrayGetFuncEx>(
           const_cast<char *>(get_default));
@@ -4645,11 +4711,10 @@ Self &rna::IntPropertyBuilderBase<Self>::default_func(const char *get_default)
   return self();
 }
 
-template<typename Self>
-Self &rna::BoolPropertyBuilderBase<Self>::default_func(const char *get_default)
+template<typename Self> Self &rna::BoolBaseStructMixin<Self>::default_func(const char *get_default)
 {
-  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop_);
-  if (prop_->arraydimension) {
+  BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop());
+  if (prop()->arraydimension) {
     if (get_default) {
       bprop->get_default_array = reinterpret_cast<PropBooleanArrayGetFuncEx>(
           const_cast<char *>(get_default));
@@ -4708,9 +4773,9 @@ rna::CollectionPropertyBuilder &rna::CollectionPropertyBuilder::srna(const char 
   return *this;
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::py_data(void *py_data)
+template<typename Self> Self &rna::StructPropertyMixin<Self>::py_data(void *py_data)
 {
-  prop_->py_data = py_data;
+  prop()->py_data = py_data;
   return self();
 }
 
@@ -4800,36 +4865,37 @@ rna::FunctionBuilder rna::StructBuilder::add_function(const char *identifier, co
 }
 #endif
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::function_return()
+template<typename Self> Self &rna::ParameterMixin<Self>::function_return()
 {
-  BLI_assert(func_);
-  if (prop_->flag & PROP_DYNAMIC) {
+  FunctionRNA *func = this->owner_;
+  BLI_assert(func);
+  if (prop()->flag & PROP_DYNAMIC) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", dynamic values are not allowed as strict returns, "
                "use function_output instead.",
-               func_->identifier.c_str(),
-               prop_->identifier.c_str());
+               func->identifier.c_str(),
+               prop()->identifier.c_str());
     return self();
   }
-  if (prop_->arraydimension) {
+  if (prop()->arraydimension) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", arrays are not allowed as strict returns, "
                "use function_output instead.",
-               func_->identifier.c_str(),
-               prop_->identifier.c_str());
+               func->identifier.c_str(),
+               prop()->identifier.c_str());
     return self();
   }
 
-  BLI_assert(func_->c_ret == nullptr);
-  func_->c_ret = prop_;
+  BLI_assert(func->c_ret == nullptr);
+  func->c_ret = prop();
 
   return function_output();
 }
 
-template<typename Self> Self &rna::PropertyBuilderBase<Self>::function_output()
+template<typename Self> Self &rna::ParameterMixin<Self>::function_output()
 {
-  BLI_assert(func_);
-  prop_->flag_parameter |= PARM_OUTPUT;
+  BLI_assert(this->owner_);
+  prop()->flag_parameter |= PARM_OUTPUT;
   return self();
 }
 
@@ -5341,22 +5407,83 @@ const char *RNA_property_typename(PropertyType type)
   return "PROP_UNKNOWN";
 }
 
-template class rna::PropertyBuilderBase<rna::PropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::BoolPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::IntPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::FloatPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::BoolArrayPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::IntArrayPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::FloatArrayPropertyBuilder>;
-template class rna::BoolPropertyBuilderBase<rna::BoolPropertyBuilder>;
-template class rna::BoolPropertyBuilderBase<rna::BoolArrayPropertyBuilder>;
-template class rna::IntPropertyBuilderBase<rna::IntPropertyBuilder>;
-template class rna::IntPropertyBuilderBase<rna::IntArrayPropertyBuilder>;
-template class rna::FloatPropertyBuilderBase<rna::FloatPropertyBuilder>;
-template class rna::FloatPropertyBuilderBase<rna::FloatArrayPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::StringPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::EnumPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::PointerPropertyBuilder>;
-template class rna::PropertyBuilderBase<rna::CollectionPropertyBuilder>;
+template class rna::PropertyMixin<rna::PropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::PropertyBuilder>;
+template class rna::PropertyMixin<rna::ParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::ParameterBuilder>;
+template class rna::PropertyMixin<rna::BoolPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::BoolPropertyBuilder>;
+template class rna::BoolBaseStructMixin<rna::BoolPropertyBuilder>;
+template class rna::BoolMixin<rna::BoolPropertyBuilder>;
+template class rna::PropertyMixin<rna::BoolParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::BoolParameterBuilder>;
+template class rna::BoolMixin<rna::BoolParameterBuilder>;
+template class rna::PropertyMixin<rna::BoolArrayPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::BoolArrayPropertyBuilder>;
+template class rna::BoolBaseStructMixin<rna::BoolArrayPropertyBuilder>;
+template class rna::BoolArrayMixin<rna::BoolArrayPropertyBuilder>;
+template class rna::PropertyMixin<rna::BoolArrayParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::BoolArrayParameterBuilder>;
+template class rna::BoolArrayMixin<rna::BoolArrayParameterBuilder>;
+template class rna::PropertyMixin<rna::IntPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::IntPropertyBuilder>;
+template class rna::IntBaseMixin<rna::IntPropertyBuilder>;
+template class rna::IntBaseStructMixin<rna::IntPropertyBuilder>;
+template class rna::IntMixin<rna::IntPropertyBuilder>;
+template class rna::PropertyMixin<rna::IntParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::IntParameterBuilder>;
+template class rna::IntBaseMixin<rna::IntParameterBuilder>;
+template class rna::IntMixin<rna::IntParameterBuilder>;
+template class rna::PropertyMixin<rna::IntArrayPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::IntArrayPropertyBuilder>;
+template class rna::IntBaseMixin<rna::IntArrayPropertyBuilder>;
+template class rna::IntBaseStructMixin<rna::IntArrayPropertyBuilder>;
+template class rna::IntArrayMixin<rna::IntArrayPropertyBuilder>;
+template class rna::PropertyMixin<rna::IntArrayParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::IntArrayParameterBuilder>;
+template class rna::IntBaseMixin<rna::IntArrayParameterBuilder>;
+template class rna::IntArrayMixin<rna::IntArrayParameterBuilder>;
+template class rna::PropertyMixin<rna::FloatPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::FloatPropertyBuilder>;
+template class rna::FloatBaseMixin<rna::FloatPropertyBuilder>;
+template class rna::FloatBaseStructMixin<rna::FloatPropertyBuilder>;
+template class rna::FloatMixin<rna::FloatPropertyBuilder>;
+template class rna::PropertyMixin<rna::FloatParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::FloatParameterBuilder>;
+template class rna::FloatBaseMixin<rna::FloatParameterBuilder>;
+template class rna::FloatMixin<rna::FloatParameterBuilder>;
+template class rna::PropertyMixin<rna::FloatArrayPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::FloatArrayPropertyBuilder>;
+template class rna::FloatBaseMixin<rna::FloatArrayPropertyBuilder>;
+template class rna::FloatBaseStructMixin<rna::FloatArrayPropertyBuilder>;
+template class rna::FloatArrayMixin<rna::FloatArrayPropertyBuilder>;
+template class rna::PropertyMixin<rna::FloatArrayParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::FloatArrayParameterBuilder>;
+template class rna::FloatBaseMixin<rna::FloatArrayParameterBuilder>;
+template class rna::FloatArrayMixin<rna::FloatArrayParameterBuilder>;
+template class rna::PropertyMixin<rna::StringPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::StringPropertyBuilder>;
+template class rna::StringMixin<rna::StringPropertyBuilder>;
+template class rna::PropertyMixin<rna::StringParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::StringParameterBuilder>;
+template class rna::StringMixin<rna::StringParameterBuilder>;
+template class rna::PropertyMixin<rna::EnumPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::EnumPropertyBuilder>;
+template class rna::EnumMixin<rna::EnumPropertyBuilder>;
+template class rna::PropertyMixin<rna::EnumParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::EnumParameterBuilder>;
+template class rna::EnumMixin<rna::EnumParameterBuilder>;
+template class rna::PropertyMixin<rna::PointerPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::PointerPropertyBuilder>;
+template class rna::PointerMixin<rna::PointerPropertyBuilder>;
+template class rna::PropertyMixin<rna::PointerParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::PointerParameterBuilder>;
+template class rna::PointerMixin<rna::PointerParameterBuilder>;
+template class rna::PropertyMixin<rna::CollectionPropertyBuilder, StructRNA>;
+template class rna::StructPropertyMixin<rna::CollectionPropertyBuilder>;
+template class rna::CollectionMixin<rna::CollectionPropertyBuilder>;
+template class rna::PropertyMixin<rna::CollectionParameterBuilder, FunctionRNA>;
+template class rna::ParameterMixin<rna::CollectionParameterBuilder>;
+template class rna::CollectionMixin<rna::CollectionParameterBuilder>;
 
 }  // namespace blender

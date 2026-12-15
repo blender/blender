@@ -62,6 +62,17 @@ class StringPropertyBuilder;
 class EnumPropertyBuilder;
 class PointerPropertyBuilder;
 class CollectionPropertyBuilder;
+class ParameterBuilder;
+class BoolParameterBuilder;
+class BoolArrayParameterBuilder;
+class IntParameterBuilder;
+class IntArrayParameterBuilder;
+class FloatParameterBuilder;
+class FloatArrayParameterBuilder;
+class StringParameterBuilder;
+class EnumParameterBuilder;
+class PointerParameterBuilder;
+class CollectionParameterBuilder;
 
 /* -------------------------------------------------------------------- */
 /** \name Struct
@@ -275,71 +286,71 @@ class FunctionBuilder {
   /** Allow the Python implementation to write to data-blocks (#FUNC_ALLOW_WRITE). */
   FunctionBuilder &allow_write();
 
-  BoolPropertyBuilder add_bool(const char *identifier, PropertySubType subtype = PROP_NONE);
-  IntPropertyBuilder add_int(const char *identifier, PropertySubType subtype = PROP_NONE);
-  FloatPropertyBuilder add_float(const char *identifier, PropertySubType subtype = PROP_NONE);
+  BoolParameterBuilder add_bool(const char *identifier, PropertySubType subtype = PROP_NONE);
+  IntParameterBuilder add_int(const char *identifier, PropertySubType subtype = PROP_NONE);
+  FloatParameterBuilder add_float(const char *identifier, PropertySubType subtype = PROP_NONE);
   /** See #StructBuilder::add_bool_array. */
-  BoolArrayPropertyBuilder add_bool_array(const char *identifier,
-                                          int length,
-                                          PropertySubType subtype = PROP_NONE);
-  BoolArrayPropertyBuilder add_bool_array(const char *identifier,
-                                          Span<int> lengths,
-                                          PropertySubType subtype = PROP_NONE);
-  IntArrayPropertyBuilder add_int_array(const char *identifier,
-                                        int length,
-                                        PropertySubType subtype = PROP_NONE);
-  IntArrayPropertyBuilder add_int_array(const char *identifier,
-                                        Span<int> lengths,
-                                        PropertySubType subtype = PROP_NONE);
-  FloatArrayPropertyBuilder add_float_array(const char *identifier,
-                                            int length,
-                                            PropertySubType subtype = PROP_NONE);
-  FloatArrayPropertyBuilder add_float_array(const char *identifier,
-                                            Span<int> lengths,
-                                            PropertySubType subtype = PROP_NONE);
-  StringPropertyBuilder add_string(const char *identifier, PropertySubType subtype = PROP_NONE);
-  EnumPropertyBuilder add_enum(const char *identifier, PropertySubType subtype = PROP_NONE);
-  /** Same as #add_enum but sets #PROP_ENUM_FLAG before setting the default value. */
-  EnumPropertyBuilder add_enum_flag(const char *identifier, PropertySubType subtype = PROP_NONE);
-  PointerPropertyBuilder add_pointer(const char *identifier, PropertySubType subtype = PROP_NONE);
-  CollectionPropertyBuilder add_collection(const char *identifier,
+  BoolArrayParameterBuilder add_bool_array(const char *identifier,
+                                           int length,
                                            PropertySubType subtype = PROP_NONE);
-  /** Property with type known only at runtime, prefer the typed functions. */
-  PropertyBuilder add_property(const char *identifier,
-                               PropertyType type,
-                               PropertySubType subtype = PROP_NONE);
+  BoolArrayParameterBuilder add_bool_array(const char *identifier,
+                                           Span<int> lengths,
+                                           PropertySubType subtype = PROP_NONE);
+  IntArrayParameterBuilder add_int_array(const char *identifier,
+                                         int length,
+                                         PropertySubType subtype = PROP_NONE);
+  IntArrayParameterBuilder add_int_array(const char *identifier,
+                                         Span<int> lengths,
+                                         PropertySubType subtype = PROP_NONE);
+  FloatArrayParameterBuilder add_float_array(const char *identifier,
+                                             int length,
+                                             PropertySubType subtype = PROP_NONE);
+  FloatArrayParameterBuilder add_float_array(const char *identifier,
+                                             Span<int> lengths,
+                                             PropertySubType subtype = PROP_NONE);
+  StringParameterBuilder add_string(const char *identifier, PropertySubType subtype = PROP_NONE);
+  EnumParameterBuilder add_enum(const char *identifier, PropertySubType subtype = PROP_NONE);
+  /** Same as #add_enum but sets #PROP_ENUM_FLAG before setting the default value. */
+  EnumParameterBuilder add_enum_flag(const char *identifier, PropertySubType subtype = PROP_NONE);
+  PointerParameterBuilder add_pointer(const char *identifier, PropertySubType subtype = PROP_NONE);
+  CollectionParameterBuilder add_collection(const char *identifier,
+                                            PropertySubType subtype = PROP_NONE);
+  /** Parameter with type known only at runtime, prefer the typed functions. */
+  ParameterBuilder add_property(const char *identifier,
+                                PropertyType type,
+                                PropertySubType subtype = PROP_NONE);
 
   /** Variants taking an existing #UString identifier. */
-  BoolPropertyBuilder add_bool(UString identifier, PropertySubType subtype = PROP_NONE);
-  IntPropertyBuilder add_int(UString identifier, PropertySubType subtype = PROP_NONE);
-  FloatPropertyBuilder add_float(UString identifier, PropertySubType subtype = PROP_NONE);
-  BoolArrayPropertyBuilder add_bool_array(UString identifier,
-                                          int length,
-                                          PropertySubType subtype = PROP_NONE);
-  BoolArrayPropertyBuilder add_bool_array(UString identifier,
-                                          Span<int> lengths,
-                                          PropertySubType subtype = PROP_NONE);
-  IntArrayPropertyBuilder add_int_array(UString identifier,
-                                        int length,
-                                        PropertySubType subtype = PROP_NONE);
-  IntArrayPropertyBuilder add_int_array(UString identifier,
-                                        Span<int> lengths,
-                                        PropertySubType subtype = PROP_NONE);
-  FloatArrayPropertyBuilder add_float_array(UString identifier,
-                                            int length,
-                                            PropertySubType subtype = PROP_NONE);
-  FloatArrayPropertyBuilder add_float_array(UString identifier,
-                                            Span<int> lengths,
-                                            PropertySubType subtype = PROP_NONE);
-  StringPropertyBuilder add_string(UString identifier, PropertySubType subtype = PROP_NONE);
-  EnumPropertyBuilder add_enum(UString identifier, PropertySubType subtype = PROP_NONE);
-  EnumPropertyBuilder add_enum_flag(UString identifier, PropertySubType subtype = PROP_NONE);
-  PointerPropertyBuilder add_pointer(UString identifier, PropertySubType subtype = PROP_NONE);
-  CollectionPropertyBuilder add_collection(UString identifier,
+  BoolParameterBuilder add_bool(UString identifier, PropertySubType subtype = PROP_NONE);
+  IntParameterBuilder add_int(UString identifier, PropertySubType subtype = PROP_NONE);
+  FloatParameterBuilder add_float(UString identifier, PropertySubType subtype = PROP_NONE);
+  BoolArrayParameterBuilder add_bool_array(UString identifier,
+                                           int length,
                                            PropertySubType subtype = PROP_NONE);
-  PropertyBuilder add_property(UString identifier,
-                               PropertyType type,
-                               PropertySubType subtype = PROP_NONE);
+  BoolArrayParameterBuilder add_bool_array(UString identifier,
+                                           Span<int> lengths,
+                                           PropertySubType subtype = PROP_NONE);
+  IntArrayParameterBuilder add_int_array(UString identifier,
+                                         int length,
+                                         PropertySubType subtype = PROP_NONE);
+  IntArrayParameterBuilder add_int_array(UString identifier,
+                                         Span<int> lengths,
+                                         PropertySubType subtype = PROP_NONE);
+  FloatArrayParameterBuilder add_float_array(UString identifier,
+                                             int length,
+                                             PropertySubType subtype = PROP_NONE);
+  FloatArrayParameterBuilder add_float_array(UString identifier,
+                                             Span<int> lengths,
+                                             PropertySubType subtype = PROP_NONE);
+  StringParameterBuilder add_string(UString identifier, PropertySubType subtype = PROP_NONE);
+  EnumParameterBuilder add_enum(UString identifier, PropertySubType subtype = PROP_NONE);
+  EnumParameterBuilder add_enum_flag(UString identifier, PropertySubType subtype = PROP_NONE);
+  PointerParameterBuilder add_pointer(UString identifier, PropertySubType subtype = PROP_NONE);
+  CollectionParameterBuilder add_collection(UString identifier,
+                                            PropertySubType subtype = PROP_NONE);
+  ParameterBuilder add_property(UString identifier,
+                                PropertyType type,
+                                PropertySubType subtype = PROP_NONE);
 };
 
 /** \} */
@@ -347,55 +358,109 @@ class FunctionBuilder {
 /* -------------------------------------------------------------------- */
 /** \name Property
  *
- * Methods shared by all property types.
+ * Struct properties and function parameters have separate builders, since many methods only
+ * apply to one of them. Builders are composed of CRTP mixins with methods shared between them:
+ *
+ * - #PropertyMixin: all builders, holding the #PropertyBuilderData.
+ * - #StructPropertyMixin: struct properties, derived from #PropertyMixin.
+ * - #ParameterMixin: function parameters, derived from #PropertyMixin.
+ *
+ * Type mixins are independent of the owner, to avoid ambiguous #PropertyMixin bases:
+ * - `IntBaseMixin`: int and int array properties and parameters.
+ * - `IntBaseStructMixin`: int and int array struct properties.
+ * - `IntMixin`: int properties and parameters, `IntArrayMixin` for arrays.
  * \{ */
 
-template<typename Self> class BoolPropertyBuilderBase;
-template<typename Self> class IntPropertyBuilderBase;
-template<typename Self> class FloatPropertyBuilderBase;
+template<typename Self> class BoolBaseStructMixin;
+template<typename Self> class BoolMixin;
+template<typename Self> class BoolArrayMixin;
+template<typename Self> class IntBaseMixin;
+template<typename Self> class IntBaseStructMixin;
+template<typename Self> class IntMixin;
+template<typename Self> class IntArrayMixin;
+template<typename Self> class FloatBaseMixin;
+template<typename Self> class FloatBaseStructMixin;
+template<typename Self> class FloatMixin;
+template<typename Self> class FloatArrayMixin;
+template<typename Self> class StringMixin;
+template<typename Self> class EnumMixin;
+template<typename Self> class PointerMixin;
+template<typename Self> class CollectionMixin;
 
-template<typename Self> class PropertyBuilderBase {
+/** Builder state, with #StructRNA owner for properties and #FunctionRNA for parameters. */
+template<typename Owner> class PropertyBuilderData {
  private:
-  friend Self;
-  friend BoolPropertyBuilderBase<Self>;
-  friend IntPropertyBuilderBase<Self>;
-  friend FloatPropertyBuilderBase<Self>;
-
-  PropertyBuilderBase(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : srna_(srna), func_(func), prop_(prop)
-  {
-  }
+  template<typename> friend class BoolBaseStructMixin;
+  template<typename> friend class BoolMixin;
+  template<typename> friend class BoolArrayMixin;
+  template<typename> friend class IntBaseMixin;
+  template<typename> friend class IntBaseStructMixin;
+  template<typename> friend class IntMixin;
+  template<typename> friend class IntArrayMixin;
+  template<typename> friend class FloatBaseMixin;
+  template<typename> friend class FloatBaseStructMixin;
+  template<typename> friend class FloatMixin;
+  template<typename> friend class FloatArrayMixin;
+  template<typename> friend class StringMixin;
+  template<typename> friend class EnumMixin;
+  template<typename> friend class PointerMixin;
+  template<typename> friend class CollectionMixin;
 
  protected:
-  /** Owner, one of these is null depending on if this is a struct property or function
-   * parameter. */
-  StructRNA *srna_;
-  FunctionRNA *func_;
+  /** Null when building an existing property. */
+  Owner *owner_;
   PropertyRNA *prop_;
 
-  Self &self()
-  {
-    return static_cast<Self &>(*this);
-  }
-
-  /* Implementation of the named setters. */
-  Self &flag(PropertyFlag flag);
-  Self &clear_flag(PropertyFlag flag);
-  Self &override_flag(PropertyOverrideFlag flag);
-  Self &clear_override_flag(PropertyOverrideFlag flag);
-  Self &parameter_flag(ParameterFlag flag);
-
  public:
+  PropertyBuilderData(Owner *owner, PropertyRNA *prop) : owner_(owner), prop_(prop) {}
+
   operator PropertyRNA *() const
   {
     return prop_;
   }
+};
+
+/** Methods shared by all properties and parameters. */
+template<typename Self, typename Owner> class PropertyMixin : public PropertyBuilderData<Owner> {
+ protected:
+  Self &self()
+  {
+    return static_cast<Self &>(*this);
+  }
+  PropertyRNA *prop()
+  {
+    return this->prop_;
+  }
+
+ public:
+  using PropertyBuilderData<Owner>::PropertyBuilderData;
 
   Self &subtype(PropertySubType subtype);
 
   Self &label(const char *label);
   Self &description(const char *description);
   Self &translation_context(const char *context);
+
+  /**
+   * Mark a property as deprecated.
+   *
+   * See #DeprecatedRNA for details.
+   *
+   * \note The version values represent major, minor versions (sub-version isn't supported).
+   * Compatible with #Main::versionfile (e.g. `502` for `v5.2`).
+   */
+  Self &deprecated(const char *note, short version, short removal_version);
+};
+
+/** Methods shared by all struct properties. */
+template<typename Self> class StructPropertyMixin : public PropertyMixin<Self, StructRNA> {
+ protected:
+  using PropertyMixin<Self, StructRNA>::self;
+  using PropertyMixin<Self, StructRNA>::prop;
+
+ public:
+  using PropertyMixin<Self, StructRNA>::PropertyMixin;
+
   Self &icon(int icon, int consecutive = 0);
 
   /** Set or clear #PROP_EDITABLE. */
@@ -434,16 +499,6 @@ template<typename Self> class PropertyBuilderBase {
   /** Set or clear #PROPOVERRIDE_IGNORE. */
   Self &override_ignore(bool value = true);
 
-  /** Function parameter that must be passed (#PARM_REQUIRED). */
-  Self &required();
-  /** Function return value (#PARM_OUTPUT). */
-  Self &output();
-  /**
-   * Parameter that Python implementations of registerable functions may omit
-   * (#PARM_PYFUNC_REGISTER_OPTIONAL).
-   */
-  Self &pyfunc_register_optional();
-
   /**
    * Add the property-tags passed as \a tags (if valid).
    *
@@ -453,15 +508,6 @@ template<typename Self> class PropertyBuilderBase {
    */
   Self &tags(int tags);
   Self &path_template_type(PropertyPathTemplateType path_template_type);
-  /**
-   * Mark a property as deprecated.
-   *
-   * See #DeprecatedRNA for details.
-   *
-   * \note The version values represent major, minor versions (sub-version isn't supported).
-   * Compatible with #Main::versionfile (e.g. `502` for `v5.2`).
-   */
-  Self &deprecated(const char *note, short version, short removal_version);
   /**
    * In some cases showing properties in the outliner crashes.
    * It's a bug that occurs when accessing a value re-allocates
@@ -488,24 +534,47 @@ template<typename Self> class PropertyBuilderBase {
    */
   Self &override_funcs(const char *diff, const char *store, const char *apply);
 
-  /** C return value only! multiple RNA returns can be done with #function_output. */
-  Self &function_return();
-  /** Use as output of the function, for functions with multiple outputs. */
-  Self &function_output();
-
   /** Data owned by the Python API. */
   Self &py_data(void *py_data);
 };
 
-/** Builder for any property type, for code handling properties generically. */
-class PropertyBuilder : public PropertyBuilderBase<PropertyBuilder> {
+/** Methods shared by all function parameters. */
+template<typename Self> class ParameterMixin : public PropertyMixin<Self, FunctionRNA> {
+ protected:
+  using PropertyMixin<Self, FunctionRNA>::self;
+  using PropertyMixin<Self, FunctionRNA>::prop;
+
  public:
-  PropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase(srna, func, prop)
-  {
-  }
+  using PropertyMixin<Self, FunctionRNA>::PropertyMixin;
+
+  /** Function parameter that must be passed (#PARM_REQUIRED). */
+  Self &required();
+  /** Function return value (#PARM_OUTPUT). */
+  Self &output();
+  /**
+   * Parameter that Python implementations of registerable functions may omit
+   * (#PARM_PYFUNC_REGISTER_OPTIONAL).
+   */
+  Self &pyfunc_register_optional();
+
+  /** C return value only! multiple RNA returns can be done with #function_output. */
+  Self &function_return();
+  /** Use as output of the function, for functions with multiple outputs. */
+  Self &function_output();
+};
+
+/** Builder for any struct property type, for code handling properties generically. */
+class PropertyBuilder : public StructPropertyMixin<PropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
-  PropertyBuilder(PropertyRNA *prop) : PropertyBuilderBase(nullptr, nullptr, prop) {}
+  PropertyBuilder(PropertyRNA *prop) : StructPropertyMixin(nullptr, prop) {}
+};
+
+/** Builder for any parameter type, for code handling parameters generically. */
+class ParameterBuilder : public ParameterMixin<ParameterBuilder> {
+ public:
+  using ParameterMixin::ParameterMixin;
 };
 
 /** \} */
@@ -527,35 +596,78 @@ class PropertyBuilder : public PropertyBuilderBase<PropertyBuilder> {
  * by `bpy`, more details in the documentation of #BPyPropStore.
  * \{ */
 
-/**
- * Methods shared by #BoolPropertyBuilder and #BoolArrayPropertyBuilder.
- */
-template<typename Self> class BoolPropertyBuilderBase : public PropertyBuilderBase<Self> {
+/** Methods shared by #BoolPropertyBuilder and #BoolArrayPropertyBuilder. */
+template<typename Self> class BoolBaseStructMixin {
  private:
   friend Self;
+  BoolBaseStructMixin() = default;
 
-  BoolPropertyBuilderBase(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase<Self>(srna, func, prop)
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
-
- protected:
-  using PropertyBuilderBase<Self>::prop_;
-  using PropertyBuilderBase<Self>::self;
-  using PropertyBuilderBase<Self>::flag;
-  using PropertyBuilderBase<Self>::clear_flag;
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
 
  public:
   Self &funcs(const char *get, const char *set = nullptr);
   Self &default_func(const char *get_default);
 };
 
-class BoolPropertyBuilder : public BoolPropertyBuilderBase<BoolPropertyBuilder> {
- public:
-  BoolPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : BoolPropertyBuilderBase(srna, func, prop)
+/** Methods shared by #BoolPropertyBuilder and #BoolParameterBuilder. */
+template<typename Self> class BoolMixin {
+ private:
+  friend Self;
+  BoolMixin() = default;
+
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  Self &default_value(bool value);
+};
+
+/** Methods shared by #BoolArrayPropertyBuilder and #BoolArrayParameterBuilder. */
+template<typename Self> class BoolArrayMixin {
+ private:
+  friend Self;
+  BoolArrayMixin() = default;
+
+  Self &self()
+  {
+    return static_cast<Self &>(*this);
+  }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  /**
+   * Array with a length that can change (#PROP_DYNAMIC). The array length given when adding the
+   * property is used when the actual length is unknown, and properties get the actual length
+   * from function `getlength`.
+   */
+  Self &dynamic(const char *getlength = nullptr);
+
+  /** Default for all items. */
+  Self &default_value(bool value);
+  Self &default_value(Span<bool> values);
+};
+
+class BoolPropertyBuilder : public StructPropertyMixin<BoolPropertyBuilder>,
+                            public BoolBaseStructMixin<BoolPropertyBuilder>,
+                            public BoolMixin<BoolPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   BoolPropertyBuilder(PropertyRNA *prop);
 
@@ -570,21 +682,24 @@ class BoolPropertyBuilder : public BoolPropertyBuilderBase<BoolPropertyBuilder> 
                                             const char *member,
                                             int64_t booleanbit = 0);
 
-  BoolPropertyBuilder &default_value(bool value);
-
-  using BoolPropertyBuilderBase::funcs;
+  using BoolBaseStructMixin::funcs;
   BoolPropertyBuilder &funcs(BooleanPropertyGetFunc get,
                              BooleanPropertySetFunc set = nullptr,
                              BooleanPropertyGetTransformFunc get_transform = nullptr,
                              BooleanPropertySetTransformFunc set_transform = nullptr);
 };
 
-class BoolArrayPropertyBuilder : public BoolPropertyBuilderBase<BoolArrayPropertyBuilder> {
+class BoolParameterBuilder : public ParameterMixin<BoolParameterBuilder>,
+                             public BoolMixin<BoolParameterBuilder> {
  public:
-  BoolArrayPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : BoolPropertyBuilderBase(srna, func, prop)
-  {
-  }
+  using ParameterMixin::ParameterMixin;
+};
+
+class BoolArrayPropertyBuilder : public StructPropertyMixin<BoolArrayPropertyBuilder>,
+                                 public BoolBaseStructMixin<BoolArrayPropertyBuilder>,
+                                 public BoolArrayMixin<BoolArrayPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   BoolArrayPropertyBuilder(PropertyRNA *prop);
 
@@ -614,18 +729,7 @@ class BoolArrayPropertyBuilder : public BoolPropertyBuilderBase<BoolArrayPropert
    */
   BoolArrayPropertyBuilder &sdna_bitset(const char *member, int64_t booleanbit);
 
-  /**
-   * Array with a length that can change (#PROP_DYNAMIC). The array length given when adding the
-   * property is used when the actual length is unknown, and properties get the actual length
-   * from function `getlength`.
-   */
-  BoolArrayPropertyBuilder &dynamic(const char *getlength = nullptr);
-
-  /** Default for all items. */
-  BoolArrayPropertyBuilder &default_value(bool value);
-  BoolArrayPropertyBuilder &default_value(Span<bool> values);
-
-  using BoolPropertyBuilderBase::funcs;
+  using BoolBaseStructMixin::funcs;
   BoolArrayPropertyBuilder &funcs(BooleanArrayPropertyGetFunc get,
                                   BooleanArrayPropertySetFunc set = nullptr,
                                   BooleanArrayPropertyGetTransformFunc get_transform = nullptr,
@@ -634,23 +738,26 @@ class BoolArrayPropertyBuilder : public BoolPropertyBuilderBase<BoolArrayPropert
   BoolArrayPropertyBuilder &editable_item_func(const char *editable);
 };
 
-/**
- * Methods shared by #IntPropertyBuilder and #IntArrayPropertyBuilder.
- */
-template<typename Self> class IntPropertyBuilderBase : public PropertyBuilderBase<Self> {
+class BoolArrayParameterBuilder : public ParameterMixin<BoolArrayParameterBuilder>,
+                                  public BoolArrayMixin<BoolArrayParameterBuilder> {
+ public:
+  using ParameterMixin::ParameterMixin;
+};
+
+/** Methods shared by int and int array properties and parameters. */
+template<typename Self> class IntBaseMixin {
  private:
   friend Self;
+  IntBaseMixin() = default;
 
-  IntPropertyBuilderBase(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase<Self>(srna, func, prop)
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
-
- protected:
-  using PropertyBuilderBase<Self>::prop_;
-  using PropertyBuilderBase<Self>::self;
-  using PropertyBuilderBase<Self>::flag;
-  using PropertyBuilderBase<Self>::clear_flag;
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
 
  public:
   /** Hard range, also sets the soft range. */
@@ -662,6 +769,24 @@ template<typename Self> class IntPropertyBuilderBase : public PropertyBuilderBas
    * as well as scaling mouse input for click-dragging number buttons.
    */
   Self &step(int step);
+};
+
+/** Methods shared by #IntPropertyBuilder and #IntArrayPropertyBuilder. */
+template<typename Self> class IntBaseStructMixin {
+ private:
+  friend Self;
+  IntBaseStructMixin() = default;
+
+  Self &self()
+  {
+    return static_cast<Self &>(*this);
+  }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
   Self &scale_type(PropertyScaleType scale_type);
 
   Self &funcs(const char *get, const char *set = nullptr, const char *range = nullptr);
@@ -673,21 +798,66 @@ template<typename Self> class IntPropertyBuilderBase : public PropertyBuilderBas
   Self &textedit_update(bool value = true);
 };
 
-class IntPropertyBuilder : public IntPropertyBuilderBase<IntPropertyBuilder> {
- public:
-  IntPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : IntPropertyBuilderBase(srna, func, prop)
+/** Methods shared by #IntPropertyBuilder and #IntParameterBuilder. */
+template<typename Self> class IntMixin {
+ private:
+  friend Self;
+  IntMixin() = default;
+
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  Self &default_value(int value);
+};
+
+/** Methods shared by #IntArrayPropertyBuilder and #IntArrayParameterBuilder. */
+template<typename Self> class IntArrayMixin {
+ private:
+  friend Self;
+  IntArrayMixin() = default;
+
+  Self &self()
+  {
+    return static_cast<Self &>(*this);
+  }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  /** See #BoolArrayMixin::dynamic. */
+  Self &dynamic(const char *getlength = nullptr);
+
+  /** Default for all items. */
+  Self &default_value(int value);
+  Self &default_value(Span<int> values);
+  template<int Size> Self &default_value(const VecBase<int, Size> &value)
+  {
+    return default_value(Span<int>(&value[0], Size));
+  }
+};
+
+class IntPropertyBuilder : public StructPropertyMixin<IntPropertyBuilder>,
+                           public IntBaseMixin<IntPropertyBuilder>,
+                           public IntBaseStructMixin<IntPropertyBuilder>,
+                           public IntMixin<IntPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   IntPropertyBuilder(PropertyRNA *prop);
 
   IntPropertyBuilder &sdna(const char *member);
   IntPropertyBuilder &sdna_struct(const char *structname, const char *member);
 
-  IntPropertyBuilder &default_value(int value);
-
-  using IntPropertyBuilderBase::funcs;
+  using IntBaseStructMixin::funcs;
   IntPropertyBuilder &funcs(IntPropertyGetFunc get,
                             IntPropertySetFunc set = nullptr,
                             IntPropertyRangeFunc range = nullptr,
@@ -695,12 +865,19 @@ class IntPropertyBuilder : public IntPropertyBuilderBase<IntPropertyBuilder> {
                             IntPropertySetTransformFunc set_transform = nullptr);
 };
 
-class IntArrayPropertyBuilder : public IntPropertyBuilderBase<IntArrayPropertyBuilder> {
+class IntParameterBuilder : public ParameterMixin<IntParameterBuilder>,
+                            public IntBaseMixin<IntParameterBuilder>,
+                            public IntMixin<IntParameterBuilder> {
  public:
-  IntArrayPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : IntPropertyBuilderBase(srna, func, prop)
-  {
-  }
+  using ParameterMixin::ParameterMixin;
+};
+
+class IntArrayPropertyBuilder : public StructPropertyMixin<IntArrayPropertyBuilder>,
+                                public IntBaseMixin<IntArrayPropertyBuilder>,
+                                public IntBaseStructMixin<IntArrayPropertyBuilder>,
+                                public IntArrayMixin<IntArrayPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   IntArrayPropertyBuilder(PropertyRNA *prop);
 
@@ -711,23 +888,13 @@ class IntArrayPropertyBuilder : public IntPropertyBuilderBase<IntArrayPropertyBu
   IntArrayPropertyBuilder &sdna(const char *member);
   IntArrayPropertyBuilder &sdna_struct(const char *structname, const char *member);
 
-  /** See #BoolArrayPropertyBuilder::dynamic. */
-  IntArrayPropertyBuilder &dynamic(const char *getlength = nullptr);
   /**
    * Give Python a copy of the values instead of a reference to the property, for values computed
    * on access (#PROP_THICK_WRAP).
    */
   IntArrayPropertyBuilder &py_copy();
 
-  /** Default for all items. */
-  IntArrayPropertyBuilder &default_value(int value);
-  IntArrayPropertyBuilder &default_value(Span<int> values);
-  template<int Size> IntArrayPropertyBuilder &default_value(const VecBase<int, Size> &value)
-  {
-    return default_value(Span<int>(&value[0], Size));
-  }
-
-  using IntPropertyBuilderBase::funcs;
+  using IntBaseStructMixin::funcs;
   IntArrayPropertyBuilder &funcs(IntArrayPropertyGetFunc get,
                                  IntArrayPropertySetFunc set = nullptr,
                                  IntPropertyRangeFunc range = nullptr,
@@ -737,23 +904,27 @@ class IntArrayPropertyBuilder : public IntPropertyBuilderBase<IntArrayPropertyBu
   IntArrayPropertyBuilder &editable_item_func(const char *editable);
 };
 
-/**
- * Methods shared by #FloatPropertyBuilder and #FloatArrayPropertyBuilder.
- */
-template<typename Self> class FloatPropertyBuilderBase : public PropertyBuilderBase<Self> {
+class IntArrayParameterBuilder : public ParameterMixin<IntArrayParameterBuilder>,
+                                 public IntBaseMixin<IntArrayParameterBuilder>,
+                                 public IntArrayMixin<IntArrayParameterBuilder> {
+ public:
+  using ParameterMixin::ParameterMixin;
+};
+
+/** Methods shared by float and float array properties and parameters. */
+template<typename Self> class FloatBaseMixin {
  private:
   friend Self;
+  FloatBaseMixin() = default;
 
-  FloatPropertyBuilderBase(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase<Self>(srna, func, prop)
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
-
- protected:
-  using PropertyBuilderBase<Self>::prop_;
-  using PropertyBuilderBase<Self>::self;
-  using PropertyBuilderBase<Self>::flag;
-  using PropertyBuilderBase<Self>::clear_flag;
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
 
  public:
   /** Hard range, also sets the soft range. */
@@ -771,6 +942,24 @@ template<typename Self> class FloatPropertyBuilderBase : public PropertyBuilderB
    * (as a whole number - common range is 1 - 6), see #UI_PRECISION_FLOAT_MAX.
    */
   Self &precision(int precision);
+};
+
+/** Methods shared by #FloatPropertyBuilder and #FloatArrayPropertyBuilder. */
+template<typename Self> class FloatBaseStructMixin {
+ private:
+  friend Self;
+  FloatBaseStructMixin() = default;
+
+  Self &self()
+  {
+    return static_cast<Self &>(*this);
+  }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
   Self &scale_type(PropertyScaleType scale_type);
 
   Self &funcs(const char *get,
@@ -785,21 +974,66 @@ template<typename Self> class FloatPropertyBuilderBase : public PropertyBuilderB
   Self &textedit_update(bool value = true);
 };
 
-class FloatPropertyBuilder : public FloatPropertyBuilderBase<FloatPropertyBuilder> {
- public:
-  FloatPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : FloatPropertyBuilderBase(srna, func, prop)
+/** Methods shared by #FloatPropertyBuilder and #FloatParameterBuilder. */
+template<typename Self> class FloatMixin {
+ private:
+  friend Self;
+  FloatMixin() = default;
+
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  Self &default_value(float value);
+};
+
+/** Methods shared by #FloatArrayPropertyBuilder and #FloatArrayParameterBuilder. */
+template<typename Self> class FloatArrayMixin {
+ private:
+  friend Self;
+  FloatArrayMixin() = default;
+
+  Self &self()
+  {
+    return static_cast<Self &>(*this);
+  }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  /** See #BoolArrayMixin::dynamic. */
+  Self &dynamic(const char *getlength = nullptr);
+
+  /** Default for all items. */
+  Self &default_value(float value);
+  Self &default_value(Span<float> values);
+  template<int Size> Self &default_value(const VecBase<float, Size> &value)
+  {
+    return default_value(Span<float>(&value[0], Size));
+  }
+};
+
+class FloatPropertyBuilder : public StructPropertyMixin<FloatPropertyBuilder>,
+                             public FloatBaseMixin<FloatPropertyBuilder>,
+                             public FloatBaseStructMixin<FloatPropertyBuilder>,
+                             public FloatMixin<FloatPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   FloatPropertyBuilder(PropertyRNA *prop);
 
   FloatPropertyBuilder &sdna(const char *member);
   FloatPropertyBuilder &sdna_struct(const char *structname, const char *member);
 
-  FloatPropertyBuilder &default_value(float value);
-
-  using FloatPropertyBuilderBase::funcs;
+  using FloatBaseStructMixin::funcs;
   FloatPropertyBuilder &funcs(FloatPropertyGetFunc get,
                               FloatPropertySetFunc set = nullptr,
                               FloatPropertyRangeFunc range = nullptr,
@@ -807,12 +1041,19 @@ class FloatPropertyBuilder : public FloatPropertyBuilderBase<FloatPropertyBuilde
                               FloatPropertySetTransformFunc set_transform = nullptr);
 };
 
-class FloatArrayPropertyBuilder : public FloatPropertyBuilderBase<FloatArrayPropertyBuilder> {
+class FloatParameterBuilder : public ParameterMixin<FloatParameterBuilder>,
+                              public FloatBaseMixin<FloatParameterBuilder>,
+                              public FloatMixin<FloatParameterBuilder> {
  public:
-  FloatArrayPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : FloatPropertyBuilderBase(srna, func, prop)
-  {
-  }
+  using ParameterMixin::ParameterMixin;
+};
+
+class FloatArrayPropertyBuilder : public StructPropertyMixin<FloatArrayPropertyBuilder>,
+                                  public FloatBaseMixin<FloatArrayPropertyBuilder>,
+                                  public FloatBaseStructMixin<FloatArrayPropertyBuilder>,
+                                  public FloatArrayMixin<FloatArrayPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   FloatArrayPropertyBuilder(PropertyRNA *prop);
 
@@ -820,20 +1061,10 @@ class FloatArrayPropertyBuilder : public FloatPropertyBuilderBase<FloatArrayProp
   FloatArrayPropertyBuilder &sdna(const char *member);
   FloatArrayPropertyBuilder &sdna_struct(const char *structname, const char *member);
 
-  /** See #BoolArrayPropertyBuilder::dynamic. */
-  FloatArrayPropertyBuilder &dynamic(const char *getlength = nullptr);
   /** See #IntArrayPropertyBuilder::py_copy. */
   FloatArrayPropertyBuilder &py_copy();
 
-  /** Default for all items. */
-  FloatArrayPropertyBuilder &default_value(float value);
-  FloatArrayPropertyBuilder &default_value(Span<float> values);
-  template<int Size> FloatArrayPropertyBuilder &default_value(const VecBase<float, Size> &value)
-  {
-    return default_value(Span<float>(&value[0], Size));
-  }
-
-  using FloatPropertyBuilderBase::funcs;
+  using FloatBaseStructMixin::funcs;
   FloatArrayPropertyBuilder &funcs(FloatArrayPropertyGetFunc get,
                                    FloatArrayPropertySetFunc set = nullptr,
                                    FloatPropertyRangeFunc range = nullptr,
@@ -843,29 +1074,49 @@ class FloatArrayPropertyBuilder : public FloatPropertyBuilderBase<FloatArrayProp
   FloatArrayPropertyBuilder &editable_item_func(const char *editable);
 };
 
-class StringPropertyBuilder : public PropertyBuilderBase<StringPropertyBuilder> {
+class FloatArrayParameterBuilder : public ParameterMixin<FloatArrayParameterBuilder>,
+                                   public FloatBaseMixin<FloatArrayParameterBuilder>,
+                                   public FloatArrayMixin<FloatArrayParameterBuilder> {
  public:
-  StringPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase(srna, func, prop)
+  using ParameterMixin::ParameterMixin;
+};
+
+/** Methods shared by #StringPropertyBuilder and #StringParameterBuilder. */
+template<typename Self> class StringMixin {
+ private:
+  friend Self;
+  StringMixin() = default;
+
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  /** Maximum length including null terminator. */
+  Self &maxlength(int maxlength);
+  /** No default if `value` is null. */
+  Self &default_value(const char *value);
+
+  /** Set or clear #PROP_NEVER_NULL. */
+  Self &never_null(bool value = true);
+  /** Set or clear #PROP_PATH_SUPPORTS_BLEND_RELATIVE. */
+  Self &path_supports_blend_relative(bool value = true);
+};
+
+class StringPropertyBuilder : public StructPropertyMixin<StringPropertyBuilder>,
+                              public StringMixin<StringPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   StringPropertyBuilder(PropertyRNA *prop);
 
   StringPropertyBuilder &sdna(const char *member);
   StringPropertyBuilder &sdna_struct(const char *structname, const char *member);
-
-  /** Maximum length including null terminator. */
-  StringPropertyBuilder &maxlength(int maxlength);
-  /**
-   * Store a function parameter in a buffer of `maxlength`, instead of a pointer to the string
-   * (#PROP_THICK_WRAP). Used for strings written by the function.
-   */
-  StringPropertyBuilder &buffer(int maxlength);
-  /** Function output allocated by the function, and freed after the call (#PROP_DYNAMIC). */
-  StringPropertyBuilder &allocated();
-  /** No default if `value` is null. */
-  StringPropertyBuilder &default_value(const char *value);
 
   /**
    * Define the struct's String property used to retrieve the name of a PointerRNA of that type.
@@ -890,26 +1141,65 @@ class StringPropertyBuilder : public PropertyBuilderBase<StringPropertyBuilder> 
   StringPropertyBuilder &search_func(StringPropertySearchFunc search,
                                      eStringPropertySearchFlag search_flag);
 
-  /** Set or clear #PROP_NEVER_NULL. */
-  StringPropertyBuilder &never_null(bool value = true);
   /** Set or clear #PROP_NEVER_UNLINK. */
   StringPropertyBuilder &never_unlink(bool value = true);
   /** Set or clear #PROP_PATH_OUTPUT. */
   StringPropertyBuilder &path_output(bool value = true);
-  /** Set or clear #PROP_PATH_SUPPORTS_BLEND_RELATIVE. */
-  StringPropertyBuilder &path_supports_blend_relative(bool value = true);
   /** Set or clear #PROP_PATH_SUPPORTS_TEMPLATES. */
   StringPropertyBuilder &path_supports_templates(bool value = true);
   /** Set or clear #PROP_TEXTEDIT_UPDATE. */
   StringPropertyBuilder &textedit_update(bool value = true);
 };
 
-class EnumPropertyBuilder : public PropertyBuilderBase<EnumPropertyBuilder> {
+class StringParameterBuilder : public ParameterMixin<StringParameterBuilder>,
+                               public StringMixin<StringParameterBuilder> {
  public:
-  EnumPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase(srna, func, prop)
+  using ParameterMixin::ParameterMixin;
+
+  /**
+   * Store the parameter in a buffer of `maxlength`, instead of a pointer to the string
+   * (#PROP_THICK_WRAP). Used for strings written by the function.
+   */
+  StringParameterBuilder &buffer(int maxlength);
+  /** Function output allocated by the function, and freed after the call (#PROP_DYNAMIC). */
+  StringParameterBuilder &allocated();
+};
+
+/** Methods shared by #EnumPropertyBuilder and #EnumParameterBuilder. */
+template<typename Self> class EnumMixin {
+ private:
+  friend Self;
+  EnumMixin() = default;
+
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  /** \warning take care not to reference stack memory as the reference to `items` is held. */
+  Self &items(Span<EnumPropertyItem> items);
+  Self &native_type(const char *native_enum_type);
+  Self &default_value(int value);
+
+  /** Function returning the items, for items depending on the context. */
+  Self &items_func(const char *item);
+  Self &items_func(EnumPropertyItemFunc item);
+
+  /** Set or clear #PROP_ENUM_NO_TRANSLATE. */
+  Self &enum_no_translate(bool value = true);
+  /** Set or clear #PROP_ENUM_NO_CONTEXT. */
+  Self &enum_no_context(bool value = true);
+};
+
+class EnumPropertyBuilder : public StructPropertyMixin<EnumPropertyBuilder>,
+                            public EnumMixin<EnumPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   EnumPropertyBuilder(PropertyRNA *prop);
 
@@ -950,11 +1240,6 @@ class EnumPropertyBuilder : public PropertyBuilderBase<EnumPropertyBuilder> {
    */
   EnumPropertyBuilder &sdna_bitflag(const char *member);
 
-  /** \warning take care not to reference stack memory as the reference to `items` is held. */
-  EnumPropertyBuilder &items(Span<EnumPropertyItem> items);
-  EnumPropertyBuilder &native_type(const char *native_enum_type);
-  EnumPropertyBuilder &default_value(int value);
-
   EnumPropertyBuilder &funcs(const char *get,
                              const char *set = nullptr,
                              const char *item = nullptr);
@@ -965,29 +1250,49 @@ class EnumPropertyBuilder : public PropertyBuilderBase<EnumPropertyBuilder> {
                              EnumPropertyItemFunc item = nullptr,
                              EnumPropertyGetTransformFunc get_transform = nullptr,
                              EnumPropertySetTransformFunc set_transform = nullptr);
-  /** Function returning the items, for items depending on the context. */
-  EnumPropertyBuilder &items_func(EnumPropertyItemFunc item);
-
-  /** Set or clear #PROP_ENUM_NO_TRANSLATE. */
-  EnumPropertyBuilder &enum_no_translate(bool value = true);
-  /** Set or clear #PROP_ENUM_NO_CONTEXT. */
-  EnumPropertyBuilder &enum_no_context(bool value = true);
 };
 
-class PointerPropertyBuilder : public PropertyBuilderBase<PointerPropertyBuilder> {
+class EnumParameterBuilder : public ParameterMixin<EnumParameterBuilder>,
+                             public EnumMixin<EnumParameterBuilder> {
  public:
-  PointerPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase(srna, func, prop)
+  using ParameterMixin::ParameterMixin;
+};
+
+/** Methods shared by #PointerPropertyBuilder and #PointerParameterBuilder. */
+template<typename Self> class PointerMixin {
+ private:
+  friend Self;
+  PointerMixin() = default;
+
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  /** Type of the struct pointed to. */
+  Self &struct_type(const char *type);
+  /** Also makes ID pointers editable. */
+  Self &struct_type(StructRNA *type);
+
+  /** Set or clear #PROP_NEVER_NULL. */
+  Self &never_null(bool value = true);
+};
+
+class PointerPropertyBuilder : public StructPropertyMixin<PointerPropertyBuilder>,
+                               public PointerMixin<PointerPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   PointerPropertyBuilder(PropertyRNA *prop);
 
   PointerPropertyBuilder &sdna(const char *member);
   PointerPropertyBuilder &sdna_struct(const char *structname, const char *member);
 
-  /** Type of the struct pointed to. */
-  PointerPropertyBuilder &struct_type(const char *type);
   /** Struct to define functions and properties of the property itself. */
   PointerPropertyBuilder &srna(const char *type);
 
@@ -996,8 +1301,6 @@ class PointerPropertyBuilder : public PropertyBuilderBase<PointerPropertyBuilder
                                 const char *type_fn = nullptr,
                                 const char *poll = nullptr);
 
-  /** Also makes ID pointers editable. */
-  PointerPropertyBuilder &struct_type(StructRNA *type);
   PointerPropertyBuilder &funcs(PointerPropertyGetFunc get,
                                 PointerPropertySetFunc set = nullptr,
                                 PointerPropertyTypeFunc type_fn = nullptr);
@@ -1008,8 +1311,6 @@ class PointerPropertyBuilder : public PropertyBuilderBase<PointerPropertyBuilder
   /** Poll function filtering the IDs that can be assigned, for Python properties. */
   PointerPropertyBuilder &poll(const void *func);
 
-  /** Set or clear #PROP_NEVER_NULL. */
-  PointerPropertyBuilder &never_null(bool value = true);
   /** Set or clear #PROP_NEVER_UNLINK. */
   PointerPropertyBuilder &never_unlink(bool value = true);
   /** Set or clear #PROP_PTR_NO_OWNERSHIP. */
@@ -1018,32 +1319,56 @@ class PointerPropertyBuilder : public PropertyBuilderBase<PointerPropertyBuilder
   PointerPropertyBuilder &id_self_check(bool value = true);
   /** Set or clear #PROP_ID_REFCOUNT. */
   PointerPropertyBuilder &id_refcount(bool value = true);
+};
+
+class PointerParameterBuilder : public ParameterMixin<PointerParameterBuilder>,
+                                public PointerMixin<PointerParameterBuilder> {
+ public:
+  using ParameterMixin::ParameterMixin;
+
   /**
-   * Use #PointerRNA instead of the DNA pointer for a function parameter or return value
-   * (#PARM_RNAPTR). Parameters get a copy of the caller's #PointerRNA.
+   * Use #PointerRNA instead of the DNA pointer (#PARM_RNAPTR). Parameters get a copy of the
+   * caller's #PointerRNA.
    */
-  PointerPropertyBuilder &rna_pointer();
+  PointerParameterBuilder &rna_pointer();
   /**
    * Like #rna_pointer, but pass the caller's #PointerRNA, so the function can invalidate it when
    * removing the data.
    */
-  PointerPropertyBuilder &rna_pointer_ref();
+  PointerParameterBuilder &rna_pointer_ref();
 };
 
-class CollectionPropertyBuilder : public PropertyBuilderBase<CollectionPropertyBuilder> {
- public:
-  CollectionPropertyBuilder(StructRNA *srna, FunctionRNA *func, PropertyRNA *prop)
-      : PropertyBuilderBase(srna, func, prop)
+/** Methods shared by #CollectionPropertyBuilder and #CollectionParameterBuilder. */
+template<typename Self> class CollectionMixin {
+ private:
+  friend Self;
+  CollectionMixin() = default;
+
+  Self &self()
   {
+    return static_cast<Self &>(*this);
   }
+  PropertyRNA *prop()
+  {
+    return self().prop_;
+  }
+
+ public:
+  /** Type of the items. */
+  Self &struct_type(const char *type);
+  Self &struct_type(StructRNA *type);
+};
+
+class CollectionPropertyBuilder : public StructPropertyMixin<CollectionPropertyBuilder>,
+                                  public CollectionMixin<CollectionPropertyBuilder> {
+ public:
+  using StructPropertyMixin::StructPropertyMixin;
   /** Builder for existing property, without owner. */
   CollectionPropertyBuilder(PropertyRNA *prop);
 
   /** Map to a DNA ListBase, or array with its length in DNA member `length_member`. */
   CollectionPropertyBuilder &sdna(const char *member, const char *length_member = nullptr);
 
-  /** Type of the items. */
-  CollectionPropertyBuilder &struct_type(const char *type);
   /** Struct to define functions and properties of the collection itself, like `new()`. */
   CollectionPropertyBuilder &srna(const char *type);
 
@@ -1056,8 +1381,6 @@ class CollectionPropertyBuilder : public PropertyBuilderBase<CollectionPropertyB
                                    const char *lookupstring = nullptr,
                                    const char *assignint = nullptr);
 
-  CollectionPropertyBuilder &struct_type(StructRNA *type);
-
   /** Set or clear #PROP_NEVER_NULL. */
   CollectionPropertyBuilder &never_null(bool value = true);
   /** Set or clear #PROP_PTR_NO_OWNERSHIP. */
@@ -1066,6 +1389,12 @@ class CollectionPropertyBuilder : public PropertyBuilderBase<CollectionPropertyB
   CollectionPropertyBuilder &override_library_insertion(bool value = true);
   /** Set or clear #PROPOVERRIDE_NO_PROP_NAME. */
   CollectionPropertyBuilder &override_no_prop_name(bool value = true);
+};
+
+class CollectionParameterBuilder : public ParameterMixin<CollectionParameterBuilder>,
+                                   public CollectionMixin<CollectionParameterBuilder> {
+ public:
+  using ParameterMixin::ParameterMixin;
 };
 
 /** \} */
