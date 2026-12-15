@@ -1077,7 +1077,8 @@ struct CodegenContext : NodeErrorHandler {
       builder.curr = stmt.expression().back().next();
 
       if (fn->is_inline) {
-        builder.ss << "; break";
+        /* Exit the wrapper loop, see 'inline_function'. */
+        builder.ss << (inlined_wrapper_loop ? "; break" : ";");
       }
       match_if(';');
     }
@@ -2267,6 +2268,30 @@ struct CodegenContext : NodeErrorHandler {
   /* Number of member accesses and method calls on the implicit object.
    * Never reset to 0. Save and compare with previous state to check for implicit usage. */
   int implicit_this_uses = 0;
+  /* True while emitting the body of an inlined function wrapped in a `do {} while(false)` loop.
+   * Return statements emit a `break` to exit the loop when set (see 'inline_function'). */
+  bool inlined_wrapper_loop = false;
+
+  /* A return is conditional if nested in control flow within the function body. Only those need
+   * the wrapper loop as a `break` target. */
+  static bool return_is_conditional(ReturnStmt stmt, LocalScope body)
+  {
+    for (Node node = stmt.parent(); node.is_valid() && node.id != body.id; node = node.parent()) {
+      switch (node.type()) {
+        case NodeType::IfStmt:
+        case NodeType::ElseIfStmt:
+        case NodeType::ElseStmt:
+        case NodeType::SwitchStmt:
+        case NodeType::ForLoop:
+        case NodeType::WhileLoop:
+        case NodeType::DoWhileLoop:
+          return true;
+        default:
+          break;
+      }
+    }
+    return false;
+  }
 
   string inline_function(SymbolFunction *fn, FuncCall call, const SymbolScope &scope)
   {
@@ -2292,17 +2317,24 @@ struct CodegenContext : NodeErrorHandler {
       builder.ss << fn->return_type->identifier << " " << ret_val << ";\n";
     }
 
-    /* IMPORTANT: We only emit the `do {} while(false)` if inlined function has a return statement
-     * otherwise it can increase compile time drastically (see #166511). */
-    bool has_return_stmt = false;
-    for ([[maybe_unused]] auto stmt : fn->decl.descendants_of_type<ReturnStmt>()) {
-      has_return_stmt = true;
-      break;
+    /* IMPORTANT: The `do {} while(false)` wrapper loop is only needed as a `break` target for
+     * conditional return statements. A top level unconditional return is always the last
+     * executed statement, so it only needs to assign the return variable. Emitting the loop for
+     * any return statement can increase compile time drastically (see #166511). */
+    bool has_conditional_return_stmt = false;
+    for (ReturnStmt stmt : fn->decl.descendants_of_type<ReturnStmt>()) {
+      if (return_is_conditional(stmt, fn->decl.body())) {
+        has_conditional_return_stmt = true;
+        break;
+      }
     }
+    /* The return statements check this flag to know whether they need to emit a `break`. */
+    const bool previous_wrapper_loop = inlined_wrapper_loop;
+    inlined_wrapper_loop = has_conditional_return_stmt;
 
     /* Create local scope. */
 
-    if (has_return_stmt) {
+    if (has_conditional_return_stmt) {
       builder.ss << "do ";
     }
     builder.ss << "{\n";
@@ -2363,9 +2395,10 @@ struct CodegenContext : NodeErrorHandler {
     local_scope(fn->decl.body(), *fn);
 
     this_identifier = original_this_identifier;
+    inlined_wrapper_loop = previous_wrapper_loop;
 
     /* Close the local scope. */
-    if (has_return_stmt) {
+    if (has_conditional_return_stmt) {
       builder.ss << "} while (false);\n";
     }
     else {

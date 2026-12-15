@@ -927,6 +927,41 @@ void foo() {
     EXPECT_EQ(error, "");
     EXPECT_EQ(output.find("const"), string::npos);
   }
+
+  /* Only unconditional returns: no `do {} while(false)` wrapper nor `break` are emitted. */
+  {
+    string input = R"(
+[[force_inline]] int add_one(int val) {
+  return val + 1;
+}
+void foo() {
+  int result = add_one(1);
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+    EXPECT_EQ(output.find("while (false)"), string::npos);
+    EXPECT_EQ(output.find("break"), string::npos);
+  }
+
+  /* Conditional return: the `do {} while(false)` wrapper loop is emitted as `break` target. */
+  {
+    string input = R"(
+[[force_inline]] int abs_val(int val) {
+  if (val < 0) {
+    return -val;
+  }
+  return val;
+}
+void foo() {
+  int result = abs_val(1);
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+    EXPECT_NE(output.find("while (false)"), string::npos);
+    EXPECT_NE(output.find("break"), string::npos);
+  }
 }
 
 }  // namespace blender::gpu::tests
