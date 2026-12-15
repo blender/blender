@@ -70,7 +70,7 @@ struct DofGatherData {
 /* NOTE(fclem) the bias is reducing issues with density change visible transition. */
 #define radius_downscale_factor float(smaller_kernel_radius / large_kernel_radius)
 #define change_density_at_ring int((gather_ring_count - gather_density_change_ring + 1))
-#define coc_radius_error float(2.0f)
+static constexpr float coc_radius_error = 2.0f;
 
 /** \} */
 
@@ -309,7 +309,7 @@ struct Accumulator {
       if (resolve) {
         /* NOTE(fclem): Hack to smooth transition to full in-focus opacity. */
         int total_sample_count = dof_gather_total_sample_count(i_radius + 1,
-                                                               DOF_SLIGHT_FOCUS_DENSITY);
+                                                               dof_slight_focus_density);
         float fac = saturate(1.0f - abs(center_data.coc) / float(dof_layer_threshold));
         accum_data.layer_opacity += float(total_sample_count) * fac * fac;
       }

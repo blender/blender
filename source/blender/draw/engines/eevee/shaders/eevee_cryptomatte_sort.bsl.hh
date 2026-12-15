@@ -9,7 +9,7 @@
 
 namespace eevee::cryptomatte {
 
-#define CRYPTOMATTE_LEVELS_MAX 16
+static constexpr int CRYPTOMATTE_LEVELS_MAX = 16;
 
 struct Resources {
   [[push_constant]] const int cryptomatte_layer_len;

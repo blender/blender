@@ -11,7 +11,7 @@
 #include "gpu_shader_utildefines.bsl.hh"
 
 /* Attenuation cutoff needs to be the same in the shadow loop and the light eval loop. */
-#define LIGHT_ATTENUATION_THRESHOLD 1e-6f
+static constexpr float LIGHT_ATTENUATION_THRESHOLD = 1e-6f;
 
 /* ---------------------------------------------------------------------- */
 /** \name Light Functions

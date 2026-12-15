@@ -228,7 +228,8 @@ template void flatten_comp<SFLOAT_16_16_16_16>(Resources<SFLOAT_16_16_16_16> &,
 
 namespace dilate {
 
-#define DEBUG_BYPASS_DILATION 0
+/* Debug switch to bypass tile dilation. */
+static constexpr bool debug_bypass_dilation = false;
 
 struct MotionRect {
   int2 bottom_left;
@@ -243,9 +244,9 @@ struct MotionLine {
 
   bool is_inside_motion_line(int2 tile) const
   {
-#if DEBUG_BYPASS_DILATION
-    return true;
-#endif
+    if constexpr (debug_bypass_dilation) {
+      return true;
+    }
     /* NOTE: Everything in is tile unit. */
     float dist = point_line_projection_dist(float2(tile), origin, normal);
     /* In order to be conservative and for simplicity, we use the tiles bounding circles.
@@ -267,9 +268,9 @@ struct Resources {
 
   MotionRect compute_motion_rect(int2 tile, float2 motion)
   {
-#if DEBUG_BYPASS_DILATION
-    return {tile, int2(1)};
-#endif
+    if constexpr (debug_bypass_dilation) {
+      return {tile, int2(1)};
+    }
     /* `ceil()` to number of tile touched. */
     int2 point1 = tile + int2(sign(motion) * ceil(abs(motion) / float(MOTION_BLUR_TILE_SIZE)));
     int2 point2 = tile;
@@ -343,7 +344,7 @@ void dilate_comp([[resource_table]] Resources &srt,
 
 namespace gather {
 
-#define gather_sample_count 8
+static constexpr int gather_sample_count = 8;
 
 struct Accumulator {
   float4 fg;

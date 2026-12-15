@@ -46,7 +46,7 @@ float3 volume_light(LightData light, const bool is_directional, LightVector lv)
   return light.color * eevee::light::power_get(light, LIGHT_VOLUME) * power;
 }
 
-#define VOLUMETRIC_SHADOW_MAX_STEP 128.0f
+static constexpr float VOLUMETRIC_SHADOW_MAX_STEP = 128.0f;
 
 float3 volume_shadow(const Uniform &uni,
                      const ViewMatrices &view,

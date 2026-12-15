@@ -39,7 +39,7 @@ struct DebugVertOut {
   fullscreen_vertex(vert_id, out_position, v_out.screen_uv);
 }
 
-#define default_depth -1.0f
+static constexpr float default_depth = -1.0f;
 
 struct SearchDebugLightCtx {
   int debug_tilemap_index;
