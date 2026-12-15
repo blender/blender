@@ -36,52 +36,62 @@ def Xform "root"
     {
         def Material "Material"
         {
-            color3f inputs:diffuseColor = (0, 1, 0)
-            float inputs:mat_roughness = 0.222
-            asset inputs:real_file = @./../textures/test_single.png@
-            string inputs:uvmap = "st"
+            color3f inputs:MAT_diffuseColor = (0, 1, 0)
+            float inputs:MAT_roughness = 0.222
+            asset inputs:MAT_file = @./../textures/test_single.png@
+            string inputs:MAT_uvmap = "st"
 
-            token outputs:surface.connect = </root/_materials/Material/Principled_BSDF.outputs:surface>
+            token outputs:surface.connect = </root/_materials/Material/TestNodeGraph.outputs:surface>
 
-            def Shader "Principled_BSDF"
+            def NodeGraph "TestNodeGraph"
             {
-                uniform token info:id = "UsdPreviewSurface"
-                float inputs:clearcoat = 0
-                float inputs:clearcoatRoughness = 0.03
+                color3f inputs:NG_diffuseColor.connect = </root/_materials/Material.inputs:MAT_diffuseColor>
+                float inputs:NG_mat_roughness.connect = </root/_materials/Material.inputs:MAT_roughness>
+                asset inputs:NG_file.connect = </root/_materials/Material.inputs:MAT_file>
+                string inputs:NG_uvmap.connect = </root/_materials/Material.inputs:MAT_uvmap>
 
-                color3f inputs:diffuseColor = (1, 0, 0)
-                color3f inputs:diffuseColor.connect = </root/_materials/Material.inputs:diffuseColor>
+                token outputs:surface.connect = </root/_materials/Material/TestNodeGraph/Principled_BSDF.outputs:surface>
 
-                float inputs:ior = 1.5
-                float inputs:metallic = 0.666
-                float inputs:metallic.connect = </root/_materials/Material/Image_Texture.outputs:r>
-                float inputs:opacity = 1
+                def Shader "Principled_BSDF"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    float inputs:clearcoat = 0
+                    float inputs:clearcoatRoughness = 0.03
 
-                float inputs:roughness = 0.666
-                float inputs:roughness.connect = </root/_materials/Material.inputs:mat_roughness>
+                    color3f inputs:diffuseColor = (1, 0, 0)
+                    color3f inputs:diffuseColor.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_diffuseColor>
 
-                float inputs:specular = 0.5
-                token outputs:surface
-            }
+                    float inputs:ior = 1.5
+                    float inputs:metallic = 0.666
+                    float inputs:metallic.connect = </root/_materials/Material/TestNodeGraph/Image_Texture.outputs:r>
+                    float inputs:opacity = 1
 
-            def Shader "Image_Texture"
-            {
-                uniform token info:id = "UsdUVTexture"
-                asset inputs:file = @./textures/wrong.png@
-                asset inputs:file.connect = </root/_materials/Material.inputs:real_file>
-                token inputs:sourceColorSpace = "sRGB"
-                float2 inputs:st.connect = </root/_materials/Material/uvmap.outputs:result>
-                token inputs:wrapS = "repeat"
-                token inputs:wrapT = "repeat"
-                float outputs:r
-            }
+                    float inputs:roughness = 0.666
+                    float inputs:roughness.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_mat_roughness>
 
-            def Shader "uvmap"
-            {
-                uniform token info:id = "UsdPrimvarReader_float2"
-                string inputs:varname = "wrong"
-                string inputs:varname.connect = </root/_materials/Material.inputs:uvmap>
-                float2 outputs:result
+                    float inputs:specular = 0.5
+                    token outputs:surface
+                }
+
+                def Shader "Image_Texture"
+                {
+                    uniform token info:id = "UsdUVTexture"
+                    asset inputs:file = @./textures/wrong.png@
+                    asset inputs:file.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_file>
+                    token inputs:sourceColorSpace = "sRGB"
+                    float2 inputs:st.connect = </root/_materials/Material/TestNodeGraph/uvmap.outputs:result>
+                    token inputs:wrapS = "repeat"
+                    token inputs:wrapT = "repeat"
+                    float outputs:r
+                }
+
+                def Shader "uvmap"
+                {
+                    uniform token info:id = "UsdPrimvarReader_float2"
+                    string inputs:varname = "wrong"
+                    string inputs:varname.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_uvmap>
+                    float2 outputs:result
+                }
             }
         }
     }

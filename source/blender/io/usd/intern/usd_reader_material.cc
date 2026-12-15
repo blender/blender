@@ -195,6 +195,18 @@ static void add_udim_tiles(Image *image, const Vector<int> &indices)
   }
 }
 
+/* Resolves the given input's value, following any connections (including NodeGraph
+ * interface-attribute passthroughs) recursively to find the value-producing attribute. */
+static bool resolve_input_value(const pxr::UsdShadeInput &input, pxr::VtValue *val)
+{
+  if (!input) {
+    return false;
+  }
+
+  const pxr::UsdShadeAttributeVector attrs = input.GetValueProducingAttributes();
+  return !attrs.empty() && attrs[0].Get(val);
+}
+
 /* Returns true if the given shader may have opacity < 1.0, based
  * on heuristics. */
 static bool needs_blend(const pxr::UsdShadeShader &usd_shader)
@@ -259,12 +271,12 @@ static int get_image_extension(const pxr::UsdShadeShader &usd_shader, const int 
     return default_value;
   }
 
-  pxr::VtValue wrap_input_val;
-  if (!(wrap_input.Get(&wrap_input_val) && wrap_input_val.IsHolding<pxr::TfToken>())) {
+  pxr::VtValue val;
+  if (!(resolve_input_value(wrap_input, &val) && val.IsHolding<pxr::TfToken>())) {
     return default_value;
   }
 
-  pxr::TfToken wrap_val = wrap_input_val.UncheckedGet<pxr::TfToken>();
+  pxr::TfToken wrap_val = val.UncheckedGet<pxr::TfToken>();
 
   if (wrap_val == usdtokens::repeat) {
     return SHD_IMAGE_EXTENSION_REPEAT;
@@ -332,45 +344,18 @@ static void set_viewport_material_props(Material *mtl, const pxr::UsdShadeShader
   }
 
   if (pxr::UsdShadeInput metallic_input = usd_preview.GetInput(usdtokens::metallic)) {
-    const pxr::UsdShadeAttributeVector attrs = metallic_input.GetValueProducingAttributes();
-    if (!attrs.empty()) {
-      pxr::VtValue val;
-      if (attrs[0].Get(&val) && val.IsHolding<float>()) {
-        mtl->metallic = val.UncheckedGet<float>();
-      }
+    pxr::VtValue val;
+    if (resolve_input_value(metallic_input, &val) && val.IsHolding<float>()) {
+      mtl->metallic = val.UncheckedGet<float>();
     }
   }
 
   if (pxr::UsdShadeInput roughness_input = usd_preview.GetInput(usdtokens::roughness)) {
-    const pxr::UsdShadeAttributeVector attrs = roughness_input.GetValueProducingAttributes();
-    if (!attrs.empty()) {
-      pxr::VtValue val;
-      if (attrs[0].Get(&val) && val.IsHolding<float>()) {
-        mtl->roughness = val.UncheckedGet<float>();
-      }
+    pxr::VtValue val;
+    if (resolve_input_value(roughness_input, &val) && val.IsHolding<float>()) {
+      mtl->roughness = val.UncheckedGet<float>();
     }
   }
-}
-
-static pxr::UsdShadeInput get_input(const pxr::UsdShadeShader &usd_shader,
-                                    const pxr::TfToken &input_name)
-{
-  pxr::UsdShadeInput input = usd_shader.GetInput(input_name);
-
-  /* Check if the shader's input is connected to another source,
-   * and use that instead if so. */
-  if (input) {
-    for (const pxr::UsdShadeConnectionSourceInfo &source_info : input.GetConnectedSources()) {
-      pxr::UsdShadeShader shader = pxr::UsdShadeShader(source_info.source.GetPrim());
-      pxr::UsdShadeInput secondary_input = shader.GetInput(source_info.sourceName);
-      if (secondary_input) {
-        input = secondary_input;
-        break;
-      }
-    }
-  }
-
-  return input;
 }
 
 static bNodeSocket *get_input_socket(bNode *node,
@@ -782,10 +767,10 @@ static IntermediateNode add_scale_bias(const pxr::UsdShadeShader &usd_shader,
   pxr::GfVec4f bias(0.0f, 0.0f, 0.0f, 0.0f);
 
   pxr::VtValue val;
-  if (scale_input.Get(&val) && val.CanCast<pxr::GfVec4f>()) {
+  if (resolve_input_value(scale_input, &val) && val.CanCast<pxr::GfVec4f>()) {
     scale = pxr::VtValue::Cast<pxr::GfVec4f>(val).UncheckedGet<pxr::GfVec4f>();
   }
-  if (bias_input.Get(&val) && val.CanCast<pxr::GfVec4f>()) {
+  if (resolve_input_value(bias_input, &val) && val.CanCast<pxr::GfVec4f>()) {
     bias = pxr::VtValue::Cast<pxr::GfVec4f>(val).UncheckedGet<pxr::GfVec4f>();
   }
 
@@ -934,10 +919,10 @@ static void configure_displacement(const pxr::UsdShadeShader &usd_shader, bNode 
   pxr::GfVec4f bias(0.0f, 0.0f, 0.0f, 0.0f);
 
   pxr::VtValue val;
-  if (scale_input.Get(&val) && val.CanCast<pxr::GfVec4f>()) {
+  if (resolve_input_value(scale_input, &val) && val.CanCast<pxr::GfVec4f>()) {
     scale = pxr::VtValue::Cast<pxr::GfVec4f>(val).UncheckedGet<pxr::GfVec4f>();
   }
-  if (bias_input.Get(&val) && val.CanCast<pxr::GfVec4f>()) {
+  if (resolve_input_value(bias_input, &val) && val.CanCast<pxr::GfVec4f>()) {
     bias = pxr::VtValue::Cast<pxr::GfVec4f>(val).UncheckedGet<pxr::GfVec4f>();
   }
 
@@ -1242,9 +1227,9 @@ void USDMaterialReader::convert_usd_transform_2d(const pxr::UsdShadeShader &usd_
     mapping->custom1 = TEXMAP_TYPE_POINT;
 
     if (bNodeSocket *scale_socket = get_input_socket(mapping, "Scale", reports())) {
-      if (pxr::UsdShadeInput scale_input = get_input(usd_shader, usdtokens::scale)) {
+      if (pxr::UsdShadeInput scale_input = usd_shader.GetInput(usdtokens::scale)) {
         pxr::VtValue val;
-        if (scale_input.Get(&val) && val.CanCast<pxr::GfVec2f>()) {
+        if (resolve_input_value(scale_input, &val) && val.CanCast<pxr::GfVec2f>()) {
           pxr::GfVec2f scale_val = val.Cast<pxr::GfVec2f>().UncheckedGet<pxr::GfVec2f>();
           float scale[3] = {scale_val[0], scale_val[1], 1.0f};
           copy_v3_v3(scale_socket->default_value_typed<bNodeSocketValueVector>()->value, scale);
@@ -1253,9 +1238,9 @@ void USDMaterialReader::convert_usd_transform_2d(const pxr::UsdShadeShader &usd_
     }
 
     if (bNodeSocket *loc_socket = get_input_socket(mapping, "Location", reports())) {
-      if (pxr::UsdShadeInput trans_input = get_input(usd_shader, usdtokens::translation)) {
+      if (pxr::UsdShadeInput trans_input = usd_shader.GetInput(usdtokens::translation)) {
         pxr::VtValue val;
-        if (trans_input.Get(&val) && val.CanCast<pxr::GfVec2f>()) {
+        if (resolve_input_value(trans_input, &val) && val.CanCast<pxr::GfVec2f>()) {
           pxr::GfVec2f trans_val = val.Cast<pxr::GfVec2f>().UncheckedGet<pxr::GfVec2f>();
           float location[3] = {trans_val[0], trans_val[1], 0.0f};
           copy_v3_v3(loc_socket->default_value_typed<bNodeSocketValueVector>()->value, location);
@@ -1264,9 +1249,9 @@ void USDMaterialReader::convert_usd_transform_2d(const pxr::UsdShadeShader &usd_
     }
 
     if (bNodeSocket *rot_socket = get_input_socket(mapping, "Rotation", reports())) {
-      if (pxr::UsdShadeInput rot_input = get_input(usd_shader, usdtokens::rotation)) {
+      if (pxr::UsdShadeInput rot_input = usd_shader.GetInput(usdtokens::rotation)) {
         pxr::VtValue val;
-        if (rot_input.Get(&val) && val.CanCast<float>()) {
+        if (resolve_input_value(rot_input, &val) && val.CanCast<float>()) {
           float rot_val = val.Cast<float>().UncheckedGet<float>() * M_PI / 180.0f;
           float rot[3] = {0.0f, 0.0f, rot_val};
           copy_v3_v3(rot_socket->default_value_typed<bNodeSocketValueVector>()->value, rot);
@@ -1294,7 +1279,6 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
 
   /* Try to load the texture image. */
   pxr::UsdShadeInput file_input = usd_shader.GetInput(usdtokens::file);
-
   if (!file_input) {
     CLOG_WARN(&LOG,
               "Couldn't get file input property for USD shader %s",
@@ -1302,26 +1286,16 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
     return;
   }
 
-  /* File input may have a connected source, e.g., if it's been overridden by
-   * an input on the material. */
-  if (file_input.HasConnectedSource()) {
-    pxr::UsdShadeConnectableAPI source;
-    pxr::TfToken source_name;
-    pxr::UsdShadeAttributeType source_type;
-
-    if (file_input.GetConnectedSource(&source, &source_name, &source_type)) {
-      file_input = source.GetInput(source_name);
-    }
-    else {
-      CLOG_WARN(&LOG,
-                "Couldn't get connected source for file input %s (%s)\n",
-                file_input.GetPrim().GetPath().GetText(),
-                file_input.GetFullName().GetText());
-    }
+  pxr::VtValue file_val;
+  if (!resolve_input_value(file_input, &file_val)) {
+    CLOG_WARN(&LOG,
+              "Couldn't get value for file input %s (%s)",
+              file_input.GetPrim().GetPath().GetText(),
+              file_input.GetFullName().GetText());
+    return;
   }
 
-  pxr::VtValue file_val;
-  if (!file_input.Get(&file_val) || !file_val.IsHolding<pxr::SdfAssetPath>()) {
+  if (!file_val.IsHolding<pxr::SdfAssetPath>()) {
     CLOG_WARN(&LOG,
               "Couldn't get file input value for USD shader %s",
               usd_shader.GetPath().GetAsString().c_str());
@@ -1447,28 +1421,10 @@ void USDMaterialReader::convert_usd_primvar_reader_float2(const pxr::UsdShadeSha
 
     /* Set the texmap name. */
     pxr::UsdShadeInput varname_input = usd_shader.GetInput(usdtokens::varname);
-
-    /* First check if the shader's "varname" input is connected to another source,
-     * and use that instead if so. */
     if (varname_input) {
-      for (const pxr::UsdShadeConnectionSourceInfo &source_info :
-           varname_input.GetConnectedSources())
-      {
-        pxr::UsdShadeShader shader = pxr::UsdShadeShader(source_info.source.GetPrim());
-        pxr::UsdShadeInput secondary_varname_input = shader.GetInput(source_info.sourceName);
-        if (secondary_varname_input) {
-          varname_input = secondary_varname_input;
-          break;
-        }
-      }
-    }
-
-    if (varname_input) {
-      pxr::VtValue varname_val;
-      /* The varname input may be a string or TfToken, so just cast it to a string.
-       * The Cast function is defined to provide an empty result if it fails. */
-      if (varname_input.Get(&varname_val) && varname_val.CanCastToTypeid(typeid(std::string))) {
-        std::string varname = varname_val.Cast<std::string>().Get<std::string>();
+      pxr::VtValue val;
+      if (resolve_input_value(varname_input, &val) && val.CanCastToTypeid(typeid(std::string))) {
+        std::string varname = val.Cast<std::string>().Get<std::string>();
         if (!varname.empty()) {
           NodeShaderUVMap *storage = static_cast<NodeShaderUVMap *>(uv_map->storage);
           STRNCPY(storage->uv_map, varname.c_str());
@@ -1506,28 +1462,10 @@ void USDMaterialReader::convert_usd_primvar_reader_generic(const pxr::UsdShadeSh
 
     /* Set the attribute name. */
     pxr::UsdShadeInput varname_input = usd_shader.GetInput(usdtokens::varname);
-
-    /* First check if the shader's "varname" input is connected to another source,
-     * and use that instead if so. */
     if (varname_input) {
-      for (const pxr::UsdShadeConnectionSourceInfo &source_info :
-           varname_input.GetConnectedSources())
-      {
-        pxr::UsdShadeShader shader = pxr::UsdShadeShader(source_info.source.GetPrim());
-        pxr::UsdShadeInput secondary_varname_input = shader.GetInput(source_info.sourceName);
-        if (secondary_varname_input) {
-          varname_input = secondary_varname_input;
-          break;
-        }
-      }
-    }
-
-    if (varname_input) {
-      pxr::VtValue varname_val;
-      /* The varname input may be a string or TfToken, so just cast it to a string.
-       * The Cast function is defined to provide an empty result if it fails. */
-      if (varname_input.Get(&varname_val) && varname_val.CanCastToTypeid(typeid(std::string))) {
-        std::string varname = varname_val.Cast<std::string>().Get<std::string>();
+      pxr::VtValue val;
+      if (resolve_input_value(varname_input, &val) && val.CanCastToTypeid(typeid(std::string))) {
+        std::string varname = val.Cast<std::string>().Get<std::string>();
         if (!varname.empty()) {
           NodeShaderAttribute *storage = static_cast<NodeShaderAttribute *>(attribute->storage);
           STRNCPY(storage->name, varname.c_str());
