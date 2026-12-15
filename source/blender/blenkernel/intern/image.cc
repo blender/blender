@@ -3422,6 +3422,7 @@ void BKE_image_init_imageuser(Image *ima, ImageUser *iuser)
   RenderResult *rr = ima->rr;
 
   iuser->layer = iuser->pass = iuser->view = 0;
+  iuser->layer_name[0] = iuser->pass_name[0] = '\0';
 
   if (rr) {
     BKE_image_multilayer_index(rr, iuser);
@@ -3710,6 +3711,136 @@ static RenderPass *image_render_pass_get(RenderLayer *rl,
   }
 
   return rpass_ret;
+}
+
+/** Find a render pass by name for the view, falling back to the first pass. */
+static RenderPass *image_render_pass_find(RenderLayer *rl,
+                                          const char *name,
+                                          const int view,
+                                          int *r_passindex)
+{
+  int rp_index = 0;
+  for (RenderPass &rpass : rl->passes) {
+    if (STREQ(rpass.name, name) && rpass.view_id == view) {
+      *r_passindex = rp_index;
+      return &rpass;
+    }
+    rp_index++;
+  }
+  return image_render_pass_get(rl, 0, view, r_passindex);
+}
+
+/**
+ * Old files have no layer and pass names, and select them by index instead.
+ * Other image users leave the indices at zero, which selects the first layer
+ * and default pass like unset names.
+ */
+static bool image_user_layer_is_legacy(const ImageUser *iuser)
+{
+  return iuser->layer_name[0] == '\0' && iuser->layer != 0;
+}
+
+/**
+ * Like #image_user_layer_is_legacy for the pass. Each is checked separately, so setting one name
+ * without the image to convert indices (e.g. from Python) keeps the other selection.
+ */
+static bool image_user_pass_is_legacy(const ImageUser *iuser)
+{
+  return iuser->pass_name[0] == '\0' && iuser->pass != 0;
+}
+
+static bool image_user_is_legacy(const ImageUser *iuser)
+{
+  return image_user_layer_is_legacy(iuser) || image_user_pass_is_legacy(iuser);
+}
+
+/**
+ * Find the selected layer by name. An empty name is the name of an unnamed
+ * layer. Fall back to the first layer if not found.
+ */
+static const ImageLayer *image_user_find_layer(const Image *ima, const ImageUser *iuser)
+{
+  const ImageLayer *layer = image_user_layer_is_legacy(iuser) ?
+                                static_cast<const ImageLayer *>(
+                                    BLI_findlink(&ima->layers, iuser->layer)) :
+                                static_cast<const ImageLayer *>(BLI_findstring(
+                                    &ima->layers, iuser->layer_name, offsetof(ImageLayer, name)));
+  if (layer == nullptr) {
+    layer = ima->layers.first();
+  }
+  return layer;
+}
+
+/** Pass to show when none is selected. */
+static const ImagePass *image_layer_default_pass(const ImageLayer *layer)
+{
+  return layer->passes.first();
+}
+
+/**
+ * Old files index #RenderLayer.passes, with a pass for each view. Map it
+ * assuming every pass has all views (as in Blender renders).
+ */
+static const ImagePass *image_user_find_pass_from_legacy_index(const Image *ima,
+                                                               const ImageLayer *layer,
+                                                               const int index)
+{
+  const int views_num = std::max(1, BLI_listbase_count(&ima->views));
+  return static_cast<const ImagePass *>(BLI_findlink(&layer->passes, index / views_num));
+}
+
+/** Find the selected pass in \a laye. */
+static const ImagePass *image_user_find_pass(const Image *ima,
+                                             const ImageLayer *layer,
+                                             const ImageUser *iuser)
+{
+  const ImagePass *pass = image_user_pass_is_legacy(iuser) ?
+                              image_user_find_pass_from_legacy_index(ima, layer, iuser->pass) :
+                              static_cast<const ImagePass *>(BLI_findstring(
+                                  &layer->passes, iuser->pass_name, offsetof(ImagePass, name)));
+  if (pass == nullptr) {
+    pass = image_layer_default_pass(layer);
+  }
+  return pass;
+}
+
+static int image_user_view_index(const Image *ima, const ImageUser *iuser)
+{
+  if (iuser == nullptr) {
+    return 0;
+  }
+  const int views_num = BLI_listbase_count(&ima->views);
+  if (BKE_image_is_stereo(ima) && (iuser->flag & IMA_SHOW_STEREO)) {
+    return std::clamp(int(iuser->multiview_eye), 0, std::max(0, views_num - 1));
+  }
+  /* Fall back to the first view when out of range. */
+  return (iuser->view >= 0 && iuser->view < views_num) ? iuser->view : 0;
+}
+
+/** The selected pass, null if the image has no layers. */
+static const ImagePass *image_user_find_pass(const Image *ima, const ImageUser *iuser)
+{
+  const ImageLayer *layer = iuser ? image_user_find_layer(ima, iuser) : ima->layers.first();
+  if (layer == nullptr) {
+    return nullptr;
+  }
+  return iuser ? image_user_find_pass(ima, layer, iuser) : image_layer_default_pass(layer);
+}
+
+/** Convert legacy indices to names, before changing the selection by name. */
+static void image_user_convert_legacy(const Image *ima, ImageUser *iuser)
+{
+  if (!image_user_is_legacy(iuser)) {
+    return;
+  }
+  const ImageLayer *layer = image_user_find_layer(ima, iuser);
+  if (layer == nullptr) {
+    return;
+  }
+  const ImagePass *pass = image_user_find_pass(ima, layer, iuser);
+  STRNCPY(iuser->layer_name, layer->name);
+  STRNCPY(iuser->pass_name, pass ? pass->name : "");
+  iuser->layer = iuser->pass = 0;
 }
 
 int BKE_image_get_tile_label(const Image *ima, const ImageTile *tile, MutableCStr label)
@@ -4071,10 +4202,19 @@ RenderPass *BKE_image_multilayer_index(RenderResult *rr, ImageUser *iuser)
 
     rv_index = is_stereo ? iuser->multiview_eye : iuser->view;
 
+    /* Select by name, or by index for old files. Fall back to the first layer. */
+    const bool is_legacy = image_user_is_legacy(iuser);
+    const RenderLayer *selected_layer = is_legacy ? nullptr :
+                                                    RE_GetRenderLayer(rr, iuser->layer_name);
+    if (selected_layer == nullptr && !is_legacy) {
+      selected_layer = rr->layers.first();
+    }
+
     for (rl = rr->layers.first(); rl; rl = rl->next, rl_index++) {
-      if (iuser->layer == rl_index) {
+      if (is_legacy ? (iuser->layer == rl_index) : (rl == selected_layer)) {
         int rp_index;
-        rpass = image_render_pass_get(rl, iuser->pass, rv_index, &rp_index);
+        rpass = is_legacy ? image_render_pass_get(rl, iuser->pass, rv_index, &rp_index) :
+                            image_render_pass_find(rl, iuser->pass_name, rv_index, &rp_index);
         iuser->multi_index = index + rp_index;
         break;
       }
@@ -4115,6 +4255,53 @@ const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima)
 {
   static const ListBaseT<ImageLayer> empty_layers = {};
   return image_has_layers(ima) ? ima->layers : empty_layers;
+}
+
+bool BKE_image_layers_have_name(const Image *ima)
+{
+  const ListBaseT<ImageLayer> &layers = BKE_image_layers(ima);
+  switch (BLI_listbase_count_at_most(&layers, 2)) {
+    case 0:
+      return false;
+    case 1:
+      return layers.first()->name[0] != '\0';
+    default:
+      return true;
+  }
+}
+
+ImageLayer *BKE_image_user_layer(const Image *ima, const ImageUser *iuser)
+{
+  const ListBaseT<ImageLayer> &layers = BKE_image_layers(ima);
+  if (layers.is_empty()) {
+    return nullptr;
+  }
+  if (iuser == nullptr) {
+    return layers.first();
+  }
+  return const_cast<ImageLayer *>(image_user_find_layer(ima, iuser));
+}
+
+ImagePass *BKE_image_user_pass(const Image *ima, const ImageUser *iuser)
+{
+  if (!image_has_layers(ima)) {
+    return nullptr;
+  }
+  return const_cast<ImagePass *>(image_user_find_pass(ima, iuser));
+}
+
+void BKE_image_user_layer_set(const Image *ima, ImageUser *iuser, const StringRefNull layer_name)
+{
+  /* Convert first, to keep a legacy pass selection if the new layer has the same pass. */
+  image_user_convert_legacy(ima, iuser);
+  STRNCPY(iuser->layer_name, layer_name.c_str());
+}
+
+void BKE_image_user_pass_set(const Image *ima, ImageUser *iuser, const StringRefNull pass_name)
+{
+  /* Convert first, to keep a legacy layer selection. */
+  image_user_convert_legacy(ima, iuser);
+  STRNCPY(iuser->pass_name, pass_name.c_str());
 }
 
 bool BKE_image_is_multilayer(const Image *ima)
@@ -4733,13 +4920,7 @@ static int image_effective_view(Image *ima, const ImageUser *iuser)
   {
     return ima->eye;
   }
-  if (!iuser) {
-    return 0;
-  }
-  if (BKE_image_is_stereo(ima) && (iuser->flag & IMA_SHOW_STEREO)) {
-    return iuser->multiview_eye;
-  }
-  return iuser->view;
+  return image_user_view_index(ima, iuser);
 }
 
 void BKE_image_populate_cache_from_autosave(Image *ima)
@@ -4993,6 +5174,8 @@ static ImageCacheKey image_get_cache_key(Image *ima, ImageUser *iuser)
   key.view = image_effective_view(ima, iuser);
 
   if (BKE_image_is_multilayer(ima) && iuser) {
+    /* Select the pass by name. */
+    BKE_image_multilayer_index(ima->rr, iuser);
     key.multi_index = iuser->multi_index;
   }
 

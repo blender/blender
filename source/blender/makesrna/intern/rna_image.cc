@@ -921,13 +921,15 @@ static void rna_def_imageuser(BlenderRNA *brna)
       .sdna("layer")
       .editable(false) /* image_multi_cb */
       .label("Layer")
-      .description("Layer in multilayer image");
+      .description("Layer in multilayer image")
+      .deprecated("Use layer_name instead, this is no longer updated", 504, 600);
 
   srna.add_int("multilayer_pass", PROP_UNSIGNED)
       .sdna("pass")
       .editable(false) /* image_multi_cb */
       .label("Pass")
-      .description("Pass in multilayer image");
+      .description("Pass in multilayer image")
+      .deprecated("Use pass_name instead, this index is no longer updated", 504, 600);
 
   srna.add_int("multilayer_view", PROP_UNSIGNED)
       .sdna("view")
@@ -937,15 +939,15 @@ static void rna_def_imageuser(BlenderRNA *brna)
 
   srna.add_string("layer_name")
       .sdna("layer_name")
-      .editable(false) /* image_multi_cb */
       .label("Layer Name")
-      .description("Name of the selected layer in a multilayer image");
+      .description("Name of the selected layer in a multilayer image, the first layer if empty")
+      .update("rna_ImageUser_update");
 
   srna.add_string("pass_name")
       .sdna("pass_name")
-      .editable(false) /* image_multi_cb */
       .label("Pass Name")
-      .description("Name of the selected pass in a multilayer image");
+      .description("Name of the selected pass in a multilayer image, the default pass if empty")
+      .update("rna_ImageUser_update");
 
   srna.add_int("tile", PROP_UNSIGNED)
       .sdna("tile")

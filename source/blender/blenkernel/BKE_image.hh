@@ -430,6 +430,32 @@ bool BKE_image_has_layers(const Image *ima);
 const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima);
 
 /**
+ * Return true if #Image.layers has meaningful layer names to show in the UI,
+ * e.g. it's not a single unnamed layer.
+ */
+bool BKE_image_layers_have_name(const Image *ima);
+
+/**
+ * The #ImageLayer selected by \a iuser, or the first layer if not found.
+ */
+ImageLayer *BKE_image_user_layer(const Image *ima, const ImageUser *iuser);
+
+/**
+ * The #ImagePass selected by \a iuser, in the layer from #BKE_image_user_layer.
+ */
+ImagePass *BKE_image_user_pass(const Image *ima, const ImageUser *iuser);
+
+/**
+ * Select a layer by name, keeping the selected pass if the layer has a pass with the same name.
+ */
+void BKE_image_user_layer_set(const Image *ima, ImageUser *iuser, StringRefNull layer_name);
+
+/**
+ * Select a pass by name, in the layer from #BKE_image_user_layer.
+ */
+void BKE_image_user_pass_set(const Image *ima, ImageUser *iuser, StringRefNull pass_name);
+
+/**
  * For multi-layer images as well as for render-viewer
  * and because rendered results use fake layer/passes, don't correct for wrong indices here.
  */
