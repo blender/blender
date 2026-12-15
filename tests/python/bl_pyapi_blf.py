@@ -3542,6 +3542,17 @@ class TestSpacing(TestImageComparison_MixIn, unittest.TestCase):
             overflow='SCALE',
             space_character=1.5,
         ),
+        # Scale to fit with word spacing, the text must not overflow the text box.
+        CaseVFont(
+            name="word_wide_scale_to_fit",
+            text="Hotel Mike India",
+            size=(161, 34),
+            expected_dimensions=(1.956707, 0.187280),
+            position_offset=(8.3, 10.2),
+            text_boxes=[TextBox(0.0, 0.0, 2.0, 0.0)],
+            overflow='SCALE',
+            space_word=2.0,
+        ),
     ]
 
 

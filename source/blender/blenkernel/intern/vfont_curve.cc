@@ -1189,7 +1189,8 @@ static bool vfont_to_curve(Object *ob,
 
       if (ct->do_break) {
         /* The line continues after the break character, include it & the spacing after it. */
-        current_line_length += (layout.offset.x - MARGIN_X_MIN) + twidth +
+        current_line_length += (layout.offset.x - MARGIN_X_MIN) +
+                               vfont_char_advance(cu, *info, charcode, twidth) +
                                XTRAX_WITH_CHAR_WIDTH(twidth);
       }
       else {
