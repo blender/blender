@@ -15,7 +15,7 @@
 #  include "DNA_view3d_types.h"
 #endif
 
-enum [[host_shared]] OVERLAY_BackgroundType : uint32_t {
+enum OVERLAY_BackgroundType : uint32_t {
   BG_SOLID = 0u,
   BG_GRADIENT = 1u,
   BG_CHECKER = 2u,
@@ -24,7 +24,7 @@ enum [[host_shared]] OVERLAY_BackgroundType : uint32_t {
   BG_MASK = 5u,
 };
 
-enum [[host_shared]] OVERLAY_UVLineStyle : uint32_t {
+enum OVERLAY_UVLineStyle : uint32_t {
   OVERLAY_UV_LINE_STYLE_OUTLINE,
   OVERLAY_UV_LINE_STYLE_DASH,
   OVERLAY_UV_LINE_STYLE_BLACK,
@@ -32,7 +32,7 @@ enum [[host_shared]] OVERLAY_UVLineStyle : uint32_t {
   OVERLAY_UV_LINE_STYLE_SHADOW,
 };
 
-enum [[host_shared]] OVERLAY_GridBits : uint32_t {
+enum OVERLAY_GridBits : uint32_t {
   /* Do any grid draw. */
   SHOW_GRID = (1u << 0u),
   /* Do a particular axis draw. */
@@ -54,7 +54,7 @@ enum [[host_shared]] OVERLAY_GridBits : uint32_t {
 ENUM_OPERATORS(OVERLAY_GridBits)
 #endif
 
-enum [[host_shared]] VertexClass : uint32_t {
+enum VertexClass : uint32_t {
   VCLASS_NONE = 0,
 
   VCLASS_LIGHT_AREA_SHAPE = 1 << 0,
@@ -80,7 +80,7 @@ enum [[host_shared]] VertexClass : uint32_t {
 ENUM_OPERATORS(VertexClass)
 #endif
 
-enum [[host_shared]] StickBoneFlag : uint32_t {
+enum StickBoneFlag : uint32_t {
   COL_WIRE = (1u << 0u),
   COL_HEAD = (1u << 1u),
   COL_TAIL = (1u << 2u),
@@ -180,7 +180,7 @@ BLI_STATIC_ASSERT(MOTIONPATH_VERT_KEY == (1u << 1), "Ensure value is sync");
 #endif
 
 /* All colors in this struct are converted to display linear RGB color-space. */
-struct [[host_shared]] ThemeColors {
+struct ThemeColors {
   /* UBOs data needs to be 16 byte aligned (size of float4) */
   float4 wire;
   float4 wire_edit;
@@ -290,7 +290,7 @@ struct [[host_shared]] ThemeColors {
 };
 
 /* All values in this struct are premultiplied by U.pixelsize. */
-struct [[host_shared]] ThemeSizes {
+struct ThemeSizes {
   float pixel; /* Equivalent to U.pixelsize. */
 
   float object_center;
@@ -309,7 +309,7 @@ struct [[host_shared]] ThemeSizes {
   float _pad2;
 };
 
-struct [[host_shared]] UniformData {
+struct UniformData {
   struct ThemeColors colors;
   struct ThemeSizes sizes;
 
@@ -330,7 +330,7 @@ struct [[host_shared]] UniformData {
 #  define theme uniform_buf
 #endif
 
-struct [[host_shared]] ExtraInstanceData {
+struct ExtraInstanceData {
   float4 color_;
   float4x4 object_to_world;
 
@@ -367,7 +367,7 @@ struct [[host_shared]] ExtraInstanceData {
 #endif
 };
 
-struct [[host_shared]] VertexData {
+struct VertexData {
   float4 pos_;
   /* TODO: change to color_id. Idea expressed in #125894. */
   float4 color_;
@@ -376,13 +376,13 @@ struct [[host_shared]] VertexData {
 /* Limited by expand_prim_len bit count. */
 #define PARTICLE_SHAPE_CIRCLE_RESOLUTION 7
 
-enum [[host_shared]] OVERLAY_ParticleShape : uint32_t {
+enum OVERLAY_ParticleShape : uint32_t {
   PART_SHAPE_AXIS = 1,
   PART_SHAPE_CIRCLE = 2,
   PART_SHAPE_CROSS = 3,
 };
 
-struct [[host_shared]] ParticlePointData {
+struct ParticlePointData {
   packed_float3 position;
   /* Can either be velocity or acceleration. */
   float value;
@@ -390,7 +390,7 @@ struct [[host_shared]] ParticlePointData {
   float4 rotation;
 };
 
-struct [[host_shared]] BoneEnvelopeData {
+struct BoneEnvelopeData {
   float4 head_sphere;
   float4 tail_sphere;
   /* TODO(pragma37): wire width is never used in the shader. */
@@ -429,7 +429,7 @@ struct [[host_shared]] BoneEnvelopeData {
 #endif
 };
 
-struct [[host_shared]] BoneStickData {
+struct BoneStickData {
   float4 bone_start;
   float4 bone_end;
   float4 wire_color;

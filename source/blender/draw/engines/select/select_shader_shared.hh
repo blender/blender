@@ -15,13 +15,13 @@ namespace blender::draw::select {
 #endif
 
 /* Matches eV3DSelectMode */
-enum [[host_shared]] SelectType : uint32_t {
+enum SelectType : uint32_t {
   SELECT_ALL = 0u,
   SELECT_PICK_ALL = 1u,
   SELECT_PICK_NEAREST = 2u,
 };
 
-struct [[host_shared]] SelectInfoData {
+struct SelectInfoData {
   int2 cursor;
   enum SelectType mode;
   /* Circular radius around cursor. 0 for no radius check. */

@@ -12,7 +12,7 @@
 
 #include "GPU_shader_shared_utils.hh"
 
-struct [[host_shared]] DRWSubdivUboStorage {
+struct DRWSubdivUboStorage {
   /* Offsets in the buffers data where the source and destination data start. */
   int src_offset;
   int dst_offset;
@@ -51,46 +51,46 @@ struct [[host_shared]] DRWSubdivUboStorage {
   int _pad4;
 };
 
-struct [[host_shared]] SculptData {
+struct SculptData {
   uint face_set_color;
   float mask;
 };
 
 /* Mirror of #UVStretchAngle in the C++ code, but using floats until proper data compression
  * is implemented for all subdivision data. */
-struct [[host_shared]] UVStretchAngle {
+struct UVStretchAngle {
   float angle;
   float uv_angle0;
   float uv_angle1;
 };
 
-struct [[host_shared]] Position {
+struct Position {
   float x;
   float y;
   float z;
 };
 
-struct [[host_shared]] Normal {
+struct Normal {
   float x;
   float y;
   float z;
 };
 
 /* Structure for #CompressedPatchCoord. */
-struct [[host_shared]] BlenderPatchCoord {
+struct BlenderPatchCoord {
   int patch_index;
   uint encoded_uv;
 };
 
 /* This structure is a carbon copy of OpenSubDiv's #PatchTable::PatchHandle. */
-struct [[host_shared]] PatchHandle {
+struct PatchHandle {
   int array_index;
   int patch_index;
   int vertex_index;
 };
 
 /* This structure is a carbon copy of OpenSubDiv's #PatchCoord. */
-struct [[host_shared]] PatchCoord {
+struct PatchCoord {
   int array_index;
   int patch_index;
   int vertex_index;
@@ -100,6 +100,6 @@ struct [[host_shared]] PatchCoord {
 
 /* This structure is a carbon copy of OpenSubDiv's #PatchCoord.QuadNode.
  * Each child is a bit-field. */
-struct [[host_shared]] QuadNode {
+struct QuadNode {
   uint4 child;
 };

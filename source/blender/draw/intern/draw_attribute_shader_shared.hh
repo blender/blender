@@ -17,7 +17,7 @@
 #endif
 
 /* Copy of DNA enum in `DNA_curves_types.h`. */
-enum [[host_shared]] CurveType : uint32_t {
+enum CurveType : uint32_t {
   CURVE_TYPE_CATMULL_ROM = 0u,
   CURVE_TYPE_POLY = 1u,
   CURVE_TYPE_BEZIER = 2u,
@@ -32,7 +32,7 @@ enum [[host_shared]] CurveType : uint32_t {
  * them inside the shaders.
  * \{ */
 
-struct [[host_shared]] StoredFloat4 {
+struct StoredFloat4 {
   float x;
   float y;
   float z;
@@ -44,7 +44,7 @@ struct [[host_shared]] StoredFloat4 {
   }
 };
 
-struct [[host_shared]] StoredFloat3 {
+struct StoredFloat3 {
   float x;
   float y;
   float z;
@@ -55,7 +55,7 @@ struct [[host_shared]] StoredFloat3 {
   }
 };
 
-struct [[host_shared]] StoredFloat2 {
+struct StoredFloat2 {
   float x;
   float y;
 
@@ -65,7 +65,7 @@ struct [[host_shared]] StoredFloat2 {
   }
 };
 
-struct [[host_shared]] StoredFloat {
+struct StoredFloat {
   float x;
 
   float load_data() const
@@ -74,7 +74,7 @@ struct [[host_shared]] StoredFloat {
   }
 };
 
-struct [[host_shared]] StoredNormalLQ {
+struct StoredNormalLQ {
   uint xyz;
 
 #ifdef GPU_SHADER /* CPU doesn't have the packing functions. */
@@ -92,7 +92,7 @@ struct [[host_shared]] StoredNormalLQ {
 #endif
 };
 
-struct [[host_shared]] StoredNormalHQ {
+struct StoredNormalHQ {
   uint xy;
   uint zw;
 

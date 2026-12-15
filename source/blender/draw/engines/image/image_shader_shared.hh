@@ -10,7 +10,7 @@
 
 #include "GPU_shader_shared_utils.hh"
 
-enum [[host_shared]] eImageDrawFlags : uint32_t {
+enum eImageDrawFlags : uint32_t {
   IMAGE_DRAW_FLAG_DEFAULT = 0,
   IMAGE_DRAW_FLAG_SHOW_ALPHA = (1 << 0),
   IMAGE_DRAW_FLAG_APPLY_ALPHA = (1 << 1),

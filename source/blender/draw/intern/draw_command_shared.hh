@@ -28,7 +28,7 @@ namespace blender::draw::command {
  * A DrawGroup allow to split the command stream into batch-able chunks of commands with
  * the same render state.
  */
-struct [[host_shared]] DrawGroup {
+struct DrawGroup {
   /** Index of next #DrawGroup from the same header. */
   uint next;
 
@@ -94,7 +94,7 @@ BLI_STATIC_ASSERT_ALIGN(DrawGroup, 16)
  * converted into #DrawCommand on GPU after visibility and compaction. Multiple
  * #DrawPrototype might get merged into the same final #DrawCommand.
  */
-struct [[host_shared]] DrawPrototype {
+struct DrawPrototype {
   /* Reference to parent DrawGroup to get the #Batch vertex / instance count. */
   uint group_id;
   /* Resource handle associated with this call. Also reference visibility. */
@@ -118,7 +118,7 @@ namespace blender {
  * \{ */
 
 /* Regular draw commands (no index buffer). */
-struct [[host_shared]] DrawCommandArray {
+struct DrawCommandArray {
   uint vertex_len;
   uint instance_len;
   uint vertex_first;
@@ -131,7 +131,7 @@ struct [[host_shared]] DrawCommandArray {
 };
 
 /* Indexed draw commands (with index buffer). */
-struct [[host_shared]] DrawCommandIndexed {
+struct DrawCommandIndexed {
   uint vertex_len;
   uint instance_len;
   uint vertex_first;
@@ -143,14 +143,14 @@ struct [[host_shared]] DrawCommandIndexed {
   uint _pad2;
 };
 
-struct [[host_shared]] DrawCommand {
+struct DrawCommand {
   union {
     DrawCommandArray array;
     DrawCommandIndexed indexed;
   };
 };
 
-struct [[host_shared]] DispatchCommand {
+struct DispatchCommand {
   uint num_groups_x;
   uint num_groups_y;
   uint num_groups_z;

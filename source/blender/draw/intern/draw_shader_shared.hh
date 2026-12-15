@@ -108,11 +108,11 @@ using namespace math;
 #  define DRW_VIEW_FROM_RESOURCE_ID drw_view_id = (drw_resource_id_raw() & DRW_VIEW_MASK)
 #endif
 
-struct [[host_shared]] FrustumCorners {
+struct FrustumCorners {
   float4 corners[8];
 };
 
-struct [[host_shared]] FrustumPlanes {
+struct FrustumPlanes {
   /* [0] left
    * [1] right
    * [2] bottom
@@ -122,7 +122,7 @@ struct [[host_shared]] FrustumPlanes {
   float4 planes[6];
 };
 
-struct [[host_shared]] ViewCullingData {
+struct ViewCullingData {
   /** \note float3 array padded to float4. */
   /** Frustum corners. */
   struct FrustumCorners frustum_corners;
@@ -130,7 +130,7 @@ struct [[host_shared]] ViewCullingData {
   float4 bound_sphere;
 };
 
-struct [[host_shared]] ViewMatrices {
+struct ViewMatrices {
   float4x4 viewmat;
   float4x4 viewinv;
   float4x4 winmat;
@@ -353,7 +353,7 @@ template float3 ViewMatrices::ndc_to_screen<float3>(float3 ss_P) const;
 /** \name Debug draw shapes
  * \{ */
 
-struct [[host_shared]] ObjectMatrices {
+struct ObjectMatrices {
   float4x4 model;
   float4x4 model_inverse;
 
@@ -454,7 +454,7 @@ struct [[host_shared]] ObjectMatrices {
   /** \} */
 };
 
-enum [[host_shared]] eObjectInfoFlag : uint32_t {
+enum eObjectInfoFlag : uint32_t {
   OBJECT_SELECTED = (1u << 0u),
   OBJECT_FROM_DUPLI = (1u << 1u),
   OBJECT_FROM_SET = (1u << 2u),
@@ -472,7 +472,7 @@ enum [[host_shared]] eObjectInfoFlag : uint32_t {
 ENUM_OPERATORS(eObjectInfoFlag);
 #endif
 
-struct [[host_shared]] ObjectInfos {
+struct ObjectInfos {
   /** Uploaded as center + size. Converted to mul+bias to local coord. */
   packed_float3 orco_add;
   uint object_attrs_offset;
@@ -506,7 +506,7 @@ inline uint blocker_shadow_set_get(ObjectInfos object_infos)
   return (object_infos.light_and_shadow_set_membership >> 8u) & 0xFFu;
 }
 
-struct [[host_shared]] ObjectBounds {
+struct ObjectBounds {
   /**
    * Uploaded as vertex (0, 4, 3, 1) of the bbox in local space, matching XYZ axis order.
    * Then processed by GPU and stored as (0, 4-0, 3-0, 1-0) in world space for faster culling.
@@ -556,7 +556,7 @@ inline bool drw_bounds_are_valid(ObjectBounds bounds)
 
 /* Struct to scale a value from [0, 1] to a range [M, N]. Can be used for
  * quantized packing if the value's boundaries are known. */
-struct [[host_shared]] ScalingRange {
+struct ScalingRange {
   packed_float3 range_add;
   float _pad0;
   packed_float3 range_mul;
@@ -587,7 +587,7 @@ struct [[host_shared]] ScalingRange {
 /** \name Object attributes
  * \{ */
 
-struct [[host_shared]] GSplatInfos {
+struct GSplatInfos {
   /* Data ranges for unpacking. */
   struct ScalingRange splat_mean_range;
   struct ScalingRange splat_scale_range;
@@ -595,7 +595,7 @@ struct [[host_shared]] GSplatInfos {
   struct ScalingRange radiance_sh_range;
 };
 
-struct [[host_shared]] VolumeInfos {
+struct VolumeInfos {
   /** Object to grid-space. */
   float4x4 grids_xform[16 /*DRW_GRID_PER_VOLUME_MAX*/];
   /** \note float4 for alignment. Only float3 needed. */
@@ -606,7 +606,7 @@ struct [[host_shared]] VolumeInfos {
   float _pad;
 };
 
-struct [[host_shared]] CurvesInfos {
+struct CurvesInfos {
   /* Attribute domain. One bit per attribute. */
   uint is_point_attribute;
   /* Number of vertex in a segment (including restart vertex for cylinder). */
@@ -617,7 +617,7 @@ struct [[host_shared]] CurvesInfos {
 };
 
 #pragma pack(push, 4)
-struct [[host_shared]] ObjectAttribute {
+struct ObjectAttribute {
   /* Workaround the padding cost from alignment requirements.
    * (see GL spec : 7.6.2.2 Standard Uniform Block Layout) */
   float data_x;
@@ -647,7 +647,7 @@ struct [[host_shared]] ObjectAttribute {
 BLI_STATIC_ASSERT_ALIGN(ObjectAttribute, 20)
 #endif
 
-struct [[host_shared]] LayerAttribute {
+struct LayerAttribute {
   float4 data;
   uint hash_code;
   uint buffer_length; /* Only in the first record. */
