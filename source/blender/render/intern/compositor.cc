@@ -522,6 +522,10 @@ class Context : public compositor::Context {
       return this->get_invalid_pass();
     }
 
+    /* Compute before acquiring the result lock, since this acquires it too. Recursive read locks
+     * can deadlock if a writer is waiting. */
+    const compositor::Domain compositing_domain = this->get_compositing_domain();
+
     BLI_SCOPED_DEFER([&]() { RE_ReleaseResult(render); });
 
     RenderResult *render_result = RE_AcquireResultRead(render);
@@ -579,7 +583,6 @@ class Context : public compositor::Context {
       pass_data.release();
     }
 
-    const compositor::Domain compositing_domain = this->get_compositing_domain();
     pass.domain().pixel_size = compositing_domain.pixel_size;
     pass.domain().transformation = compositing_domain.transformation;
 
