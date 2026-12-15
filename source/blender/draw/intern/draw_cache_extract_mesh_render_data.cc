@@ -631,6 +631,34 @@ MeshRenderData mesh_render_data_create(Object &object,
   return mr;
 }
 
+MeshRenderData mesh_render_data_create_subdiv_cpu(const MeshRenderData &mr,
+                                                  const Mesh &subdiv_mesh)
+{
+  MeshRenderData subdiv_mr{};
+  subdiv_mr.extract_type = MeshExtractType::Mesh;
+  subdiv_mr.toolsettings = mr.toolsettings;
+  subdiv_mr.mesh = &subdiv_mesh;
+
+  subdiv_mr.verts_num = subdiv_mesh.verts_num;
+  subdiv_mr.edges_num = subdiv_mesh.edges_num;
+  subdiv_mr.faces_num = subdiv_mesh.faces_num;
+  subdiv_mr.corners_num = subdiv_mesh.corners_num;
+  subdiv_mr.corner_tris_num = poly_to_tri_count(subdiv_mr.faces_num, subdiv_mr.corners_num);
+
+  subdiv_mr.vert_positions = subdiv_mesh.vert_positions();
+  subdiv_mr.edges = subdiv_mesh.edges();
+  subdiv_mr.faces = subdiv_mesh.faces();
+  subdiv_mr.corner_verts = subdiv_mesh.corner_verts();
+  subdiv_mr.corner_edges = subdiv_mesh.corner_edges();
+
+  subdiv_mr.normals_domain = subdiv_mesh.normals_domain();
+  subdiv_mr.face_normals = subdiv_mesh.face_normals();
+  subdiv_mr.corner_normals = subdiv_mesh.corner_normals();
+  subdiv_mr.sharp_faces = *subdiv_mesh.attributes().lookup<bool>("sharp_face",
+                                                                 bke::AttrDomain::Face);
+  return subdiv_mr;
+}
+
 /** \} */
 
 }  // namespace blender::draw

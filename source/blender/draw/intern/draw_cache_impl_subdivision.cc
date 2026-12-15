@@ -1695,6 +1695,7 @@ static bool draw_subdiv_create_requested_buffers(
 
   mesh_buffer_cache_create_requested_subdiv(batch_cache,
                                             mbc,
+                                            ob,
                                             scene,
                                             ibo_requests,
                                             vbo_requests,

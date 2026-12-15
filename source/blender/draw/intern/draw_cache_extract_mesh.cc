@@ -384,6 +384,7 @@ void mesh_buffer_cache_create_requested(TaskGraph & /*task_graph*/,
 void mesh_buffer_cache_create_requested_subdiv(
     MeshBatchCache &cache,
     MeshBufferCache &mbc,
+    const Object &object,
     const Scene &scene,
     const Span<IBOType> ibo_requests,
     const Span<VBOType> vbo_requests,
@@ -502,6 +503,10 @@ void mesh_buffer_cache_create_requested_subdiv(
   }
   if (vbos_to_create.contains(VBOType::Tangents)) {
     buffers.vbos.add_new(VBOType::Tangents, extract_tangents_subdiv(mr, subdiv_cache, cache));
+  }
+  if (vbos_to_create.contains(VBOType::MeshAnalysis)) {
+    buffers.vbos.add_new(VBOType::MeshAnalysis,
+                         extract_mesh_analysis_subdiv(mr, subdiv_cache, object.object_to_world()));
   }
   if (vbos_to_create.contains(VBOType::IndexVert)) {
     buffers.vbos.add_new(VBOType::IndexVert, extract_vert_index_subdiv(subdiv_cache, mr));

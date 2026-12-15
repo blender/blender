@@ -235,6 +235,9 @@ MeshRenderData mesh_render_data_create(Object &object,
                                        bool do_uvedit,
                                        bool use_hide,
                                        const ToolSettings *ts);
+/** Render data for the CPU subdivided mesh, to compute data GPU subdivision does not support. */
+MeshRenderData mesh_render_data_create_subdiv_cpu(const MeshRenderData &mr,
+                                                  const Mesh &subdiv_mesh);
 void mesh_render_data_update_corner_normals(MeshRenderData &mr);
 void mesh_render_data_update_face_normals(MeshRenderData &mr);
 void mesh_render_data_update_loose_geom(MeshRenderData &mr, MeshBufferCache &cache);
@@ -506,6 +509,9 @@ gpu::IndexBufPtr extract_edituv_points_subdiv(const MeshRenderData &mr,
 gpu::IndexBufPtr extract_edituv_face_dots(const MeshRenderData &mr);
 
 gpu::VertBufPtr extract_mesh_analysis(const MeshRenderData &mr, const float4x4 &object_to_world);
+gpu::VertBufPtr extract_mesh_analysis_subdiv(const MeshRenderData &mr,
+                                             const DRWSubdivCache &subdiv_cache,
+                                             const float4x4 &object_to_world);
 
 gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr);
 
