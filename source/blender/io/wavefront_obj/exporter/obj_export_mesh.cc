@@ -18,12 +18,11 @@
 #include "BKE_object.hh"
 
 #include "BLI_array_utils.hh"
+#include "BLI_group_values.hh"
 #include "BLI_listbase.hh"
-#include "BLI_map.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_sort.hh"
-#include "BLI_vector_set.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -290,24 +289,14 @@ void OBJMesh::store_uv_coords_and_indices()
     return;
   }
 
-  Map<float2, int> uv_to_index;
-
-  /* We don't know how many unique UVs there will be, but this is a guess. */
-  uv_to_index.reserve(export_mesh_->verts_num);
-  uv_coords_.reserve(export_mesh_->verts_num);
-
   corner_to_uv_index_.reinitialize(uv_map.size());
-
-  for (int index = 0; index < int(uv_map.size()); index++) {
-    float2 uv = uv_map[index];
-    int uv_index = uv_to_index.lookup_default(uv, -1);
-    if (uv_index == -1) {
-      uv_index = uv_to_index.size();
-      uv_to_index.add(uv, uv_index);
-      uv_coords_.append(uv);
-    }
-    corner_to_uv_index_[index] = uv_index;
-  }
+  Vector<int> first_corners;
+  array_utils::group_values_to_indices(Span<float2>(uv_map),
+                                       uv_map.index_range(),
+                                       corner_to_uv_index_.as_mutable_span(),
+                                       &first_corners);
+  uv_coords_.reinitialize(first_corners.size());
+  array_utils::gather(Span<float2>(uv_map), first_corners.as_span(), uv_coords_.as_mutable_span());
 }
 
 /** Round \a f to \a round_digits decimal digits. */
@@ -334,36 +323,52 @@ void OBJMesh::store_normal_coords_and_indices()
    * Since normals are normalized, there will be no perceptible loss
    * of precision when rounding to 4 digits. */
   constexpr int round_digits = 4;
-  VectorSet<float3> unique_normals;
-  /* We don't know how many unique normals there will be, but this is a guess. */
-  unique_normals.reserve(export_mesh_->faces_num);
   corner_to_normal_index_.reinitialize(export_mesh_->corners_num);
 
   /* Normals need inverse transpose of the regular matrix to handle non-uniform scale. */
   const float3x3 transform = world_and_axes_normal_transform_;
-  auto add_normal = [&](const float3 &normal) {
-    const float3 transformed = math::normalize(transform * normal);
-    const float3 rounded = round_float3_to_n_digits(transformed, round_digits);
-    return unique_normals.index_of_or_add(rounded);
+  const auto transform_normals = [&](const Span<float3> normals, const IndexMask &mask) {
+    Array<float3> result(normals.size(), NoInitialization());
+    mask.foreach_index(
+        [&](const int i) {
+          const float3 transformed = math::normalize(transform * normals[i]);
+          result[i] = round_float3_to_n_digits(transformed, round_digits);
+        },
+        exec_mode::grain_size(4096));
+    return result;
   };
+  /* Finds the unique normals and writes the index of each element's normal. */
+  const auto add_unique_normals =
+      [&](const Span<float3> normals, const IndexMask &mask, MutableSpan<int> r_indices) {
+        Vector<int> first_indices;
+        array_utils::group_values_to_indices(normals, mask, r_indices, &first_indices);
+        normal_coords_.reinitialize(first_indices.size());
+        array_utils::gather(normals, first_indices.as_span(), normal_coords_.as_mutable_span());
+      };
 
   switch (export_mesh_->normals_domain()) {
     case bke::MeshNormalDomain::Face: {
       const Span<float3> face_normals = export_mesh_->face_normals();
-      for (const int face : mesh_faces_.index_range()) {
-        const int index = add_normal(face_normals[face]);
-        corner_to_normal_index_.as_mutable_span().slice(mesh_faces_[face]).fill(index);
-      }
+      const Array<float3> normals = transform_normals(face_normals, face_normals.index_range());
+      Array<int> face_normal_indices(face_normals.size());
+      add_unique_normals(normals, normals.index_range(), face_normal_indices);
+      array_utils::gather_to_groups(mesh_faces_,
+                                    mesh_faces_.index_range(),
+                                    face_normal_indices.as_span(),
+                                    corner_to_normal_index_.as_mutable_span());
       break;
     }
     case bke::MeshNormalDomain::Point: {
       const Span<float3> vert_normals = export_mesh_->vert_normals();
-      Array<int> vert_normal_indices(vert_normals.size());
       const IndexMask &verts_no_face = export_mesh_->verts_no_face();
       IndexMaskMemory memory;
       const IndexMask verts = verts_no_face.complement(vert_normals.index_range(), memory);
-      verts.foreach_index(
-          [&](const int vert) { vert_normal_indices[vert] = add_normal(vert_normals[vert]); });
+      const Array<float3> normals = transform_normals(vert_normals, verts);
+      Array<int> verts_normal_indices(verts.size());
+      add_unique_normals(normals, verts, verts_normal_indices);
+      Array<int> vert_normal_indices(vert_normals.size());
+      array_utils::scatter(
+          verts_normal_indices.as_span(), verts, vert_normal_indices.as_mutable_span());
       array_utils::gather(vert_normal_indices.as_span(),
                           mesh_corner_verts_,
                           corner_to_normal_index_.as_mutable_span());
@@ -371,14 +376,12 @@ void OBJMesh::store_normal_coords_and_indices()
     }
     case bke::MeshNormalDomain::Corner: {
       const Span<float3> corner_normals = export_mesh_->corner_normals();
-      for (const int corner : corner_normals.index_range()) {
-        corner_to_normal_index_[corner] = add_normal(corner_normals[corner]);
-      }
+      const Array<float3> normals = transform_normals(corner_normals,
+                                                      corner_normals.index_range());
+      add_unique_normals(normals, normals.index_range(), corner_to_normal_index_);
       break;
     }
   }
-
-  normal_coords_ = unique_normals.as_span();
 }
 
 int OBJMesh::tot_deform_groups() const
