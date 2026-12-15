@@ -32,6 +32,7 @@
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 #include "BKE_subdiv.hh"
+#include "BKE_subdiv_modifier.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -61,18 +62,22 @@ bool USDGenericMeshWriter::is_supported(const HierarchyContext *context) const
   return context->is_object_visible(usd_export_context_.export_params.evaluation_mode);
 }
 
-/* Get the subdiv modifier data to be used when exporting the subdivision scheme. */
-static const SubsurfModifierData *get_subdiv_modifier_data(const Object &obj)
+const bke::subdiv::Settings *USDGenericMeshWriter::get_subdiv_settings(
+    const Object &object_eval) const
 {
-  for (const ModifierData *md = obj.modifiers.last(); md; md = md->prev) {
-    /* If this is the modifier that has been temporarily disabled by SubdivModifierDisabler, then
-     * its data is what we want to use for exporting the subdivision scheme. */
-    if (md->type == eModifierType_Subsurf && (md->mode & eModifierMode_DisableTemporary)) {
-      return reinterpret_cast<const SubsurfModifierData *>(md);
-    }
+  if (object_eval.type != OB_MESH ||
+      usd_export_context_.export_params.export_subdiv == SubdivExportMode::Tessellate)
+  {
+    return nullptr;
   }
 
-  return nullptr;
+  /* A subdivision surface modifier at the end of the stack is not applied in
+   * the evaluated mesh, but only stores its settings for lazy evaluation. */
+  const Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf(&object_eval);
+  if (mesh == nullptr || mesh->runtime->subsurf_runtime_data == nullptr) {
+    return nullptr;
+  }
+  return &mesh->runtime->subsurf_runtime_data->settings;
 }
 
 void USDGenericMeshWriter::do_write(HierarchyContext &context)
@@ -109,10 +114,7 @@ void USDGenericMeshWriter::do_write(HierarchyContext &context)
   }
 
   try {
-    /* Fetch the subdiv modifier data that should be used for writing the subdivision scheme. */
-    const SubsurfModifierData *subsurfData = get_subdiv_modifier_data(*object_eval);
-
-    write_mesh(context, mesh, subsurfData);
+    write_mesh(context, mesh, get_subdiv_settings(*object_eval));
 
     auto prim = usd_export_context_.stage->GetPrimAtPath(usd_export_context_.usd_path);
     if (prim.IsValid()) {
@@ -332,7 +334,7 @@ struct USDMeshData {
 
 void USDGenericMeshWriter::write_mesh(HierarchyContext &context,
                                       Mesh *mesh,
-                                      const SubsurfModifierData *subsurfData)
+                                      const bke::subdiv::Settings *subdiv_settings)
 {
   pxr::UsdTimeCode time = get_export_time_code();
   pxr::UsdStageRefPtr stage = usd_export_context_.stage;
@@ -343,7 +345,9 @@ void USDGenericMeshWriter::write_mesh(HierarchyContext &context,
 
   USDMeshData usd_mesh_data;
   /* Ensure data exists if currently in edit mode. */
-  BKE_mesh_wrapper_ensure_mdata(mesh);
+  if (mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
+    BKE_mesh_wrapper_ensure_mdata(mesh);
+  }
   get_geometry_data(mesh, usd_mesh_data);
 
   pxr::UsdAttribute attr_points = usd_mesh.CreatePointsAttr(pxr::VtValue(), true);
@@ -407,7 +411,7 @@ void USDGenericMeshWriter::write_mesh(HierarchyContext &context,
   write_custom_data(context.object, mesh, usd_mesh);
   write_surface_velocity(mesh, usd_mesh);
 
-  const pxr::TfToken subdiv_scheme = get_subdiv_scheme(subsurfData);
+  const pxr::TfToken subdiv_scheme = get_subdiv_scheme(subdiv_settings);
 
   /* Normals can be animated, so ensure these are written for each frame,
    * unless a subdiv modifier is used, in which case normals are computed,
@@ -427,81 +431,73 @@ void USDGenericMeshWriter::write_mesh(HierarchyContext &context,
 
   /* The subdivision scheme is a uniform according to spec,
    * so this value cannot be animated. */
-  write_subdiv(subdiv_scheme, usd_mesh, subsurfData);
+  write_subdiv(subdiv_scheme, usd_mesh, subdiv_settings);
 
   if (usd_export_context_.export_params.export_materials) {
     assign_materials(context, usd_mesh, usd_mesh_data.face_groups);
   }
 }
 
-pxr::TfToken USDGenericMeshWriter::get_subdiv_scheme(const SubsurfModifierData *subsurfData)
+pxr::TfToken USDGenericMeshWriter::get_subdiv_scheme(const bke::subdiv::Settings *subdiv_settings)
 {
-  /* Default to setting the subdivision scheme to None. */
-  pxr::TfToken subdiv_scheme = pxr::UsdGeomTokens->none;
-
-  if (subsurfData) {
-    if (usd_export_context_.export_params.export_subdiv == SubdivExportMode::Match) {
-      if (subsurfData->subdivType == SUBSURF_TYPE_CATMULL_CLARK) {
-        subdiv_scheme = pxr::UsdGeomTokens->catmullClark;
-      }
-      else if (subsurfData->subdivType == SUBSURF_TYPE_SIMPLE) {
-        subdiv_scheme = pxr::UsdGeomTokens->bilinear;
-      }
-    }
+  if (subdiv_settings &&
+      usd_export_context_.export_params.export_subdiv == SubdivExportMode::Match)
+  {
+    return subdiv_settings->is_simple ? pxr::UsdGeomTokens->bilinear :
+                                        pxr::UsdGeomTokens->catmullClark;
   }
 
-  return subdiv_scheme;
+  return pxr::UsdGeomTokens->none;
 }
 
 void USDGenericMeshWriter::write_subdiv(const pxr::TfToken &subdiv_scheme,
                                         const pxr::UsdGeomMesh &usd_mesh,
-                                        const SubsurfModifierData *subsurfData)
+                                        const bke::subdiv::Settings *subdiv_settings)
 {
   /* Always write the scheme since USD defaults to catmullClark. */
   usd_mesh.CreateSubdivisionSchemeAttr().Set(subdiv_scheme);
 
-  if (!subsurfData) {
+  if (!subdiv_settings) {
     return;
   }
 
   /* For reference, see
    * https://graphics.pixar.com/opensubdiv/docs/subdivision_surfaces.html#face-varying-interpolation-rules
    */
-  switch (subsurfData->uv_smooth) {
-    case SUBSURF_UV_SMOOTH_NONE:
+  switch (subdiv_settings->fvar_linear_interpolation) {
+    case bke::subdiv::SUBDIV_FVAR_LINEAR_INTERPOLATION_ALL:
       usd_mesh.CreateFaceVaryingLinearInterpolationAttr().Set(pxr::UsdGeomTokens->all);
       break;
-    case SUBSURF_UV_SMOOTH_PRESERVE_CORNERS:
+    case bke::subdiv::SUBDIV_FVAR_LINEAR_INTERPOLATION_CORNERS_ONLY:
       usd_mesh.CreateFaceVaryingLinearInterpolationAttr().Set(pxr::UsdGeomTokens->cornersOnly);
       break;
-    case SUBSURF_UV_SMOOTH_PRESERVE_CORNERS_AND_JUNCTIONS:
+    case bke::subdiv::SUBDIV_FVAR_LINEAR_INTERPOLATION_CORNERS_AND_JUNCTIONS:
       usd_mesh.CreateFaceVaryingLinearInterpolationAttr().Set(pxr::UsdGeomTokens->cornersPlus1);
       break;
-    case SUBSURF_UV_SMOOTH_PRESERVE_CORNERS_JUNCTIONS_AND_CONCAVE:
+    case bke::subdiv::SUBDIV_FVAR_LINEAR_INTERPOLATION_CORNERS_JUNCTIONS_AND_CONCAVE:
       usd_mesh.CreateFaceVaryingLinearInterpolationAttr().Set(pxr::UsdGeomTokens->cornersPlus2);
       break;
-    case SUBSURF_UV_SMOOTH_PRESERVE_BOUNDARIES:
+    case bke::subdiv::SUBDIV_FVAR_LINEAR_INTERPOLATION_BOUNDARIES:
       usd_mesh.CreateFaceVaryingLinearInterpolationAttr().Set(pxr::UsdGeomTokens->boundaries);
       break;
-    case SUBSURF_UV_SMOOTH_ALL:
+    case bke::subdiv::SUBDIV_FVAR_LINEAR_INTERPOLATION_NONE:
       usd_mesh.CreateFaceVaryingLinearInterpolationAttr().Set(pxr::UsdGeomTokens->none);
       break;
-    default:
-      BLI_assert_msg(0, "Unsupported UV smoothing mode.");
   }
 
   /* For reference, see
    * https://graphics.pixar.com/opensubdiv/docs/subdivision_surfaces.html#boundary-interpolation-rules
    */
-  switch (subsurfData->boundary_smooth) {
-    case SUBSURF_BOUNDARY_SMOOTH_ALL:
+  switch (subdiv_settings->vtx_boundary_interpolation) {
+    case bke::subdiv::SUBDIV_VTX_BOUNDARY_EDGE_ONLY:
       usd_mesh.CreateInterpolateBoundaryAttr().Set(pxr::UsdGeomTokens->edgeOnly);
       break;
-    case SUBSURF_BOUNDARY_SMOOTH_PRESERVE_CORNERS:
+    case bke::subdiv::SUBDIV_VTX_BOUNDARY_EDGE_AND_CORNER:
       usd_mesh.CreateInterpolateBoundaryAttr().Set(pxr::UsdGeomTokens->edgeAndCorner);
       break;
-    default:
+    case bke::subdiv::SUBDIV_VTX_BOUNDARY_NONE:
       BLI_assert_msg(0, "Unsupported boundary smoothing mode.");
+      break;
   }
 }
 
@@ -876,9 +872,13 @@ Mesh *USDMeshWriter::get_export_mesh(Object *object_eval, bool &r_needsfree)
     return const_cast<Mesh *>(mesh);
   }
 
-  /* Return the fully evaluated mesh. */
+  /* Return the fully evaluated mesh, with subdivision applied unless exported as scheme. */
   r_needsfree = false;
-  return BKE_object_get_evaluated_mesh(object_eval);
+  Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf(object_eval);
+  if (mesh == nullptr || get_subdiv_settings(*object_eval)) {
+    return mesh;
+  }
+  return BKE_mesh_wrapper_ensure_subdivision(mesh);
 }
 
 void USDMeshWriter::add_shape_key_weights_sample(const Object &object_eval)

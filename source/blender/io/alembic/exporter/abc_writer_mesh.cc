@@ -20,6 +20,7 @@
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
 #include "BKE_subdiv.hh"
+#include "BKE_subdiv_modifier.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -118,7 +119,7 @@ ABCGenericMeshWriter::ABCGenericMeshWriter(const ABCWriterConstructorArgs &args)
 
 void ABCGenericMeshWriter::create_alembic_objects(const HierarchyContext *context)
 {
-  if (!args_.export_params->apply_subdiv && export_as_subdivision_surface(context->object)) {
+  if (export_as_subdivision_surface(context->object)) {
     is_subd_ = args_.export_params->use_subdiv_schema;
   }
 
@@ -177,17 +178,17 @@ Alembic::Abc::OCompoundProperty ABCGenericMeshWriter::abc_prop_for_custom_props(
 
 bool ABCGenericMeshWriter::export_as_subdivision_surface(Object *ob_eval) const
 {
-  ModifierData *md = ob_eval->modifiers.last();
-
-  for (; md; md = md->prev) {
-    /* This modifier has been temporarily disabled by SubdivModifierDisabler,
-     * so this indicates this is to be exported as subdivision surface. */
-    if (md->type == eModifierType_Subsurf && (md->mode & eModifierMode_DisableTemporary)) {
-      return true;
-    }
+  if (args_.export_params->apply_subdiv || ob_eval->type != OB_MESH) {
+    return false;
   }
 
-  return false;
+  /* A subdivision surface modifier at the end of the stack is not applied in the
+   * evaluated mesh, but only stores its settings for lazy evaluation. */
+  const Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf(ob_eval);
+  if (mesh == nullptr || mesh->runtime->subsurf_runtime_data == nullptr) {
+    return false;
+  }
+  return !mesh->runtime->subsurf_runtime_data->settings.is_simple;
 }
 
 bool ABCGenericMeshWriter::is_supported(const HierarchyContext *context) const
@@ -207,7 +208,9 @@ void ABCGenericMeshWriter::do_write(HierarchyContext &context)
   }
 
   /* Ensure data exists if currently in edit mode. */
-  BKE_mesh_wrapper_ensure_mdata(mesh);
+  if (mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
+    BKE_mesh_wrapper_ensure_mdata(mesh);
+  }
 
   if (args_.export_params->triangulate) {
     const bool tag_only = false;
@@ -732,7 +735,11 @@ ABCMeshWriter::ABCMeshWriter(const ABCWriterConstructorArgs &args) : ABCGenericM
 
 Mesh *ABCMeshWriter::get_export_mesh(Object *object_eval, bool & /*r_needsfree*/)
 {
-  return BKE_object_get_evaluated_mesh(object_eval);
+  Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf(object_eval);
+  if (mesh == nullptr || export_as_subdivision_surface(object_eval)) {
+    return mesh;
+  }
+  return BKE_mesh_wrapper_ensure_subdivision(mesh);
 }
 
 }  // namespace io::alembic

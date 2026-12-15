@@ -11,10 +11,11 @@
 
 namespace blender {
 
-struct SubsurfModifierData;
-
 namespace bke {
 class AttributeIter;
+namespace subdiv {
+struct Settings;
+}
 }  // namespace bke
 
 namespace io::usd {
@@ -36,12 +37,16 @@ class USDGenericMeshWriter : public USDAbstractWriter {
   virtual Mesh *get_export_mesh(Object *object_eval, bool &r_needsfree) = 0;
   virtual void free_export_mesh(Mesh *mesh);
 
+  const bke::subdiv::Settings *get_subdiv_settings(const Object &object_eval) const;
+
  private:
-  void write_mesh(HierarchyContext &context, Mesh *mesh, const SubsurfModifierData *subsurfData);
-  pxr::TfToken get_subdiv_scheme(const SubsurfModifierData *subsurfData);
+  void write_mesh(HierarchyContext &context,
+                  Mesh *mesh,
+                  const bke::subdiv::Settings *subdiv_settings);
+  pxr::TfToken get_subdiv_scheme(const bke::subdiv::Settings *subdiv_settings);
   void write_subdiv(const pxr::TfToken &subdiv_scheme,
                     const pxr::UsdGeomMesh &usd_mesh,
-                    const SubsurfModifierData *subsurfData);
+                    const bke::subdiv::Settings *subdiv_settings);
   void get_geometry_data(const Mesh *mesh, struct USDMeshData &usd_mesh_data);
   void assign_materials(const HierarchyContext &context,
                         const pxr::UsdGeomMesh &usd_mesh,

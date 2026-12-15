@@ -43,7 +43,7 @@ bool ABCMetaballWriter::check_is_animated(const HierarchyContext & /*context*/) 
 bool ABCMetaballWriter::export_as_subdivision_surface(Object * /*ob_eval*/) const
 {
   /* Meta-balls should be exported to subdivision surfaces, if the export options allow. */
-  return true;
+  return !args_.export_params->apply_subdiv;
 }
 
 Mesh *ABCMetaballWriter::get_export_mesh(Object *object_eval, bool &r_needsfree)
