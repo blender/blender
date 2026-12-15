@@ -1730,6 +1730,9 @@ std::string preprocess(std::string_view source,
     return {};
   }
 
+  /* Always defined at runtime, see `standard_defines()` in `gpu_shader.cc`. */
+  external_defines.try_emplace("GPU_SHADER", "");
+
   /* The external macro definitions are prepended to the source as `#define` directives so that
    * they go through the same parsing as the definitions of the source itself. */
   const std::string external_source = build_external_defines_source(external_defines);
