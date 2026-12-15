@@ -707,7 +707,14 @@ class XpbdSolverStep {
     /* Ensure the order is deterministic. */
     std::ranges::sort(paths);
     for (const StringRef path : paths) {
-      GeometrySet &geometry = *world_.lookup_path_for_write_ptr<GeometrySet>(path);
+      GeometrySet *geometry_ptr = world_.lookup_path_for_write_ptr<GeometrySet>(path);
+      if (!geometry_ptr) {
+        this->report(
+            NodeWarningType::Warning,
+            fmt::format(fmt::runtime(RPT_("Expected a single geometry at \"{}\"")), path));
+        continue;
+      }
+      GeometrySet &geometry = *geometry_ptr;
       Set<std::string> tags;
       if (geometry.has_bundle()) {
         const Bundle &bundle_in_geo = *geometry.bundle();
