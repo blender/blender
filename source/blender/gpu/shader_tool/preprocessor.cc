@@ -1133,8 +1133,8 @@ struct Preprocessor {
    * Write the macros that are still defined at the end of the file back into the map of external
    * definitions so that they can be used by the other source files. The definitions are stored as
    * the raw source text following the macro name (including the parameter list for function-like
-   * macros). External definitions that are still defined are written back as well, with their
-   * surrounding whitespace trimmed.
+   * macros). External definitions that are still defined are written back as well. Surrounding
+   * whitespace is trimmed, except for a single leading space before object-like definitions.
    */
   void export_macro_definitions()
   {
@@ -1154,7 +1154,12 @@ struct Preprocessor {
           definition.remove_suffix(1);
         }
       }
-      external_defines_.insert_or_assign(std::string(name.str()), std::string(definition));
+      /* Keep a leading space for object-like macros, so that a definition starting with a
+       * parenthesis is not read back as a function-like macro. */
+      const bool is_function = (body_start == ParOpen) && !name.followed_by_whitespace();
+      const std::string prefix = (is_function || definition.empty()) ? "" : " ";
+      external_defines_.insert_or_assign(std::string(name.str()),
+                                         prefix + std::string(definition));
     }
   }
 
