@@ -7165,7 +7165,9 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
   srna.add_bool("show_fcurves")
       .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_FCURVES)
       .label("Show F-Curves")
-      .description("Display strip opacity/volume curve")
+      .description(
+          "Display opacity and volume animation over strips, and scale sound waveforms by volume "
+          "(if disabled, shows the original waveform)")
       .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   srna.add_bool("show_strip_name")

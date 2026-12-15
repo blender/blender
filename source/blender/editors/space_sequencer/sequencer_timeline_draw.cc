@@ -294,10 +294,12 @@ static void strip_draw_context_curve_get(const TimelineDrawContext &ctx,
                                      (ctx.sseq->flag & SEQ_SHOW_OVERLAY) != 0 &&
                                      (ctx.sseq->timeline_overlay.flag &
                                       SEQ_TIMELINE_SHOW_FCURVES) != 0;
-  const bool showing_waveform = (strip_ctx.strip->type == STRIP_TYPE_SOUND) &&
-                                !strip_ctx.strip_is_too_small &&
-                                seq_draw_waveforms_poll(ctx.sseq, strip_ctx.strip);
-  if (showing_curve_overlay || showing_waveform) {
+  const bool showing_volume_scaled_waveform = (strip_ctx.strip->type == STRIP_TYPE_SOUND) &&
+                                              !strip_ctx.strip_is_too_small &&
+                                              ((ctx.sseq->timeline_overlay.flag &
+                                                SEQ_TIMELINE_SHOW_FCURVES) != 0) &&
+                                              seq_draw_waveforms_poll(ctx.sseq, strip_ctx.strip);
+  if (showing_curve_overlay || showing_volume_scaled_waveform) {
     const char *prop_name = strip_ctx.strip->type == STRIP_TYPE_SOUND ? "volume" : "blend_alpha";
     strip_ctx.curve = id_data_find_fcurve(
         &ctx.scene->id, strip_ctx.strip, RNA_Strip, prop_name, 0, nullptr);
@@ -553,11 +555,14 @@ static void draw_seq_waveform_overlay(const TimelineDrawContext &ctx,
       }
     }
 
-    float volume = strip->volume;
-    if (strip_ctx.curve != nullptr) {
-      float evaltime = draw_start_frame + (i * frames_per_pixel);
-      volume = evaluate_fcurve(strip_ctx.curve, evaltime);
-      CLAMP_MIN(volume, 0.0f);
+    float volume = 1.0f;
+    if ((ctx.sseq->timeline_overlay.flag & SEQ_TIMELINE_SHOW_FCURVES) != 0) {
+      volume = strip->volume;
+      if (strip_ctx.curve != nullptr) {
+        float evaltime = draw_start_frame + (i * frames_per_pixel);
+        volume = evaluate_fcurve(strip_ctx.curve, evaltime);
+        CLAMP_MIN(volume, 0.0f);
+      }
     }
 
     value_min *= volume;
