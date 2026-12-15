@@ -1062,7 +1062,7 @@ void SourceProcessor::lower_preprocessor(
     string result = preprocess(src, *external_defines, error_handler);
     parser.replace(parser.front(), parser.back(), result);
     parser.apply_mutations();
-    return;
+    /* The preprocessor keeps unsupported directives, remove them below. */
   }
 
   /* Remove unsupported directives. */
@@ -1075,6 +1075,9 @@ void SourceProcessor::lower_preprocessor(
       }
       else if (next.str() == "runtime_generated") {
         parser.erase(tokens.front(), next);
+      }
+      else if (next.str() == "bsl" && next.next().str() == "preprocessor") {
+        parser.erase(tokens.front(), next.next());
       }
     }
     else if (tokens[1].str() == "include" && tokens[1].next() == String) {
@@ -1093,7 +1096,7 @@ void SourceProcessor::lower_preprocessor_ast(
     string result = preprocess(src, *external_defines, error_handler);
     parser.replace(parser.front(), parser.back(), result);
     parser.apply_mutations();
-    return;
+    /* The preprocessor keeps unsupported directives, remove them below. */
   }
 
   /* Remove unsupported directives. */
@@ -1105,6 +1108,9 @@ void SourceProcessor::lower_preprocessor_ast(
         parser.erase(directive);
       }
       else if (pragma.str() == "runtime_generated") {
+        parser.erase(directive);
+      }
+      else if (pragma.str() == "bsl" && pragma.next().str() == "preprocessor") {
         parser.erase(directive);
       }
     }
