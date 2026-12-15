@@ -962,6 +962,25 @@ void foo() {
     EXPECT_NE(output.find("while (false)"), string::npos);
     EXPECT_NE(output.find("break"), string::npos);
   }
+
+  /* Statements after a return are unreachable and skipped. Note that no `break` is emitted after
+   * an unconditional return, so the dead code must not be emitted either. */
+  {
+    string input = R"(
+[[force_inline]] int get_val(int a) {
+  return a;
+  int dead = a + 1;
+  return dead;
+}
+void foo() {
+  int result = get_val(1);
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+    EXPECT_EQ(output.find("dead"), string::npos);
+    EXPECT_EQ(output.find("while (false)"), string::npos);
+  }
 }
 
 }  // namespace blender::gpu::tests

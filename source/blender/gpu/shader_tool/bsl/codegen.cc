@@ -822,7 +822,15 @@ struct CodegenContext : NodeErrorHandler {
     }
 
     int local_scope_id = 0;
+    /* Statements following a return are unreachable. Skip them to avoid emitting dead code. This
+     * is especially important for inlined functions without wrapper loop, where no `break` is
+     * emitted after the return (see 'inline_function'). */
+    bool after_return = false;
     for (Node node : node.children_range()) {
+      if (after_return && !inlining_stack.empty() && node.type() != NodeType::Preprocessor) {
+        skip_node(node);
+        continue;
+      }
       switch (node.type()) {
         case NodeType::Preprocessor:
           jump_to(node.front());
@@ -869,6 +877,7 @@ struct CodegenContext : NodeErrorHandler {
           break;
         case NodeType::ReturnStmt:
           return_statement(node, symbol);
+          after_return = true;
           break;
         case NodeType::StructuredBinding:
           structured_binding(node, symbol);
