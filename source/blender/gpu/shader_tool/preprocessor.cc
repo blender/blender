@@ -1016,24 +1016,25 @@ struct Preprocessor {
   std::vector<TokenAtom> parse_macro_params(Token &tok)
   {
     std::vector<TokenAtom> macro_parameters;
+    const Token par_open = tok;
     while (true) {
       /* Continue to the next name. */
-      tok = tok.next();
-      if (tok == Backslash && tok.next() == NewLine) {
-        /* Preprocessor new line. Skip and continue. */
-        tok = tok.next(2);
-        continue;
+      tok = skip_directive_newlines(tok.next());
+      if (ELEM(tok, NewLine, EndOfFile)) {
+        error_handler_.report(par_open, "Missing ')' in macro parameter list.");
+        /* Leave the cursor at the end of the directive. */
+        return macro_parameters;
       }
       if (tok == ParClose) {
         break;
       }
       macro_parameters.push_back(tok.str() == "..." ? va_args_atom : tok.atom());
       /* Continue to the next separator. */
-      tok = tok.next();
-      if (tok == Backslash && tok.next() == NewLine) {
-        /* Preprocessor new line. Skip and continue. */
-        tok = tok.next(2);
-        continue;
+      tok = skip_directive_newlines(tok.next());
+      if (ELEM(tok, NewLine, EndOfFile)) {
+        error_handler_.report(par_open, "Missing ')' in macro parameter list.");
+        /* Leave the cursor at the end of the directive. */
+        return macro_parameters;
       }
       if (tok == ParClose) {
         break;
