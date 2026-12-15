@@ -7,10 +7,15 @@
  *
  * Outputs shading parameter per pixel using a randomized set of BSDFs.
  * Some render-pass are written during this pass.
+ *
+ * Materials using the Shader to RGB or the lighting nodes cannot be deferred. They are written
+ * into the G-buffer but evaluate their lighting during this pass instead (forward lighting).
  */
 #pragma once
 
 #include "eevee_cryptomatte.bsl.hh"
+
+#include "eevee_forward_lib.bsl.hh"
 #include "eevee_gbuffer_write.bsl.hh"
 #include "eevee_nodetree_frag_lib.bsl.hh"
 #include "eevee_sampling_lib.bsl.hh"
@@ -19,27 +24,60 @@
 
 float4 closure_to_rgba(KernelGlobals &kg, ShadingData &sd, Closure /*cl*/)
 {
-  float4 out_color;
-  out_color.rgb = sd.emission;
-  out_color.a = saturate(1.0f - average(sd.transmittance));
-
   if (!kg.pipe.is_occupancy_pipe) [[static_branch]] {
+    if (kg.pipe.use_forward_lighting) [[static_branch]] {
+      draw::ID id{sd.resource_id_raw};
+      const uint resource_id = id.resource_id<1>();
+      const float2 frag_co = sd.frag_co.xy;
+
+      float3 radiance, transmittance;
+      eevee::forward_lighting_eval(
+          kg, sd, kg.view.get(0), resource_id, sd.thickness, frag_co, radiance, transmittance);
+
+      /* Reset for the next closure tree. */
+      float noise = kg.util_tx.fetch(frag_co, UTIL_BLUE_NOISE_LAYER).r;
+      float closure_rand = fract(noise + kg.sampling.rng_1D_get(SAMPLING_CLOSURE));
+      closure_weights_reset(kg, sd, closure_rand);
+
+      if (kg.pipe.use_forward_lighting && kg.pipe.use_transparency) [[static_branch]] {
+        float3 V = -kg.view.get(0).world_incident_vector(sd.P);
+        eevee::LightProbeSample samp = kg.lightprobes.load(frag_co, sd.P, sd.N, V);
+        float3 radiance_behind = kg.lightprobes.spheres.spherical_sample_normalized_with_parallax(
+            samp, sd.P, V, 0.0f);
+
+        int2 texel = int2(frag_co);
+        if (texelFetchExtend(kg.previous_layer_hiz.hiz_prev_tx, texel, 0).x != 1.0f) {
+          radiance_behind =
+              texelFetch(kg.previous_layer_radiance.previous_layer_radiance_tx, texel, 0).xyz;
+        }
+
+        radiance += radiance_behind * saturate(transmittance);
+      }
+
+      return float4(radiance, saturate(1.0f - average(transmittance)));
+    }
+
     /* Reset for the next closure tree. */
     float noise = kg.util_tx.fetch(sd.frag_co.xy, UTIL_BLUE_NOISE_LAYER).r;
     float closure_rand = fract(noise + kg.sampling.rng_1D_get(SAMPLING_CLOSURE));
     closure_weights_reset(kg, sd, closure_rand);
+
+    float4 out_color;
+    out_color.rgb = sd.emission;
+    out_color.a = saturate(1.0f - average(sd.transmittance));
+    return out_color;
   }
   else {
     closure_weights_reset(kg, sd, 0.0f);
   }
-  return out_color;
+  return float4(0);
 }
 
 namespace eevee {
 
 struct SurfaceDeferred {
-  /* Everything is stored inside a two layered target, one for each format. This is to fit the
-   * limitation of the number of images we can bind on a single shader. */
+  /* Everything is stored inside a two layered target, one for each format. This is to fit
+   * resource_table limitation of the number of images we can bind on a single shader. */
   [[image(GBUF_CLOSURE_SLOT, write, UNORM_10_10_10_2)]] image2DArray gbuf_closure_img;
   [[image(GBUF_NORMAL_SLOT, write, UNORM_16_16)]] image2DArray gbuf_normal_img;
   /* Storage for additional infos that are shared across closures. */
@@ -85,7 +123,6 @@ void surf_deferred([[resource_table]] KernelGlobals &kg,
                    [[resource_table]] gbuffer::PackParameters &gbuf_params,
                    [[resource_table]] RenderPassOutput &render_passes,
                    [[resource_table]] CryptomatteOutput &cryptomatte,
-                   [[resource_table]] const draw::Infos &infos,
                    [[resource_table]] const draw::View &views,
                    [[resource_table]] const Uniform &uni,
                    [[resource_table]] const Sampling &sampling,
@@ -122,21 +159,23 @@ void surf_deferred([[resource_table]] KernelGlobals &kg,
   float noise = util_tx.fetch(frag_co.xy, UTIL_BLUE_NOISE_LAYER).r;
   float closure_rand = fract(noise + sampling.rng_1D_get(SAMPLING_CLOSURE));
 
+  sd.thickness = Thickness::from(nodetree_thickness(kg, sd),
+                                 ThicknessMode(kg.nt.node_tree.thickness_mode));
+
   fragment_displacement(kg, sd);
 
   nodetree_surface(kg, sd, closure_rand);
 
   sd.holdout = saturate(sd.holdout);
 
-  Thickness thickness = Thickness::from(nodetree_thickness(kg, sd),
-                                        ThicknessMode(kg.nt.node_tree.thickness_mode));
-
   /** Transparency weight is already applied through dithering, remove it from other closures. */
   float alpha = 1.0f - average(sd.transmittance);
   float alpha_rcp = safe_rcp(alpha);
 
+  ObjectInfos object_infos = kg.object_infos_get(sd);
+
   /* Object holdout. */
-  eObjectInfoFlag ob_flag = kg.object_infos_get(sd).flag;
+  eObjectInfoFlag ob_flag = object_infos.flag;
   if (flag_test(ob_flag, OBJECT_HOLDOUT)) {
     /* alpha is set from rejected pixels / dithering. */
     sd.holdout = 1.0f;
@@ -149,7 +188,6 @@ void surf_deferred([[resource_table]] KernelGlobals &kg,
 
   int2 out_texel = int2(frag_co.xy);
 
-  ObjectInfos object_infos = infos.get(resource_id);
   bool use_light_linking = receiver_light_set_get(object_infos) != 0;
   bool use_terminator_offset = object_infos.shadow_terminator_normal_offset > 0.0f;
 
@@ -159,6 +197,58 @@ void surf_deferred([[resource_table]] KernelGlobals &kg,
   cryptomatte.store(out_texel, kg.nt.node_tree.crypto_hash, resource_id);
   render_passes.store_color(
       out_texel, uni.uniform_buf.render_pass.emission_id, float4(sd.emission, 1.0f));
+
+  if (pipe.use_lighting_nodes) [[static_branch]] {
+    float light_sample_rcp = safe_rcp(float(sd.light_accum.light_accumulation_count));
+    sd.light_accum.diffuse_color *= light_sample_rcp;
+    sd.light_accum.diffuse_light *= alpha_rcp;
+    sd.light_accum.glossy_color *= light_sample_rcp;
+    sd.light_accum.glossy_light *= alpha_rcp;
+    sd.light_accum.transmission_color *= light_sample_rcp;
+    sd.light_accum.transmission_light *= alpha_rcp;
+
+    if (uni.uniform_buf.render_pass.diffuse_light_id >= 0 &&
+        uni.uniform_buf.render_pass.diffuse_color_id >= 0)
+    {
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.diffuse_light_id,
+                                float4(sd.light_accum.diffuse_light, 1.0f));
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.diffuse_color_id,
+                                float4(sd.light_accum.diffuse_color, 1.0f));
+    }
+    else {
+      sd.emission += sd.light_accum.diffuse_light;
+    }
+
+    if (uni.uniform_buf.render_pass.specular_light_id >= 0 &&
+        uni.uniform_buf.render_pass.specular_color_id >= 0)
+    {
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.specular_light_id,
+                                float4(sd.light_accum.glossy_light, 1.0f));
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.specular_color_id,
+                                float4(sd.light_accum.glossy_color, 1.0f));
+    }
+    else {
+      sd.emission += sd.light_accum.glossy_light;
+    }
+
+    if (uni.uniform_buf.render_pass.transmission_light_id >= 0 &&
+        uni.uniform_buf.render_pass.transmission_color_id >= 0)
+    {
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.transmission_light_id,
+                                float4(sd.light_accum.transmission_light, 1.0f));
+      render_passes.store_color(out_texel,
+                                uni.uniform_buf.render_pass.transmission_color_id,
+                                float4(sd.light_accum.transmission_color, 1.0f));
+    }
+    else {
+      sd.emission += sd.light_accum.transmission_light;
+    }
+  }
 
   /* ----- GBuffer output ----- */
 
@@ -176,7 +266,7 @@ void surf_deferred([[resource_table]] KernelGlobals &kg,
 
   float3 gbuffer_dither = sampling.rng_3D_get(SAMPLING_GBUFFER_U);
   gbuffer::Packed gbuf = gbuffer::pack(
-      gbuf_params, gbuf_data, sd.Ng, sd.N, thickness, use_object_id);
+      gbuf_params, gbuf_data, sd.Ng, sd.N, sd.thickness, use_object_id);
 
   /* Output header and first closure using frame-buffer attachment. */
   frag_out.gbuf_header = gbuf.header;

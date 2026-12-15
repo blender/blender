@@ -870,29 +870,19 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
           info.fragment_function("eevee_surf_capture");
           break;
         case MAT_PIPE_DEFERRED:
+          pipeline_info_name = "eevee_surf_deferred_infos_";
           if (is_hybrid) {
-            pipeline_info_name = "eevee_surf_hybrid_infos_";
-            if (use_shader_to_rgba) {
-              info.define("closure_to_rgba", "closure_to_rgba_hybrid");
-            }
             info.name_ += "_deferred_hybrid";
-            info.compilation_constant(Type::bool_t, "use_velocity", false);
-            info.compilation_constant(Type::bool_t, "use_lighting_nodes", use_lighting_nodes);
-            /* Until every vertex shader are ported, we need to bridge the gap here by defining the
-             * pipeline. */
-            info.fragment_source("eevee_surf_hybrid.bsl.hh");
-            info.fragment_function("eevee_surf_hybrid");
           }
           else {
-            pipeline_info_name = "eevee_surf_deferred_infos_";
             info.name_ += "_deferred";
-            info.compilation_constant(Type::bool_t, "use_velocity", false);
-            info.compilation_constant(Type::bool_t, "use_lighting_nodes", false);
-            /* Until every vertex shader are ported, we need to bridge the gap here by defining the
-             * pipeline. */
-            info.fragment_source("eevee_surf_deferred.bsl.hh");
-            info.fragment_function("eevee_surf_deferred");
           }
+          info.compilation_constant(Type::bool_t, "use_velocity", false);
+          info.compilation_constant(Type::bool_t, "use_lighting_nodes", use_lighting_nodes);
+          /* Until every vertex shader are ported, we need to bridge the gap here by defining the
+           * pipeline. */
+          info.fragment_source("eevee_surf_deferred.bsl.hh");
+          info.fragment_function("eevee_surf_deferred");
           break;
         case MAT_PIPE_FORWARD:
           pipeline_info_name = "eevee_surf_forward_infos_";
