@@ -318,8 +318,8 @@ void MESH_OT_primitive_cube_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  PropertyRNA *prop = RNA_def_int(ot->srna, "subdivisions", 0, 0, 1000, "Subdivisions", "", 0, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("subdivisions").label("Subdivisions").range(0, 1000).soft_range(0, 64).skip_save();
 
   ed::object::add_unit_props_size(ot);
   ed::object::add_mesh_props(ot);
@@ -432,13 +432,19 @@ void MESH_OT_primitive_cylinder_add(wmOperatorType *ot)
       .step(1);
   srna.add_enum("end_fill_type").label("Cap Fill Type").items(fill_type_items).default_value(1);
 
-  PropertyRNA *prop = RNA_def_int(
-      ot->srna, "rings", 1, 1, MESH_CYLINDER_CONE_LOOP_MAXI, "Rings", "", 1, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("rings")
+      .label("Rings")
+      .default_value(1)
+      .range(1, MESH_CYLINDER_CONE_LOOP_MAXI)
+      .soft_range(1, 64)
+      .skip_save();
 
-  prop = RNA_def_int(
-      ot->srna, "fill_segments", 1, 1, MESH_CYLINDER_CONE_LOOP_MAXI, "Fill Segments", "", 1, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("fill_segments")
+      .label("Fill Segments")
+      .default_value(1)
+      .range(1, MESH_CYLINDER_CONE_LOOP_MAXI)
+      .soft_range(1, 64)
+      .skip_save();
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -510,13 +516,19 @@ void MESH_OT_primitive_cone_add(wmOperatorType *ot)
       .step(1);
   srna.add_enum("end_fill_type").label("Base Fill Type").items(fill_type_items).default_value(1);
 
-  PropertyRNA *prop = RNA_def_int(
-      ot->srna, "rings", 1, 1, MESH_CYLINDER_CONE_LOOP_MAXI, "Rings", "", 1, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("rings")
+      .label("Rings")
+      .default_value(1)
+      .range(1, MESH_CYLINDER_CONE_LOOP_MAXI)
+      .soft_range(1, 64)
+      .skip_save();
 
-  prop = RNA_def_int(
-      ot->srna, "fill_segments", 1, 1, MESH_CYLINDER_CONE_LOOP_MAXI, "Fill Segments", "", 1, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("fill_segments")
+      .label("Fill Segments")
+      .default_value(1)
+      .range(1, MESH_CYLINDER_CONE_LOOP_MAXI)
+      .soft_range(1, 64)
+      .skip_save();
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
