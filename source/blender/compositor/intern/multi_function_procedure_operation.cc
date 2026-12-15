@@ -14,7 +14,6 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_euler.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
@@ -70,7 +69,7 @@ void MultiFunctionProcedureOperation::execute()
    * allocating the outputs when needed. */
   for (int i = 0; i < procedure_.params().size(); i++) {
     if (procedure_.params()[i].type == mf::ParamType::InterfaceType::Input) {
-      const Result &input = get_input(parameter_identifiers_[i]);
+      const Result &input = this->get_input(parameter_identifiers_[i]);
       if (input.is_single_value()) {
         parameter_builder.add_readonly_single_input(input.single_value());
       }
@@ -87,7 +86,7 @@ void MultiFunctionProcedureOperation::execute()
       }
     }
     else {
-      const std::string output_identifier = parameter_identifiers_[i];
+      const UString output_identifier = parameter_identifiers_[i];
       Result &output = this->get_result(output_identifier);
       if (is_single_value_) {
         output.allocate_single_value();
@@ -356,14 +355,15 @@ mf::Variable *MultiFunctionProcedureOperation::get_implicit_input_variable(
   }
 
   const int implicit_input_index = implicit_inputs_to_input_identifiers_map_.size();
-  const std::string input_identifier = "implicit_input" + std::to_string(implicit_input_index);
+  const UString input_identifier = UString("implicit_input" +
+                                           std::to_string(implicit_input_index));
   declare_input_descriptor(input_identifier, input_descriptor);
 
   /* Map the implicit input to the identifier of the operation input that was declared for it. */
   implicit_inputs_to_input_identifiers_map_.add_new(implicit_input, input_identifier);
 
   mf::Variable &variable = procedure_builder_.add_input_parameter(
-      mf::DataType::ForSingle(Result::cpp_type(input_descriptor.type)), input_identifier);
+      mf::DataType::ForSingle(Result::cpp_type(input_descriptor.type)), input_identifier.string());
   parameter_identifiers_.append(input_identifier);
 
   /* Map the implicit input to the variable that was created for it. */
@@ -393,14 +393,14 @@ mf::Variable *MultiFunctionProcedureOperation::get_multi_function_input_variable
    * we just return its variable. */
   if (output_to_variable_map_.contains(&output_socket)) {
     /* But first we increment the input's reference count. */
-    const std::string input_identifier = outputs_to_declared_inputs_map_.lookup(&output_socket);
+    const UString input_identifier = outputs_to_declared_inputs_map_.lookup(&output_socket);
     inputs_to_reference_counts_map_.lookup(input_identifier)++;
 
     return output_to_variable_map_.lookup(&output_socket);
   }
 
   const int input_index = inputs_to_linked_outputs_map_.size();
-  const std::string input_identifier = "input" + std::to_string(input_index);
+  const UString input_identifier = UString("input" + std::to_string(input_index));
 
   /* Declare the input descriptor for this input and prefer to declare its type to be the same as
    * the type of the output because doing type conversion in the multi-function procedure is
@@ -410,7 +410,7 @@ mf::Variable *MultiFunctionProcedureOperation::get_multi_function_input_variable
   declare_input_descriptor(input_identifier, input_descriptor);
 
   mf::Variable &variable = procedure_builder_.add_input_parameter(
-      mf::DataType::ForSingle(Result::cpp_type(input_descriptor.type)), input_identifier);
+      mf::DataType::ForSingle(Result::cpp_type(input_descriptor.type)), input_identifier.string());
   parameter_identifiers_.append(input_identifier);
 
   /* Map the output socket to the variable that was created for it. */
@@ -482,7 +482,7 @@ void MultiFunctionProcedureOperation::populate_operation_result(const bNodeSocke
                                                                 mf::Variable *variable)
 {
   const uint output_id = output_sockets_to_output_identifiers_map_.size();
-  const std::string output_identifier = "output" + std::to_string(output_id);
+  const UString output_identifier = UString("output" + std::to_string(output_id));
 
   const ResultType result_type = get_node_socket_result_type(&output_socket);
   populate_result(output_identifier, result_type);

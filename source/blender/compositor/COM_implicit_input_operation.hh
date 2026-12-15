@@ -6,7 +6,7 @@
 
 #include <optional>
 
-#include "BLI_string_ref.hh"
+#include "BLI_ustring.hh"
 
 #include "COM_context.hh"
 #include "COM_domain.hh"
@@ -23,7 +23,7 @@ namespace blender::compositor {
 class ImplicitInputOperation : public Operation {
  private:
   /* The identifier of the output. */
-  static const StringRef output_identifier_;
+  static const UString output_identifier_;
   /* The type of implicit input needed. */
   ImplicitInputType implicit_input_;
 

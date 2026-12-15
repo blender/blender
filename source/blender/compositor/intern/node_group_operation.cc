@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_compute_context.hh"
-#include "BLI_string_ref.hh"
 
 #include "DNA_node_types.h"
 
@@ -31,11 +30,12 @@ NodeGroupOperation::NodeGroupOperation(Context &context,
   for (const bNodeTreeInterfaceSocket *input : node_group.interface_inputs()) {
     const InputDescriptor input_descriptor = input_descriptor_from_interface_input(node_group,
                                                                                    *input);
-    this->declare_input_descriptor(input->identifier, input_descriptor);
+    this->declare_input_descriptor(UString(input->identifier), input_descriptor);
   }
 
   for (const bNodeTreeInterfaceSocket *output : node_group.interface_outputs()) {
-    this->populate_result(output->identifier, get_node_interface_socket_result_type(*output));
+    this->populate_result(UString(output->identifier),
+                          get_node_interface_socket_result_type(*output));
   }
 }
 

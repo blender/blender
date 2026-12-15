@@ -148,10 +148,10 @@ class GetBundleItemOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &bundle_output = this->get_result("Bundle");
-    const Result &bundle_input = this->get_input("Bundle");
+    Result &bundle_output = this->get_result("Bundle"_ustr);
+    const Result &bundle_input = this->get_input("Bundle"_ustr);
 
-    const std::string path = this->get_input("Path").get_single_value<std::string>();
+    const std::string path = this->get_input("Path"_ustr).get_single_value<std::string>();
     const std::optional<Vector<BundleKey>> split_path = Bundle::split_path(path);
     if (!split_path.has_value()) {
       if (!path.empty()) {
@@ -164,8 +164,8 @@ class GetBundleItemOperation : public NodeOperation {
       return;
     }
 
-    Result &item_output = this->get_result("Item");
-    Result &exists_output = this->get_result("Exists");
+    Result &item_output = this->get_result("Item"_ustr);
+    Result &exists_output = this->get_result("Exists"_ustr);
 
     nodes::BundlePtr bundle = bundle_input.get_single_value<nodes::BundlePtr>();
 
@@ -214,7 +214,7 @@ class GetBundleItemOperation : public NodeOperation {
     }
 
     if (bundle_output.should_compute()) {
-      if (this->get_input("Remove").get_single_value_default<bool>()) {
+      if (this->get_input("Remove"_ustr).get_single_value_default<bool>()) {
         bundle.ensure_mutable_inplace().remove_path(split_path.value());
       }
       bundle_output.allocate_single_value();

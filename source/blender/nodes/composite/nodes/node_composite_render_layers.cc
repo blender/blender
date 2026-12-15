@@ -299,7 +299,7 @@ class RenderLayerOperation : public NodeOperation {
         continue;
       }
 
-      Result &result = this->get_result(output->identifier);
+      Result &result = this->get_result(output->identifier_ustr());
       if (!result.should_compute()) {
         continue;
       }
@@ -335,7 +335,7 @@ class RenderLayerOperation : public NodeOperation {
     if (!alpha_output || !is_socket_available(alpha_output)) {
       return false;
     }
-    const Result &result = this->get_result(alpha_output->identifier);
+    const Result &result = this->get_result(alpha_output->identifier_ustr());
     return result.should_compute();
   }
 };

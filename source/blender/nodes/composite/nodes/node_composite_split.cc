@@ -61,14 +61,14 @@ class SplitOperation : public NodeOperation {
     const float2 normal = {-math::sin(this->get_rotation()), math::cos(this->get_rotation())};
     GPU_shader_uniform_2fv(shader, "normal", normal);
 
-    const Result &first_image = this->get_input("Image");
+    const Result &first_image = this->get_input("Image"_ustr);
     gpu::Texture *first_image_texture = first_image.bind_as_texture_or_single_value(
         shader, "first_image_tx");
-    const Result &second_image = this->get_input("Image_001");
+    const Result &second_image = this->get_input("Image_001"_ustr);
     gpu::Texture *second_image_texture = second_image.bind_as_texture_or_single_value(
         shader, "second_image_tx");
 
-    Result &output_image = this->get_result("Image");
+    Result &output_image = this->get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -82,11 +82,11 @@ class SplitOperation : public NodeOperation {
 
   void execute_cpu()
   {
-    const Result &first_image = this->get_input("Image");
-    const Result &second_image = this->get_input("Image_001");
+    const Result &first_image = this->get_input("Image"_ustr);
+    const Result &second_image = this->get_input("Image_001"_ustr);
 
     const Domain domain = this->compute_domain();
-    Result &output_image = this->get_result("Image");
+    Result &output_image = this->get_result("Image"_ustr);
     output_image.allocate_texture(domain);
 
     const math::AngleRadian rotation = this->get_rotation();
@@ -106,13 +106,13 @@ class SplitOperation : public NodeOperation {
   float2 get_position(const Domain &domain)
   {
     const float2 relative_position =
-        this->get_input("Position").get_single_value_default<float2>();
+        this->get_input("Position"_ustr).get_single_value_default<float2>();
     return float2(domain.data_size) * relative_position;
   }
 
   math::AngleRadian get_rotation()
   {
-    return this->get_input("Rotation").get_single_value_default<float>();
+    return this->get_input("Rotation"_ustr).get_single_value_default<float>();
   }
 };
 

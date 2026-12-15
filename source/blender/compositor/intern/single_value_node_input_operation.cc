@@ -22,7 +22,7 @@
 
 namespace blender::compositor {
 
-const StringRef SingleValueNodeInputOperation::output_identifier_ = StringRef("Output");
+const UString SingleValueNodeInputOperation::output_identifier_ = "Output"_ustr;
 
 SingleValueNodeInputOperation::SingleValueNodeInputOperation(Context &context,
                                                              const bNodeSocket &input_socket,

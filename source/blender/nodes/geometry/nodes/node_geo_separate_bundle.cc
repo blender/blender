@@ -206,11 +206,11 @@ class SeparateBundleOperation : public NodeOperation {
 
   void execute() override
   {
-    nodes::BundlePtr bundle = this->get_input("Bundle").get_single_value<nodes::BundlePtr>();
+    nodes::BundlePtr bundle = this->get_input("Bundle"_ustr).get_single_value<nodes::BundlePtr>();
 
     const NodeSeparateBundle &storage = node_storage(this->node());
     for (const int i : IndexRange(storage.items_num)) {
-      Result &result = this->get_result(this->node().output_socket(i).identifier);
+      Result &result = this->get_result(this->node().output_socket(i).identifier_ustr());
       if (!result.should_compute()) {
         continue;
       }

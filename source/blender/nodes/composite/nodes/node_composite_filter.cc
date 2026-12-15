@@ -97,9 +97,9 @@ class FilterOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_image = this->get_input("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
     if (input_image.is_single_value()) {
-      Result &output_image = this->get_result("Image");
+      Result &output_image = this->get_result("Image"_ustr);
       output_image.share_data(input_image);
       return;
     }
@@ -119,15 +119,15 @@ class FilterOperation : public NodeOperation {
 
     GPU_shader_uniform_mat3_as_mat4(shader, "ukernel", get_filter_kernel().ptr());
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
-    const Result &factor = get_input("Fac");
+    const Result &factor = get_input("Fac"_ustr);
     gpu::Texture *factor_texture = factor.bind_as_texture_or_single_value(shader, "factor_tx");
 
     const Domain domain = compute_domain();
 
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -151,11 +151,11 @@ class FilterOperation : public NodeOperation {
   {
     const float3x3 kernel = this->get_filter_kernel();
 
-    const Result &input = get_input("Image");
-    const Result &factor = get_input("Fac");
+    const Result &input = get_input("Image"_ustr);
+    const Result &factor = get_input("Fac"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     if (this->is_edge_filter()) {
@@ -280,7 +280,7 @@ class FilterOperation : public NodeOperation {
   CMPNodeFilterMethod get_type()
   {
     return CMPNodeFilterMethod(
-        this->get_input("Type").get_single_value_default<MenuValue>().value);
+        this->get_input("Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 };
 

@@ -51,15 +51,15 @@ class BokehBlurOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Image"_ustr);
     if (this->is_identity()) {
       output.share_data(input);
       return;
     }
 
-    const Result &size = this->get_input("Size");
-    const Result &mask = this->get_input("Mask");
+    const Result &size = this->get_input("Size"_ustr);
+    const Result &mask = this->get_input("Mask"_ustr);
     if (this->get_extend_bounds()) {
       Result padded_input = this->context().create_result(ResultType::Color);
       Result padded_size = this->context().create_result(ResultType::Float);
@@ -125,14 +125,14 @@ class BokehBlurOperation : public NodeOperation {
 
     input.bind_as_texture(shader, "input_tx");
 
-    const Result &input_weights = this->get_input("Bokeh");
+    const Result &input_weights = this->get_input("Bokeh"_ustr);
     gpu::Texture *input_weights_texture = input_weights.bind_as_texture_or_single_value(
         shader, "weights_tx");
 
     gpu::Texture *mask_texture = mask.bind_as_texture_or_single_value(shader, "mask_tx");
 
     const Domain domain = input.domain();
-    Result &output_image = this->get_result("Image");
+    Result &output_image = this->get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -150,7 +150,7 @@ class BokehBlurOperation : public NodeOperation {
     const int radius = this->get_blur_radius();
 
     const Domain domain = input.domain();
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     Result blur_kernel = this->compute_blur_kernel(radius);
@@ -205,7 +205,7 @@ class BokehBlurOperation : public NodeOperation {
 
     input.bind_as_texture(shader, "input_tx");
 
-    const Result &input_weights = this->get_input("Bokeh");
+    const Result &input_weights = this->get_input("Bokeh"_ustr);
     gpu::Texture *input_weights_texture = input_weights.bind_as_texture_or_single_value(
         shader, "weights_tx");
 
@@ -214,7 +214,7 @@ class BokehBlurOperation : public NodeOperation {
     gpu::Texture *mask_texture = mask.bind_as_texture_or_single_value(shader, "mask_tx");
 
     const Domain domain = input.domain();
-    Result &output_image = this->get_result("Image");
+    Result &output_image = this->get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -235,10 +235,10 @@ class BokehBlurOperation : public NodeOperation {
     const float pixel_size = math::average(input.domain().pixel_size);
     const int search_radius = this->compute_variable_size_search_radius();
 
-    const Result &weights = this->get_input("Bokeh");
+    const Result &weights = this->get_input("Bokeh"_ustr);
 
     const Domain domain = input.domain();
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     /* Given the texel in the range [-radius, radius] in both axis, load the appropriate weight
@@ -323,7 +323,7 @@ class BokehBlurOperation : public NodeOperation {
    * right side of the weights image, hence the need for inversion. */
   Result compute_blur_kernel(const int radius)
   {
-    const Result &bokeh = this->get_input("Bokeh");
+    const Result &bokeh = this->get_input("Bokeh"_ustr);
 
     Result kernel = this->context().create_result(ResultType::Color);
     const int2 kernel_size = int2(radius * 2 + 1);
@@ -343,31 +343,31 @@ class BokehBlurOperation : public NodeOperation {
 
   int compute_variable_size_search_radius()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const float size = maximum_float(this->context(), this->get_input("Size"));
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const float size = maximum_float(this->context(), this->get_input("Size"_ustr));
     return math::max(0, int(size * pixel_size));
   }
 
   int get_blur_radius()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const float size = this->get_input("Size").get_single_value_default<float>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const float size = this->get_input("Size"_ustr).get_single_value_default<float>();
     return math::max(0, int(size * pixel_size));
   }
 
   bool is_identity()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
       return true;
     }
 
-    const Result &size = this->get_input("Size");
+    const Result &size = this->get_input("Size"_ustr);
     if (size.is_single_value() && this->get_blur_radius() == 0) {
       return true;
     }
 
-    const Result &mask = this->get_input("Mask");
+    const Result &mask = this->get_input("Mask"_ustr);
     if (mask.is_single_value() && mask.get_single_value<float>() == 0.0) {
       return true;
     }
@@ -377,7 +377,7 @@ class BokehBlurOperation : public NodeOperation {
 
   bool get_extend_bounds()
   {
-    return this->get_input("Extend Bounds").get_single_value_default<bool>();
+    return this->get_input("Extend Bounds"_ustr).get_single_value_default<bool>();
   }
 };
 

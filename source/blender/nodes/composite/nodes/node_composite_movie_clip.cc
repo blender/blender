@@ -86,7 +86,7 @@ class MovieClipOperation : public NodeOperation {
 
   void compute_image(ImBuf *movie_clip_buffer, const float2 &pixel_size)
   {
-    Result &result = this->get_result("Image");
+    Result &result = this->get_result("Image"_ustr);
     if (!result.should_compute()) {
       return;
     }
@@ -117,7 +117,7 @@ class MovieClipOperation : public NodeOperation {
 
   void compute_alpha(ImBuf *movie_clip_buffer, const float2 &pixel_size)
   {
-    Result &result = get_result("Alpha");
+    Result &result = get_result("Alpha"_ustr);
     if (!result.should_compute()) {
       return;
     }
@@ -158,22 +158,22 @@ class MovieClipOperation : public NodeOperation {
   {
     /* The movie clip buffer is invalid or missing, set appropriate fallback values. */
     if (!movie_clip_buffer) {
-      Result &x_offset_result = this->get_result("Offset X");
+      Result &x_offset_result = this->get_result("Offset X"_ustr);
       if (x_offset_result.should_compute()) {
         x_offset_result.allocate_single_value();
         x_offset_result.set_single_value(0.0f);
       }
-      Result &y_offset_result = this->get_result("Offset Y");
+      Result &y_offset_result = this->get_result("Offset Y"_ustr);
       if (y_offset_result.should_compute()) {
         y_offset_result.allocate_single_value();
         y_offset_result.set_single_value(0.0f);
       }
-      Result &scale_result = this->get_result("Scale");
+      Result &scale_result = this->get_result("Scale"_ustr);
       if (scale_result.should_compute()) {
         scale_result.allocate_single_value();
         scale_result.set_single_value(1.0f);
       }
-      Result &angle_result = this->get_result("Angle");
+      Result &angle_result = this->get_result("Angle"_ustr);
       if (angle_result.should_compute()) {
         angle_result.allocate_single_value();
         angle_result.set_single_value(0.0f);
@@ -194,22 +194,22 @@ class MovieClipOperation : public NodeOperation {
     BKE_tracking_stabilization_data_get(
         movie_clip, frame_number, width, height, offset, &scale, &angle);
 
-    Result &x_offset_result = this->get_result("Offset X");
+    Result &x_offset_result = this->get_result("Offset X"_ustr);
     if (x_offset_result.should_compute()) {
       x_offset_result.allocate_single_value();
       x_offset_result.set_single_value(offset.x);
     }
-    Result &y_offset_result = this->get_result("Offset Y");
+    Result &y_offset_result = this->get_result("Offset Y"_ustr);
     if (y_offset_result.should_compute()) {
       y_offset_result.allocate_single_value();
       y_offset_result.set_single_value(offset.y);
     }
-    Result &scale_result = this->get_result("Scale");
+    Result &scale_result = this->get_result("Scale"_ustr);
     if (scale_result.should_compute()) {
       scale_result.allocate_single_value();
       scale_result.set_single_value(scale);
     }
-    Result &angle_result = this->get_result("Angle");
+    Result &angle_result = this->get_result("Angle"_ustr);
     if (angle_result.should_compute()) {
       angle_result.allocate_single_value();
       angle_result.set_single_value(angle);

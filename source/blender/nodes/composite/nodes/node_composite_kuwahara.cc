@@ -105,9 +105,9 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
-      Result &output = this->get_result("Image");
+      Result &output = this->get_result("Image"_ustr);
       output.share_data(input);
       return;
     }
@@ -125,7 +125,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     /* For high radii, we accelerate the filter using a summed area table, making the filter
      * execute in constant time as opposed to having quadratic complexity. Except if high precision
      * is enabled, since summed area tables are less precise. */
-    Result &size_input = get_input("Size");
+    Result &size_input = get_input("Size"_ustr);
     if (!this->get_high_precision() &&
         (!size_input.is_single_value() || size_input.get_single_value<float>() > 5.0f))
     {
@@ -151,13 +151,13 @@ class ConvertKuwaharaOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(get_classic_convolution_shader_name());
     GPU_shader_bind(shader);
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
     const float pixel_size = math::average(input_image.domain().pixel_size);
     GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
-    Result &size_input = get_input("Size");
+    Result &size_input = get_input("Size"_ustr);
     if (size_input.is_single_value()) {
       GPU_shader_uniform_1i(shader, "size", int(size_input.get_single_value<float>()));
     }
@@ -166,7 +166,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     }
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -188,13 +188,13 @@ class ConvertKuwaharaOperation : public NodeOperation {
   void execute_classic_convolution_cpu()
   {
     const Domain domain = this->compute_domain();
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     output.allocate_texture(domain);
 
-    this->compute_classic<false>(&this->get_input("Image"),
+    this->compute_classic<false>(&this->get_input("Image"_ustr),
                                  nullptr,
                                  nullptr,
-                                 this->get_input("Size"),
+                                 this->get_input("Size"_ustr),
                                  output,
                                  domain.data_size);
   }
@@ -202,11 +202,11 @@ class ConvertKuwaharaOperation : public NodeOperation {
   void execute_classic_summed_area_table()
   {
     Result table = this->context().create_result(ResultType::Color, ResultPrecision::Full);
-    summed_area_table(this->context(), this->get_input("Image"), table);
+    summed_area_table(this->context(), this->get_input("Image"_ustr), table);
 
     Result squared_table = this->context().create_result(ResultType::Color, ResultPrecision::Full);
     summed_area_table(this->context(),
-                      this->get_input("Image"),
+                      this->get_input("Image"_ustr),
                       squared_table,
                       SummedAreaTableOperation::Square);
 
@@ -226,10 +226,10 @@ class ConvertKuwaharaOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(get_classic_summed_area_table_shader_name());
     GPU_shader_bind(shader);
 
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
     GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
-    Result &size_input = get_input("Size");
+    Result &size_input = get_input("Size"_ustr);
     if (size_input.is_single_value()) {
       GPU_shader_uniform_1i(shader, "size", int(size_input.get_single_value<float>()));
     }
@@ -241,7 +241,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     squared_table.bind_as_texture(shader, "squared_table_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -264,11 +264,11 @@ class ConvertKuwaharaOperation : public NodeOperation {
   void execute_classic_summed_area_table_cpu(const Result &table, const Result &squared_table)
   {
     const Domain domain = this->compute_domain();
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     this->compute_classic<true>(
-        nullptr, &table, &squared_table, this->get_input("Size"), output, domain.data_size);
+        nullptr, &table, &squared_table, this->get_input("Size"_ustr), output, domain.data_size);
   }
 
   /* If UseSummedAreaTable is true, then `table` and `squared_table` should be provided while
@@ -282,7 +282,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
                        Result &output,
                        const int2 size)
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
     parallel_for(size, [&](const int2 texel) {
       const int radius = math::max(0, int(size_input.load_pixel<float, true>(texel) * pixel_size));
 
@@ -372,7 +372,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(get_anisotropic_shader_name());
     GPU_shader_bind(shader);
 
-    Result &input = this->get_input("Image");
+    Result &input = this->get_input("Image"_ustr);
     const float pixel_size = math::average(input.domain().pixel_size);
     GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
@@ -381,7 +381,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
     input.bind_as_texture(shader, "input_tx");
 
-    Result &size_input = get_input("Size");
+    Result &size_input = get_input("Size"_ustr);
     if (size_input.is_single_value()) {
       GPU_shader_uniform_1f(shader, "size", size_input.get_single_value<float>());
     }
@@ -392,7 +392,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     structure_tensor.bind_as_texture(shader, "structure_tensor_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -424,15 +424,15 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute_anisotropic_cpu(const Result &structure_tensor)
   {
-    Result &input = this->get_input("Image");
+    Result &input = this->get_input("Image"_ustr);
     const float pixel_size = math::average(input.domain().pixel_size);
     const float eccentricity = this->compute_eccentricity();
     const float sharpness = this->compute_sharpness();
 
-    Result &size = this->get_input("Size");
+    Result &size = this->get_input("Size"_ustr);
 
     const Domain domain = this->compute_domain();
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     /* An implementation of the Anisotropic Kuwahara filter described in the paper:
@@ -712,7 +712,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
         "compositor_kuwahara_anisotropic_compute_structure_tensor");
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();
@@ -731,7 +731,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   Result compute_structure_tensor_cpu()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
 
     const Domain domain = this->compute_domain();
     Result structure_tensor_image = context().create_result(ResultType::Float4);
@@ -782,7 +782,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   bool is_constant_size()
   {
-    return get_input("Size").is_single_value();
+    return get_input("Size"_ustr).is_single_value();
   }
 
   /* The sharpness controls the sharpness of the transitions between the kuwahara sectors, which
@@ -820,30 +820,32 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   int get_high_precision()
   {
-    return this->get_input("High Precision").get_single_value_default<bool>();
+    return this->get_input("High Precision"_ustr).get_single_value_default<bool>();
   }
 
   int get_uniformity()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const int size = this->get_input("Uniformity").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const int size = this->get_input("Uniformity"_ustr).get_single_value_default<int>();
     return math::max(0, int(size * pixel_size));
   }
 
   float get_sharpness()
   {
-    return math::clamp(this->get_input("Sharpness").get_single_value_default<float>(), 0.0f, 1.0f);
+    return math::clamp(
+        this->get_input("Sharpness"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   float get_eccentricity()
   {
     return math::clamp(
-        this->get_input("Eccentricity").get_single_value_default<float>(), 0.0f, 2.0f);
+        this->get_input("Eccentricity"_ustr).get_single_value_default<float>(), 0.0f, 2.0f);
   }
 
   CMPNodeKuwahara get_type()
   {
-    return CMPNodeKuwahara(this->get_input("Type").get_single_value_default<MenuValue>().value);
+    return CMPNodeKuwahara(
+        this->get_input("Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 };
 

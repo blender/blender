@@ -49,7 +49,7 @@ class InputFontOperation : public NodeOperation {
   void execute() override
   {
     VFont *font = id_cast<VFont *>(this->node().id);
-    Result &result = this->get_result("Font");
+    Result &result = this->get_result("Font"_ustr);
     result.allocate_single_value();
     result.set_single_value(font);
   }

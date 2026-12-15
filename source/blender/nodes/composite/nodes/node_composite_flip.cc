@@ -37,9 +37,9 @@ class FlipOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value() || (!this->get_flip_x() && !this->get_flip_y())) {
-      Result &output = this->get_result("Image");
+      Result &output = this->get_result("Image"_ustr);
       output.share_data(input);
       return;
     }
@@ -60,11 +60,11 @@ class FlipOperation : public NodeOperation {
     GPU_shader_uniform_1b(shader, "flip_x", this->get_flip_x());
     GPU_shader_uniform_1b(shader, "flip_y", this->get_flip_y());
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();
-    Result &result = get_result("Image");
+    Result &result = get_result("Image"_ustr);
     result.allocate_texture(domain);
     result.bind_as_image(shader, "output_img");
 
@@ -80,10 +80,10 @@ class FlipOperation : public NodeOperation {
     const bool flip_x = this->get_flip_x();
     const bool flip_y = this->get_flip_y();
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     const int2 size = domain.data_size;
@@ -101,12 +101,12 @@ class FlipOperation : public NodeOperation {
 
   bool get_flip_x()
   {
-    return this->get_input("Flip X").get_single_value_default<bool>();
+    return this->get_input("Flip X"_ustr).get_single_value_default<bool>();
   }
 
   bool get_flip_y()
   {
-    return this->get_input("Flip Y").get_single_value_default<bool>();
+    return this->get_input("Flip Y"_ustr).get_single_value_default<bool>();
   }
 };
 

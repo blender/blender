@@ -178,8 +178,8 @@ class KeyingOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_image = get_input("Image");
-    Result &output_image = get_result("Image");
+    const Result &input_image = get_input("Image"_ustr);
+    Result &output_image = get_result("Image"_ustr);
     if (input_image.is_single_value()) {
       if (output_image.should_compute()) {
         output_image.share_data(input_image);
@@ -197,7 +197,7 @@ class KeyingOperation : public NodeOperation {
     Result tweaked_matte = compute_tweaked_matte(matte);
     matte.release();
 
-    Result &output_matte = this->get_result("Matte");
+    Result &output_matte = this->get_result("Matte"_ustr);
     if (output_image.should_compute() || output_matte.should_compute()) {
       Result blurred_matte = compute_blurred_matte(tweaked_matte);
       tweaked_matte.release();
@@ -231,7 +231,7 @@ class KeyingOperation : public NodeOperation {
     const float blur_size = this->get_preprocess_blur_size();
     if (blur_size == 0.0f) {
       Result output = this->context().create_result(ResultType::Color);
-      output.share_data(this->get_input("Image"));
+      output.share_data(this->get_input("Image"_ustr));
       return output;
     }
 
@@ -250,8 +250,8 @@ class KeyingOperation : public NodeOperation {
 
   int get_preprocess_blur_size()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const int size = this->get_input("Preprocess Blur Size").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const int size = this->get_input("Preprocess Blur Size"_ustr).get_single_value_default<int>();
     return math::max(0, int(size * pixel_size));
   }
 
@@ -268,7 +268,7 @@ class KeyingOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_keying_extract_chroma");
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     Result output = context().create_result(ResultType::Color);
@@ -286,7 +286,7 @@ class KeyingOperation : public NodeOperation {
 
   Result extract_input_chroma_cpu()
   {
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
 
     Result output = context().create_result(ResultType::Color);
     output.allocate_texture(input.domain());
@@ -323,7 +323,7 @@ class KeyingOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_keying_replace_chroma");
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     new_chroma.bind_as_texture(shader, "new_chroma_tx");
@@ -344,7 +344,7 @@ class KeyingOperation : public NodeOperation {
 
   Result replace_input_chroma_cpu(Result &new_chroma)
   {
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
 
     Result output = context().create_result(ResultType::Color);
     output.allocate_texture(input.domain());
@@ -397,7 +397,7 @@ class KeyingOperation : public NodeOperation {
 
     input.bind_as_texture(shader, "input_tx");
 
-    Result &key_color = get_input("Key Color");
+    Result &key_color = get_input("Key Color"_ustr);
     gpu::Texture *key_color_texture = key_color.bind_as_texture_or_single_value(shader, "key_tx");
 
     Result output = context().create_result(ResultType::Float);
@@ -418,7 +418,7 @@ class KeyingOperation : public NodeOperation {
   {
     const float key_balance = this->get_key_balance();
 
-    Result &key = get_input("Key Color");
+    Result &key = get_input("Key Color"_ustr);
 
     Result output = context().create_result(ResultType::Float);
     output.allocate_texture(input.domain());
@@ -475,20 +475,20 @@ class KeyingOperation : public NodeOperation {
   float get_key_balance()
   {
     return math::clamp(
-        this->get_input("Key Balance").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Key Balance"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   Result compute_tweaked_matte(Result &input_matte)
   {
     const float black_level = this->get_black_level();
     const float white_level = this->get_black_level();
-    const Result &garbage_matte = this->get_input("Garbage Matte");
-    const Result &core_matte = this->get_input("Core Matte");
+    const Result &garbage_matte = this->get_input("Garbage Matte"_ustr);
+    const Result &core_matte = this->get_input("Core Matte"_ustr);
 
     /* The edges output is not needed and the matte is not tweaked, so return the original matte.
      * We also increment the reference count of the input because the caller will release it after
      * the call, and we want to extend its life since it is now returned as the output. */
-    Result &output_edges = get_result("Edges");
+    Result &output_edges = get_result("Edges"_ustr);
     if (!output_edges.should_compute() && black_level == 0.0f && white_level == 1.0f &&
         core_matte.get_single_value_default<float>() == 0.0f &&
         garbage_matte.get_single_value_default<float>() == 0.0f)
@@ -516,11 +516,11 @@ class KeyingOperation : public NodeOperation {
 
     input_matte.bind_as_texture(shader, "input_matte_tx");
 
-    Result &garbage_matte = get_input("Garbage Matte");
+    Result &garbage_matte = get_input("Garbage Matte"_ustr);
     gpu::Texture *garbage_matte_texture = garbage_matte.bind_as_texture_or_single_value(
         shader, "garbage_matte_tx");
 
-    Result &core_matte = get_input("Core Matte");
+    Result &core_matte = get_input("Core Matte"_ustr);
     gpu::Texture *core_matte_texture = core_matte.bind_as_texture_or_single_value(shader,
                                                                                   "core_matte_tx");
 
@@ -528,7 +528,7 @@ class KeyingOperation : public NodeOperation {
     output_matte.allocate_texture(input_matte.domain());
     output_matte.bind_as_image(shader, "output_matte_img");
 
-    Result &output_edges = get_result("Edges");
+    Result &output_edges = get_result("Edges"_ustr);
     if (output_edges.should_compute()) {
       output_edges.allocate_texture(input_matte.domain());
       output_edges.bind_as_image(shader, "output_edges_img");
@@ -550,7 +550,7 @@ class KeyingOperation : public NodeOperation {
 
   const char *get_tweak_matte_shader_name()
   {
-    Result &output_edges = get_result("Edges");
+    Result &output_edges = get_result("Edges"_ustr);
     return output_edges.should_compute() ? "compositor_keying_tweak_matte_with_edges" :
                                            "compositor_keying_tweak_matte_without_edges";
   }
@@ -562,13 +562,13 @@ class KeyingOperation : public NodeOperation {
     const float black_level = this->get_black_level();
     const float white_level = this->get_white_level();
 
-    Result &garbage_matte_image = get_input("Garbage Matte");
-    Result &core_matte_image = get_input("Core Matte");
+    Result &garbage_matte_image = get_input("Garbage Matte"_ustr);
+    Result &core_matte_image = get_input("Core Matte"_ustr);
 
     Result output_matte = context().create_result(ResultType::Float);
     output_matte.allocate_texture(input_matte.domain());
 
-    Result &output_edges = this->get_result("Edges");
+    Result &output_edges = this->get_result("Edges"_ustr);
     const bool compute_edges = output_edges.should_compute();
     if (compute_edges) {
       output_edges.allocate_texture(input_matte.domain());
@@ -628,27 +628,27 @@ class KeyingOperation : public NodeOperation {
 
   int get_edge_search_size()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const int size = this->get_input("Edge Search Size").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const int size = this->get_input("Edge Search Size"_ustr).get_single_value_default<int>();
     return math::max(0, int(size * pixel_size));
   }
 
   float get_edge_tolerance()
   {
     return math::clamp(
-        this->get_input("Edge Tolerance").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Edge Tolerance"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   float get_black_level()
   {
     return math::clamp(
-        this->get_input("Black Level").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Black Level"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   float get_white_level()
   {
     return math::clamp(
-        this->get_input("White Level").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("White Level"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   Result compute_blurred_matte(Result &input_matte)
@@ -672,8 +672,8 @@ class KeyingOperation : public NodeOperation {
 
   int get_postprocess_blur_size()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const int size = this->get_input("Postprocess Blur Size").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const int size = this->get_input("Postprocess Blur Size"_ustr).get_single_value_default<int>();
     return math::max(0, int(size * pixel_size));
   }
 
@@ -697,8 +697,9 @@ class KeyingOperation : public NodeOperation {
 
   int get_postprocess_dilate_size()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const int size = this->get_input("Postprocess Dilate Size").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const int size =
+        this->get_input("Postprocess Dilate Size"_ustr).get_single_value_default<int>();
     return int(size * pixel_size);
   }
 
@@ -723,14 +724,15 @@ class KeyingOperation : public NodeOperation {
 
   int get_postprocess_feather_size()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const int size = this->get_input("Postprocess Feather Size").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const int size =
+        this->get_input("Postprocess Feather Size"_ustr).get_single_value_default<int>();
     return int(size * pixel_size);
   }
 
   int get_feather_falloff()
   {
-    return this->get_input("Feather Falloff").get_single_value_default<MenuValue>().value;
+    return this->get_input("Feather Falloff"_ustr).get_single_value_default<MenuValue>().value;
   }
 
   void compute_image(Result &matte)
@@ -751,15 +753,15 @@ class KeyingOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "despill_factor", this->get_despill_strength());
     GPU_shader_uniform_1f(shader, "despill_balance", this->get_despill_balance());
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
-    Result &key = get_input("Key Color");
+    Result &key = get_input("Key Color"_ustr);
     gpu::Texture *key_color_texture = key.bind_as_texture_or_single_value(shader, "key_tx");
 
     matte.bind_as_texture(shader, "matte_tx");
 
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(matte.domain());
     output.bind_as_image(shader, "output_img");
 
@@ -777,10 +779,10 @@ class KeyingOperation : public NodeOperation {
     const float despill_factor = this->get_despill_strength();
     const float despill_balance = this->get_despill_balance();
 
-    Result &input = get_input("Image");
-    Result &key = get_input("Key Color");
+    Result &input = get_input("Image"_ustr);
+    Result &key = get_input("Key Color"_ustr);
 
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(matte_image.domain());
 
     auto compute_saturation_indices = [](const float3 &v) {
@@ -811,13 +813,14 @@ class KeyingOperation : public NodeOperation {
 
   float get_despill_strength()
   {
-    return math::max(0.0f, this->get_input("Despill Strength").get_single_value_default<float>());
+    return math::max(0.0f,
+                     this->get_input("Despill Strength"_ustr).get_single_value_default<float>());
   }
 
   float get_despill_balance()
   {
     return math::clamp(
-        this->get_input("Despill Balance").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Despill Balance"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 };
 

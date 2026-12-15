@@ -115,13 +115,13 @@ class StoreBundleItemOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_bundle = this->get_input("Bundle");
+    const Result &input_bundle = this->get_input("Bundle"_ustr);
     BundlePtr bundle_ptr = input_bundle.get_single_value<nodes::BundlePtr>();
     Bundle &bundle = bundle_ptr.ensure_mutable_inplace();
 
-    Result &output_bundle = this->get_result("Bundle");
+    Result &output_bundle = this->get_result("Bundle"_ustr);
 
-    const std::string path = this->get_input("Path").get_single_value<std::string>();
+    const std::string path = this->get_input("Path"_ustr).get_single_value<std::string>();
     const std::optional<Vector<BundleKey>> split_path = Bundle::split_path(path);
     if (!split_path.has_value()) {
       if (!path.empty()) {
@@ -131,7 +131,7 @@ class StoreBundleItemOperation : public NodeOperation {
       return;
     }
 
-    Result &input_item = this->get_input("Item");
+    Result &input_item = this->get_input("Item"_ustr);
     bundle.add_path_override(*split_path,
                              BundleItem::new_bundle_item_value(this->context(), input_item));
     output_bundle.allocate_single_value();

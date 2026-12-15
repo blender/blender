@@ -152,8 +152,8 @@ class TrackPositionOperation : public NodeOperation {
 
   void execute_position(MovieTrackingTrack *track, float2 current_marker_position, int2 size)
   {
-    Result &x_result = this->get_result("X");
-    Result &y_result = this->get_result("Y");
+    Result &x_result = this->get_result("X"_ustr);
+    Result &y_result = this->get_result("Y"_ustr);
     if (!x_result.should_compute() && !y_result.should_compute()) {
       return;
     }
@@ -176,7 +176,7 @@ class TrackPositionOperation : public NodeOperation {
 
   void execute_speed(MovieTrackingTrack *track, float2 current_marker_position, int2 size)
   {
-    Result &result = this->get_result("Speed");
+    Result &result = this->get_result("Speed"_ustr);
     if (!result.should_compute()) {
       return;
     }
@@ -204,17 +204,17 @@ class TrackPositionOperation : public NodeOperation {
 
   void execute_invalid()
   {
-    Result &x_result = this->get_result("X");
+    Result &x_result = this->get_result("X"_ustr);
     if (x_result.should_compute()) {
       x_result.allocate_single_value();
       x_result.set_single_value(0.0f);
     }
-    Result &y_result = this->get_result("Y");
+    Result &y_result = this->get_result("Y"_ustr);
     if (y_result.should_compute()) {
       y_result.allocate_single_value();
       y_result.set_single_value(0.0f);
     }
-    Result &speed_result = this->get_result("Speed");
+    Result &speed_result = this->get_result("Speed"_ustr);
     if (speed_result.should_compute()) {
       speed_result.allocate_single_value();
       speed_result.set_single_value(float4(0.0f));
@@ -323,7 +323,7 @@ class TrackPositionOperation : public NodeOperation {
    * added to the current scene frame. See the get_mode() method for more information. */
   int get_relative_frame()
   {
-    return this->get_input("Frame").get_single_value_default<int>();
+    return this->get_input("Frame"_ustr).get_single_value_default<int>();
   }
 
   /* Get the frame where the marker will be retrieved. This is the absolute frame for the absolute
@@ -341,13 +341,13 @@ class TrackPositionOperation : public NodeOperation {
    * will be retrieved. See the get_mode() method for more information. */
   int get_absolute_frame()
   {
-    return this->get_input("Frame").get_single_value_default<int>();
+    return this->get_input("Frame"_ustr).get_single_value_default<int>();
   }
 
   CMPNodeTrackPositionMode get_mode()
   {
     return CMPNodeTrackPositionMode(
-        this->get_input("Mode").get_single_value_default<MenuValue>().value);
+        this->get_input("Mode"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   MovieClip *get_movie_clip()

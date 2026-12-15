@@ -84,14 +84,14 @@ class Stabilize2DOperation : public NodeOperation {
  public:
   Stabilize2DOperation(Context &context, const bNode &node) : NodeOperation(context, node)
   {
-    InputDescriptor &image_descriptor = this->get_input_descriptor("Image");
+    InputDescriptor &image_descriptor = this->get_input_descriptor("Image"_ustr);
     image_descriptor.skip_type_conversion = true;
   }
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Image"_ustr);
 
     MovieClip *movie_clip = get_movie_clip();
     if (input.is_single_value() || !movie_clip) {
@@ -102,7 +102,7 @@ class Stabilize2DOperation : public NodeOperation {
 
     const int width = input.domain().data_size.x;
     const int height = input.domain().data_size.y;
-    const int frame = this->get_input("Frame").get_single_value_default<int>();
+    const int frame = this->get_input("Frame"_ustr).get_single_value_default<int>();
     const int frame_number = BKE_movieclip_remap_scene_to_clip_frame(movie_clip, frame);
 
     float2 translation;
@@ -127,7 +127,7 @@ class Stabilize2DOperation : public NodeOperation {
   Interpolation get_interpolation()
   {
     const CMPNodeInterpolation interpolation = CMPNodeInterpolation(
-        this->get_input("Interpolation").get_single_value_default<MenuValue>().value);
+        this->get_input("Interpolation"_ustr).get_single_value_default<MenuValue>().value);
     switch (interpolation) {
       case CMP_NODE_INTERPOLATION_NEAREST:
         return Interpolation::Nearest;
@@ -145,7 +145,7 @@ class Stabilize2DOperation : public NodeOperation {
   Extension get_extension_mode_x()
   {
     const CMPExtensionMode extension_x = CMPExtensionMode(
-        this->get_input("Extension X").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension X"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_x) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -161,7 +161,7 @@ class Stabilize2DOperation : public NodeOperation {
   Extension get_extension_mode_y()
   {
     const CMPExtensionMode extension_y = CMPExtensionMode(
-        this->get_input("Extension Y").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension Y"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_y) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -176,7 +176,7 @@ class Stabilize2DOperation : public NodeOperation {
 
   bool do_inverse_stabilization()
   {
-    return this->get_input("Invert").get_single_value_default<bool>();
+    return this->get_input("Invert"_ustr).get_single_value_default<bool>();
   }
 
   MovieClip *get_movie_clip()

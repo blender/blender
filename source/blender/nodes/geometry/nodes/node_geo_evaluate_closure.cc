@@ -295,7 +295,7 @@ class EvaluateClosureOperation : public NodeOperation {
   void execute() override
   {
     const compositor::ClosurePtr closure =
-        this->get_input("Closure").get_single_value<compositor::ClosurePtr>();
+        this->get_input("Closure"_ustr).get_single_value<compositor::ClosurePtr>();
     if (!closure) {
       this->write_default_outputs();
       return;
@@ -338,7 +338,7 @@ class EvaluateClosureOperation : public NodeOperation {
         continue;
       }
 
-      Result &result = this->get_result(output->identifier);
+      Result &result = this->get_result(output->identifier_ustr());
       if (!result.should_compute()) {
         continue;
       }
@@ -349,7 +349,7 @@ class EvaluateClosureOperation : public NodeOperation {
         continue;
       }
 
-      const Result &input = this->get_input(matching_input->identifier);
+      const Result &input = this->get_input(matching_input->identifier_ustr());
       if (input.type() == result.type()) {
         result.share_data(input);
         continue;
@@ -384,7 +384,7 @@ class EvaluateClosureOperation : public NodeOperation {
         continue;
       }
 
-      Result &zone_result = zone_tree_operation.get_result(zone_output->identifier);
+      Result &zone_result = zone_tree_operation.get_result(zone_output->identifier_ustr());
       const bNodeSocket *evaluate_node_output = bke::node_find_enabled_output_socket(
           const_cast<bNode &>(this->node()), zone_output->name);
       if (!evaluate_node_output) {
@@ -392,7 +392,7 @@ class EvaluateClosureOperation : public NodeOperation {
         continue;
       }
 
-      Result &evaluate_node_result = this->get_result(evaluate_node_output->identifier);
+      Result &evaluate_node_result = this->get_result(evaluate_node_output->identifier_ustr());
       zone_result.set_reference_count(evaluate_node_result.should_compute() ? 1 : 0);
     }
   }
@@ -417,17 +417,17 @@ class EvaluateClosureOperation : public NodeOperation {
             this->context().create_result(zone_input_type));
         temporary_input->allocate_invalid();
         temporary_inputs.append(std::move(temporary_input));
-        zone_tree_operation.map_input_to_result(zone_input->identifier,
+        zone_tree_operation.map_input_to_result(zone_input->identifier_ustr(),
                                                 temporary_inputs.last().get());
         continue;
       }
 
-      const Result &input_result = this->get_input(evaluate_node_input->identifier);
+      const Result &input_result = this->get_input(evaluate_node_input->identifier_ustr());
       std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
           this->context().create_result(input_result.type(), input_result.precision()));
       temporary_input->share_data(input_result);
       temporary_inputs.append(std::move(temporary_input));
-      zone_tree_operation.map_input_to_result(zone_input->identifier,
+      zone_tree_operation.map_input_to_result(zone_input->identifier_ustr(),
                                               temporary_inputs.last().get());
     }
     return temporary_inputs;
@@ -440,7 +440,7 @@ class EvaluateClosureOperation : public NodeOperation {
   {
     Vector<std::unique_ptr<Result>> temporary_inputs;
     for (const auto &item : closure->captured_values.items()) {
-      const std::string &identifier = item.key;
+      const UString identifier = item.key;
       const Result *value = item.value;
       std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
           this->context().create_result(value->type(), value->precision()));
@@ -466,12 +466,12 @@ class EvaluateClosureOperation : public NodeOperation {
         continue;
       }
 
-      Result &evaluate_node_result = this->get_result(evaluate_node_output->identifier);
+      Result &evaluate_node_result = this->get_result(evaluate_node_output->identifier_ustr());
       if (!evaluate_node_result.should_compute()) {
         continue;
       }
 
-      Result &zone_tree_result = zone_tree_operation.get_result(zone_output->identifier);
+      Result &zone_tree_result = zone_tree_operation.get_result(zone_output->identifier_ustr());
       const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
       if (zone_tree_result.type() != evaluate_node_result.type()) {
         if (!conversions.is_convertible(zone_tree_result.get_cpp_type(),

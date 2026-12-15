@@ -508,9 +508,9 @@ class VectorBlurOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
-      Result &output = this->get_result("Image");
+      Result &output = this->get_result("Image"_ustr);
       output.share_data(input);
       return;
     }
@@ -536,7 +536,7 @@ class VectorBlurOperation : public NodeOperation {
    * Each of the previous and next velocities are reduces independently. */
   Result compute_max_tile_velocity_gpu()
   {
-    Result &velocity = get_input("Speed");
+    Result &velocity = get_input("Speed"_ustr);
     if (velocity.is_single_value()) {
       Result output = this->context().create_result(ResultType::Float4);
       output.allocate_single_value();
@@ -608,19 +608,19 @@ class VectorBlurOperation : public NodeOperation {
     GPU_shader_uniform_1i(shader, "samples_count", this->get_samples_count());
     GPU_shader_uniform_1f(shader, "shutter_speed", this->get_shutter());
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
     GPU_texture_extend_mode(input, GPU_SAMPLER_EXTEND_MODE_EXTEND);
     GPU_texture_filter_mode(input, true);
     input.bind_as_texture(shader, "input_tx");
 
-    Result &depth = get_input("Z");
+    Result &depth = get_input("Z"_ustr);
     if (!depth.is_single_value()) {
       GPU_texture_extend_mode(depth, GPU_SAMPLER_EXTEND_MODE_EXTEND);
       GPU_texture_filter_mode(depth, true);
     }
     gpu::Texture *depth_texture = depth.bind_as_texture_or_single_value(shader, "depth_tx");
 
-    Result &velocity = get_input("Speed");
+    Result &velocity = get_input("Speed"_ustr);
     if (!velocity.is_single_value()) {
       GPU_texture_extend_mode(velocity, GPU_SAMPLER_EXTEND_MODE_EXTEND);
       GPU_texture_filter_mode(velocity, true);
@@ -635,7 +635,7 @@ class VectorBlurOperation : public NodeOperation {
     const int slot = GPU_shader_get_ssbo_binding(shader, "tile_indirection_buf");
     GPU_storagebuf_bind(tile_indirection_buffer, slot);
 
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     const Domain domain = compute_domain();
     output.allocate_texture(domain);
     output.bind_as_image(shader, "output_img");
@@ -655,11 +655,11 @@ class VectorBlurOperation : public NodeOperation {
     const float shutter_speed = this->get_shutter();
     const int samples_count = this->get_samples_count();
 
-    const Result &input_image = get_input("Image");
-    const Result &input_depth = get_input("Z");
-    const Result &input_velocity = get_input("Speed");
+    const Result &input_image = get_input("Image"_ustr);
+    const Result &input_depth = get_input("Z"_ustr);
+    const Result &input_velocity = get_input("Speed"_ustr);
 
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     const Domain domain = compute_domain();
     output.allocate_texture(domain);
 
@@ -679,14 +679,15 @@ class VectorBlurOperation : public NodeOperation {
 
   int get_samples_count()
   {
-    return math::clamp(this->get_input("Samples").get_single_value_default<int>(), 1, 256);
+    return math::clamp(this->get_input("Samples"_ustr).get_single_value_default<int>(), 1, 256);
   }
 
   float get_shutter()
   {
     /* Divide by two since the motion blur algorithm expects shutter per motion step and has two
      * motion steps, while the user inputs the entire shutter across all steps. */
-    return math::max(0.0f, this->get_input("Shutter").get_single_value_default<float>()) / 2.0f;
+    return math::max(0.0f, this->get_input("Shutter"_ustr).get_single_value_default<float>()) /
+           2.0f;
   }
 };
 

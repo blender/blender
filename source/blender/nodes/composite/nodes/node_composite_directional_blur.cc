@@ -79,8 +79,8 @@ class DirectionalBlurOperation : public NodeOperation {
   void execute() override
   {
     if (this->is_identity()) {
-      const Result &input = this->get_input("Image");
-      Result &output = this->get_result("Image");
+      const Result &input = this->get_input("Image"_ustr);
+      Result &output = this->get_result("Image"_ustr);
       output.share_data(input);
       return;
     }
@@ -108,13 +108,13 @@ class DirectionalBlurOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "delta_rotation_cos", math::cos(this->get_delta_rotation()));
     GPU_shader_uniform_1f(shader, "delta_scale", this->get_delta_scale());
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     GPU_texture_filter_mode(input_image, true);
     GPU_texture_extend_mode(input_image, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
     input_image.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -137,10 +137,10 @@ class DirectionalBlurOperation : public NodeOperation {
     const float delta_rotation_cos = math::cos(this->get_delta_rotation());
     const float delta_scale = this->get_delta_scale();
 
-    const Result &input = get_input("Image");
+    const Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     const int2 size = domain.data_size;
@@ -190,7 +190,7 @@ class DirectionalBlurOperation : public NodeOperation {
    * rotation and translation vector. */
   float2 get_delta_translation()
   {
-    const float2 input_size = float2(get_input("Image").domain().data_size);
+    const float2 input_size = float2(get_input("Image"_ustr).domain().data_size);
     const float diagonal_length = math::length(input_size);
     const float translation_amount = diagonal_length * this->get_translation_amount();
     const float2x2 rotation = math::from_rotation<float2x2>(
@@ -214,7 +214,7 @@ class DirectionalBlurOperation : public NodeOperation {
 
   float2 get_origin()
   {
-    const float2 input_size = float2(get_input("Image").domain().data_size);
+    const float2 input_size = float2(get_input("Image"_ustr).domain().data_size);
     return this->get_center() * input_size;
   }
 
@@ -225,13 +225,13 @@ class DirectionalBlurOperation : public NodeOperation {
   {
     const int iterations = 2 << (this->get_samples() - 1);
     const int upper_limit = math::ceil(
-        math::length(float2(get_input("Image").domain().data_size)));
+        math::length(float2(get_input("Image"_ustr).domain().data_size)));
     return math::min(iterations, upper_limit);
   }
 
   bool is_identity()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
       return true;
     }
@@ -253,34 +253,35 @@ class DirectionalBlurOperation : public NodeOperation {
 
   int get_samples()
   {
-    return math::clamp(this->get_input("Samples").get_single_value_default<int>(), 1, 29);
+    return math::clamp(this->get_input("Samples"_ustr).get_single_value_default<int>(), 1, 29);
   }
 
   float2 get_center()
   {
-    return math::clamp(
-        this->get_input("Center").get_single_value_default<float2>(), float2(0.0f), float2(1.0f));
+    return math::clamp(this->get_input("Center"_ustr).get_single_value_default<float2>(),
+                       float2(0.0f),
+                       float2(1.0f));
   }
 
   float get_translation_amount()
   {
     return math::clamp(
-        this->get_input("Translation Amount").get_single_value_default<float>(), -1.0f, 1.0f);
+        this->get_input("Translation Amount"_ustr).get_single_value_default<float>(), -1.0f, 1.0f);
   }
 
   float get_translation_direction()
   {
-    return this->get_input("Translation Direction").get_single_value_default<float>();
+    return this->get_input("Translation Direction"_ustr).get_single_value_default<float>();
   }
 
   float get_rotation()
   {
-    return this->get_input("Rotation").get_single_value_default<float>();
+    return this->get_input("Rotation"_ustr).get_single_value_default<float>();
   }
 
   float get_scale()
   {
-    return math::max(10e-6f, this->get_input("Scale").get_single_value_default<float>());
+    return math::max(10e-6f, this->get_input("Scale"_ustr).get_single_value_default<float>());
   }
 };
 

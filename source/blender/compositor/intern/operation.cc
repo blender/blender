@@ -12,7 +12,6 @@
 #include "PRF_profile.hh"
 
 #include "BLI_map.hh"
-#include "BLI_string_ref.hh"
 
 #include "COM_context.hh"
 #include "COM_conversion_operation.hh"
@@ -40,22 +39,22 @@ void Operation::evaluate()
   this->release_inputs();
 }
 
-Result &Operation::get_input(StringRef identifier) const
+Result &Operation::get_input(const UString identifier) const
 {
   return *results_mapped_to_inputs_.lookup(identifier);
 }
 
-Result &Operation::get_result(StringRef identifier)
+Result &Operation::get_result(const UString identifier)
 {
   return results_.lookup(identifier);
 }
 
-const Result &Operation::get_result(StringRef identifier) const
+const Result &Operation::get_result(const UString identifier) const
 {
   return results_.lookup(identifier);
 }
 
-void Operation::map_input_to_result(StringRef identifier, Result *result)
+void Operation::map_input_to_result(const UString identifier, Result *result)
 {
   results_mapped_to_inputs_.add_new(identifier, result);
 }
@@ -81,9 +80,9 @@ Domain Operation::compute_domain()
 
   /* Go over the inputs and find the domain of the non single value input with the highest domain
    * priority. */
-  for (StringRef identifier : input_descriptors_.keys()) {
-    const Result &result = get_input(identifier);
-    const InputDescriptor &descriptor = get_input_descriptor(identifier);
+  for (const UString identifier : input_descriptors_.keys()) {
+    const Result &result = this->get_input(identifier);
+    const InputDescriptor &descriptor = this->get_input_descriptor(identifier);
 
     /* A single value input can't be a domain input. */
     if (result.is_single_value() || descriptor.expects_single_value) {
@@ -114,13 +113,13 @@ void Operation::evaluate_input_processors()
    * value of all inputs, so previous input processors for all inputs needs to be added and
    * evaluated first. */
 
-  for (const std::string &identifier : results_mapped_to_inputs_.keys()) {
+  for (const UString identifier : results_mapped_to_inputs_.keys()) {
     SimpleOperation *conversion = ConversionOperation::construct_if_needed(
         this->context(), this->get_input(identifier), this->get_input_descriptor(identifier));
     this->add_and_evaluate_input_processor(identifier, conversion);
   }
 
-  for (const std::string &identifier : results_mapped_to_inputs_.keys()) {
+  for (const UString identifier : results_mapped_to_inputs_.keys()) {
     SimpleOperation *realize_on_domain = RealizeOnDomainOperation::construct_if_needed(
         this->context(),
         this->get_input(identifier),
@@ -132,17 +131,17 @@ void Operation::evaluate_input_processors()
 
 void Operation::log_data() {};
 
-void Operation::populate_result(StringRef identifier, const ResultType type)
+void Operation::populate_result(const UString identifier, const ResultType type)
 {
   results_.add_new(identifier, this->context().create_result(type));
 }
 
-void Operation::declare_input_descriptor(StringRef identifier, InputDescriptor descriptor)
+void Operation::declare_input_descriptor(const UString identifier, InputDescriptor descriptor)
 {
   input_descriptors_.add_new(identifier, descriptor);
 }
 
-InputDescriptor &Operation::get_input_descriptor(StringRef identifier)
+InputDescriptor &Operation::get_input_descriptor(const UString identifier)
 {
   return input_descriptors_.lookup(identifier);
 }
@@ -156,7 +155,8 @@ void Operation::allocate_default_remaining_outputs()
   }
 }
 
-void Operation::add_and_evaluate_input_processor(StringRef identifier, SimpleOperation *processor)
+void Operation::add_and_evaluate_input_processor(const UString identifier,
+                                                 SimpleOperation *processor)
 {
   /* Allow null inputs to facilitate construct_if_needed pattern of addition. For instance, see the
    * implementation of the evaluate_input_processors method. */

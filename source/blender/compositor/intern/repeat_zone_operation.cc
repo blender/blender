@@ -21,7 +21,7 @@ namespace blender::compositor {
 
 void RepeatZoneOperation::execute()
 {
-  const int iterations_count = this->get_input("Iterations").get_single_value_default<int>();
+  const int iterations_count = this->get_input("Iterations"_ustr).get_single_value_default<int>();
   if (iterations_count <= 0) {
     /* Pass the inputs to the outputs directly. */
     for (const bNodeSocket *output : this->zone().output_node()->output_sockets()) {
@@ -29,9 +29,9 @@ void RepeatZoneOperation::execute()
         continue;
       }
 
-      Result &result = this->get_result(output->identifier);
+      Result &result = this->get_result(output->identifier_ustr());
       if (result.should_compute()) {
-        const Result &input = this->get_input(output->identifier);
+        const Result &input = this->get_input(output->identifier_ustr());
         result.share_data(input);
       }
     }
@@ -50,7 +50,7 @@ void RepeatZoneOperation::execute()
     Result iteration_input = this->context().create_result(ResultType::Int);
     iteration_input.allocate_single_value();
     iteration_input.set_single_value(int(i));
-    zone_tree_operation->map_input_to_result("Iteration", &iteration_input);
+    zone_tree_operation->map_input_to_result("Iteration"_ustr, &iteration_input);
 
     if (i == iterations_range.last()) {
       this->set_reference_counts(*zone_tree_operation);
@@ -79,8 +79,8 @@ void RepeatZoneOperation::set_reference_counts(ZoneTreeOperation &zone_tree_oper
       continue;
     }
 
-    Result &zone_result = zone_tree_operation.get_result(output->identifier);
-    Result &repeat_zone_result = this->get_result(output->identifier);
+    Result &zone_result = zone_tree_operation.get_result(output->identifier_ustr());
+    Result &repeat_zone_result = this->get_result(output->identifier_ustr());
     zone_result.set_reference_count(repeat_zone_result.should_compute() ? 1 : 0);
   }
 }
@@ -96,12 +96,13 @@ Vector<std::unique_ptr<Result>> RepeatZoneOperation::map_inputs(
         continue;
       }
 
-      Result &last_result = last_zone_tree_operation->get_result(output->identifier);
+      Result &last_result = last_zone_tree_operation->get_result(output->identifier_ustr());
       std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
           this->context().create_result(last_result.type(), last_result.precision()));
       temporary_input->share_data(last_result);
       temporary_inputs.append(std::move(temporary_input));
-      zone_tree_operation.map_input_to_result(output->identifier, temporary_inputs.last().get());
+      zone_tree_operation.map_input_to_result(output->identifier_ustr(),
+                                              temporary_inputs.last().get());
     }
     return temporary_inputs;
   }
@@ -112,12 +113,13 @@ Vector<std::unique_ptr<Result>> RepeatZoneOperation::map_inputs(
       continue;
     }
 
-    const Result &input_result = this->get_input(output->identifier);
+    const Result &input_result = this->get_input(output->identifier_ustr());
     std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
         this->context().create_result(input_result.type(), input_result.precision()));
     temporary_input->share_data(input_result);
     temporary_inputs.append(std::move(temporary_input));
-    zone_tree_operation.map_input_to_result(output->identifier, temporary_inputs.last().get());
+    zone_tree_operation.map_input_to_result(output->identifier_ustr(),
+                                            temporary_inputs.last().get());
   }
   return temporary_inputs;
 }
@@ -138,7 +140,7 @@ Vector<std::unique_ptr<Result>> RepeatZoneOperation::map_external_inputs(
     }
     outputs_already_considered.add_new(output);
 
-    const std::string input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
+    const UString input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
     const Result &input_result = this->get_input(input_identifier);
     std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
         this->context().create_result(input_result.type(), input_result.precision()));
@@ -156,8 +158,8 @@ void RepeatZoneOperation::write_outputs(ZoneTreeOperation &zone_tree_operation)
       continue;
     }
 
-    Result &zone_tree_result = zone_tree_operation.get_result(output->identifier);
-    Result &repeat_zone_result = this->get_result(output->identifier);
+    Result &zone_tree_result = zone_tree_operation.get_result(output->identifier_ustr());
+    Result &repeat_zone_result = this->get_result(output->identifier_ustr());
     if (repeat_zone_result.should_compute()) {
       repeat_zone_result.share_data(zone_tree_result);
       zone_tree_result.release();
@@ -174,7 +176,7 @@ void RepeatZoneOperation::cancel_evaluation(ZoneTreeOperation &last_zone_tree_op
       continue;
     }
 
-    Result &zone_tree_result = last_zone_tree_operation.get_result(output->identifier);
+    Result &zone_tree_result = last_zone_tree_operation.get_result(output->identifier_ustr());
     if (zone_tree_result.should_compute()) {
       zone_tree_result.release();
     }

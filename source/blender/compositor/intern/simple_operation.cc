@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BLI_ustring.hh"
+
 #include "COM_input_descriptor.hh"
 #include "COM_operation.hh"
 #include "COM_result.hh"
@@ -9,8 +11,8 @@
 
 namespace blender::compositor {
 
-const StringRef SimpleOperation::input_identifier_ = StringRef("Input");
-const StringRef SimpleOperation::output_identifier_ = StringRef("Output");
+const UString SimpleOperation::input_identifier_ = "Input"_ustr;
+const UString SimpleOperation::output_identifier_ = "Output"_ustr;
 
 Result &SimpleOperation::get_result()
 {

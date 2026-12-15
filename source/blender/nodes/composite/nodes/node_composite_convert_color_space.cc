@@ -64,9 +64,9 @@ class ConvertColorSpaceOperation : public NodeOperation {
   {
     BLI_SCOPED_DEFER([&]() { this->populate_meta_data(); });
 
-    const Result &input_image = this->get_input("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
     if (this->is_identity()) {
-      Result &output_image = this->get_result("Image");
+      Result &output_image = this->get_result("Image"_ustr);
       output_image.share_data(input_image);
       return;
     }
@@ -97,8 +97,8 @@ class ConvertColorSpaceOperation : public NodeOperation {
 
     /* A null shader indicates that the conversion shader is just a stub implementation since OCIO
      * is disabled at compile time, so pass the input through in that case. */
-    const Result &input_image = this->get_input("Image");
-    Result &output_image = this->get_result("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
+    Result &output_image = this->get_result("Image"_ustr);
     if (!shader) {
       output_image.share_data(input_image);
       return;
@@ -126,10 +126,10 @@ class ConvertColorSpaceOperation : public NodeOperation {
     ColormanageProcessor color_processor = ColormanageProcessor::colorspace_processor_new(source,
                                                                                           target);
 
-    Result &input_image = get_input("Image");
+    Result &input_image = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {
@@ -150,19 +150,19 @@ class ConvertColorSpaceOperation : public NodeOperation {
     ColormanageProcessor color_processor = ColormanageProcessor::colorspace_processor_new(source,
                                                                                           target);
 
-    Result &input_image = get_input("Image");
+    Result &input_image = get_input("Image"_ustr);
     Color color = input_image.get_single_value<Color>();
 
     color_processor.apply_pixel(color, 3);
 
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_single_value();
     output_image.set_single_value(color);
   }
 
   void populate_meta_data()
   {
-    Result &output_image = this->get_result("Image");
+    Result &output_image = this->get_result("Image"_ustr);
     if (IMB_colormanagement_space_name_is_data(node_storage(this->node()).to_color_space)) {
       output_image.meta_data_for_write().is_non_color_data = true;
     }
@@ -187,7 +187,7 @@ class ConvertColorSpaceOperation : public NodeOperation {
 
   bool uses_asynchronous_execution() const override
   {
-    const Result &input_image = this->get_input("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
     return !this->is_identity() && !input_image.is_single_value();
   }
 };

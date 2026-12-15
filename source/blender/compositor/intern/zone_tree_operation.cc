@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include <string>
+
 #include "DNA_node_types.h"
 
 #include "BKE_compute_contexts.hh"
@@ -31,7 +33,7 @@ ZoneTreeOperation::ZoneTreeOperation(Context &context,
 
     const InputDescriptor input_descriptor = InputDescriptor{get_node_socket_result_type(output),
                                                              InputRealizationMode::None};
-    this->declare_input_descriptor(output->identifier, input_descriptor);
+    this->declare_input_descriptor(output->identifier_ustr(), input_descriptor);
   }
 
   /* Declare inputs for border links. */
@@ -49,7 +51,7 @@ ZoneTreeOperation::ZoneTreeOperation(Context &context,
 
     const InputDescriptor input_descriptor = InputDescriptor{get_node_socket_result_type(output),
                                                              InputRealizationMode::None};
-    const std::string input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
+    const UString input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
     this->declare_input_descriptor(input_identifier, input_descriptor);
   }
 
@@ -59,7 +61,7 @@ ZoneTreeOperation::ZoneTreeOperation(Context &context,
       continue;
     }
 
-    this->populate_result(input->identifier, get_node_socket_result_type(input));
+    this->populate_result(input->identifier_ustr(), get_node_socket_result_type(input));
   }
 }
 
@@ -75,9 +77,10 @@ void ZoneTreeOperation::execute()
   this->allocate_default_remaining_outputs();
 }
 
-std::string ZoneTreeOperation::get_external_input_identifier(const bNodeSocket &output)
+UString ZoneTreeOperation::get_external_input_identifier(const bNodeSocket &output)
 {
-  return std::string("External Input: ") + output.owner_node().name + ":" + output.identifier;
+  return UString(std::string("External Input: ") + output.owner_node().name + ":" +
+                 output.identifier);
 }
 
 }  // namespace blender::compositor

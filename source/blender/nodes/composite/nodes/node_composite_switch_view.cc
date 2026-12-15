@@ -57,17 +57,18 @@ class SwitchViewOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &result = get_result("Image");
+    Result &result = get_result("Image"_ustr);
 
     /* A context that is not multi view or a view with no matching input, pass the first input
      * through as a fallback. */
-    if (this->node().input_by_identifier(UString(this->context().get_view_name())) == nullptr) {
-      const Result &input = this->get_input(this->node().input_socket(0).identifier);
+    const UString identifier = UString(this->context().get_view_name());
+    if (this->node().input_by_identifier(identifier) == nullptr) {
+      const Result &input = this->get_input(this->node().input_socket(0).identifier_ustr());
       result.share_data(input);
       return;
     }
 
-    const Result &input = this->get_input(this->context().get_view_name());
+    const Result &input = this->get_input(identifier);
     result.share_data(input);
   }
 

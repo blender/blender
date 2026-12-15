@@ -464,7 +464,7 @@ class FileOutputOperation : public NodeOperation {
     for (const int i : IndexRange(storage.items_count)) {
       const NodeCompositorFileOutputItem &item = storage.items[i];
       const std::string identifier = FileOutputItemsAccessor::socket_identifier_for_item(item);
-      const Result &result = this->get_input(identifier);
+      const Result &result = this->get_input(UString(identifier));
       /* We only write images, not single values. */
       if (result.is_single_value()) {
         continue;
@@ -577,7 +577,7 @@ class FileOutputOperation : public NodeOperation {
     for (const int i : IndexRange(storage.items_count)) {
       const NodeCompositorFileOutputItem &item = storage.items[i];
       const std::string identifier = FileOutputItemsAccessor::socket_identifier_for_item(item);
-      const Result &input_result = this->get_input(identifier);
+      const Result &input_result = this->get_input(UString(identifier));
       this->add_pass_for_result(file_output, input_result, item.name, pass_view);
 
       this->add_meta_data_for_result(file_output, input_result, item.name);

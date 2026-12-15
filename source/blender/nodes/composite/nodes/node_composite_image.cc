@@ -270,11 +270,11 @@ class ImageOperation : public NodeOperation {
         continue;
       }
 
-      this->compute_output(output->identifier);
+      this->compute_output(output->identifier_ustr());
     }
   }
 
-  void compute_output(StringRef identifier)
+  void compute_output(const UString identifier)
   {
     Result &result = this->get_result(identifier);
     if (!result.should_compute()) {
@@ -288,7 +288,7 @@ class ImageOperation : public NodeOperation {
     }
 
     const Result &cached_image = this->context().cache_manager().cached_images.get(
-        this->context(), *this->get_image(), *this->get_image_user(), identifier.data());
+        this->context(), *this->get_image(), *this->get_image_user(), identifier.c_str());
     if (!cached_image.is_allocated()) {
       result.allocate_invalid();
       return;
@@ -302,7 +302,7 @@ class ImageOperation : public NodeOperation {
 
   void compute_alpha()
   {
-    Result &result = this->get_result("Alpha");
+    Result &result = this->get_result("Alpha"_ustr);
     const Result &cached_alpha = this->context().cache_manager().cached_images.get(
         this->context(), *this->get_image(), *this->get_image_user(), "Alpha");
 
@@ -365,7 +365,7 @@ class ImageOperation : public NodeOperation {
     if (!alpha_output || !is_socket_available(alpha_output)) {
       return false;
     }
-    const Result &result = this->get_result(alpha_output->identifier);
+    const Result &result = this->get_result(alpha_output->identifier_ustr());
     return result.should_compute();
   }
 };

@@ -8,8 +8,8 @@
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"
+#include "BLI_ustring.hh"
 #include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
 
 #include "FN_multi_function_procedure.hh"
 #include "FN_multi_function_procedure_builder.hh"
@@ -56,7 +56,7 @@ class MultiFunctionProcedureOperation : public PixelOperation {
    * order. The parameters include both inputs and outputs. This is used to retrieve the input and
    * output results for each of the parameters in the procedure. Note that parameters have no
    * identifiers and are identified solely by their order. */
-  Vector<std::string> parameter_identifiers_;
+  Vector<UString> parameter_identifiers_;
 
  public:
   /* Build a multi-function procedure as well as an executor for it from the given pixel compile

@@ -69,17 +69,18 @@ class RotateOperation : public NodeOperation {
  public:
   RotateOperation(Context &context, const bNode &node) : NodeOperation(context, node)
   {
-    InputDescriptor &image_descriptor = this->get_input_descriptor("Image");
+    InputDescriptor &image_descriptor = this->get_input_descriptor("Image"_ustr);
     image_descriptor.skip_type_conversion = true;
   }
 
   void execute() override
   {
-    const math::AngleRadian rotation = this->get_input("Angle").get_single_value_default<float>();
+    const math::AngleRadian rotation =
+        this->get_input("Angle"_ustr).get_single_value_default<float>();
     const float3x3 transformation = math::from_rotation<float3x3>(rotation);
 
-    const Result &input = this->get_input("Image");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Image"_ustr);
     output.set_type(input.type());
     output.share_data(input);
     output.transform(transformation);
@@ -91,7 +92,7 @@ class RotateOperation : public NodeOperation {
   Interpolation get_interpolation()
   {
     const CMPNodeInterpolation interpolation = CMPNodeInterpolation(
-        this->get_input("Interpolation").get_single_value_default<MenuValue>().value);
+        this->get_input("Interpolation"_ustr).get_single_value_default<MenuValue>().value);
     switch (interpolation) {
       case CMP_NODE_INTERPOLATION_NEAREST:
         return Interpolation::Nearest;
@@ -109,7 +110,7 @@ class RotateOperation : public NodeOperation {
   Extension get_extension_mode_x()
   {
     const CMPExtensionMode extension_x = CMPExtensionMode(
-        this->get_input("Extension X").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension X"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_x) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -125,7 +126,7 @@ class RotateOperation : public NodeOperation {
   Extension get_extension_mode_y()
   {
     const CMPExtensionMode extension_y = CMPExtensionMode(
-        this->get_input("Extension Y").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension Y"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_y) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;

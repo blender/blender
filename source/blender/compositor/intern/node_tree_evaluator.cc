@@ -6,9 +6,7 @@
 
 #include "BLI_compute_context.hh"
 #include "BLI_set.hh"
-#include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
 
 #include "DNA_node_types.h"
 
@@ -87,20 +85,20 @@ Result &NodeTreeEvaluator::get_result_from_output_socket(const bNodeSocket &outp
   /* The output belongs to a node that was compiled into a standard node operation. */
   NodeOperation *node_operation = node_operations_.lookup_default(&node, nullptr);
   if (node_operation) {
-    return node_operation->get_result(output.identifier);
+    return node_operation->get_result(output.identifier_ustr());
   }
 
   /* The output belongs to a node that was compiled into a pixel operation. */
   PixelOperation *pixel_operation = pixel_operations_.lookup_default(&node, nullptr);
   if (pixel_operation) {
-    const StringRef identifier = pixel_operation->get_output_identifier_from_output_socket(output);
+    const UString identifier = pixel_operation->get_output_identifier_from_output_socket(output);
     return pixel_operation->get_result(identifier);
   }
 
   /* The output belongs to a zone output node that was compiled into a zone operation. */
   ZoneOperation *zone_operation = zone_operations_.lookup_default(&node, nullptr);
   if (zone_operation) {
-    return zone_operation->get_result(output.identifier);
+    return zone_operation->get_result(output.identifier_ustr());
   }
 
   /* If the output is in a different zone, then we retrieve the result from the ZoneTreeOperation
@@ -206,7 +204,7 @@ void NodeTreeEvaluator::map_unlinked_input(const bNodeSocket &input, Operation *
         this->context(), input, compute_context_);
     operations_stream_.append(std::unique_ptr<SingleValueNodeInputOperation>(input_operation));
     input_operation->evaluate();
-    operation->map_input_to_result(input.identifier, &input_operation->get_result());
+    operation->map_input_to_result(input.identifier_ustr(), &input_operation->get_result());
     return;
   }
 
@@ -214,7 +212,7 @@ void NodeTreeEvaluator::map_unlinked_input(const bNodeSocket &input, Operation *
       this->context(), input_descriptor.implicit_input.value());
   operations_stream_.append(std::unique_ptr<ImplicitInputOperation>(input_operation));
   input_operation->evaluate();
-  operation->map_input_to_result(input.identifier, &input_operation->get_result());
+  operation->map_input_to_result(input.identifier_ustr(), &input_operation->get_result());
 }
 
 void NodeTreeEvaluator::map_node_operation_inputs_to_their_results(const bNode &node,
@@ -234,7 +232,7 @@ void NodeTreeEvaluator::map_node_operation_inputs_to_their_results(const bNode &
     }
 
     Result &result = this->get_result_from_output_socket(*output);
-    operation->map_input_to_result(input->identifier, &result);
+    operation->map_input_to_result(input->identifier_ustr(), &result);
   }
 }
 
@@ -303,7 +301,7 @@ void NodeTreeEvaluator::map_pixel_operation_inputs_to_their_results(PixelOperati
 {
   for (const auto item : operation->get_inputs_to_linked_outputs_map().items()) {
     const bNodeSocket &output = *item.value;
-    const StringRef input_identifier = item.key;
+    const UString input_identifier = item.key;
 
     Result *input_result = &this->get_result_from_output_socket(output);
     operation->map_input_to_result(input_identifier, input_result);
@@ -369,7 +367,7 @@ void NodeTreeEvaluator::map_zone_operation_inputs_to_their_results(ZoneOperation
     }
 
     Result &input_result = this->get_result_from_output_socket(*output);
-    operation->map_input_to_result(input->identifier, &input_result);
+    operation->map_input_to_result(input->identifier_ustr(), &input_result);
   }
 
   Set<const bNodeSocket *> outputs_already_considered;
@@ -384,7 +382,7 @@ void NodeTreeEvaluator::map_zone_operation_inputs_to_their_results(ZoneOperation
     }
     outputs_already_considered.add_new(output);
 
-    std::string input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
+    const UString input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
     Result *input_result = &this->get_result_from_output_socket(*output);
     operation->map_input_to_result(input_identifier, input_result);
   }

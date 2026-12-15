@@ -38,10 +38,10 @@ class PixelateOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_image = this->get_input("Color");
+    const Result &input_image = this->get_input("Color"_ustr);
     const int pixel_size = this->get_pixel_size();
     if (input_image.is_single_value() || pixel_size == 1) {
-      Result &output_image = this->get_result("Color");
+      Result &output_image = this->get_result("Color"_ustr);
       output_image.share_data(input_image);
       return;
     }
@@ -62,10 +62,10 @@ class PixelateOperation : public NodeOperation {
     const int pixel_size = get_pixel_size();
     GPU_shader_uniform_1i(shader, "pixel_size", pixel_size);
 
-    Result &input_image = get_input("Color");
+    Result &input_image = get_input("Color"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
-    Result &output_image = get_result("Color");
+    Result &output_image = get_result("Color"_ustr);
     const Domain domain = compute_domain();
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
@@ -79,9 +79,9 @@ class PixelateOperation : public NodeOperation {
 
   void execute_cpu()
   {
-    Result &input = get_input("Color");
+    Result &input = get_input("Color"_ustr);
 
-    Result &output = get_result("Color");
+    Result &output = get_result("Color"_ustr);
     const Domain domain = compute_domain();
     output.allocate_texture(domain);
 
@@ -106,8 +106,8 @@ class PixelateOperation : public NodeOperation {
 
   int get_pixel_size()
   {
-    const float pixel_size = math::average(this->get_input("Color").domain().pixel_size);
-    const int size = this->get_input("Size").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Color"_ustr).domain().pixel_size);
+    const int size = this->get_input("Size"_ustr).get_single_value_default<int>();
     return math::max(1, int(size * pixel_size));
   }
 };

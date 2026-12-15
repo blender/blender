@@ -302,9 +302,9 @@ class GlareOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &image_input = this->get_input("Image");
+    const Result &image_input = this->get_input("Image"_ustr);
     if (image_input.is_single_value()) {
-      Result &image_output = this->get_result("Image");
+      Result &image_output = this->get_result("Image"_ustr);
       if (image_output.should_compute()) {
         image_output.share_data(image_input);
       }
@@ -315,7 +315,7 @@ class GlareOperation : public NodeOperation {
     Result highlights = this->compute_highlights();
     Result glare = this->compute_glare(highlights);
 
-    Result &highlights_output = this->get_result("Highlights");
+    Result &highlights_output = this->get_result("Highlights"_ustr);
     if (highlights_output.should_compute()) {
       if (highlights.domain().data_size != image_input.domain().data_size) {
         /* The highlights were computed on a fraction of the image size, see the get_quality_factor
@@ -332,7 +332,7 @@ class GlareOperation : public NodeOperation {
     /* Combine the original input and the generated glare. */
     execute_mix(glare);
 
-    Result &glare_output = this->get_result("Glare");
+    Result &glare_output = this->get_result("Glare"_ustr);
     if (glare_output.should_compute()) {
       this->write_glare_output(glare);
     }
@@ -361,7 +361,7 @@ class GlareOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "max_brightness", this->get_maximum_brightness());
     GPU_shader_uniform_1i(shader, "quality", this->get_quality());
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     GPU_texture_filter_mode(input_image, true);
     input_image.bind_as_texture(shader, "input_tx");
 
@@ -385,7 +385,7 @@ class GlareOperation : public NodeOperation {
     const float highlights_smoothness = this->get_highlights_smoothness();
     const float max_brightness = this->get_maximum_brightness();
 
-    const Result &input = get_input("Image");
+    const Result &input = get_input("Image"_ustr);
 
     const Domain highlights_size = this->get_glare_image_domain();
     Result output = context().create_result(ResultType::Color);
@@ -550,25 +550,25 @@ class GlareOperation : public NodeOperation {
 
   float get_threshold()
   {
-    return math::max(0.0f,
-                     this->get_input("Highlights Threshold").get_single_value_default<float>());
+    return math::max(
+        0.0f, this->get_input("Highlights Threshold"_ustr).get_single_value_default<float>());
   }
 
   float get_highlights_smoothness()
   {
-    return math::max(0.0f,
-                     this->get_input("Highlights Smoothness").get_single_value_default<float>());
+    return math::max(
+        0.0f, this->get_input("Highlights Smoothness"_ustr).get_single_value_default<float>());
   }
 
   bool get_clamp_highlights()
   {
-    return this->get_input("Clamp Highlights").get_single_value_default<bool>();
+    return this->get_input("Clamp Highlights"_ustr).get_single_value_default<bool>();
   }
 
   float get_max_highlights()
   {
     return math::max(0.0f,
-                     this->get_input("Maximum Highlights").get_single_value_default<float>());
+                     this->get_input("Maximum Highlights"_ustr).get_single_value_default<float>());
   }
 
   /* Writes the given input highlights by upsampling it using bilinear interpolation to match the
@@ -592,8 +592,8 @@ class GlareOperation : public NodeOperation {
     GPU_texture_extend_mode(highlights, GPU_SAMPLER_EXTEND_MODE_EXTEND);
     highlights.bind_as_texture(shader, "input_tx");
 
-    const Result &image_input = this->get_input("Image");
-    Result &output = this->get_result("Highlights");
+    const Result &image_input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Highlights"_ustr);
     output.allocate_texture(image_input.domain());
     output.bind_as_image(shader, "output_img");
 
@@ -606,8 +606,8 @@ class GlareOperation : public NodeOperation {
 
   void write_highlights_output_cpu(const Result &highlights)
   {
-    const Result &image_input = this->get_input("Image");
-    Result &output = this->get_result("Highlights");
+    const Result &image_input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Highlights"_ustr);
     output.allocate_texture(image_input.domain());
 
     const int2 size = output.domain().data_size;
@@ -652,8 +652,8 @@ class GlareOperation : public NodeOperation {
    * output is needed. */
   bool should_compute_glare()
   {
-    return this->get_result("Glare").should_compute() ||
-           this->get_result("Image").should_compute();
+    return this->get_result("Glare"_ustr).should_compute() ||
+           this->get_result("Image"_ustr).should_compute();
   }
 
   /* ------------------
@@ -1113,7 +1113,7 @@ class GlareOperation : public NodeOperation {
 
   bool get_diagonal_star()
   {
-    return this->get_input("Diagonal Star").get_single_value_default<bool>();
+    return this->get_input("Diagonal Star"_ustr).get_single_value_default<bool>();
   }
 
   /* --------------
@@ -1397,12 +1397,12 @@ class GlareOperation : public NodeOperation {
 
   int get_number_of_streaks()
   {
-    return math::clamp(this->get_input("Streaks").get_single_value_default<int>(), 1, 16);
+    return math::clamp(this->get_input("Streaks"_ustr).get_single_value_default<int>(), 1, 16);
   }
 
   float get_streaks_angle()
   {
-    return this->get_input("Streaks Angle").get_single_value_default<float>();
+    return this->get_input("Streaks Angle"_ustr).get_single_value_default<float>();
   }
 
   /* ------------
@@ -2435,7 +2435,8 @@ class GlareOperation : public NodeOperation {
 
   float get_jitter_factor()
   {
-    return math::clamp(this->get_input("Jitter").get_single_value_default<float>(), 0.0f, 1.0f);
+    return math::clamp(
+        this->get_input("Jitter"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   /* ----------
@@ -2540,18 +2541,18 @@ class GlareOperation : public NodeOperation {
   {
     switch (this->get_kernel_data_type()) {
       case KernelDataType::Float:
-        return this->get_input("Float Kernel");
+        return this->get_input("Float Kernel"_ustr);
       case KernelDataType::Color:
-        return this->get_input("Color Kernel");
+        return this->get_input("Color Kernel"_ustr);
     }
 
-    return this->get_input("Float Kernel");
+    return this->get_input("Float Kernel"_ustr);
   }
 
   KernelDataType get_kernel_data_type()
   {
     return KernelDataType(
-        this->get_input("Kernel Data Type").get_single_value_default<MenuValue>().value);
+        this->get_input("Kernel Data Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   /* ----------
@@ -2560,7 +2561,7 @@ class GlareOperation : public NodeOperation {
 
   void execute_mix(const Result &glare_result)
   {
-    Result &image_output = this->get_result("Image");
+    Result &image_output = this->get_result("Image"_ustr);
     if (!image_output.should_compute()) {
       return;
     }
@@ -2581,14 +2582,14 @@ class GlareOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "saturation", this->get_saturation());
     GPU_shader_uniform_3fv(shader, "tint", this->get_corrected_tint());
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
     GPU_texture_filter_mode(glare_result, true);
     glare_result.bind_as_texture(shader, "glare_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -2605,10 +2606,10 @@ class GlareOperation : public NodeOperation {
     const float saturation = this->get_saturation();
     const float3 tint = this->get_corrected_tint();
 
-    const Result &input = get_input("Image");
+    const Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {
@@ -2659,8 +2660,8 @@ class GlareOperation : public NodeOperation {
     GPU_texture_extend_mode(glare, GPU_SAMPLER_EXTEND_MODE_EXTEND);
     glare.bind_as_texture(shader, "input_tx");
 
-    const Result &image_input = this->get_input("Image");
-    Result &output = this->get_result("Glare");
+    const Result &image_input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Glare"_ustr);
     output.allocate_texture(image_input.domain());
     output.bind_as_image(shader, "output_img");
 
@@ -2676,8 +2677,8 @@ class GlareOperation : public NodeOperation {
     const float saturation = this->get_saturation();
     const float3 tint = this->get_corrected_tint();
 
-    const Result &image_input = this->get_input("Image");
-    Result &output = this->get_result("Glare");
+    const Result &image_input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Glare"_ustr);
     output.allocate_texture(image_input.domain());
 
     const int2 size = output.domain().data_size;
@@ -2736,48 +2737,50 @@ class GlareOperation : public NodeOperation {
 
   CMPNodeGlareType get_type()
   {
-    return CMPNodeGlareType(this->get_input("Type").get_single_value_default<MenuValue>().value);
+    return CMPNodeGlareType(
+        this->get_input("Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   float get_strength()
   {
-    return math::max(0.0f, this->get_input("Strength").get_single_value_default<float>());
+    return math::max(0.0f, this->get_input("Strength"_ustr).get_single_value_default<float>());
   }
 
   float get_saturation()
   {
-    return math::max(0.0f, this->get_input("Saturation").get_single_value_default<float>());
+    return math::max(0.0f, this->get_input("Saturation"_ustr).get_single_value_default<float>());
   }
 
   float3 get_tint()
   {
-    return float4(this->get_input("Tint").get_single_value_default<Color>()).xyz();
+    return float4(this->get_input("Tint"_ustr).get_single_value_default<Color>()).xyz();
   }
 
   float get_size()
   {
-    return math::clamp(this->get_input("Size").get_single_value_default<float>(), 0.0f, 1.0f);
+    return math::clamp(this->get_input("Size"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   int get_number_of_iterations()
   {
-    return math::clamp(this->get_input("Iterations").get_single_value_default<int>(), 2, 5);
+    return math::clamp(this->get_input("Iterations"_ustr).get_single_value_default<int>(), 2, 5);
   }
 
   float get_fade()
   {
-    return math::clamp(this->get_input("Fade").get_single_value_default<float>(), 0.75f, 1.0f);
+    return math::clamp(
+        this->get_input("Fade"_ustr).get_single_value_default<float>(), 0.75f, 1.0f);
   }
 
   float get_color_modulation()
   {
     return math::clamp(
-        this->get_input("Color Modulation").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Color Modulation"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   float2 get_sun_position()
   {
-    return this->get_input("Sun Position").get_single_value_default<float2>();
+    return this->get_input("Sun Position"_ustr).get_single_value_default<float2>();
   }
 
   /* As a performance optimization, the operation can compute the glare on a fraction of the input
@@ -2812,7 +2815,7 @@ class GlareOperation : public NodeOperation {
   CMPNodeGlareQuality get_quality()
   {
     return CMPNodeGlareQuality(
-        this->get_input("Quality").get_single_value_default<MenuValue>().value);
+        this->get_input("Quality"_ustr).get_single_value_default<MenuValue>().value);
   }
 };
 

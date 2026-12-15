@@ -117,14 +117,14 @@ class BlurOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Image"_ustr);
     if (this->is_identity()) {
       output.share_data(input);
       return;
     }
 
-    const Result &size = this->get_input("Size");
+    const Result &size = this->get_input("Size"_ustr);
     if (!size.is_single_value()) {
       this->execute_variable_size(input, size, output);
       return;
@@ -401,17 +401,17 @@ class BlurOperation : public NodeOperation {
 
   float2 compute_maximum_blur_size()
   {
-    return math::max(float2(0.0f), maximum_float2(this->context(), this->get_input("Size")));
+    return math::max(float2(0.0f), maximum_float2(this->context(), this->get_input("Size"_ustr)));
   }
 
   bool is_identity()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
       return true;
     }
 
-    const Result &size = this->get_input("Size");
+    const Result &size = this->get_input("Size"_ustr);
     if (!size.is_single_value()) {
       return false;
     }
@@ -447,25 +447,26 @@ class BlurOperation : public NodeOperation {
 
   float2 get_blur_size()
   {
-    BLI_assert(this->get_input("Size").is_single_value());
-    const float2 size = this->get_input("Size").get_single_value<float2>();
-    const float2 pixel_size = this->get_input("Image").domain().pixel_size;
+    BLI_assert(this->get_input("Size"_ustr).is_single_value());
+    const float2 size = this->get_input("Size"_ustr).get_single_value<float2>();
+    const float2 pixel_size = this->get_input("Image"_ustr).domain().pixel_size;
     return math::max(float2(0.0f), size * pixel_size);
   }
 
   bool get_separable()
   {
-    return this->get_input("Separable").get_single_value_default<bool>();
+    return this->get_input("Separable"_ustr).get_single_value_default<bool>();
   }
 
   bool get_extend_bounds()
   {
-    return this->get_input("Extend Bounds").get_single_value_default<bool>();
+    return this->get_input("Extend Bounds"_ustr).get_single_value_default<bool>();
   }
 
   CMPNodeBlurType get_type()
   {
-    return CMPNodeBlurType(this->get_input("Type").get_single_value_default<MenuValue>().value);
+    return CMPNodeBlurType(
+        this->get_input("Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 };
 

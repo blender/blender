@@ -51,35 +51,35 @@ class LevelsOperation : public NodeOperation {
 
   void execute() override
   {
-    if (this->get_input("Image").is_single_value()) {
+    if (this->get_input("Image"_ustr).is_single_value()) {
       this->execute_single_value();
       return;
     }
 
     const float4 mean = this->compute_mean();
 
-    Result &mean_result = this->get_result("Mean");
+    Result &mean_result = this->get_result("Mean"_ustr);
     if (mean_result.should_compute()) {
       mean_result.allocate_single_value();
       this->set_output(mean, mean_result);
     }
 
-    Result &standard_deviation_result = this->get_result("Standard Deviation");
+    Result &standard_deviation_result = this->get_result("Standard Deviation"_ustr);
     if (standard_deviation_result.should_compute()) {
       const float4 standard_deviation = this->compute_standard_deviation(mean);
       standard_deviation_result.allocate_single_value();
       this->set_output(standard_deviation, standard_deviation_result);
     }
 
-    const Color minimum = minimum_color(this->context(), this->get_input("Image"));
-    Result &minimum_result = this->get_result("Minimum");
+    const Color minimum = minimum_color(this->context(), this->get_input("Image"_ustr));
+    Result &minimum_result = this->get_result("Minimum"_ustr);
     if (minimum_result.should_compute()) {
       minimum_result.allocate_single_value();
       this->set_output(float4(minimum), minimum_result);
     }
 
-    const Color maximum = maximum_color(this->context(), this->get_input("Image"));
-    Result &maximum_result = this->get_result("Maximum");
+    const Color maximum = maximum_color(this->context(), this->get_input("Image"_ustr));
+    Result &maximum_result = this->get_result("Maximum"_ustr);
     if (maximum_result.should_compute()) {
       maximum_result.allocate_single_value();
       this->set_output(float4(maximum), maximum_result);
@@ -88,42 +88,44 @@ class LevelsOperation : public NodeOperation {
 
   void execute_single_value()
   {
-    Result &minimum_result = this->get_result("Minimum");
+    Result &minimum_result = this->get_result("Minimum"_ustr);
     if (minimum_result.should_compute()) {
       minimum_result.allocate_single_value();
-      this->set_output(float4(this->get_input("Image").get_single_value<Color>()), minimum_result);
+      this->set_output(float4(this->get_input("Image"_ustr).get_single_value<Color>()),
+                       minimum_result);
     }
 
-    Result &maximum_result = this->get_result("Maximum");
+    Result &maximum_result = this->get_result("Maximum"_ustr);
     if (maximum_result.should_compute()) {
       maximum_result.allocate_single_value();
-      this->set_output(float4(this->get_input("Image").get_single_value<Color>()), maximum_result);
+      this->set_output(float4(this->get_input("Image"_ustr).get_single_value<Color>()),
+                       maximum_result);
     }
 
-    Result &standard_deviation_result = this->get_result("Standard Deviation");
+    Result &standard_deviation_result = this->get_result("Standard Deviation"_ustr);
     if (standard_deviation_result.should_compute()) {
       standard_deviation_result.allocate_single_value();
       standard_deviation_result.set_single_value(0.0f);
     }
 
-    Result &mean_result = this->get_result("Mean");
+    Result &mean_result = this->get_result("Mean"_ustr);
     if (!mean_result.should_compute()) {
       return;
     }
 
     mean_result.allocate_single_value();
-    this->set_output(float4(this->get_input("Image").get_single_value<Color>()), mean_result);
+    this->set_output(float4(this->get_input("Image"_ustr).get_single_value<Color>()), mean_result);
   }
 
   float4 compute_mean()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     return sum_color(this->context(), input) / math::reduce_mul(input.domain().data_size);
   }
 
   float4 compute_standard_deviation(float4 mean)
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     const float4 sum_of_squared_difference_to_mean = sum_squared_difference_color(
         this->context(), input, mean);
     const float4 mean_squared_difference_to_mean = sum_of_squared_difference_to_mean /
@@ -158,7 +160,7 @@ class LevelsOperation : public NodeOperation {
   CMPNodeLevelsChannel get_channel()
   {
     return CMPNodeLevelsChannel(
-        this->get_input("Channel").get_single_value_default<MenuValue>().value);
+        this->get_input("Channel"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   bool uses_asynchronous_execution() const override

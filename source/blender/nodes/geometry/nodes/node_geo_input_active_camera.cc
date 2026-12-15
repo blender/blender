@@ -31,7 +31,7 @@ class ActiveCameraOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &output = this->get_result("Active Camera");
+    Result &output = this->get_result("Active Camera"_ustr);
     output.allocate_single_value();
     output.set_single_value(this->context().get_scene().camera);
   }

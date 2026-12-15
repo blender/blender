@@ -132,15 +132,15 @@ class BoxMaskOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "cos_angle", std::cos(get_angle()));
     GPU_shader_uniform_1f(shader, "sin_angle", std::sin(get_angle()));
 
-    const Result &input_mask = get_input("Mask");
+    const Result &input_mask = get_input("Mask"_ustr);
     gpu::Texture *base_mask_texture = input_mask.bind_as_texture_or_single_value(shader,
                                                                                  "base_mask_tx");
 
-    const Result &value = get_input("Value");
+    const Result &value = get_input("Value"_ustr);
     gpu::Texture *value_mask_texture = value.bind_as_texture_or_single_value(shader,
                                                                              "mask_value_tx");
 
-    Result &output_mask = get_result("Mask");
+    Result &output_mask = get_result("Mask"_ustr);
     output_mask.allocate_texture(domain);
     output_mask.bind_as_image(shader, "output_mask_img");
 
@@ -170,10 +170,10 @@ class BoxMaskOperation : public NodeOperation {
 
   void execute_cpu()
   {
-    const Result &base_mask = this->get_input("Mask");
-    const Result &value_mask = this->get_input("Value");
+    const Result &base_mask = this->get_input("Mask"_ustr);
+    const Result &value_mask = this->get_input("Value"_ustr);
 
-    Result &output_mask = this->get_result("Mask");
+    Result &output_mask = this->get_result("Mask"_ustr);
     const Domain domain = this->compute_domain();
     output_mask.allocate_texture(domain);
 
@@ -207,31 +207,32 @@ class BoxMaskOperation : public NodeOperation {
 
   Domain compute_domain() override
   {
-    if (get_input("Mask").is_single_value()) {
+    if (get_input("Mask"_ustr).is_single_value()) {
       return this->context().get_compositing_domain().realize_transformation();
     }
-    return get_input("Mask").domain();
+    return get_input("Mask"_ustr).domain();
   }
 
   float2 get_location()
   {
-    return this->get_input("Position").get_single_value_default<float2>();
+    return this->get_input("Position"_ustr).get_single_value_default<float2>();
   }
 
   float2 get_size()
   {
-    return math::max(float2(0.0f), this->get_input("Size").get_single_value_default<float2>());
+    return math::max(float2(0.0f),
+                     this->get_input("Size"_ustr).get_single_value_default<float2>());
   }
 
   float get_angle()
   {
-    return this->get_input("Rotation").get_single_value_default<float>();
+    return this->get_input("Rotation"_ustr).get_single_value_default<float>();
   }
 
   CMPNodeMaskType get_operation()
   {
     return CMPNodeMaskType(
-        this->get_input("Operation").get_single_value_default<MenuValue>().value);
+        this->get_input("Operation"_ustr).get_single_value_default<MenuValue>().value);
   }
 };
 

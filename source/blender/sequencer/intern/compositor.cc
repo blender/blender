@@ -380,7 +380,7 @@ void CompositorContext::write_outputs(const bNodeTree &node_group,
 {
   using namespace compositor;
   for (const bNodeTreeInterfaceSocket *output_socket : node_group.interface_outputs()) {
-    Result &output_result = node_group_operation.get_result(output_socket->identifier);
+    Result &output_result = node_group_operation.get_result(UString(output_socket->identifier));
     if (!output_result.should_compute()) {
       continue;
     }
@@ -409,7 +409,7 @@ void CompositorContext::set_output_refcount(const bNodeTree &node_group,
   node_group.ensure_interface_cache();
   for (const bNodeTreeInterfaceSocket *output_socket : node_group.interface_outputs()) {
     const bool is_first_output = output_socket == node_group.interface_outputs().first();
-    Result &output_result = node_group_operation.get_result(output_socket->identifier);
+    Result &output_result = node_group_operation.get_result(UString(output_socket->identifier));
     const bool is_color = output_result.type() == ResultType::Color;
     const bool is_needed = is_group_output_needed && is_first_output && is_color;
     output_result.set_reference_count(is_needed ? 1 : 0);

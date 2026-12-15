@@ -43,13 +43,13 @@ class ImageInfoOperation : public NodeOperation {
  public:
   ImageInfoOperation(Context &context, const bNode &node) : NodeOperation(context, node)
   {
-    InputDescriptor &image_descriptor = this->get_input_descriptor("Image");
+    InputDescriptor &image_descriptor = this->get_input_descriptor("Image"_ustr);
     image_descriptor.skip_type_conversion = true;
   }
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
       this->allocate_default_remaining_outputs();
       return;
@@ -57,20 +57,20 @@ class ImageInfoOperation : public NodeOperation {
 
     const Domain domain = input.domain();
 
-    Result &dimensions_result = this->get_result("Dimensions");
+    Result &dimensions_result = this->get_result("Dimensions"_ustr);
     if (dimensions_result.should_compute()) {
       dimensions_result.allocate_single_value();
       const Domain realized_domain = domain.realize_transformation();
       dimensions_result.set_single_value(realized_domain.data_size);
     }
 
-    Result &resolution_result = this->get_result("Resolution");
+    Result &resolution_result = this->get_result("Resolution"_ustr);
     if (resolution_result.should_compute()) {
       resolution_result.allocate_single_value();
       resolution_result.set_single_value(domain.data_size);
     }
 
-    Result &pixel_size_result = this->get_result("Pixel Size");
+    Result &pixel_size_result = this->get_result("Pixel Size"_ustr);
     if (pixel_size_result.should_compute()) {
       pixel_size_result.allocate_single_value();
       pixel_size_result.set_single_value(domain.pixel_size);
@@ -80,19 +80,19 @@ class ImageInfoOperation : public NodeOperation {
     float2 location, scale;
     math::to_loc_rot_scale(domain.transformation, location, rotation, scale);
 
-    Result &location_result = this->get_result("Location");
+    Result &location_result = this->get_result("Location"_ustr);
     if (location_result.should_compute()) {
       location_result.allocate_single_value();
       location_result.set_single_value(location);
     }
 
-    Result &rotation_result = this->get_result("Rotation");
+    Result &rotation_result = this->get_result("Rotation"_ustr);
     if (rotation_result.should_compute()) {
       rotation_result.allocate_single_value();
       rotation_result.set_single_value(float(rotation));
     }
 
-    Result &scale_result = this->get_result("Scale");
+    Result &scale_result = this->get_result("Scale"_ustr);
     if (scale_result.should_compute()) {
       scale_result.allocate_single_value();
       scale_result.set_single_value(scale);

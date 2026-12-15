@@ -4,9 +4,8 @@
 
 #pragma once
 
-#include <string>
-
 #include "BLI_map.hh"
+#include "BLI_ustring.hh"
 
 #include "COM_result.hh"
 #include "COM_zone_operation.hh"
@@ -31,7 +30,7 @@ class ClosureZoneOperation : public ZoneOperation {
   /* Get a map of the values that the closure captures from outside of the zone, which corresponds
    * to the external values of the zone tree operation, identified by the identifier returned by
    * ZoneTreeOperation::get_external_input_identifier. */
-  Map<std::string, Result *> get_captured_values();
+  Map<UString, Result *> get_captured_values();
 };
 
 }  // namespace blender::compositor

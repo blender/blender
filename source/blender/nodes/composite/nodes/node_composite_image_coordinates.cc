@@ -36,13 +36,13 @@ class ImageCoordinatesOperation : public NodeOperation {
  public:
   ImageCoordinatesOperation(Context &context, const bNode &node) : NodeOperation(context, node)
   {
-    InputDescriptor &image_descriptor = this->get_input_descriptor("Image");
+    InputDescriptor &image_descriptor = this->get_input_descriptor("Image"_ustr);
     image_descriptor.skip_type_conversion = true;
   }
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
       this->allocate_default_remaining_outputs();
       return;
@@ -50,7 +50,7 @@ class ImageCoordinatesOperation : public NodeOperation {
 
     const Domain domain = input.domain();
 
-    Result &uniform_coordinates_result = this->get_result("Uniform");
+    Result &uniform_coordinates_result = this->get_result("Uniform"_ustr);
     if (uniform_coordinates_result.should_compute()) {
       const Result &uniform_coordinates = this->context().cache_manager().image_coordinates.get(
           this->context(), domain, CoordinatesType::Uniform);
@@ -58,7 +58,7 @@ class ImageCoordinatesOperation : public NodeOperation {
       uniform_coordinates_result.domain().transformation = domain.transformation;
     }
 
-    Result &normalized_coordinates_result = this->get_result("Normalized");
+    Result &normalized_coordinates_result = this->get_result("Normalized"_ustr);
     if (normalized_coordinates_result.should_compute()) {
       const Result &normalized_coordinates = this->context().cache_manager().image_coordinates.get(
           this->context(), domain, CoordinatesType::Normalized);
@@ -66,7 +66,7 @@ class ImageCoordinatesOperation : public NodeOperation {
       normalized_coordinates_result.domain().transformation = domain.transformation;
     }
 
-    Result &pixel_coordinates_result = this->get_result("Pixel");
+    Result &pixel_coordinates_result = this->get_result("Pixel"_ustr);
     if (pixel_coordinates_result.should_compute()) {
       const Result &pixel_coordinates = this->context().cache_manager().image_coordinates.get(
           this->context(), domain, CoordinatesType::Pixel);

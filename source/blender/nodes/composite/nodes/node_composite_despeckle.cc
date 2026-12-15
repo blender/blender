@@ -59,9 +59,9 @@ class DespeckleOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
-      Result &output = this->get_result("Image");
+      Result &output = this->get_result("Image"_ustr);
       output.share_data(input);
       return;
     }
@@ -82,15 +82,15 @@ class DespeckleOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "color_threshold", get_color_threshold());
     GPU_shader_uniform_1f(shader, "neighbor_threshold", get_neighbor_threshold());
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
-    const Result &factor_image = get_input("Fac");
+    const Result &factor_image = get_input("Fac"_ustr);
     gpu::Texture *factor_texture = factor_image.bind_as_texture_or_single_value(shader,
                                                                                 "factor_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -107,11 +107,11 @@ class DespeckleOperation : public NodeOperation {
     const float color_threshold = this->get_color_threshold();
     const float neighbor_threshold = this->get_neighbor_threshold();
 
-    const Result &input = get_input("Image");
-    const Result &factor_image = get_input("Fac");
+    const Result &input = get_input("Image"_ustr);
+    const Result &factor_image = get_input("Fac"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     /* A 3x3 weights kernel whose weights are the inverse of the distance to the center of the
@@ -180,13 +180,14 @@ class DespeckleOperation : public NodeOperation {
 
   float get_color_threshold()
   {
-    return math::max(0.0f, this->get_input("Color Threshold").get_single_value_default<float>());
+    return math::max(0.0f,
+                     this->get_input("Color Threshold"_ustr).get_single_value_default<float>());
   }
 
   float get_neighbor_threshold()
   {
     return math::clamp(
-        this->get_input("Neighbor Threshold").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Neighbor Threshold"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 };
 

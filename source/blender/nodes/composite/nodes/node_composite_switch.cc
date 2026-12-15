@@ -31,14 +31,14 @@ class SwitchOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input(this->get_condition() ? "On" : "Off");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input(this->get_condition() ? "On"_ustr : "Off"_ustr);
+    Result &output = this->get_result("Image"_ustr);
     output.share_data(input);
   }
 
   bool get_condition()
   {
-    return this->get_input("Switch").get_single_value_default<bool>();
+    return this->get_input("Switch"_ustr).get_single_value_default<bool>();
   }
 
   bool uses_asynchronous_execution() const override

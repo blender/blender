@@ -50,8 +50,8 @@ class BilateralBlurOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_image = this->get_input("Image");
-    Result &output_image = this->get_result("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
+    Result &output_image = this->get_result("Image"_ustr);
     if (input_image.is_single_value() || this->get_blur_radius() == 0 ||
         this->get_threshold() == 0.0f)
     {
@@ -60,7 +60,7 @@ class BilateralBlurOperation : public NodeOperation {
     }
 
     /* If the determinator is a single value, then the node essentially becomes a box blur. */
-    const Result &determinator_image = get_input("Determinator");
+    const Result &determinator_image = get_input("Determinator"_ustr);
     if (determinator_image.is_single_value()) {
       symmetric_separable_blur(this->context(),
                                input_image,
@@ -86,14 +86,14 @@ class BilateralBlurOperation : public NodeOperation {
     GPU_shader_uniform_1i(shader, "radius", get_blur_radius());
     GPU_shader_uniform_1f(shader, "threshold", get_threshold());
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
-    const Result &determinator_image = get_input("Determinator");
+    const Result &determinator_image = get_input("Determinator"_ustr);
     determinator_image.bind_as_texture(shader, "determinator_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -110,11 +110,11 @@ class BilateralBlurOperation : public NodeOperation {
     const int radius = this->get_blur_radius();
     const float threshold = this->get_threshold();
 
-    const Result &input = get_input("Image");
-    const Result &determinator_image = get_input("Determinator");
+    const Result &input = get_input("Image"_ustr);
+    const Result &determinator_image = get_input("Determinator"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {
@@ -151,14 +151,14 @@ class BilateralBlurOperation : public NodeOperation {
 
   int get_blur_radius()
   {
-    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
-    const int size = this->get_input("Size").get_single_value_default<int>();
+    const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
+    const int size = this->get_input("Size"_ustr).get_single_value_default<int>();
     return math::max(0, int(size * pixel_size));
   }
 
   float get_threshold()
   {
-    return math::max(0.0f, this->get_input("Threshold").get_single_value_default<float>());
+    return math::max(0.0f, this->get_input("Threshold"_ustr).get_single_value_default<float>());
   }
 };
 

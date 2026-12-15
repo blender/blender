@@ -72,7 +72,7 @@ class BokehImageOperation : public NodeOperation {
         this->get_catadioptric_size(),
         this->get_color_shift());
 
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     output.share_data(bokeh_kernel);
   }
 
@@ -83,29 +83,30 @@ class BokehImageOperation : public NodeOperation {
 
   int get_flaps()
   {
-    return math::clamp(this->get_input("Flaps").get_single_value_default<int>(), 3, 24);
+    return math::clamp(this->get_input("Flaps"_ustr).get_single_value_default<int>(), 3, 24);
   }
 
   float get_angle()
   {
-    return this->get_input("Angle").get_single_value_default<float>();
+    return this->get_input("Angle"_ustr).get_single_value_default<float>();
   }
 
   float get_roundness()
   {
-    return math::clamp(this->get_input("Roundness").get_single_value_default<float>(), 0.0f, 1.0f);
+    return math::clamp(
+        this->get_input("Roundness"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   float get_catadioptric_size()
   {
     return math::clamp(
-        this->get_input("Catadioptric Size").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Catadioptric Size"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   float get_color_shift()
   {
     return math::clamp(
-        this->get_input("Color Shift").get_single_value_default<float>(), -1.0f, 1.0f);
+        this->get_input("Color Shift"_ustr).get_single_value_default<float>(), -1.0f, 1.0f);
   }
 };
 

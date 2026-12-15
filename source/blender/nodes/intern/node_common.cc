@@ -935,8 +935,8 @@ class ImplicitConversionOperation : public compositor::NodeOperation {
   void execute() override
   {
     using namespace compositor;
-    const Result &input = this->get_input("Value");
-    Result &output = this->get_result("Value");
+    const Result &input = this->get_input("Value"_ustr);
+    Result &output = this->get_result("Value"_ustr);
     output.share_data(input);
   }
 

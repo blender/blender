@@ -121,8 +121,8 @@ class ToneMapOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_image = this->get_input("Image");
-    Result &output_image = this->get_result("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
+    Result &output_image = this->get_result("Image"_ustr);
     if (input_image.is_single_value()) {
       output_image.share_data(input_image);
       return;
@@ -167,11 +167,11 @@ class ToneMapOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "luminance_scale_blend_factor", luminance_scale_blend_factor);
     GPU_shader_uniform_1f(shader, "inverse_gamma", inverse_gamma);
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -189,10 +189,10 @@ class ToneMapOperation : public NodeOperation {
     const float gamma = this->get_gamma();
     const float inverse_gamma = gamma != 0.0f ? 1.0f / gamma : 0.0f;
 
-    const Result &image = get_input("Image");
+    const Result &image = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {
@@ -233,7 +233,7 @@ class ToneMapOperation : public NodeOperation {
 
   float get_key()
   {
-    return math::max(0.0f, this->get_input("Key").get_single_value_default<float>());
+    return math::max(0.0f, this->get_input("Key"_ustr).get_single_value_default<float>());
   }
 
   /* Equation (3) from Reinhard's 2002 paper blends between high luminance scaling for high
@@ -244,12 +244,12 @@ class ToneMapOperation : public NodeOperation {
    * a parameter to the user for more flexibility. */
   float compute_luminance_scale_blend_factor()
   {
-    return math::max(0.0f, this->get_input("Balance").get_single_value_default<float>());
+    return math::max(0.0f, this->get_input("Balance"_ustr).get_single_value_default<float>());
   }
 
   float get_gamma()
   {
-    return math::max(0.0f, this->get_input("Gamma").get_single_value_default<float>());
+    return math::max(0.0f, this->get_input("Gamma"_ustr).get_single_value_default<float>());
   }
 
   /* Tone mapping based on equation (1) and the trilinear interpolation between equations (6) and
@@ -286,11 +286,11 @@ class ToneMapOperation : public NodeOperation {
     IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
     GPU_shader_uniform_3fv(shader, "luminance_coefficients", luminance_coefficients);
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -312,10 +312,10 @@ class ToneMapOperation : public NodeOperation {
     float3 luminance_coefficients;
     IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
 
-    const Result &input = get_input("Image");
+    const Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {
@@ -340,7 +340,7 @@ class ToneMapOperation : public NodeOperation {
    * from equations (6) and (7) in Reinhard's 2005 paper. */
   float4 compute_global_adaptation_level()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     const float4 mean_color = sum_color(context(), input) /
                               math::reduce_mul(input.domain().data_size);
 
@@ -383,7 +383,7 @@ class ToneMapOperation : public NodeOperation {
 
   float compute_average_log_luminance()
   {
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
 
     float luminance_coefficients[3];
     IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
@@ -398,7 +398,8 @@ class ToneMapOperation : public NodeOperation {
   {
     float luminance_coefficients[3];
     IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
-    const float maximum = maximum_luminance(context(), get_input("Image"), luminance_coefficients);
+    const float maximum = maximum_luminance(
+        context(), get_input("Image"_ustr), luminance_coefficients);
     return std::log(math::max(maximum, 1e-5f));
   }
 
@@ -406,35 +407,39 @@ class ToneMapOperation : public NodeOperation {
   {
     float luminance_coefficients[3];
     IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
-    const float minimum = minimum_luminance(context(), get_input("Image"), luminance_coefficients);
+    const float minimum = minimum_luminance(
+        context(), get_input("Image"_ustr), luminance_coefficients);
     return std::log(math::max(minimum, 1e-5f));
   }
 
   float get_intensity()
   {
-    return this->get_input("Intensity").get_single_value_default<float>();
+    return this->get_input("Intensity"_ustr).get_single_value_default<float>();
   }
 
   float get_contrast()
   {
-    return math::max(0.0f, this->get_input("Contrast").get_single_value_default<float>());
+    return math::max(0.0f, this->get_input("Contrast"_ustr).get_single_value_default<float>());
   }
 
   float get_chromatic_adaptation()
   {
     return math::clamp(
-        this->get_input("Chromatic Adaptation").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Chromatic Adaptation"_ustr).get_single_value_default<float>(),
+        0.0f,
+        1.0f);
   }
 
   float get_light_adaptation()
   {
     return math::clamp(
-        this->get_input("Light Adaptation").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Light Adaptation"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   CMPNodeToneMapType get_type()
   {
-    return CMPNodeToneMapType(this->get_input("Type").get_single_value_default<MenuValue>().value);
+    return CMPNodeToneMapType(
+        this->get_input("Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 };
 

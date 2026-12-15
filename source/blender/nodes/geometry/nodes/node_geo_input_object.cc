@@ -34,7 +34,7 @@ class InputObjectOperation : public NodeOperation {
   void execute() override
   {
     Object *object = reinterpret_cast<Object *>(this->node().id);
-    Result &result = this->get_result("Object");
+    Result &result = this->get_result("Object"_ustr);
     result.allocate_single_value();
     result.set_single_value(object);
   }

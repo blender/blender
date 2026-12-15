@@ -40,7 +40,7 @@ class ViewerOperation : public NodeOperation {
 
   void execute() override
   {
-    this->context().write_viewer(this->get_input("Image"));
+    this->context().write_viewer(this->get_input("Image"_ustr));
   }
 
   bool uses_asynchronous_execution() const override

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "BLI_string_ref.hh"
+#include "BLI_ustring.hh"
 
 #include "COM_operation.hh"
 #include "COM_result.hh"
@@ -21,9 +21,9 @@ namespace blender::compositor {
 class SimpleOperation : public Operation {
  private:
   /* The identifier of the output. This is constant for all operations. */
-  static const StringRef output_identifier_;
+  static const UString output_identifier_;
   /* The identifier of the input. This is constant for all operations. */
-  static const StringRef input_identifier_;
+  static const UString input_identifier_;
 
  public:
   using Operation::Operation;

@@ -28,7 +28,7 @@ class SceneTimeOperation : public NodeOperation {
 
   void execute_seconds()
   {
-    Result &result = get_result("Seconds");
+    Result &result = get_result("Seconds"_ustr);
     if (!result.should_compute()) {
       return;
     }
@@ -39,7 +39,7 @@ class SceneTimeOperation : public NodeOperation {
 
   void execute_frame()
   {
-    Result &result = get_result("Frame");
+    Result &result = get_result("Frame"_ustr);
     if (!result.should_compute()) {
       return;
     }

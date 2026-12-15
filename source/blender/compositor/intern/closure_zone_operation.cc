@@ -19,22 +19,22 @@ namespace blender::compositor {
 
 void ClosureZoneOperation::execute()
 {
-  Result &output = this->get_result("Closure");
+  Result &output = this->get_result("Closure"_ustr);
   output.allocate_single_value();
   output.set_single_value(
       Closure::create(this->zone(), this->get_captured_values(), compute_context_));
 }
 
-Map<std::string, Result *> ClosureZoneOperation::get_captured_values()
+Map<UString, Result *> ClosureZoneOperation::get_captured_values()
 {
-  Map<std::string, Result *> captured_values;
+  Map<UString, Result *> captured_values;
   for (const bNodeLink *link : this->zone().border_links) {
     const bNodeSocket *output = get_output_linked_to_input(*link->tosock);
     if (!output) {
       continue;
     }
 
-    const std::string identifier = ZoneTreeOperation::get_external_input_identifier(*output);
+    const UString identifier = ZoneTreeOperation::get_external_input_identifier(*output);
     if (captured_values.contains(identifier)) {
       continue;
     }

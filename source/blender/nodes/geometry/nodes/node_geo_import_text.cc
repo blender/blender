@@ -92,13 +92,13 @@ class ImportTextOperation : public compositor::NodeOperation {
 
   void execute() override
   {
-    compositor::Result &result = this->get_result("String");
+    compositor::Result &result = this->get_result("String"_ustr);
     if (!result.should_compute()) {
       return;
     }
 
     const std::optional<std::string> path = this->ensure_absolute_path(
-        this->get_input("Path").get_single_value_default<std::string>());
+        this->get_input("Path"_ustr).get_single_value_default<std::string>());
     if (!path) {
       result.allocate_single_value();
       result.set_single_value(std::string(""));

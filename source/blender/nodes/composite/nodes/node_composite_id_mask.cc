@@ -38,7 +38,7 @@ class IDMaskOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_mask = get_input("ID value");
+    const Result &input_mask = get_input("ID value"_ustr);
     if (input_mask.is_single_value()) {
       execute_single_value();
       return;
@@ -47,7 +47,7 @@ class IDMaskOperation : public NodeOperation {
     /* If anti-aliasing is disabled, write to the output directly, otherwise, write to a temporary
      * result to later perform anti-aliasing. */
     Result non_anti_aliased_mask = context().create_result(ResultType::Float);
-    Result &output_mask = use_anti_aliasing() ? non_anti_aliased_mask : get_result("Alpha");
+    Result &output_mask = use_anti_aliasing() ? non_anti_aliased_mask : get_result("Alpha"_ustr);
 
     if (this->context().use_gpu()) {
       this->execute_gpu(output_mask);
@@ -57,7 +57,7 @@ class IDMaskOperation : public NodeOperation {
     }
 
     if (this->use_anti_aliasing()) {
-      smaa(context(), non_anti_aliased_mask, get_result("Alpha"));
+      smaa(context(), non_anti_aliased_mask, get_result("Alpha"_ustr));
       non_anti_aliased_mask.release();
     }
   }
@@ -69,7 +69,7 @@ class IDMaskOperation : public NodeOperation {
 
     GPU_shader_uniform_1i(shader, "index", get_index());
 
-    const Result &input_mask = get_input("ID value");
+    const Result &input_mask = get_input("ID value"_ustr);
     input_mask.bind_as_texture(shader, "input_mask_tx");
 
     const Domain domain = compute_domain();
@@ -87,7 +87,7 @@ class IDMaskOperation : public NodeOperation {
   {
     const int index = this->get_index();
 
-    const Result &input_mask = get_input("ID value");
+    const Result &input_mask = get_input("ID value"_ustr);
 
     const Domain domain = compute_domain();
     output_mask.allocate_texture(domain);
@@ -101,20 +101,20 @@ class IDMaskOperation : public NodeOperation {
 
   void execute_single_value()
   {
-    const float input_mask_value = get_input("ID value").get_single_value<float>();
+    const float input_mask_value = get_input("ID value"_ustr).get_single_value<float>();
     const float mask = int(round(input_mask_value)) == get_index() ? 1.0f : 0.0f;
-    get_result("Alpha").allocate_single_value();
-    get_result("Alpha").set_single_value(mask);
+    get_result("Alpha"_ustr).allocate_single_value();
+    get_result("Alpha"_ustr).set_single_value(mask);
   }
 
   int get_index()
   {
-    return math::max(0, this->get_input("Index").get_single_value_default<int>());
+    return math::max(0, this->get_input("Index"_ustr).get_single_value_default<int>());
   }
 
   bool use_anti_aliasing()
   {
-    return this->get_input("Anti-Alias").get_single_value_default<bool>();
+    return this->get_input("Anti-Alias"_ustr).get_single_value_default<bool>();
   }
 };
 

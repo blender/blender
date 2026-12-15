@@ -117,19 +117,19 @@ static const Result *get_socket_result(const bNodeSocket &socket,
 {
   if (zone) {
     if (zone->input_node() == &socket.owner_node()) {
-      return &operation.get_input(socket.identifier);
+      return &operation.get_input(socket.identifier_ustr());
     }
     if (zone->output_node() == &socket.owner_node()) {
-      return &operation.get_result(socket.identifier);
+      return &operation.get_result(socket.identifier_ustr());
     }
     return nullptr;
   }
 
   if (socket.owner_node().is_group_input()) {
-    return &operation.get_input(socket.identifier);
+    return &operation.get_input(socket.identifier_ustr());
   }
   if (socket.owner_node().is_group_output()) {
-    return &operation.get_result(socket.identifier);
+    return &operation.get_result(socket.identifier_ustr());
   }
   return nullptr;
 }

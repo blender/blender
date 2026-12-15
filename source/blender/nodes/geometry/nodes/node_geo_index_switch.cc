@@ -412,8 +412,8 @@ class IndexSwitchOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &output = this->get_result("Output");
-    const int index = this->get_input("Index").get_single_value_default<int>();
+    Result &output = this->get_result("Output"_ustr);
+    const int index = this->get_input("Index"_ustr).get_single_value_default<int>();
     const NodeIndexSwitch &storage = node_storage(node());
 
     if (!IndexRange(storage.items_num).contains(index)) {
@@ -421,8 +421,8 @@ class IndexSwitchOperation : public NodeOperation {
       return;
     }
 
-    const std::string identifier = IndexSwitchItemsAccessor::socket_identifier_for_item(
-        storage.items[index]);
+    const UString identifier = UString(
+        IndexSwitchItemsAccessor::socket_identifier_for_item(storage.items[index]));
     const Result &input = this->get_input(identifier);
     output.share_data(input);
   }

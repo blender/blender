@@ -14,7 +14,7 @@
 
 namespace blender::compositor {
 
-const StringRef ImplicitInputOperation::output_identifier_ = StringRef("Output");
+const UString ImplicitInputOperation::output_identifier_ = "Output"_ustr;
 
 static ResultType get_implicit_input_result_type(const ImplicitInputType implicit_input)
 {

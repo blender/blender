@@ -16,14 +16,14 @@
 namespace blender::compositor {
 
 Closure::Closure(const bke::bNodeTreeZone &zone,
-                 Map<std::string, Result *> captured_values,
+                 Map<UString, Result *> captured_values,
                  const ComputeContext &compute_context)
     : zone(zone), compute_context(compute_context), captured_values(captured_values)
 {
 }
 
 ClosurePtr Closure::create(const bke::bNodeTreeZone &zone,
-                           Map<std::string, Result *> captured_values,
+                           Map<UString, Result *> captured_values,
                            const ComputeContext &compute_context)
 {
   return ClosurePtr(MEM_new<Closure>(__func__, zone, captured_values, compute_context));
@@ -57,7 +57,7 @@ ClosurePtr Closure::create_builtin(const bNodeSocketValueClosure &socket_value,
     }
   }
   Closure *closure = MEM_new<Closure>(
-      __func__, *closure_tree.zone, Map<std::string, Result *>(), compute_context);
+      __func__, *closure_tree.zone, Map<UString, Result *>(), compute_context);
   closure->owned_tree = closure_tree.tree;
   return ClosurePtr(closure);
 }

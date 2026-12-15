@@ -119,8 +119,8 @@ class ScaleOperation : public NodeOperation {
     const float2 scale = this->get_scale();
     const float3x3 transformation = math::from_scale<float3x3>(scale);
 
-    const Result &input = this->get_input("Image");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Image"_ustr);
     output.share_data(input);
     output.transform(transformation);
 
@@ -131,9 +131,9 @@ class ScaleOperation : public NodeOperation {
 
   void execute_variable_size()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
-      Result &output = this->get_result("Image");
+      Result &output = this->get_result("Image"_ustr);
       output.share_data(input);
       return;
     }
@@ -151,7 +151,7 @@ class ScaleOperation : public NodeOperation {
     gpu::Shader *shader = this->context().get_shader(this->get_shader_name());
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
     /* The texture sampler should use bilinear interpolation for both the bilinear and bicubic
      * cases, as the logic used by the bicubic realization shader expects textures to use bilinear
      * interpolation. */
@@ -166,13 +166,13 @@ class ScaleOperation : public NodeOperation {
     GPU_texture_extend_mode_y(input, map_extension_mode_to_extend_mode(extension_mode_y));
     input.bind_as_texture(shader, "input_tx");
 
-    Result &x_scale = get_input("X");
+    Result &x_scale = get_input("X"_ustr);
     gpu::Texture *x_scale_texture = x_scale.bind_as_texture_or_single_value(shader, "x_scale_tx");
 
-    Result &y_scale = get_input("Y");
+    Result &y_scale = get_input("Y"_ustr);
     gpu::Texture *y_scale_texture = y_scale.bind_as_texture_or_single_value(shader, "y_scale_tx");
 
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     const Domain domain = compute_domain();
     output.allocate_texture(domain);
     output.bind_as_image(shader, "output_img");
@@ -188,11 +188,11 @@ class ScaleOperation : public NodeOperation {
 
   void execute_variable_size_cpu()
   {
-    const Result &input = this->get_input("Image");
-    const Result &x_scale = this->get_input("X");
-    const Result &y_scale = this->get_input("Y");
+    const Result &input = this->get_input("Image"_ustr);
+    const Result &x_scale = this->get_input("X"_ustr);
+    const Result &y_scale = this->get_input("Y"_ustr);
 
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     const Interpolation interpolation = this->get_interpolation();
     const Extension extension_mode_x = this->get_extension_mode_x();
     const Extension extension_mode_y = this->get_extension_mode_y();
@@ -227,7 +227,7 @@ class ScaleOperation : public NodeOperation {
   Interpolation get_interpolation() const
   {
     const CMPNodeInterpolation interpolation = CMPNodeInterpolation(
-        this->get_input("Interpolation").get_single_value_default<MenuValue>().value);
+        this->get_input("Interpolation"_ustr).get_single_value_default<MenuValue>().value);
     switch (interpolation) {
       case CMP_NODE_INTERPOLATION_NEAREST:
         return Interpolation::Nearest;
@@ -245,7 +245,7 @@ class ScaleOperation : public NodeOperation {
   Extension get_extension_mode_x() const
   {
     const CMPExtensionMode extension_x = CMPExtensionMode(
-        this->get_input("Extension X").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension X"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_x) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -261,7 +261,7 @@ class ScaleOperation : public NodeOperation {
   Extension get_extension_mode_y() const
   {
     const CMPExtensionMode extension_y = CMPExtensionMode(
-        this->get_input("Extension Y").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension Y"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_y) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -293,19 +293,20 @@ class ScaleOperation : public NodeOperation {
   /* Scale by the input factors. */
   float2 get_scale_relative()
   {
-    return float2(get_input("X").get_single_value_default<float>(),
-                  get_input("Y").get_single_value_default<float>());
+    return float2(get_input("X"_ustr).get_single_value_default<float>(),
+                  get_input("Y"_ustr).get_single_value_default<float>());
   }
 
   /* Scale such that the new size matches the input absolute size. */
   float2 get_scale_absolute()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     const float2 pixel_size = input.domain().pixel_size;
     const float2 input_size = float2(input.domain().display_size);
     const float2 input_scale = math::to_scale(float2x2(input.domain().transformation));
-    const float2 absolute_size = float2(this->get_input("X").get_single_value_default<float>(),
-                                        this->get_input("Y").get_single_value_default<float>());
+    const float2 absolute_size = float2(
+        this->get_input("X"_ustr).get_single_value_default<float>(),
+        this->get_input("Y"_ustr).get_single_value_default<float>());
     return (absolute_size * pixel_size) / (input_size * input_scale);
   }
 
@@ -333,7 +334,7 @@ class ScaleOperation : public NodeOperation {
    * potentially stretched, hence the name. */
   float2 get_scale_render_size_stretch()
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     const float2 input_size = float2(input.domain().realize_transformation().display_size);
     const float2 render_size = float2(
         this->context().get_compositing_domain().realize_transformation().display_size);
@@ -367,18 +368,19 @@ class ScaleOperation : public NodeOperation {
       return false;
     }
 
-    return !get_input("X").is_single_value() || !get_input("Y").is_single_value();
+    return !get_input("X"_ustr).is_single_value() || !get_input("Y"_ustr).is_single_value();
   }
 
   CMPNodeScaleMethod get_type() const
   {
-    return CMPNodeScaleMethod(this->get_input("Type").get_single_value_default<MenuValue>().value);
+    return CMPNodeScaleMethod(
+        this->get_input("Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   CMPNodeScaleRenderSizeMethod get_frame_type()
   {
     return CMPNodeScaleRenderSizeMethod(
-        this->get_input("Frame Type").get_single_value_default<MenuValue>().value);
+        this->get_input("Frame Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   bool uses_asynchronous_execution() const override

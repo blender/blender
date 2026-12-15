@@ -44,8 +44,8 @@ class DoubleEdgeMaskOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &inner_mask = get_input("Inner Mask");
-    Result &outer_mask = get_input("Outer Mask");
+    Result &inner_mask = get_input("Inner Mask"_ustr);
+    Result &outer_mask = get_input("Outer Mask"_ustr);
     if (inner_mask.is_single_value() || outer_mask.is_single_value()) {
       this->allocate_default_remaining_outputs();
       return;
@@ -93,10 +93,10 @@ class DoubleEdgeMaskOperation : public NodeOperation {
     GPU_shader_uniform_1b(shader, "include_all_inner_edges", include_all_inner_edges());
     GPU_shader_uniform_1b(shader, "include_edges_of_image", include_edges_of_image());
 
-    const Result &inner_mask = get_input("Inner Mask");
+    const Result &inner_mask = get_input("Inner Mask"_ustr);
     inner_mask.bind_as_texture(shader, "inner_mask_tx");
 
-    const Result &outer_mask = get_input("Outer Mask");
+    const Result &outer_mask = get_input("Outer Mask"_ustr);
     outer_mask.bind_as_texture(shader, "outer_mask_tx");
 
     const Domain domain = compute_domain();
@@ -121,8 +121,8 @@ class DoubleEdgeMaskOperation : public NodeOperation {
     const bool include_all_inner_edges = this->include_all_inner_edges();
     const bool include_edges_of_image = this->include_edges_of_image();
 
-    const Result &inner_mask = get_input("Inner Mask");
-    const Result &outer_mask = get_input("Outer Mask");
+    const Result &inner_mask = get_input("Inner Mask"_ustr);
+    const Result &outer_mask = get_input("Outer Mask"_ustr);
 
     const Domain domain = compute_domain();
     inner_boundary.allocate_texture(domain);
@@ -206,17 +206,17 @@ class DoubleEdgeMaskOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_double_edge_mask_compute_gradient");
     GPU_shader_bind(shader);
 
-    const Result &inner_mask = get_input("Inner Mask");
+    const Result &inner_mask = get_input("Inner Mask"_ustr);
     inner_mask.bind_as_texture(shader, "inner_mask_tx");
 
-    const Result &outer_mask = get_input("Outer Mask");
+    const Result &outer_mask = get_input("Outer Mask"_ustr);
     outer_mask.bind_as_texture(shader, "outer_mask_tx");
 
     flooded_inner_boundary.bind_as_texture(shader, "flooded_inner_boundary_tx");
     flooded_outer_boundary.bind_as_texture(shader, "flooded_outer_boundary_tx");
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Mask");
+    Result &output = get_result("Mask"_ustr);
     output.allocate_texture(domain);
     output.bind_as_image(shader, "output_img");
 
@@ -231,11 +231,11 @@ class DoubleEdgeMaskOperation : public NodeOperation {
   void compute_gradient_cpu(const Result &flooded_inner_boundary,
                             const Result &flooded_outer_boundary)
   {
-    const Result &inner_mask_input = get_input("Inner Mask");
-    const Result &outer_mask_input = get_input("Outer Mask");
+    const Result &inner_mask_input = get_input("Inner Mask"_ustr);
+    const Result &outer_mask_input = get_input("Outer Mask"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Mask");
+    Result &output = get_result("Mask"_ustr);
     output.allocate_texture(domain);
 
     /* Computes a linear gradient from the outer mask boundary to the inner mask boundary, starting
@@ -281,12 +281,12 @@ class DoubleEdgeMaskOperation : public NodeOperation {
 
   bool include_all_inner_edges()
   {
-    return !this->get_input("Only Inside Outer").get_single_value_default<bool>();
+    return !this->get_input("Only Inside Outer"_ustr).get_single_value_default<bool>();
   }
 
   bool include_edges_of_image()
   {
-    return this->get_input("Image Edges").get_single_value_default<bool>();
+    return this->get_input("Image Edges"_ustr).get_single_value_default<bool>();
   }
 };
 

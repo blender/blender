@@ -101,9 +101,9 @@ class CornerPinOperation : public NodeOperation {
   {
     const float3x3 homography_matrix = compute_homography_matrix();
 
-    const Result &input_image = this->get_input("Image");
-    Result &output_image = this->get_result("Image");
-    Result &output_mask = this->get_result("Plane");
+    const Result &input_image = this->get_input("Image"_ustr);
+    Result &output_image = this->get_result("Image"_ustr);
+    Result &output_mask = this->get_result("Plane"_ustr);
     if (input_image.is_single_value() || homography_matrix == float3x3::identity()) {
       if (output_image.should_compute()) {
         output_image.share_data(input_image);
@@ -157,7 +157,7 @@ class CornerPinOperation : public NodeOperation {
 
     GPU_shader_uniform_mat3_as_mat4(shader, "homography_matrix", homography_matrix.ptr());
 
-    Result &input_image = get_input("Image");
+    Result &input_image = get_input("Image"_ustr);
     GPU_texture_mipmap_mode(input_image, true, true);
     /* The texture sampler should use bilinear interpolation for both the bilinear and bicubic
      * cases, as the logic used by the bicubic realization shader expects textures to use
@@ -178,7 +178,7 @@ class CornerPinOperation : public NodeOperation {
     }
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -195,10 +195,10 @@ class CornerPinOperation : public NodeOperation {
 
   void compute_plane_cpu(const float3x3 &homography_matrix, Result *plane_mask)
   {
-    Result &input = get_input("Image");
+    Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
     const Interpolation interpolation = this->get_interpolation();
     const Extension extension_mode_x = this->get_extension_mode_x();
@@ -315,10 +315,10 @@ class CornerPinOperation : public NodeOperation {
 
   float3x3 compute_homography_matrix()
   {
-    float2 lower_left = get_input("Lower Left").get_single_value_default<float2>();
-    float2 lower_right = get_input("Lower Right").get_single_value_default<float2>();
-    float2 upper_right = get_input("Upper Right").get_single_value_default<float2>();
-    float2 upper_left = get_input("Upper Left").get_single_value_default<float2>();
+    float2 lower_left = get_input("Lower Left"_ustr).get_single_value_default<float2>();
+    float2 lower_right = get_input("Lower Right"_ustr).get_single_value_default<float2>();
+    float2 upper_right = get_input("Upper Right"_ustr).get_single_value_default<float2>();
+    float2 upper_left = get_input("Upper Left"_ustr).get_single_value_default<float2>();
 
     /* The inputs are invalid because the plane is not convex, fall back to an identity operation
      * in that case. */
@@ -341,7 +341,7 @@ class CornerPinOperation : public NodeOperation {
   Interpolation get_interpolation()
   {
     const CMPNodeInterpolation interpolation = static_cast<CMPNodeInterpolation>(
-        this->get_input("Interpolation").get_single_value_default<MenuValue>().value);
+        this->get_input("Interpolation"_ustr).get_single_value_default<MenuValue>().value);
     switch (interpolation) {
       case CMP_NODE_INTERPOLATION_NEAREST:
         return Interpolation::Nearest;
@@ -363,7 +363,7 @@ class CornerPinOperation : public NodeOperation {
     }
 
     const CMPExtensionMode extension_x = static_cast<CMPExtensionMode>(
-        this->get_input("Extension X").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension X"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_x) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -383,7 +383,7 @@ class CornerPinOperation : public NodeOperation {
     }
 
     const CMPExtensionMode extension_y = static_cast<CMPExtensionMode>(
-        this->get_input("Extension Y").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension Y"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_y) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -426,7 +426,7 @@ class CornerPinOperation : public NodeOperation {
 
   bool should_compute_mask()
   {
-    Result &output_mask = this->get_result("Plane");
+    Result &output_mask = this->get_result("Plane"_ustr);
     const bool is_clipped_x = this->get_extension_mode_x() == Extension::Clip;
     const bool is_clipped_y = this->get_extension_mode_y() == Extension::Clip;
     const bool output_needed = output_mask.should_compute();
@@ -437,7 +437,7 @@ class CornerPinOperation : public NodeOperation {
 
   Domain compute_domain() override
   {
-    Domain domain = this->get_input("Image").domain();
+    Domain domain = this->get_input("Image"_ustr).domain();
     /* Reset the location of the domain such that translations take effect, this will result in
      * clipping but is more expected for the user. */
     domain.transformation.location() = float2(0.0f);

@@ -40,9 +40,9 @@ class NormalizeOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input_image = this->get_input("Value");
+    const Result &input_image = this->get_input("Value"_ustr);
     if (input_image.is_single_value()) {
-      Result &output_image = this->get_result("Value");
+      Result &output_image = this->get_result("Value"_ustr);
       output_image.share_data(input_image);
       return;
     }
@@ -67,11 +67,11 @@ class NormalizeOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "minimum", minimum);
     GPU_shader_uniform_1f(shader, "scale", scale);
 
-    Result &input_image = this->get_input("Value");
+    Result &input_image = this->get_input("Value"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
     const Domain domain = this->compute_domain();
-    Result &output_image = this->get_result("Value");
+    Result &output_image = this->get_result("Value"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -84,10 +84,10 @@ class NormalizeOperation : public NodeOperation {
 
   void execute_cpu(const float minimum, const float scale)
   {
-    Result &image = this->get_input("Value");
+    Result &image = this->get_input("Value"_ustr);
 
     const Domain domain = this->compute_domain();
-    Result &output = this->get_result("Value");
+    Result &output = this->get_result("Value"_ustr);
     output.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {

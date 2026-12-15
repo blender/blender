@@ -96,12 +96,12 @@ class ConvertToDisplayOperation : public NodeOperation {
 
   bool do_inverse()
   {
-    return this->get_input("Invert").get_single_value_default<bool>();
+    return this->get_input("Invert"_ustr).get_single_value_default<bool>();
   }
 
   void execute() override
   {
-    const Result &input_image = this->get_input("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
 
     if (input_image.is_single_value()) {
       execute_single();
@@ -126,8 +126,8 @@ class ConvertToDisplayOperation : public NodeOperation {
 
     /* A null shader indicates that the conversion shader is just a stub implementation since OCIO
      * is disabled at compile time, so pass the input through in that case. */
-    const Result &input_image = this->get_input("Image");
-    Result &output_image = this->get_result("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
+    Result &output_image = this->get_result("Image"_ustr);
     if (!shader) {
       output_image.share_data(input_image);
       return;
@@ -152,10 +152,10 @@ class ConvertToDisplayOperation : public NodeOperation {
     ColormanageProcessor color_processor = ColormanageProcessor::display_processor_new(
         &nctd.view_settings, &nctd.display_settings, DISPLAY_SPACE_VIDEO_OUTPUT, do_inverse());
 
-    Result &input_image = get_input("Image");
+    Result &input_image = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {
@@ -175,19 +175,19 @@ class ConvertToDisplayOperation : public NodeOperation {
     ColormanageProcessor color_processor = ColormanageProcessor::display_processor_new(
         &nctd.view_settings, &nctd.display_settings, DISPLAY_SPACE_VIDEO_OUTPUT, do_inverse());
 
-    Result &input_image = get_input("Image");
+    Result &input_image = get_input("Image"_ustr);
     Color color = input_image.get_single_value<Color>();
 
     color_processor.apply_pixel(color, 3);
 
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_single_value();
     output_image.set_single_value(color);
   }
 
   bool uses_asynchronous_execution() const override
   {
-    const Result &input_image = this->get_input("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
     return !input_image.is_single_value();
   }
 };

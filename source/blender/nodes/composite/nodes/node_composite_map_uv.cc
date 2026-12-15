@@ -80,14 +80,14 @@ class MapUVOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     if (input.is_single_value()) {
-      Result &output = this->get_result("Image");
+      Result &output = this->get_result("Image"_ustr);
       output.share_data(input);
       return;
     }
 
-    const Result &input_uv = this->get_input("UV");
+    const Result &input_uv = this->get_input("UV"_ustr);
     if (input_uv.is_single_value()) {
       this->execute_single();
       return;
@@ -107,7 +107,7 @@ class MapUVOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(this->get_shader_name(interpolation));
     GPU_shader_bind(shader);
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     if (interpolation == Interpolation::Anisotropic) {
       GPU_texture_anisotropic_filter(input_image, true);
       GPU_texture_mipmap_mode(input_image, true, true);
@@ -125,11 +125,11 @@ class MapUVOperation : public NodeOperation {
 
     input_image.bind_as_texture(shader, "input_tx");
 
-    const Result &input_uv = get_input("UV");
+    const Result &input_uv = get_input("UV"_ustr);
     input_uv.bind_as_texture(shader, "uv_tx");
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -172,8 +172,8 @@ class MapUVOperation : public NodeOperation {
     const Interpolation interpolation = this->get_interpolation();
     const Extension extension_mode_x = this->get_extension_mode_x();
     const Extension extension_mode_y = this->get_extension_mode_y();
-    const Result &input_uv = get_input("UV");
-    const Result &input_image = get_input("Image");
+    const Result &input_uv = get_input("UV"_ustr);
+    const Result &input_image = get_input("Image"_ustr);
 
     float2 uv_coordinates = input_uv.get_single_value<float3>().xy();
     float4 sampled_color = float4(sample_pixel(this->context(),
@@ -193,7 +193,7 @@ class MapUVOperation : public NodeOperation {
 
     float4 result = sampled_color * alpha;
 
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_single_value();
     output.set_single_value(Color(result));
   }
@@ -202,11 +202,11 @@ class MapUVOperation : public NodeOperation {
   {
     const Extension extension_mode_x = this->get_extension_mode_x();
     const Extension extension_mode_y = this->get_extension_mode_y();
-    const Result &input_image = get_input("Image");
-    const Result &input_uv = get_input("UV");
+    const Result &input_image = get_input("Image"_ustr);
+    const Result &input_uv = get_input("UV"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
 
     parallel_for(domain.data_size, [&](const int2 texel) {
@@ -229,11 +229,11 @@ class MapUVOperation : public NodeOperation {
 
   void execute_cpu_anisotropic()
   {
-    const Result &input_image = get_input("Image");
-    const Result &input_uv = get_input("UV");
+    const Result &input_image = get_input("Image"_ustr);
+    const Result &input_uv = get_input("UV"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
 
     /* In order to perform EWA sampling, we need to compute the partial derivative of the UV
@@ -305,7 +305,7 @@ class MapUVOperation : public NodeOperation {
   Interpolation get_interpolation()
   {
     const CMPNodeInterpolation interpolation = CMPNodeInterpolation(
-        this->get_input("Interpolation").get_single_value_default<MenuValue>().value);
+        this->get_input("Interpolation"_ustr).get_single_value_default<MenuValue>().value);
     switch (interpolation) {
       case CMP_NODE_INTERPOLATION_NEAREST:
         return Interpolation::Nearest;
@@ -323,7 +323,7 @@ class MapUVOperation : public NodeOperation {
   Extension get_extension_mode_x()
   {
     const CMPExtensionMode extension_x = CMPExtensionMode(
-        this->get_input("Extension X").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension X"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_x) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -339,7 +339,7 @@ class MapUVOperation : public NodeOperation {
   Extension get_extension_mode_y()
   {
     const CMPExtensionMode extension_y = CMPExtensionMode(
-        this->get_input("Extension Y").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension Y"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_y) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;

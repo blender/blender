@@ -522,15 +522,15 @@ class MenuSwitchOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &value_output = this->get_result("Output");
-    const MenuValue menu_identifier = this->get_input("Menu").get_single_value<MenuValue>();
+    Result &value_output = this->get_result("Output"_ustr);
+    const MenuValue menu_identifier = this->get_input("Menu"_ustr).get_single_value<MenuValue>();
     const NodeEnumDefinition &enum_definition = node_storage(node()).enum_definition;
     bool found_item = false;
 
     for (const int i : IndexRange(enum_definition.items_num)) {
       const NodeEnumItem &enum_item = enum_definition.items()[i];
-      const std::string identifier = MenuSwitchItemsAccessor::socket_identifier_for_item(
-          enum_item);
+      const UString identifier = UString(
+          MenuSwitchItemsAccessor::socket_identifier_for_item(enum_item));
       const bool is_selected = enum_item.identifier == menu_identifier.value;
       Result &item_output = this->get_result(identifier);
       if (item_output.should_compute()) {

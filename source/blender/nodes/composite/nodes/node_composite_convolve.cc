@@ -66,9 +66,9 @@ class ConvolveOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
+    const Result &input = this->get_input("Image"_ustr);
     const Result &kernel = this->get_kernel_input();
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
 
     if (input.is_single_value() || kernel.is_single_value()) {
       output.share_data(input);
@@ -82,24 +82,24 @@ class ConvolveOperation : public NodeOperation {
   {
     switch (this->get_kernel_data_type()) {
       case KernelDataType::Float:
-        return this->get_input("Float Kernel");
+        return this->get_input("Float Kernel"_ustr);
       case KernelDataType::Color:
-        return this->get_input("Color Kernel");
+        return this->get_input("Color Kernel"_ustr);
     }
 
     BLI_assert_unreachable();
-    return this->get_input("Float Kernel");
+    return this->get_input("Float Kernel"_ustr);
   }
 
   KernelDataType get_kernel_data_type()
   {
     return KernelDataType(
-        this->get_input("Kernel Data Type").get_single_value_default<MenuValue>().value);
+        this->get_input("Kernel Data Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   bool get_normalize_kernel()
   {
-    return this->get_input("Normalize Kernel").get_single_value_default<bool>();
+    return this->get_input("Normalize Kernel"_ustr).get_single_value_default<bool>();
   }
 
   bool uses_asynchronous_execution() const override

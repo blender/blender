@@ -39,7 +39,7 @@ class RGBOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &result = get_result("Color");
+    Result &result = get_result("Color"_ustr);
     result.allocate_single_value();
 
     const bNodeSocket *socket = node().outputs.first();

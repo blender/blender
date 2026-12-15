@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <string>
+#include "BLI_ustring.hh"
 
 #include "COM_operation.hh"
 
@@ -45,7 +45,7 @@ class ZoneTreeOperation : public Operation {
 
   /* Returns the identifier of the input declared for the given output that belongs to a node that
    * is outside of the zone. */
-  static std::string get_external_input_identifier(const bNodeSocket &output);
+  static UString get_external_input_identifier(const bNodeSocket &output);
 };
 
 }  // namespace blender::compositor

@@ -78,14 +78,14 @@ class DisplaceOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Image"_ustr);
     if (input.is_single_value()) {
       output.share_data(input);
       return;
     }
 
-    const Result &displacement = this->get_input("Displacement");
+    const Result &displacement = this->get_input("Displacement"_ustr);
     if (displacement.is_single_value()) {
       output.share_data(input);
       output.transform(math::from_location<float3x3>(displacement.get_single_value<float2>() *
@@ -110,7 +110,7 @@ class DisplaceOperation : public NodeOperation {
     gpu::Shader *shader = this->context().get_shader(this->get_shader_name(interpolation));
     GPU_shader_bind(shader);
 
-    const Result &input_image = this->get_input("Image");
+    const Result &input_image = this->get_input("Image"_ustr);
     GPU_shader_uniform_2fv(shader, "pixel_size", input_image.domain().pixel_size);
 
     if (interpolation == Interpolation::Anisotropic) {
@@ -129,11 +129,11 @@ class DisplaceOperation : public NodeOperation {
     GPU_texture_extend_mode_y(input_image, map_extension_mode_to_extend_mode(extension_y));
     input_image.bind_as_texture(shader, "input_tx");
 
-    const Result &displacement = this->get_input("Displacement");
+    const Result &displacement = this->get_input("Displacement"_ustr);
     displacement.bind_as_texture(shader, "displacement_tx");
 
     const Domain domain = this->compute_domain();
-    Result &output_image = this->get_result("Image");
+    Result &output_image = this->get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -147,14 +147,14 @@ class DisplaceOperation : public NodeOperation {
 
   void execute_cpu()
   {
-    const Result &image = this->get_input("Image");
-    const Result &displacement = this->get_input("Displacement");
+    const Result &image = this->get_input("Image"_ustr);
+    const Result &displacement = this->get_input("Displacement"_ustr);
 
     const Interpolation interpolation = this->get_interpolation();
     const Extension extension_x = this->get_extension_mode_x();
     const Extension extension_y = this->get_extension_mode_y();
     const Domain domain = this->compute_domain();
-    Result &output = this->get_result("Image");
+    Result &output = this->get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     const int2 size = domain.data_size;
@@ -288,7 +288,7 @@ class DisplaceOperation : public NodeOperation {
   Interpolation get_interpolation()
   {
     const CMPNodeInterpolation interpolation = static_cast<CMPNodeInterpolation>(
-        this->get_input("Interpolation").get_single_value_default<MenuValue>().value);
+        this->get_input("Interpolation"_ustr).get_single_value_default<MenuValue>().value);
     switch (interpolation) {
       case CMP_NODE_INTERPOLATION_NEAREST:
         return Interpolation::Nearest;
@@ -306,7 +306,7 @@ class DisplaceOperation : public NodeOperation {
   Extension get_extension_mode_x()
   {
     const CMPExtensionMode extension_x = static_cast<CMPExtensionMode>(
-        this->get_input("Extension X").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension X"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_x) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;
@@ -322,7 +322,7 @@ class DisplaceOperation : public NodeOperation {
   Extension get_extension_mode_y()
   {
     const CMPExtensionMode extension_y = static_cast<CMPExtensionMode>(
-        this->get_input("Extension Y").get_single_value_default<MenuValue>().value);
+        this->get_input("Extension Y"_ustr).get_single_value_default<MenuValue>().value);
     switch (extension_y) {
       case CMP_NODE_EXTENSION_MODE_CLIP:
         return Extension::Clip;

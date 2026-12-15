@@ -189,11 +189,11 @@ class CombineBundleOperation : public NodeOperation {
       if (!key) {
         continue;
       }
-      Result &input = this->get_input(this->node().input_socket(i).identifier);
+      Result &input = this->get_input(this->node().input_socket(i).identifier_ustr());
       bundle.add(*key, BundleItem::new_bundle_item_value(this->context(), input));
     }
 
-    Result &output = this->get_result("Bundle");
+    Result &output = this->get_result("Bundle"_ustr);
     output.allocate_single_value();
     output.set_single_value(std::move(bundle_ptr));
   }

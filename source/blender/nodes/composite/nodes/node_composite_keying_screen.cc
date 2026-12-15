@@ -108,7 +108,7 @@ class KeyingScreenOperation : public NodeOperation {
       return;
     }
 
-    Result &keying_screen = get_result("Screen");
+    Result &keying_screen = get_result("Screen"_ustr);
     keying_screen.share_data(cached_keying_screen);
   }
 
@@ -163,7 +163,8 @@ class KeyingScreenOperation : public NodeOperation {
     return math::interpolate(
         0.15f,
         1.0f,
-        math::clamp(this->get_input("Smoothness").get_single_value_default<float>(), 0.0f, 1.0f));
+        math::clamp(
+            this->get_input("Smoothness"_ustr).get_single_value_default<float>(), 0.0f, 1.0f));
   }
 
   MovieClip *get_movie_clip()

@@ -30,7 +30,7 @@ class NodeTreeOutputNodeOperation : public NodeOperation {
         continue;
       }
 
-      InputDescriptor &descriptor = this->get_input_descriptor(input->identifier);
+      InputDescriptor &descriptor = this->get_input_descriptor(input->identifier_ustr());
       /* The structure type of the inputs of Group Output nodes are inferred, so we need to
        * make sure this is not wrongly expecting single values. */
       descriptor.expects_single_value = false;
@@ -47,9 +47,9 @@ class NodeTreeOutputNodeOperation : public NodeOperation {
         continue;
       }
 
-      Result &operation_result = operation_.get_result(input_socket->identifier);
+      Result &operation_result = operation_.get_result(input_socket->identifier_ustr());
       if (operation_result.should_compute()) {
-        const Result &input_result = this->get_input(input_socket->identifier);
+        const Result &input_result = this->get_input(input_socket->identifier_ustr());
         operation_result.share_data(input_result);
       }
     }

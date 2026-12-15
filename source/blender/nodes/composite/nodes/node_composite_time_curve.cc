@@ -35,7 +35,7 @@ class TimeCurveOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &result = this->get_result("Fac");
+    Result &result = this->get_result("Fac"_ustr);
     result.allocate_single_value();
 
     CurveMapping *curve_mapping = const_cast<CurveMapping *>(this->get_curve_mapping());
@@ -63,12 +63,12 @@ class TimeCurveOperation : public NodeOperation {
 
   int get_start_frame()
   {
-    return this->get_input("Start Frame").get_single_value_default<int>();
+    return this->get_input("Start Frame"_ustr).get_single_value_default<int>();
   }
 
   int get_end_frame()
   {
-    return this->get_input("End Frame").get_single_value_default<int>();
+    return this->get_input("End Frame"_ustr).get_single_value_default<int>();
   }
 
   const CurveMapping *get_curve_mapping()

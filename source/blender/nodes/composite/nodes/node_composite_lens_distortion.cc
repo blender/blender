@@ -299,8 +299,8 @@ class LensDistortionOperation : public NodeOperation {
 
   void execute() override
   {
-    const Result &input = this->get_input("Image");
-    Result &output = this->get_result("Image");
+    const Result &input = this->get_input("Image"_ustr);
+    Result &output = this->get_result("Image"_ustr);
 
     if (this->is_identity()) {
       output.share_data(input);
@@ -334,7 +334,7 @@ class LensDistortionOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_horizontal_lens_distortion");
     GPU_shader_bind(shader);
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     GPU_texture_filter_mode(input_image, true);
     GPU_texture_extend_mode(input_image, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
     input_image.bind_as_texture(shader, "input_tx");
@@ -344,7 +344,7 @@ class LensDistortionOperation : public NodeOperation {
     const float dispersion = (get_dispersion() * HORIZONTAL_DISPERSION_SCALE) / domain.data_size.x;
     GPU_shader_uniform_1f(shader, "dispersion", dispersion);
 
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -360,9 +360,9 @@ class LensDistortionOperation : public NodeOperation {
     const Domain domain = compute_domain();
     const float dispersion = (get_dispersion() * HORIZONTAL_DISPERSION_SCALE) / domain.data_size.x;
 
-    const Result &input = get_input("Image");
+    const Result &input = get_input("Image"_ustr);
 
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     const int2 size = domain.data_size;
@@ -398,7 +398,7 @@ class LensDistortionOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(get_radial_distortion_shader());
     GPU_shader_bind(shader);
 
-    const Result &input_image = get_input("Image");
+    const Result &input_image = get_input("Image"_ustr);
     GPU_texture_filter_mode(input_image, true);
     GPU_texture_extend_mode(input_image, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
     input_image.bind_as_texture(shader, "input_tx");
@@ -410,7 +410,7 @@ class LensDistortionOperation : public NodeOperation {
 
     GPU_shader_uniform_1f(shader, "scale", compute_scale());
 
-    Result &output_image = get_result("Image");
+    Result &output_image = get_result("Image"_ustr);
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
@@ -435,10 +435,10 @@ class LensDistortionOperation : public NodeOperation {
     const bool use_jitter = this->get_use_jitter();
     const float3 chromatic_distortion = this->compute_chromatic_distortion();
 
-    const Result &input = get_input("Image");
+    const Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
-    Result &output = get_result("Image");
+    Result &output = get_result("Image"_ustr);
     output.allocate_texture(domain);
 
     const int2 size = domain.data_size;
@@ -449,13 +449,13 @@ class LensDistortionOperation : public NodeOperation {
 
   float get_distortion()
   {
-    const Result &input = get_input("Distortion");
+    const Result &input = get_input("Distortion"_ustr);
     return clamp_f(input.get_single_value_default<float>(), MINIMUM_DISTORTION, 1.0f);
   }
 
   float get_dispersion()
   {
-    const Result &input = get_input("Dispersion");
+    const Result &input = get_input("Dispersion"_ustr);
     return clamp_f(input.get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
@@ -490,24 +490,24 @@ class LensDistortionOperation : public NodeOperation {
   CMPNodeLensDistortionType get_type()
   {
     return CMPNodeLensDistortionType(
-        this->get_input("Type").get_single_value_default<MenuValue>().value);
+        this->get_input("Type"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   bool get_use_jitter()
   {
-    return this->get_input("Jitter").get_single_value_default<bool>();
+    return this->get_input("Jitter"_ustr).get_single_value_default<bool>();
   }
 
   bool get_is_fit()
   {
-    return this->get_input("Fit").get_single_value_default<bool>();
+    return this->get_input("Fit"_ustr).get_single_value_default<bool>();
   }
 
   /* Returns true if the operation does nothing and the input can be passed through. */
   bool is_identity()
   {
     /* The input is a single value and the operation does nothing. */
-    if (this->get_input("Image").is_single_value()) {
+    if (this->get_input("Image"_ustr).is_single_value()) {
       return true;
     }
 

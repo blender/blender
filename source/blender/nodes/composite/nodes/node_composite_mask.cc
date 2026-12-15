@@ -109,7 +109,7 @@ class MaskOperation : public NodeOperation {
         this->get_motion_blur_shutter(),
         false);
 
-    Result &output_mask = this->get_result("Mask");
+    Result &output_mask = this->get_result("Mask"_ustr);
     output_mask.share_data(cached_mask);
     /* Cached masks are do not depend on and are not keyed with the domain pixel size, so make sure
      * to override the domain to inherit the correct pixel size. */
@@ -137,8 +137,8 @@ class MaskOperation : public NodeOperation {
 
   int2 get_size()
   {
-    return int2(math::max(1, this->get_input("Size X").get_single_value_default<int>()),
-                math::max(1, this->get_input("Size Y").get_single_value_default<int>()));
+    return int2(math::max(1, this->get_input("Size X"_ustr).get_single_value_default<int>()),
+                math::max(1, this->get_input("Size Y"_ustr).get_single_value_default<int>()));
   }
 
   float get_aspect_ratio()
@@ -158,31 +158,31 @@ class MaskOperation : public NodeOperation {
 
   bool get_use_feather()
   {
-    return this->get_input("Feather").get_single_value_default<bool>();
+    return this->get_input("Feather"_ustr).get_single_value_default<bool>();
   }
 
   int get_motion_blur_samples()
   {
     const int samples = math::clamp(
-        this->get_input("Motion Blur Samples").get_single_value_default<int>(), 1, 64);
+        this->get_input("Motion Blur Samples"_ustr).get_single_value_default<int>(), 1, 64);
     return this->use_motion_blur() ? samples : 1;
   }
 
   float get_motion_blur_shutter()
   {
     return math::clamp(
-        this->get_input("Motion Blur Shutter").get_single_value_default<float>(), 0.0f, 1.0f);
+        this->get_input("Motion Blur Shutter"_ustr).get_single_value_default<float>(), 0.0f, 1.0f);
   }
 
   bool use_motion_blur()
   {
-    return this->get_input("Motion Blur").get_single_value_default<bool>();
+    return this->get_input("Motion Blur"_ustr).get_single_value_default<bool>();
   }
 
   CMPNodeMaskFlags get_flags()
   {
     return CMPNodeMaskFlags(
-        this->get_input("Size Source").get_single_value_default<MenuValue>().value);
+        this->get_input("Size Source"_ustr).get_single_value_default<MenuValue>().value);
   }
 
   Mask *get_mask()

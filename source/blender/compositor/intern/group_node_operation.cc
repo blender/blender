@@ -39,7 +39,7 @@ class GroupNodeOperation : public NodeOperation {
         continue;
       }
 
-      InputDescriptor &descriptor = this->get_input_descriptor(input->identifier);
+      InputDescriptor &descriptor = this->get_input_descriptor(input->identifier_ustr());
       /* The structure type of the inputs of Group nodes are inferred, so we need to make sure this
        * is not wrongly expecting single values. */
       descriptor.expects_single_value = false;
@@ -83,8 +83,9 @@ class GroupNodeOperation : public NodeOperation {
     const bNodeTree *node_group = this->get_node_group();
     node_group->ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *output_socket : node_group->interface_outputs()) {
-      Result &node_group_result = operation.get_result(output_socket->identifier);
-      Result &group_node_result = this->get_result(output_socket->identifier);
+      const UString identifier = UString(output_socket->identifier);
+      Result &node_group_result = operation.get_result(identifier);
+      Result &group_node_result = this->get_result(identifier);
       node_group_result.set_reference_count(group_node_result.should_compute() ? 1 : 0);
     }
   }
@@ -97,12 +98,13 @@ class GroupNodeOperation : public NodeOperation {
     Vector<std::unique_ptr<Result>> temporary_inputs;
     node_group->ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *input_socket : node_group->interface_inputs()) {
-      const Result &input_result = this->get_input(input_socket->identifier);
+      const UString identifier = UString(input_socket->identifier);
+      const Result &input_result = this->get_input(identifier);
       std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
           this->context().create_result(input_result.type(), input_result.precision()));
       temporary_input->share_data(input_result);
       temporary_inputs.append(std::move(temporary_input));
-      operation.map_input_to_result(input_socket->identifier, temporary_inputs.last().get());
+      operation.map_input_to_result(identifier, temporary_inputs.last().get());
     }
     return temporary_inputs;
   }
@@ -114,8 +116,9 @@ class GroupNodeOperation : public NodeOperation {
     const bNodeTree *node_group = this->get_node_group();
     node_group->ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *output_socket : node_group->interface_outputs()) {
-      Result &node_group_result = operation.get_result(output_socket->identifier);
-      Result &group_node_result = this->get_result(output_socket->identifier);
+      const UString identifier = UString(output_socket->identifier);
+      Result &node_group_result = operation.get_result(identifier);
+      Result &group_node_result = this->get_result(identifier);
       if (group_node_result.should_compute()) {
         group_node_result.share_data(node_group_result);
         node_group_result.release();
