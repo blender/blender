@@ -7,7 +7,9 @@
  */
 
 #include "BLI_array_utils.hh"
+#include "BLI_binary_search.hh"
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_group_values.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_index_mask_expression.hh"
 #include "BLI_index_ranges_builder.hh"
@@ -16,7 +18,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_polyfill_2d.hh"
 #include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_vector_set.hh"
+#include "BLI_task.hh"
 
 #include "BLI_heap.hh"
 #include "BLI_memarena.hh"
@@ -353,47 +355,6 @@ static void calc_corner_tris(const Span<float3> positions,
 
 }  // namespace ngon
 
-struct TriKey {
-  int tri_index;
-  /* The lowest vertex index in the face is used as a hash value and a way to compare face keys to
-   * avoid memory lookup in all false cases. */
-  int tri_lower_vert;
-
-  TriKey(const int tri_index, Span<int3> tris)
-      : tri_index(tri_index), tri_lower_vert(tris[tri_index][0])
-  {
-    [[maybe_unused]] const int3 &tri_verts = tris[tri_index];
-    BLI_assert(std::is_sorted(&tri_verts[0], &tri_verts[0] + 3));
-  }
-};
-
-struct FaceHash {
-  uint64_t operator()(const TriKey value) const
-  {
-    return uint64_t(value.tri_lower_vert);
-  }
-
-  uint64_t operator()(const int3 value) const
-  {
-    BLI_assert(std::is_sorted(&value[0], &value[0] + 3));
-    return uint64_t(value[0]);
-  }
-};
-
-struct FacesEquality {
-  Span<int3> tris;
-  bool operator()(const TriKey a, const TriKey b) const
-  {
-    return a.tri_lower_vert == b.tri_lower_vert && tris[a.tri_index] == tris[b.tri_index];
-  }
-
-  bool operator()(const int3 a, const TriKey b) const
-  {
-    BLI_assert(std::is_sorted(&a[0], &a[0] + 3));
-    return b.tri_lower_vert == a[0] && tris[b.tri_index] == a;
-  }
-};
-
 static int3 tri_to_ordered(const int3 tri)
 {
   int3 res;
@@ -441,34 +402,6 @@ static IndexMask face_tris_mask(const OffsetIndices<int> src_faces,
         }
         return universe_segment.offset();
       });
-}
-
-static IndexMask tris_in_set(const IndexMask &tri_mask,
-                             const OffsetIndices<int> faces,
-                             const Span<int> corner_verts,
-                             const VectorSet<TriKey,
-                                             4,
-                                             DefaultProbingStrategy,
-                                             FaceHash,
-                                             FacesEquality,
-                                             SimpleVectorSetSlot<TriKey, int>> &unique_tris,
-                             IndexMaskMemory &memory)
-{
-  return IndexMask::from_predicate(tri_mask, memory, [&](const int face_i) {
-    BLI_assert(faces[face_i].size() == 3);
-    const int3 corner_tri(&corner_verts[faces[face_i].start()]);
-    return unique_tris.contains_as(tri_to_ordered(corner_tri));
-  });
-}
-
-static void face_keys_to_face_indices(const Span<TriKey> faces, MutableSpan<int> indices)
-{
-  BLI_assert(faces.size() == indices.size());
-  threading::parallel_for(faces.index_range(), 4096, [&](const IndexRange range) {
-    for (const int face_i : range) {
-      indices[face_i] = faces[face_i].tri_index;
-    }
-  });
 }
 
 static void quad_indices_of_tris(const IndexMask &quads, MutableSpan<int> indices)
@@ -557,37 +490,39 @@ std::optional<Mesh *> mesh_triangulate(const Mesh &src_mesh,
    * and triangles from n-gons. Deduplication can result in a mix of parts of multiple quads,
    * multiple quads, original triangle, and even concatenation of parts of multiple n-gons.
    * So we have to deduplicate all triangles together. */
-  Array<int3> vert_tris(ngon_tris_num + quad_tris_num);
-  array_utils::gather(src_corner_verts,
-                      corner_tris.as_span().cast<int>(),
-                      vert_tris.as_mutable_span().cast<int>());
-  const Span<int3> ordered_vert_tris = tri_to_ordered_tri(vert_tris.as_mutable_span());
+  const int new_tris_num = ngon_tris_num + quad_tris_num;
+  Array<int3> ordered_vert_tris(new_tris_num + src_tris.size(), NoInitialization());
+  MutableSpan<int3> new_vert_tris = ordered_vert_tris.as_mutable_span().take_front(new_tris_num);
+  array_utils::gather(
+      src_corner_verts, corner_tris.as_span().cast<int>(), new_vert_tris.cast<int>());
+  tri_to_ordered_tri(new_vert_tris);
+  MutableSpan<int3> src_vert_tris = ordered_vert_tris.as_mutable_span().drop_front(new_tris_num);
+  src_tris.foreach_index_optimized<int>(
+      [&](const int face, const int pos) {
+        src_vert_tris[pos] = tri_to_ordered(int3(&src_corner_verts[src_faces[face].start()]));
+      },
+      exec_mode::grain_size(4096));
 
-  /* Use ordered vertex triplets (a < b < c) to represent all new triangles.
-   * #TriKey knows indices of the face and points into #ordered_vert_tris, but probe can be done
-   * without #TriKey but directly with a triplet so probe not necessary to be a part of
-   * #ordered_vert_tris. */
-  VectorSet<TriKey,
-            4,
-            DefaultProbingStrategy,
-            FaceHash,
-            FacesEquality,
-            SimpleVectorSetSlot<TriKey, int>>
-      unique_tris(FaceHash{}, FacesEquality{ordered_vert_tris});
+  Array<int> all_tri_to_unique(ordered_vert_tris.size());
+  Vector<int> unique_tri_first_indices;
+  array_utils::group_values_to_indices(ordered_vert_tris.as_span(),
+                                       ordered_vert_tris.index_range(),
+                                       all_tri_to_unique.as_mutable_span(),
+                                       &unique_tri_first_indices);
+  /* Groups starting with a new triangle come first. */
+  const int unique_tri_num = binary_search::first_if(
+      unique_tri_first_indices, [&](const int tri) { return tri >= new_tris_num; });
 
-  /* Could be done parallel using grouping of faces by their lowest vertex and the next linear
-   * deduplication, but right now this is just a sequential hash-set. */
-  for (const int face_i : ordered_vert_tris.index_range()) {
-    const TriKey face_key(face_i, ordered_vert_tris);
-    unique_tris.add(face_key);
-  }
-  const int unique_tri_num = unique_tris.size();
-
-  /* Since currently deduplication is greedy, there is no mix of data of deduplicated triangles,
-   * instead some of them are removed. Priority: Original triangles removed if any of new triangles
-   * are the same. For all new triangles here is direct order dependency. */
-  const IndexMask src_tris_duplicated = tris_in_set(
-      src_tris, src_faces, src_corner_verts, unique_tris, memory);
+  Array<bool> src_tri_is_duplicate(src_faces.size(), NoInitialization());
+  src_tris.foreach_index_optimized<int>(
+      [&](const int face, const int pos) {
+        src_tri_is_duplicate[face] = all_tri_to_unique[new_tris_num + pos] < unique_tri_num;
+      },
+      exec_mode::grain_size(4096));
+  const IndexMask src_tris_duplicated = IndexMask::from_bools(
+      src_tris, src_tri_is_duplicate, memory);
+  all_tri_to_unique = {};
+  ordered_vert_tris = {};
 
   index_mask::ExprBuilder mask_builder;
   const IndexMask unique_src_faces = index_mask::evaluate_expression(
@@ -635,26 +570,23 @@ std::optional<Mesh *> mesh_triangulate(const Mesh &src_mesh,
 
   const bool has_duplicate_faces = unique_tri_num != (ngon_tris_num + quad_tris_num);
 
-  Array<int> dst_tri_to_src_face(unique_tri_num);
-  face_keys_to_face_indices(unique_tris.as_span(), dst_tri_to_src_face.as_mutable_span());
+  /* The source face of every new triangle. */
+  Array<int> dst_tri_to_src_face(new_tris_num);
+  quad_indices_of_tris(quads, dst_tri_to_src_face.as_mutable_span().slice(quad_tris_range));
+  ngon_indices_of_tris(
+      ngons, tris_by_ngon, dst_tri_to_src_face.as_mutable_span().slice(ngon_tris_range));
 
   Array<int3> unique_corner_tris_data;
   if (has_duplicate_faces) {
+    const Span<int> unique_new_tris = unique_tri_first_indices.as_span().take_front(
+        unique_tri_num);
     unique_corner_tris_data.reinitialize(unique_tri_num);
-    array_utils::gather(corner_tris.as_span(),
-                        dst_tri_to_src_face.as_span(),
-                        unique_corner_tris_data.as_mutable_span());
-  }
-
-  {
-    Array<int> src_to_unique_map(ngon_tris_num + quad_tris_num);
-    quad_indices_of_tris(quads, src_to_unique_map.as_mutable_span().slice(quad_tris_range));
-    ngon_indices_of_tris(
-        ngons, tris_by_ngon, src_to_unique_map.as_mutable_span().slice(ngon_tris_range));
-
-    array_utils::gather(src_to_unique_map.as_span(),
-                        dst_tri_to_src_face.as_span(),
-                        dst_tri_to_src_face.as_mutable_span());
+    array_utils::gather(
+        corner_tris.as_span(), unique_new_tris, unique_corner_tris_data.as_mutable_span());
+    Array<int> unique_tri_to_src_face(unique_tri_num);
+    array_utils::gather(
+        dst_tri_to_src_face.as_span(), unique_new_tris, unique_tri_to_src_face.as_mutable_span());
+    dst_tri_to_src_face = std::move(unique_tri_to_src_face);
   }
 
   const Span<int3> unique_corner_tris = has_duplicate_faces ? unique_corner_tris_data.as_span() :

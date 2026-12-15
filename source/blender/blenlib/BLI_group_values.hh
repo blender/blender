@@ -214,7 +214,7 @@ BLI_NOINLINE_NOCLONE int group_values_to_indices_parallel(const Span<T> values,
  * lookup table used for dense integer IDs. Large inputs are processed in parallel, the result
  * does not depend on the number of threads.
  *
- * \param mask: A selection for prrocessed values of #src.
+ * \param mask: A selection for processed values of #src.
  * \param r_group_indices: Per element, the index of the (compressed/not sparse) unique element.
  * \param r_first_indices: Optional. Per group (unique element), the first input with the value.
  * \return The number of groups (unique elements).
