@@ -268,6 +268,41 @@ gpu::VertBufPtr extract_attribute(const MeshRenderData &mr,
   return extract_attribute_data(mr, cache, attr, attribute_vbo_format(mr, name, type));
 }
 
+/**
+ * Edge attributes are not interpolated. Like CPU subdivision, subdivided edges along base mesh
+ * edges use the base edge's value, and edges inside base mesh faces use the default value.
+ */
+static gpu::VertBufPtr gather_edge_to_subdiv_corners(const MeshRenderData &mr,
+                                                     const DRWSubdivCache &subdiv_cache,
+                                                     const bke::AttrType type,
+                                                     gpu::VertBuf &coarse_vbo,
+                                                     const GPUVertFormat &format)
+{
+  gpu::VertBufPtr vbo = vbo_create(format, subdiv_cache.num_subdiv_loops);
+  const Span<int> corner_edges(subdiv_cache.subdiv_loop_subdiv_edge_index,
+                               subdiv_cache.num_subdiv_loops);
+  const int edges_per_base_edge = subdiv_cache.resolution - 1;
+  const int base_edge_edges_num = mr.edges_num * edges_per_base_edge;
+
+  bke::attribute_math::to_static_type(type, [&]<typename T>() {
+    using Converter = AttributeConverter<T>;
+    using VBOType = typename Converter::VBOType;
+    if constexpr (!std::is_void_v<VBOType>) {
+      const Span<VBOType> src = coarse_vbo.data<VBOType>();
+      MutableSpan<VBOType> dst = vbo->data<VBOType>();
+      const VBOType default_value = Converter::convert(
+          *static_cast<const T *>(CPPType::get<T>().default_value()));
+      threading::parallel_for(corner_edges.index_range(), 8192, [&](const IndexRange range) {
+        for (const int i : range) {
+          const int edge = corner_edges[i];
+          dst[i] = edge < base_edge_edges_num ? src[edge / edges_per_base_edge] : default_value;
+        }
+      });
+    }
+  });
+  return vbo;
+}
+
 gpu::VertBufPtr extract_attribute_subdiv(const MeshRenderData &mr,
                                          MeshBufferCache &cache,
                                          const DRWSubdivCache &subdiv_cache,
@@ -285,6 +320,12 @@ gpu::VertBufPtr extract_attribute_subdiv(const MeshRenderData &mr,
       return {};
     }
     type = attr.type;
+    if (attr.domain == bke::AttrDomain::Edge) {
+      const GPUVertFormat format = attribute_vbo_format(mr, name, type);
+      gpu::VertBufPtr edge_vbo = vbo_create(format, mr.edges_num);
+      extract_data_bmesh<AttributeConverter>(mr, attr, *edge_vbo);
+      return gather_edge_to_subdiv_corners(mr, subdiv_cache, type, *edge_vbo, format);
+    }
     coarse_vbo = extract_attribute_data<SubdivAttributeConverter>(
         mr, cache, attr, init_format_for_attribute(type, "data"));
   }
@@ -295,6 +336,12 @@ gpu::VertBufPtr extract_attribute_subdiv(const MeshRenderData &mr,
       return {};
     }
     type = bke::cpp_type_to_attribute_type(attr.varray.type());
+    if (attr.domain == bke::AttrDomain::Edge) {
+      const GPUVertFormat format = attribute_vbo_format(mr, name, type);
+      gpu::VertBufPtr edge_vbo = vbo_create(format, mr.edges_num);
+      extract_data_mesh<AttributeConverter>(GVArraySpan(*attr), *edge_vbo);
+      return gather_edge_to_subdiv_corners(mr, subdiv_cache, type, *edge_vbo, format);
+    }
     coarse_vbo = extract_attribute_data<SubdivAttributeConverter>(
         mr, cache, attr, init_format_for_attribute(type, "data"));
   }
