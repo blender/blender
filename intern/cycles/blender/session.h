@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "device/device.h"
 
 #include "scene/scene.h"
@@ -152,7 +154,8 @@ class BlenderSession {
 
   struct {
     thread_mutex mutex;
-    int last_pass_index = -1;
+    /* Name of the displayed pass, unset when it needs to be updated. */
+    std::optional<string> last_pass_name;
   } draw_state_;
 
   /* NOTE: The BlenderSession references the display driver. */
