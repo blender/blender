@@ -1,7 +1,7 @@
 ==== Meshes: 4
 - Mesh 'DiffuseAlphaOnly' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'UVMap' FLOAT2 CORNER
     - (0.000, 0.000)
     - (1.000, 0.000)
@@ -17,7 +17,7 @@
 
 - Mesh 'SameImageTransparency' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'UVMap' FLOAT2 CORNER
     - (0.000, 0.000)
     - (1.000, 0.000)
@@ -33,7 +33,7 @@
 
 - Mesh 'SeparateTransparencyFactor' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'UVMap' FLOAT2 CORNER
     - (0.000, 0.000)
     - (1.000, 0.000)
@@ -49,7 +49,7 @@
 
 - Mesh 'SeparateTransparentColor' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'UVMap' FLOAT2 CORNER
     - (0.000, 0.000)
     - (1.000, 0.000)

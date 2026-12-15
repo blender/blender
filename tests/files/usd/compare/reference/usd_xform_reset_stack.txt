@@ -1,7 +1,7 @@
 ==== Meshes: 5
 - Mesh 'animated_reset_mesh' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -11,7 +11,7 @@
 
 - Mesh 'inherit_mesh' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -21,7 +21,7 @@
 
 - Mesh 'reset_mesh' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -31,7 +31,7 @@
 
 - Mesh 'reset_xform_mesh' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -41,7 +41,7 @@
 
 - Mesh 'single_reset_mesh' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT

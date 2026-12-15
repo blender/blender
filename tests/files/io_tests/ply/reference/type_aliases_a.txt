@@ -1,7 +1,7 @@
 ==== Meshes: 1
 - Mesh 'type_aliases_a' vtx:4 face:1 loop:4 edge:4
     - 0 1 2 3 
-    - 0/3 0/1 1/2 2/3 
+    - 0/1 1/2 2/3 0/3 
   - attr 'Col' FLOAT_COLOR POINT
     - (0.716, 0.007, 0.007, 1.000)
     - (0.021, 0.352, 0.021, 1.000)

@@ -1,7 +1,7 @@
 ==== Meshes: 3
 - Mesh 'materials' vtx:8 face:6 loop:24 edge:12
     - 3 2 1 0 0 ... 0 4 5 6 7 
-    - 0/3 2/3 1/2 0/1 0/4 ... 2/6 5/6 3/7 6/7 4/7 
+    - 2/3 1/2 0/1 0/3 1/5 ... 5/6 2/6 3/7 6/7 4/7 
   - attr 'material_index' INT FACE
     - 0 1 2 3 3 3 
   - attr 'position' FLOAT_VECTOR POINT
@@ -19,7 +19,7 @@
 
 - Mesh 'ObjMtlAfter' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -33,7 +33,7 @@
 
 - Mesh 'ObjMtlBefore' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT

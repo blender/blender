@@ -7,7 +7,9 @@
 #include "testing/testing.h"
 
 #include "BLI_array_utils.hh"
+#include "BLI_group_values.hh"
 #include "BLI_map.hh"
+#include "BLI_math_vector_types.hh"
 #include "BLI_vector_set.hh"
 #include "BLI_virtual_array.hh"
 
@@ -152,6 +154,52 @@ TEST(array_utils, GroupIdsToIndicesLarge)
   group_ids_to_indices_test(dense_ids, mask);
   group_ids_to_indices_test(sparse_ids, IndexMask(sparse_ids.size()));
   group_ids_to_indices_test(sparse_ids, mask);
+}
+
+template<typename T>
+static void group_values_to_indices_test(const Span<T> values, const IndexMask &mask)
+{
+  /* Compare with the simpler #VectorSet implementation. */
+  VectorSet<T> expected_values;
+  Vector<int> expected_first_indices;
+  Vector<int> expected_group_indices;
+  mask.foreach_index([&](const int i) {
+    if (expected_values.add(values[i])) {
+      expected_first_indices.append(i);
+    }
+    expected_group_indices.append(expected_values.index_of(values[i]));
+  });
+
+  Array<int> group_indices(mask.size());
+  Vector<int> first_indices;
+  const int groups_num = array_utils::group_values_to_indices(
+      values, mask, group_indices, &first_indices);
+  EXPECT_EQ(groups_num, expected_values.size());
+  EXPECT_EQ(first_indices.as_span(), expected_first_indices.as_span());
+  EXPECT_EQ(group_indices.as_span(), expected_group_indices.as_span());
+  Array<int> group_indices_only(mask.size());
+  EXPECT_EQ(array_utils::group_values_to_indices(values, mask, group_indices_only), groups_num);
+  EXPECT_EQ(group_indices_only.as_span(), expected_group_indices.as_span());
+}
+
+TEST(array_utils, GroupValuesToIndicesSmall)
+{
+  const std::array values{float2(1, 2), float2(0, 0), float2(1, 2), float2(-0.0f, 0), float2(3)};
+  group_values_to_indices_test<float2>(values, IndexMask(values.size()));
+}
+
+TEST(array_utils, GroupValuesToIndicesLarge)
+{
+  Array<float3> values(200000);
+  for (const int i : values.index_range()) {
+    const int value = (i * 7919) % 30011;
+    values[i] = float3(float(value % 7), float(value / 7), value % 2 ? 0.0f : -0.0f);
+  }
+  IndexMaskMemory memory;
+  const IndexMask mask = IndexMask::from_predicate(
+      values.index_range(), memory, [](const int i) { return i % 3 != 0; });
+  group_values_to_indices_test<float3>(values, IndexMask(values.size()));
+  group_values_to_indices_test<float3>(values, mask);
 }
 
 static void map_ids_to_indices_test(const Span<int> src_ids, const Span<int> dst_ids)

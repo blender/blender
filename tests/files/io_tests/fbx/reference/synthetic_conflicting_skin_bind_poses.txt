@@ -1,7 +1,7 @@
 ==== Meshes: 2
 - Mesh 'FirstMesh' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'custom_normal' INT16_2D CORNER
     - (16384, 0)
     - (16384, -14043)
@@ -21,7 +21,7 @@
 
 - Mesh 'SecondMesh' vtx:3 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'position' FLOAT_VECTOR POINT
     - (0.000, 0.000, 0.000)
     - (1.000, 0.000, 0.000)

@@ -1,7 +1,7 @@
 ==== Meshes: 1
 - Mesh 'normals_attribute_should_not_be_present' vtx:4 face:1 loop:4 edge:4
     - 0 1 3 2 
-    - 0/2 0/1 1/3 2/3 
+    - 0/1 1/3 2/3 0/2 
   - attr 'custom_normal' INT16_2D CORNER
     - (32767, -21845)
     - (32767, 32767)

@@ -1,7 +1,7 @@
 ==== Meshes: 6
 - Mesh 'Box' vtx:4 face:1 loop:4 edge:4
     - 0 2 3 1 
-    - 0/1 0/2 2/3 1/3 
+    - 0/2 2/3 1/3 0/1 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -14,7 +14,7 @@
 
 - Mesh 'BoxOne' vtx:4 face:1 loop:4 edge:4
     - 2 0 1 3 
-    - 2/3 0/2 0/1 1/3 
+    - 0/2 0/1 1/3 2/3 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -27,7 +27,7 @@
 
 - Mesh 'BoxTwo' vtx:6 face:2 loop:8 edge:7
     - 1 0 4 5 5 4 2 3 
-    - 1/5 0/1 0/4 4/5 3/5 2/4 2/3 
+    - 0/1 0/4 4/5 1/5 2/4 2/3 3/5 
   - attr 'material_index' INT FACE
     - 0 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -42,7 +42,7 @@
 
 - Mesh 'BoxTwo.001' vtx:6 face:2 loop:8 edge:7
     - 1 0 2 3 5 4 0 1 
-    - 1/3 0/1 0/2 2/3 1/5 4/5 0/4 
+    - 0/1 0/2 2/3 1/3 4/5 0/4 1/5 
   - attr 'material_index' INT FACE
     - 0 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -57,7 +57,7 @@
 
 - Mesh 'PyrBottom' vtx:4 face:1 loop:4 edge:4
     - 0 1 2 3 
-    - 0/3 0/1 1/2 2/3 
+    - 0/1 1/2 2/3 0/3 
   - attr 'material_index' INT FACE
     - 0 
   - attr 'position' FLOAT_VECTOR POINT
@@ -70,7 +70,7 @@
 
 - Mesh 'PyrSides' vtx:5 face:4 loop:12 edge:8
     - 0 1 4 1 2 ... 3 4 3 0 4 
-    - 0/4 0/1 1/4 1/2 2/4 2/3 3/4 0/3 
+    - 0/1 1/4 0/4 1/2 2/4 2/3 3/4 0/3 
   - attr 'material_index' INT FACE
     - 0 0 0 0 
   - attr 'position' FLOAT_VECTOR POINT

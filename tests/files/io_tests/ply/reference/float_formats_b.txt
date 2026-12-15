@@ -1,7 +1,7 @@
 ==== Meshes: 1
 - Mesh 'float_formats_b' vtx:4 face:1 loop:4 edge:4
     - 0 1 2 3 
-    - 0/3 0/1 1/2 2/3 
+    - 0/1 1/2 2/3 0/3 
   - attr 'Col' FLOAT_COLOR POINT
     - (0.214, 0.000, 0.051, 1.000)
     - (0.000, 0.441, 0.015, 1.000)

@@ -251,6 +251,7 @@ set(SRC
   BLI_generic_virtual_array.hh
   BLI_generic_virtual_vector_array.hh
   BLI_ghash.hh
+  BLI_group_values.hh
   BLI_gsqueue.hh
   BLI_hash.hh
   BLI_hash_c.hh

@@ -1,7 +1,7 @@
 ==== Meshes: 3
 - Mesh 'o1' vtx:4 face:1 loop:4 edge:4
     - 0 1 3 2 
-    - 0/2 0/1 1/3 2/3 
+    - 0/1 1/3 2/3 0/2 
   - attr 'custom_normal' INT16_2D CORNER
     - (0, 0)
     - (0, 0)
@@ -35,7 +35,7 @@
 
 - Mesh 'o2' vtx:4 face:1 loop:4 edge:4
     - 0 1 3 2 
-    - 0/2 0/1 1/3 2/3 
+    - 0/1 1/3 2/3 0/2 
   - attr 'custom_normal' INT16_2D CORNER
     - (0, 0)
     - (0, 0)
@@ -69,7 +69,7 @@
 
 - Mesh 'o3' vtx:4 face:1 loop:4 edge:4
     - 0 1 3 2 
-    - 0/2 0/1 1/3 2/3 
+    - 0/1 1/3 2/3 0/2 
   - attr 'custom_normal' INT16_2D CORNER
     - (0, 0)
     - (0, 0)

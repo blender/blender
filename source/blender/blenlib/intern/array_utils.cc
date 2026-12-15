@@ -17,9 +17,9 @@
 #include "BLI_bounds.hh"
 #include "BLI_bytes_type_common.hh"
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_group_values.hh"
 #include "BLI_map.hh"
 #include "BLI_threads.hh"
-#include "BLI_vector_set.hh"
 
 #include "PRF_profile.hh"
 
@@ -531,21 +531,7 @@ int group_ids_to_indices(const Span<int> ids,
         ids, mask, *id_bounds, r_group_indices, r_first_indices);
   }
 
-  using IdSet = VectorSet<int,
-                          4,
-                          DefaultProbingStrategy,
-                          DefaultHash<int>,
-                          DefaultEquality<int>,
-                          SimpleVectorSetSlot<int, int>>;
-  IdSet unique_ids;
-  mask.foreach_index_optimized<int>([&](const int i, const int pos) {
-    const int group = unique_ids.index_of_or_add(ids[i]);
-    if (r_first_indices && group == r_first_indices->size()) {
-      r_first_indices->append(i);
-    }
-    r_group_indices[pos] = group;
-  });
-  return unique_ids.size();
+  return group_values_to_indices(ids, mask, r_group_indices, r_first_indices);
 }
 
 /** Smaller map slot for integers that are not negative. */

@@ -1,7 +1,7 @@
 ==== Meshes: 1
 - Mesh 'malformed_face_indices' vtx:4 face:1 loop:3 edge:3
     - 0 1 2 
-    - 0/2 0/1 1/2 
+    - 0/1 1/2 0/2 
   - attr 'UVMap' FLOAT2 CORNER
     - (0.100, 0.200)
     - (0.300, 0.400)
