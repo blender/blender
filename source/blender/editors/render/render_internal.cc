@@ -280,6 +280,7 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   }
 
   RE_SetReports(re, nullptr);
+  BKE_render_slots_end_render(scene);
 
   ED_render_view3d_auto_pause(mainp, false);
 
@@ -699,6 +700,7 @@ static void render_endjob(void *rjv)
 
   /* XXX render stability hack */
   G.is_rendering = false;
+  BKE_render_slots_end_render(rj->scene);
   WM_main_add_notifier(NC_SCENE | ND_RENDER_RESULT, nullptr);
   DEG_id_tag_update(&rj->scene->id, ID_RECALC_COMPOSITOR);
 

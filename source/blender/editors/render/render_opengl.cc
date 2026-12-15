@@ -939,6 +939,7 @@ static void screen_opengl_render_end(OGLRender *oglrender)
 
   WM_main_add_notifier(NC_SCENE | ND_RENDER_RESULT, oglrender->scene);
   G.is_rendering = false;
+  BKE_render_slots_end_render(oglrender->scene);
   oglrender->ended = true;
 }
 

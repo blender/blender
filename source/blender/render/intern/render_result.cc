@@ -19,6 +19,7 @@
 #include "BLI_memory_utils.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_rect.hh"
+#include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
@@ -1306,6 +1307,9 @@ RenderResult *RE_DuplicateRenderResult(RenderResult *rr)
 {
   RenderResult *new_rr = MEM_new<RenderResult>("new duplicated render result", *rr);
   new_rr->next = new_rr->prev = nullptr;
+  new_rr->user_counter = 0;
+  new_rr->text = rr->text ? BLI_strdup(rr->text) : nullptr;
+  new_rr->error = rr->error ? BLI_strdup(rr->error) : nullptr;
   new_rr->layers.first_ = new_rr->layers.last_ = nullptr;
   new_rr->views.first_ = new_rr->views.last_ = nullptr;
   for (RenderLayer &rl : rr->layers) {

@@ -76,10 +76,17 @@ RenderSlotStatus BKE_render_slot_status(Scene *scene, int slot);
 
 /**
  * Call before rendering, to render into a new slot and display it. The last render is
- * moved out of the renderer into a cache file, if previous renders are kept. This file
- * is written on the main thread, delaying the start of the render.
+ * moved out of the renderer into a cache file, unless it is not kept. Usually the file
+ * was already written in the background after the render.
  */
 void BKE_render_slots_begin_render(Scene *scene);
+/**
+ * Call after rendering. If the slot is kept, the render is written to a cache file in the
+ * background, ready for the next render.
+ */
+void BKE_render_slots_end_render(Scene *scene);
+/** Wait for cache files being written in the background, before exit. */
+void BKE_render_slots_exit();
 
 /** Remove previous render slots beyond the number to keep, after changing it. */
 void BKE_render_slots_keep_previous_update(Scene *scene);

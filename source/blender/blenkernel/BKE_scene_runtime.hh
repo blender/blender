@@ -60,6 +60,8 @@ class SequencerRuntime {
   ~SequencerRuntime();
 };
 
+struct RenderSlotCacheWrite;
+
 /* Render slots shown in the Render Viewer, see #BKE_render_slots.hh. */
 class RenderSlots {
  public:
@@ -67,6 +69,8 @@ class RenderSlots {
   int active = 0;
   /* The renderer holds the result of the active slot, for render threads to test. */
   std::atomic<bool> active_in_renderer = false;
+  /* Cache file of the renderer's result, written in the background. */
+  std::shared_ptr<RenderSlotCacheWrite> renderer_cache_write;
   /* Lock for reading pass pixels of cached slots on demand. */
   Mutex read_pass_buffer_mutex;
 

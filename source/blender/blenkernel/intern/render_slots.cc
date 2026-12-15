@@ -7,14 +7,20 @@
  */
 
 #include <atomic>
+#include <condition_variable>
 #include <fmt/format.h>
+#include <mutex>
+
+#include "MEM_guardedalloc.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_listbase.hh"
+#include "BLI_memory_utils.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
+#include "BLI_task_c.hh"
 
 #include "BLT_translation.hh"
 
@@ -75,11 +81,16 @@ static RenderSlot *slot_last_render(Scene *scene)
 /** \name Cache Files
  * \{ */
 
-static void slot_cache_filepath(const RenderSlot &slot, MutableCStr r_filepath)
+static void cache_filepath(const int cache_id, MutableCStr r_filepath)
 {
   char filename[32];
-  SNPRINTF(filename, "%d.exr", slot.cache_id);
+  SNPRINTF(filename, "%d.exr", cache_id);
   BLI_path_join(r_filepath, BKE_tempdir_session(), "render_slots", filename);
+}
+
+static void slot_cache_filepath(const RenderSlot &slot, MutableCStr r_filepath)
+{
+  cache_filepath(slot.cache_id, r_filepath);
 }
 
 /* Unique in the session, as files of scenes that were freed may remain until undo. */
@@ -89,18 +100,15 @@ static int cache_id_new()
   return ++last_cache_id;
 }
 
-/* Write the render result to a new cache file of the slot. */
-static void slot_cache_write(RenderSlot &slot, const RenderResult &rr)
+/* Nothing to write for a render cancelled before it had pixels. */
+static bool result_has_pixels(const RenderResult &rr)
 {
-  /* Nothing to write for a render cancelled before it had pixels. */
-  if (rr.rectx <= 0 || rr.recty <= 0 || (!rr.passes_allocated && !rr.layers.is_empty())) {
-    return;
-  }
+  return rr.rectx > 0 && rr.recty > 0 && (rr.passes_allocated || rr.layers.is_empty());
+}
 
-  slot.cache_id = cache_id_new();
-
-  char filepath[FILE_MAX];
-  slot_cache_filepath(slot, filepath);
+/* Write the render result to a cache file. Thread-safe. */
+static bool cache_write(const char *filepath, const RenderResult &rr)
+{
   BLI_file_ensure_parent_dir_exists(filepath);
 
   ImageFormatData format;
@@ -109,27 +117,64 @@ static void slot_cache_write(RenderSlot &slot, const RenderResult &rr)
   BKE_image_format_free(&format);
   if (!ok) {
     CLOG_WARN(&LOG, "Failed to write render slot cache \"%s\"", filepath);
-    return;
   }
+  return ok;
+}
 
+static void cache_delete(const int cache_id)
+{
+  char filepath[FILE_MAX];
+  cache_filepath(cache_id, filepath);
+  BLI_delete(filepath, false, false);
+}
+
+/* Copy a cache file to a new one, returning its id, or 0 on failure. */
+static int cache_copy(const int src_cache_id)
+{
+  char src_filepath[FILE_MAX];
+  cache_filepath(src_cache_id, src_filepath);
+
+  const int dst_cache_id = cache_id_new();
+  char dst_filepath[FILE_MAX];
+  cache_filepath(dst_cache_id, dst_filepath);
+
+  if (BLI_copy(src_filepath, dst_filepath) != 0) {
+    CLOG_WARN(&LOG, "Failed to copy render slot cache \"%s\"", src_filepath);
+    return 0;
+  }
+  return dst_cache_id;
+}
+
+/* Make the cache file the slot's, with the render result written to it. */
+static void slot_cache_set(RenderSlot &slot, const int cache_id, const RenderResult &rr)
+{
+  slot.cache_id = cache_id;
   slot.flag |= RENDER_SLOT_CACHED;
   slot.cache_frame = rr.framenr;
   slot.text = rr.text ? BLI_strdup(rr.text) : nullptr;
   slot.stamp_data = BKE_stamp_data_copy(rr.stamp_data);
 }
 
+/* Write the render result to a new cache file of the slot. */
+static void slot_cache_write(RenderSlot &slot, const RenderResult &rr)
+{
+  if (!result_has_pixels(rr)) {
+    return;
+  }
+
+  const int cache_id = cache_id_new();
+  char filepath[FILE_MAX];
+  cache_filepath(cache_id, filepath);
+  if (cache_write(filepath, rr)) {
+    slot_cache_set(slot, cache_id, rr);
+  }
+}
+
 /* Copy the cache file of the slot to a new cache file of another slot. */
 static void slot_cache_copy(const RenderSlot &src, RenderSlot &dst)
 {
-  char src_filepath[FILE_MAX];
-  slot_cache_filepath(src, src_filepath);
-
-  dst.cache_id = cache_id_new();
-  char dst_filepath[FILE_MAX];
-  slot_cache_filepath(dst, dst_filepath);
-
-  if (BLI_copy(src_filepath, dst_filepath) != 0) {
-    CLOG_WARN(&LOG, "Failed to copy render slot cache \"%s\"", src_filepath);
+  dst.cache_id = cache_copy(src.cache_id);
+  if (dst.cache_id == 0) {
     return;
   }
 
@@ -168,9 +213,7 @@ static void slot_free_data(RenderSlot &slot)
   }
 
   if (slot.flag & RENDER_SLOT_CACHED) {
-    char filepath[FILE_MAX];
-    slot_cache_filepath(slot, filepath);
-    BLI_delete(filepath, false, false);
+    cache_delete(slot.cache_id);
     slot.flag &= ~RENDER_SLOT_CACHED;
   }
 
@@ -182,11 +225,113 @@ static void slot_free_data(RenderSlot &slot)
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Background Cache Writes
+ *
+ * After rendering, the renderer's result of a kept slot is written in the background, so the next
+ * render can move it out of the renderer without writing it.
+ * \{ */
+
+namespace bke {
+
+struct RenderSlotCacheWrite {
+  int cache_id = 0;
+  /* Path of the cache file, the temporary directory is not thread-safe to query. */
+  std::string filepath;
+  /* #RenderResult::layers_version of the written result. */
+  uint64_t layers_version = 0;
+  /* Copy sharing the pixels of the original render result. */
+  RenderResult *rr = nullptr;
+
+  std::mutex mutex;
+  std::condition_variable done_condition;
+  bool done = false;
+  bool ok = false;
+  /* The file is not needed anymore, delete it once written. */
+  bool discarded = false;
+};
+
+}  // namespace bke
+
+using CacheWritePtr = std::shared_ptr<bke::RenderSlotCacheWrite>;
+
+static TaskPool *cache_write_pool = nullptr;
+/* Skip writes that did not start yet, on exit. */
+static std::atomic<bool> cache_write_cancel = false;
+
+static void cache_write_task(TaskPool * /*pool*/, void *task_data)
+{
+  bke::RenderSlotCacheWrite &write = **static_cast<CacheWritePtr *>(task_data);
+
+  bool discarded;
+  {
+    std::scoped_lock lock(write.mutex);
+    discarded = write.discarded;
+  }
+
+  const bool ok = !discarded && !cache_write_cancel &&
+                  cache_write(write.filepath.c_str(), *write.rr);
+  RE_FreeRenderResult(write.rr);
+  write.rr = nullptr;
+
+  std::scoped_lock lock(write.mutex);
+  write.done = true;
+  write.ok = ok;
+  if (write.discarded && ok) {
+    BLI_delete(write.filepath.c_str(), false, false);
+  }
+  write.done_condition.notify_all();
+}
+
+static void cache_write_task_free(TaskPool * /*pool*/, void *task_data)
+{
+  MEM_delete(static_cast<CacheWritePtr *>(task_data));
+}
+
+/* Wait for the background write, returning whether the file was written. */
+static bool cache_write_wait(bke::RenderSlotCacheWrite &write)
+{
+  std::unique_lock lock(write.mutex);
+  write.done_condition.wait(lock, [&]() { return write.done; });
+  return write.ok;
+}
+
+/* Discard the background write. Its file is deleted, now or once written. */
+static void cache_write_discard(CacheWritePtr &write)
+{
+  if (!write) {
+    return;
+  }
+
+  {
+    std::scoped_lock lock(write->mutex);
+    write->discarded = true;
+    if (write->done && write->ok) {
+      BLI_delete(write->filepath.c_str(), false, false);
+    }
+  }
+  write.reset();
+}
+
+void BKE_render_slots_exit()
+{
+  if (cache_write_pool == nullptr) {
+    return;
+  }
+  cache_write_cancel = true;
+  BLI_task_pool_work_and_wait(cache_write_pool);
+  BLI_task_pool_free(cache_write_pool);
+  cache_write_pool = nullptr;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Slots
  * \{ */
 
 bke::RenderSlots::~RenderSlots()
 {
+  cache_write_discard(this->renderer_cache_write);
   for (RenderSlot &slot : this->list) {
     slot_free_data(slot);
   }
@@ -198,6 +343,41 @@ void bke::RenderSlots::swap(RenderSlots &other)
   std::swap(this->list, other.list);
   std::swap(this->active, other.active);
   this->active_in_renderer = other.active_in_renderer.exchange(this->active_in_renderer);
+  std::swap(this->renderer_cache_write, other.renderer_cache_write);
+}
+
+/* Test if the render of the slot is kept when the next render starts. */
+static bool slot_is_kept(const Scene *scene, const RenderSlot &slot)
+{
+  return (slot.flag & RENDER_SLOT_SNAPSHOT) || scene->render_keep_previous > 0;
+}
+
+/* Write the renderer's result to a new cache file of the slot. If the background write is up to
+ * date, its file is moved into the slot or copied. */
+static void slot_cache_write_from_renderer(Scene *scene, RenderSlot &slot, const bool move)
+{
+  Render *re = RE_GetSceneRender(scene);
+  const RenderResult *rr = RE_AcquireResultRead(re);
+  BLI_SCOPED_DEFER([&]() { RE_ReleaseResult(re); });
+  if (rr == nullptr) {
+    return;
+  }
+
+  CacheWritePtr &write = scene->runtime->render_slots.renderer_cache_write;
+  if (!write || write->layers_version != rr->layers_version || !cache_write_wait(*write)) {
+    slot_cache_write(slot, *rr);
+    return;
+  }
+
+  if (move) {
+    slot_cache_set(slot, write->cache_id, *rr);
+    write.reset();
+    return;
+  }
+
+  if (const int cache_id = cache_copy(write->cache_id)) {
+    slot_cache_set(slot, cache_id, *rr);
+  }
 }
 
 /* Add a last render slot, making the previous one the newest previous render. */
@@ -467,6 +647,7 @@ static void slot_remove(Scene *scene, RenderSlot *slot)
 
   if (slot->flag & RENDER_SLOT_IN_RENDERER) {
     RE_ClearResult(RE_GetSceneRender(scene));
+    cache_write_discard(scene->runtime->render_slots.renderer_cache_write);
   }
 
   /* Display the next older slot, or else the newer one. */
@@ -525,22 +706,17 @@ void BKE_render_slots_begin_render(Scene *scene)
 {
   BKE_render_slots_ensure(scene);
 
-  Render *re = RE_GetSceneRender(scene);
   RenderSlot *last_slot = slot_find_flag(scene, RENDER_SLOT_IN_RENDERER);
 
   /* Move the last render out of the renderer into a cache file. The new render replaces it in the
-   * renderer.
-   *
-   * TODO: The file is written on the main thread, delaying the start of the render. */
+   * renderer. */
   if (last_slot) {
-    const bool keep = (last_slot->flag & RENDER_SLOT_SNAPSHOT) || scene->render_keep_previous > 0;
-    const RenderResult *rr = RE_AcquireResultRead(re);
-    if (rr && keep) {
-      slot_cache_write(*last_slot, *rr);
+    if (slot_is_kept(scene, *last_slot)) {
+      slot_cache_write_from_renderer(scene, *last_slot, true);
     }
-    RE_ReleaseResult(re);
     last_slot->flag &= ~RENDER_SLOT_IN_RENDERER;
   }
+  cache_write_discard(scene->runtime->render_slots.renderer_cache_write);
 
   RenderSlot *target_slot = slot_for_still_render(scene);
   target_slot->flag |= RENDER_SLOT_IN_RENDERER;
@@ -550,11 +726,62 @@ void BKE_render_slots_begin_render(Scene *scene)
   slots_update_names(scene);
 }
 
+/* Write the last renders result asynchronously in the background. */
+static void renderer_cache_write_start(Scene *scene)
+{
+  /* Not while rendering, as the result is incomplete. */
+  if (G.is_rendering) {
+    return;
+  }
+
+  const RenderSlot *slot = slot_find_flag(scene, RENDER_SLOT_IN_RENDERER);
+  if (slot == nullptr || !slot_is_kept(scene, *slot)) {
+    return;
+  }
+
+  Render *re = RE_GetSceneRender(scene);
+  RenderResult *rr = RE_AcquireResultRead(re);
+  BLI_SCOPED_DEFER([&]() { RE_ReleaseResult(re); });
+  if (rr == nullptr || !result_has_pixels(*rr)) {
+    return;
+  }
+
+  CacheWritePtr &write = scene->runtime->render_slots.renderer_cache_write;
+  if (write && write->layers_version == rr->layers_version) {
+    return;
+  }
+
+  /* Make a copy of the render result with implicit sharing. */
+  cache_write_discard(write);
+  write = std::make_shared<bke::RenderSlotCacheWrite>();
+  write->cache_id = cache_id_new();
+  char filepath[FILE_MAX];
+  cache_filepath(write->cache_id, filepath);
+  write->filepath = filepath;
+  write->layers_version = rr->layers_version;
+  write->rr = RE_DuplicateRenderResult(rr);
+
+  if (cache_write_pool == nullptr) {
+    cache_write_pool = BLI_task_pool_create_background(nullptr, TASK_PRIORITY_LOW);
+  }
+  BLI_task_pool_push(cache_write_pool,
+                     cache_write_task,
+                     MEM_new<CacheWritePtr>(__func__, write),
+                     true,
+                     cache_write_task_free);
+}
+
 void BKE_render_slots_keep_previous_update(Scene *scene)
 {
   BKE_render_slots_ensure(scene);
   slots_prune(scene);
   slots_update_names(scene);
+  renderer_cache_write_start(scene);
+}
+
+void BKE_render_slots_end_render(Scene *scene)
+{
+  renderer_cache_write_start(scene);
 }
 
 bool BKE_render_slot_can_snapshot(Scene *scene, const int slot)
@@ -589,11 +816,7 @@ bool BKE_render_slot_snapshot(Scene *scene, const int slot)
   /* The last render is always kept, so copy its render from the renderer or the cache file. */
   RenderSlot *snapshot = slot_snapshot_add(scene, nullptr);
   if (render_slot.flag & RENDER_SLOT_IN_RENDERER) {
-    Render *re = RE_GetSceneRender(scene);
-    if (const RenderResult *rr = RE_AcquireResultRead(re)) {
-      slot_cache_write(*snapshot, *rr);
-    }
-    RE_ReleaseResult(re);
+    slot_cache_write_from_renderer(scene, *snapshot, false);
   }
   else if (render_slot.flag & RENDER_SLOT_CACHED) {
     slot_cache_copy(render_slot, *snapshot);
@@ -644,6 +867,7 @@ bool BKE_render_slot_clear(Scene *scene, const int slot)
       return false;
     }
     RE_ClearResult(re);
+    cache_write_discard(scene->runtime->render_slots.renderer_cache_write);
     return true;
   }
 

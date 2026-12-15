@@ -102,7 +102,10 @@ struct RenderLayer {
 struct RenderResult {
   struct RenderResult *next = nullptr, *prev = nullptr;
 
-  /** Incremented when layers or passes are added or removed, to sync to the #Image. */
+  /**
+   * Changed when layers or passes are added or removed, to sync to the #Image. Unique among all
+   * render results, to detect a result was replaced.
+   */
   uint64_t layers_version = 0;
 
   /* The number of users of this render result. Default value is 0. The result is freed when
