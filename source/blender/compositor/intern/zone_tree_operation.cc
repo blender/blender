@@ -63,27 +63,10 @@ ZoneTreeOperation::ZoneTreeOperation(Context &context,
   }
 }
 
-/* Get the results associated with sockets in the zone prior to its evaluation. */
-static Result *get_zone_result_for_socket(ZoneTreeOperation &operation,
-                                          const bke::bNodeTreeZone &zone,
-                                          const bNodeSocket &socket)
-{
-  if (zone.input_node() == &socket.owner_node()) {
-    return &operation.get_input(socket.identifier);
-  }
-  if (zone.output_node() == &socket.owner_node()) {
-    return &operation.get_result(socket.identifier);
-  }
-  return nullptr;
-}
-
 void ZoneTreeOperation::execute()
 {
-  auto socket_result_fn = [&](const bNodeSocket &socket) {
-    return get_zone_result_for_socket(*this, zone_, socket);
-  };
   const Schedule schedule = compute_schedule(
-      this->context(), *zone_.owner->tree, compute_context_, socket_result_fn, &zone_);
+      this->context(), *zone_.owner->tree, compute_context_, *this, &zone_);
   NodeTreeEvaluator node_tree_evaluator(this->context(), schedule, *this, compute_context_);
   node_tree_evaluator.evaluate();
 
