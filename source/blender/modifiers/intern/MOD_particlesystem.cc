@@ -20,6 +20,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_mesh.hh"
 #include "BKE_mesh_legacy_convert.hh"
+#include "BKE_mesh_wrapper.hh"
 #include "BKE_modifier.hh"
 #include "BKE_particle.h"
 
@@ -136,10 +137,13 @@ static void deform_verts(ModifierData *md,
     }
   }
 
-  /* make new mesh */
-  psmd->mesh_final = BKE_mesh_copy_for_eval(*mesh);
-  psmd->mesh_final->vert_positions_for_write().copy_from(positions);
-  psmd->mesh_final->tag_positions_changed();
+  /* Make a new mesh, with subdivision included. */
+  const Mesh *mesh_subdiv = BKE_mesh_wrapper_ensure_subdivision(mesh);
+  psmd->mesh_final = BKE_mesh_copy_for_eval(*mesh_subdiv);
+  if (mesh_subdiv == mesh) {
+    psmd->mesh_final->vert_positions_for_write().copy_from(positions);
+    psmd->mesh_final->tag_positions_changed();
+  }
 
   BKE_mesh_tessface_ensure(psmd->mesh_final);
 

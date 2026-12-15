@@ -948,11 +948,11 @@ static void create_subd_mesh(Scene *scene,
                              const bool need_motion,
                              const float motion_scale,
                              const float dicing_rate,
-                             const int max_subdivisions)
+                             const int max_subdivisions,
+                             const bool preview)
 {
-  const blender::Object *b_ob = b_ob_info.real_object;
-
-  const auto &subsurf_mod = *b_ob->modifiers.last_as<const blender::SubsurfModifierData>();
+  const blender::SubsurfModifierData &subsurf_mod = *object_subdivision_modifier(
+      *b_ob_info.real_object, preview);
 
   const bool use_creases = (subsurf_mod.flags & blender::eSubsurfModifierFlag_UseCrease) != 0;
 
@@ -1009,7 +1009,7 @@ static void create_subd_mesh(Scene *scene,
   mesh->set_subd_adaptive_space(space);
   mesh->set_subd_dicing_rate(subd_dicing_rate);
   mesh->set_subd_max_level(max_subdivisions);
-  mesh->set_subd_objecttoworld(get_transform(b_ob->object_to_world()));
+  mesh->set_subd_objecttoworld(get_transform(b_ob_info.real_object->object_to_world()));
 }
 
 /* Sync */
@@ -1046,7 +1046,8 @@ void BlenderSync::sync_mesh(BObjectInfo &b_ob_info, Mesh *mesh)
                          need_motion,
                          motion_scale,
                          dicing_rate,
-                         max_subdivisions);
+                         max_subdivisions,
+                         preview);
       }
       else {
         create_mesh(scene,

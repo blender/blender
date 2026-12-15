@@ -623,7 +623,11 @@ static inline blender::FluidDomainSettings *object_fluid_gas_domain_find(blender
 static blender::SubsurfModifierData *object_subdivision_modifier(blender::Object &b_ob,
                                                                  const bool preview)
 {
+  /* Skip particle systems, they do not modify the mesh. */
   blender::ModifierData *md = b_ob.modifiers.last();
+  while (md && md->type == blender::eModifierType_ParticleSystem) {
+    md = md->prev;
+  }
   if (!md) {
     return nullptr;
   }

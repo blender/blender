@@ -177,7 +177,11 @@ static ModifierData *modifier_get_last_enabled_for_mode(const Scene *scene,
   ModifierData *md = ob->modifiers.last();
 
   while (md) {
-    if (BKE_modifier_is_enabled(scene, md, required_mode)) {
+    /* Particle system modifiers are skipped as they do not modify the mesh,
+     * and would otherwise prevent lazy and adaptive subdivision. */
+    if (md->type != eModifierType_ParticleSystem &&
+        BKE_modifier_is_enabled(scene, md, required_mode))
+    {
       break;
     }
 
@@ -185,6 +189,20 @@ static ModifierData *modifier_get_last_enabled_for_mode(const Scene *scene,
   }
 
   return md;
+}
+
+static bool has_particle_system_after(const Scene *scene,
+                                      ModifierData *md,
+                                      const int required_mode)
+{
+  for (md = md->next; md; md = md->next) {
+    if (md->type == eModifierType_ParticleSystem &&
+        BKE_modifier_is_enabled(scene, md, required_mode))
+    {
+      return true;
+    }
+  }
+  return false;
 }
 
 /* Modifier itself. */
@@ -227,18 +245,23 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     /* Check if we are the last modifier in the stack. */
     ModifierData *md = modifier_get_last_enabled_for_mode(scene, ctx->object, required_mode);
     if (md == reinterpret_cast<const ModifierData *>(smd)) {
-      const bool has_gpu_subdiv = BKE_subsurf_modifier_can_do_gpu_subdiv(smd, mesh);
+      /* Particle systems need the subdivided mesh on the CPU, GPU subdivision would only add
+       * work. */
+      const bool has_particles = has_particle_system_after(scene, md, required_mode);
+      const bool has_gpu_subdiv = BKE_subsurf_modifier_can_do_gpu_subdiv(smd, mesh) &&
+                                  !has_particles;
       subdiv_cache_mesh_wrapper_settings(ctx, mesh, smd, runtime_data, has_gpu_subdiv);
 
       /* Delay for:
        * - Background mode: Not sure if we are going to use the tessellated mesh.
        * - Render: Engine might do its own subdivision and not need this.
        * - GPU subdivision support: Might only need to display and not access tessellated mesh.
+       * - Particle systems: Subdivide on demand, after the ORCO layer they need is added.
        *
        * If we can't delay, we still create the wrapper so external renderers can get the base
        * mesh. But we tessellate immediately to take advantage of better parallellization
        * as part of multithreaded depsgraph evaluation. */
-      const bool delay = G.background || is_render_mode || has_gpu_subdiv;
+      const bool delay = G.background || is_render_mode || has_gpu_subdiv || has_particles;
       if (!delay) {
         BKE_mesh_wrapper_ensure_subdivision(mesh);
       }
@@ -321,11 +344,13 @@ static bool get_show_adaptive_options(const bContext *C, Panel *panel)
     return false;
   }
 
-  /* Only show adaptive options if this is the last modifier. */
+  /* Only show adaptive options if this is the last modifier, ignoring particle systems. */
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
   ModifierData *md = static_cast<ModifierData *>(ptr->data);
-  if (md->next != nullptr) {
-    return false;
+  for (const ModifierData *md_next = md->next; md_next; md_next = md_next->next) {
+    if (md_next->type != eModifierType_ParticleSystem) {
+      return false;
+    }
   }
 
   return true;
