@@ -1693,6 +1693,16 @@ static void scene_blend_read_after_liblink(BlendLibReader *reader, ID *id)
   }
 }
 
+void BKE_scene_render_images_swap(Scene &scene_a, Scene &scene_b)
+{
+  std::swap(scene_a.runtime->render_image, scene_b.runtime->render_image);
+  std::swap(scene_a.runtime->viewer_image, scene_b.runtime->viewer_image);
+  for (Scene *scene : {&scene_a, &scene_b}) {
+    scene->runtime->render_image->runtime->owner_scene = scene;
+    scene->runtime->viewer_image->runtime->owner_scene = scene;
+  }
+}
+
 static void scene_undo_preserve(BlendLibReader *reader, ID *id_new, ID *id_old)
 {
   Scene *scene_new = id_cast<Scene *>(id_new);
@@ -1714,12 +1724,7 @@ static void scene_undo_preserve(BlendLibReader *reader, ID *id_new, ID *id_old)
   std::swap(scene_old->render_slots, scene_new->render_slots);
   std::swap(scene_old->render_slot, scene_new->render_slot);
   std::swap(scene_old->last_render_slot, scene_new->last_render_slot);
-  std::swap(scene_old->runtime->render_image, scene_new->runtime->render_image);
-  std::swap(scene_old->runtime->viewer_image, scene_new->runtime->viewer_image);
-  for (Scene *scene : {scene_old, scene_new}) {
-    scene->runtime->render_image->runtime->owner_scene = scene;
-    scene->runtime->viewer_image->runtime->owner_scene = scene;
-  }
+  BKE_scene_render_images_swap(*scene_old, *scene_new);
 }
 
 static void scene_lib_override_apply_post(ID *id_dst, ID * /*id_src*/)

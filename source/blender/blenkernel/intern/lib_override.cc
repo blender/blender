@@ -5478,6 +5478,12 @@ static void lib_override_id_swap(Main *bmain, ID *id_local, ID *id_temp)
    * ID swap does not swap most of ID data itself. */
   id_local->tag |= (id_temp->tag & ID_TAG_LIBOVERRIDE_NEED_RESYNC);
 
+  if (id_local->id_type() == ID_SCE) {
+    /* Keep the render images with the local scene, they point back to their owner scene. */
+    BKE_scene_render_images_swap(*reinterpret_cast<Scene *>(id_local),
+                                 *reinterpret_cast<Scene *>(id_temp));
+  }
+
   BKE_layer_collection_resync_allow(*bmain);
 }
 

@@ -340,6 +340,9 @@ int BKE_scene_multiview_num_videos_get(const RenderData *rd, const ImageFormatDa
 void BKE_scene_ppm_get(const RenderData *rd, double r_ppm[2]);
 void BKE_scene_image_metadata_get(const RenderData *rd, ImBufMetadata *meta);
 
+/** Swap the runtime Render Result and Viewer images, and adjust image owners. */
+void BKE_scene_render_images_swap(Scene &scene_a, Scene &scene_b);
+
 /* depsgraph */
 void BKE_scene_allocate_depsgraph_hash(Scene *scene);
 void BKE_scene_ensure_depsgraph_hash(Scene *scene);
