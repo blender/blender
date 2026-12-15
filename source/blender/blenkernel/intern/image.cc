@@ -5911,14 +5911,16 @@ static void image_add_individual_views(
     return;
   }
 
-  /* Split base name into prefix and the suffix of one of the views. */
+  /* Split base name into prefix and the suffix of one of the views. Use the
+   * longest matching suffix incase the it's empty or the end of another suffix. */
   char prefix[FILE_MAX] = {'\0'};
+  int64_t match_len = -1;
   for (const auto &[name, suffix] : names_and_suffixes) {
-    if (basename_len >= suffix.size() &&
+    if (basename_len >= suffix.size() && int64_t(suffix.size()) > match_len &&
         STREQLEN(ima->filepath + basename_len - suffix.size(), suffix.c_str(), suffix.size()))
     {
       BLI_strncpy(prefix, ima->filepath, basename_len - suffix.size() + 1);
-      break;
+      match_len = int64_t(suffix.size());
     }
   }
   if (prefix[0] == '\0') {
@@ -5973,11 +5975,9 @@ static Vector<std::pair<std::string, std::string>> image_individual_view_suffixe
     prefix_len = i;
   }
 
+  /* A suffix may be empty, e.g. "shot.png" next to "shot_L.png". */
   Vector<std::pair<std::string, std::string>> names_and_suffixes;
   for (const auto &[name, stem] : names_and_stems) {
-    if (stem.size() == prefix_len) {
-      return {};
-    }
     names_and_suffixes.append({name, stem.substr(prefix_len)});
   }
   return names_and_suffixes;
