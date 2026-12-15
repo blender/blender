@@ -15,14 +15,14 @@
 struct SMAA {
   /* 1.0f / viewport_size.xy, viewport_size.xy. */
   [[push_constant]] float4 viewport_metrics;
-  /* 1.0f / viewport_size.xy, viewport_size.xy. */
-  [[push_constant]] float3 luminance_coefficients;
+  /* Edge detection weights of the RGBA channels. */
+  [[push_constant]] float4 luma_weight;
 
 /* Blender configuration. */
 #define SMAA_GLSL_3
 #define SMAA_PRESET_HIGH
 #define SMAA_RT_METRICS viewport_metrics
-#define SMAA_LUMA_WEIGHT float4(luminance_coefficients, 0.0f)
+#define SMAA_LUMA_WEIGHT luma_weight
 #define SMAA_NO_DISCARD
 
   /**

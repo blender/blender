@@ -74,7 +74,9 @@ void Instance::antialiasing_init()
     pass.bind_texture("color_tx", &this->color_tx);
     pass.bind_texture("reveal_tx", &this->reveal_tx);
     pass.push_constant("viewport_metrics", metrics);
-    pass.push_constant("luminance_coefficients", float3(luma_weight));
+    /* Alpha is *not* included because the processed alpha is colored and stored in a separate 3
+     * channel texture. */
+    pass.push_constant("luma_weight", float4(float3(luma_weight), 0.0f));
     pass.clear_color(float4(0.0f));
     pass.draw_procedural(GPU_PRIM_TRIS, 1, 3);
   }
