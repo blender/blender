@@ -41,6 +41,7 @@
 #include "BKE_grease_pencil.hh"
 #include "BKE_nla.hh"
 #include "BKE_report.hh"
+#include "BKE_scene.hh"
 
 #include "UI_interface_icons.hh"
 #include "UI_view2d.hh"
@@ -883,12 +884,25 @@ void ACTION_OT_paste(wmOperatorType *ot)
 /** \name Keyframes: Insert Operator
  * \{ */
 
+/* 1 based to match the previously existing enum values. */
+enum class KeyInsertMode : uint8_t {
+  /* Insert keys in all channels. */
+  ALL = 1,
+  /* Only insert keys in selected channels. */
+  SELECTED,
+  /** Only insert keys when an F-Curve group channel is active into FCurves of that group. This is
+   * a bandaid fix for quickly inserting keys to a bone in the dope sheet. In the new animfilter
+   * system this can easily be handled by just selecting any summary channel. Remove with the old
+   * system. */
+  GROUP,
+};
+
 /* defines for insert keyframes tool */
 static const EnumPropertyItem prop_actkeys_insertkey_types[] = {
-    {1, "ALL", 0, "All Channels", ""},
-    {2, "SEL", 0, "Only Selected Channels", ""},
+    {int(KeyInsertMode::ALL), "ALL", 0, "All Channels", ""},
+    {int(KeyInsertMode::SELECTED), "SEL", 0, "Only Selected Channels", ""},
     /* XXX not in all cases. */
-    {3, "GROUP", 0, "In Active Group", ""},
+    {int(KeyInsertMode::GROUP), "GROUP", 0, "In Active Group", ""},
 };
 
 static void insert_gpencil_key(bAnimContext *ac,
@@ -1031,8 +1045,150 @@ static void insert_nla_curve_key(bAnimListElem &ale,
   }
 }
 
+static void insert_fcurve_key(FCurve &fcu,
+                              const ToolSettings &ts,
+                              const float fcurve_frame,
+                              const eInsertKeyFlags flag)
+{
+  const float curval = evaluate_fcurve(&fcu, fcurve_frame);
+  animrig::KeyframeSettings settings = animrig::get_keyframe_settings(true);
+  settings.keyframe_type = eBezTriple_KeyframeType(ts.keyframe_type);
+  insert_vert_fcurve(&fcu, {fcurve_frame, curval}, settings, flag);
+}
+
+/**
+ * Insert keys into all datachannels starting at and including the given `root`.
+ */
+static void insert_keys_to_channel_tree(Main &bmain,
+                                        const AnimationEvalContext anim_eval_context,
+                                        ed::animfilter::AnimationChannel &root,
+                                        const Scene &scene)
+{
+  using namespace ed::animfilter;
+
+  const float scene_frame = BKE_scene_frame_get(&scene);
+  const ToolSettings *ts = scene.toolsettings;
+  const eInsertKeyFlags flag = animrig::get_keyframing_flags(&scene);
+  const bool grease_pencil_hold_previous = ((ts->gpencil_flags & GP_TOOL_FLAG_RETAIN_LAST) != 0);
+
+  const ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE |
+                                      ChannelVisitRule::DATACHANNEL;
+  foreach_channel(root, visit_rule, [&](AnimationChannel &channel) {
+    BLI_assert(channel.type() == AnimationChannelType::DATA);
+    DataChannel &data_channel = static_cast<DataChannel &>(channel);
+    switch (data_channel.data_type()) {
+      case DataChannelType::DRIVER: {
+        FCurve *fcu = data_channel.get_source<FCurve>();
+        insert_fcurve_key(*fcu, *ts, scene_frame, flag);
+        break;
+      }
+
+      case DataChannelType::FCURVE: {
+        FCurveChannel &fcurve_channel = static_cast<FCurveChannel &>(data_channel);
+        FCurve *fcu = data_channel.get_source<FCurve>();
+        ID *id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
+        /* If an ID exists in the tags, go through the full key insertion codepath so unkeyed
+         * changes on the data are recorded into keys. */
+        if (id) {
+          const std::optional<StringRefNull> channel_group = fcu->grp ?
+                                                                 std::optional(fcu->grp->name) :
+                                                                 std::nullopt;
+          PointerRNA id_rna_pointer = RNA_id_pointer_create(id);
+          bAction *action = data_channel.tags().data_of_first_tag<bAction>(ChannelTagType::ACTION);
+          if (action) {
+            /* Once layered actions are added, `animrig::insert_keyframes` is the wrong function to
+             * call. The main key insertion function has to decide where keys go, which could put
+             * them into a different channel than the one currently selected. What we need here is
+             * to answer the question of "What value should the key have for the channel given the
+             * layer stack" and insert that. */
+            animrig::assert_baklava_phase_1_invariants(action->wrap());
+          }
+          animrig::insert_keyframes(&bmain,
+                                    &id_rna_pointer,
+                                    channel_group,
+                                    {{fcu->rna_path(), {}, fcu->array_index}},
+                                    std::nullopt,
+                                    anim_eval_context,
+                                    eBezTriple_KeyframeType(ts->keyframe_type),
+                                    flag);
+        }
+        else {
+          const TimeMapping fcurve_to_scene_time = fcurve_channel.get_time_mapping();
+          const float fcurve_frame = fcurve_to_scene_time.unmap(scene_frame);
+          insert_fcurve_key(*fcu, *ts, fcurve_frame, flag);
+        }
+        break;
+      }
+
+      case DataChannelType::GREASE_PENCIL: {
+        using namespace blender::bke::greasepencil;
+        ID *owner_id = data_channel.source().owner_id;
+        GreasePencil *grease_pencil = id_cast<GreasePencil *>(owner_id);
+        Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
+        bool changed = false;
+        if (grease_pencil_hold_previous) {
+          const std::optional<int> active_frame_number = layer.start_frame_at(scene_frame);
+          if (active_frame_number) {
+            /* Duplicate the active frame. */
+            changed = grease_pencil->insert_duplicate_frame(
+                layer, *active_frame_number, scene_frame, /*do_instance=*/false);
+          }
+          else {
+            /* There is no active frame to hold to, or it's an end frame. Therefore just insert a
+             * blank frame. */
+            changed |= grease_pencil->insert_frame(layer, scene_frame) != nullptr;
+          }
+        }
+        else {
+          /* Insert a blank frame. */
+          changed |= grease_pencil->insert_frame(layer, scene_frame) != nullptr;
+        }
+
+        if (changed) {
+          DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
+        }
+        break;
+      }
+
+      case DataChannelType::SENTINEL:
+        /* Don't do anything for Sentinel channels. They don't represent animation data. */
+        break;
+    }
+  });
+}
+
+static void insert_action_keys(Main &bmain,
+                               const AnimationEvalContext anim_eval_context,
+                               ed::animfilter::ChannelArena &arena,
+                               const KeyInsertMode mode,
+                               const Scene &scene)
+{
+  using namespace ed::animfilter;
+  if (!arena.root()) {
+    return;
+  }
+  switch (mode) {
+    case KeyInsertMode::SELECTED:
+    case KeyInsertMode::GROUP: {
+      ChannelVisitRule visit_rule = ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED |
+                                    ChannelVisitRule::SELECTED | ChannelVisitRule::VISIBLE;
+      /* For every selected channel, goes through all child datachannels and inserts keys. This
+       * effectively allows keying summary channels. */
+      foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+        insert_keys_to_channel_tree(bmain, anim_eval_context, channel, scene);
+      });
+      break;
+    }
+
+    case KeyInsertMode::ALL: {
+      insert_keys_to_channel_tree(bmain, anim_eval_context, *arena.root(), scene);
+      break;
+    }
+  }
+}
+
 /* this function is responsible for inserting new keyframes */
-static void insert_action_keys(bAnimContext *ac, short mode)
+static void insert_action_keys(bAnimContext *ac, const KeyInsertMode mode)
 {
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   eAnimFilter_Flags filter;
@@ -1047,10 +1203,10 @@ static void insert_action_keys(bAnimContext *ac, short mode)
   /* filter data */
   filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_FOREDIT |
             ANIMFILTER_NODUPLIS);
-  if (mode == 2) {
+  if (mode == KeyInsertMode::SELECTED) {
     filter |= ANIMFILTER_SEL;
   }
-  else if (mode == 3) {
+  else if (mode == KeyInsertMode::GROUP) {
     filter |= ANIMFILTER_ACTGROUPED;
   }
 
@@ -1103,7 +1259,6 @@ static void insert_action_keys(bAnimContext *ac, short mode)
 static wmOperatorStatus actkeys_insertkey_exec(bContext *C, wmOperator *op)
 {
   bAnimContext ac;
-  short mode;
 
   /* get editor data */
   if (ANIM_animdata_get_context(C, &ac) == 0) {
@@ -1116,12 +1271,25 @@ static wmOperatorStatus actkeys_insertkey_exec(bContext *C, wmOperator *op)
   }
 
   /* what channels to affect? */
-  mode = RNA_enum_get(op->ptr, "type");
+  const KeyInsertMode mode = RNA_enum_get<KeyInsertMode>(op->ptr, "type");
 
   ANIM_deselect_keys_in_animation_editors(C);
 
-  /* insert keyframes */
-  insert_action_keys(&ac, mode);
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    Scene *scene = CTX_data_scene(C);
+    const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(
+        CTX_data_depsgraph_pointer(C), float(scene->r.cfra));
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
+      return OPERATOR_CANCELLED;
+    }
+    insert_action_keys(*CTX_data_main(C), anim_eval_context, *arena, mode, *CTX_data_scene(C));
+  }
+  else {
+    /* insert keyframes */
+    insert_action_keys(&ac, mode);
+  }
 
   /* set notifier that keyframes have changed */
   if (ac.datatype == ANIMCONT_GPENCIL) {

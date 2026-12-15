@@ -279,7 +279,7 @@ bool is_keying_flag(const Scene *scene, const eKeying_Flag flag)
   return U.keying_flag & flag;
 }
 
-eInsertKeyFlags get_keyframing_flags(Scene *scene)
+eInsertKeyFlags get_keyframing_flags(const Scene *scene)
 {
   eInsertKeyFlags flag = INSERTKEY_NOFLAGS;
 

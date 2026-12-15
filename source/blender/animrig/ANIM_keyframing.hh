@@ -240,7 +240,7 @@ bool id_frame_has_keyframe(ID *id, float frame);
 /**
  * Get the settings for key-framing from the given scene.
  */
-eInsertKeyFlags get_keyframing_flags(Scene *scene);
+eInsertKeyFlags get_keyframing_flags(const Scene *scene);
 
 /** \} */
 
