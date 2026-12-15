@@ -2596,7 +2596,7 @@ static wmOperatorStatus object_delete_exec(bContext *C, wmOperator *op)
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
 
   /* Cancel light probe baking when deleting a volumetric light probe. */
-  if (WM_jobs_has_running(wm, scene, WM_JOB_TYPE_LIGHT_BAKE)) {
+  if (WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_LIGHT_BAKE)) {
     Vector<Object *> selected_objects_vec;
     CTX_DATA_BEGIN (C, Object *, ob, selected_objects) {
       selected_objects_vec.append(ob);

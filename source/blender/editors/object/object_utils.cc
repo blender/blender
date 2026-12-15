@@ -502,10 +502,11 @@ void object_delete_cancel_lightprobe_baking(bContext *C,
     return;
   }
 
+  /* The bake job may be owned by another scene than the active one. Kill rather than stop it,
+   * so the worker and its end callback finish before the objects are freed. */
   wmWindowManager *wm = CTX_wm_manager(C);
-  const Scene *scene = CTX_data_scene(C);
-  if (WM_jobs_has_running(wm, scene, WM_JOB_TYPE_LIGHT_BAKE)) {
-    WM_jobs_stop_type(wm, scene, WM_JOB_TYPE_LIGHT_BAKE);
+  if (WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_LIGHT_BAKE)) {
+    WM_jobs_kill_type(wm, nullptr, WM_JOB_TYPE_LIGHT_BAKE);
     BKE_report(reports,
                RPT_WARNING,
                "Light probe baking canceled because a volume light probe was deleted");
