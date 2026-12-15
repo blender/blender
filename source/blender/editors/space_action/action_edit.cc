@@ -1078,14 +1078,14 @@ static void insert_keys_to_channel_tree(Main &bmain,
     DataChannel &data_channel = static_cast<DataChannel &>(channel);
     switch (data_channel.data_type()) {
       case DataChannelType::DRIVER: {
-        FCurve *fcu = data_channel.get_source<FCurve>();
+        FCurve *fcu = data_channel.source().data_as<FCurve>();
         insert_fcurve_key(*fcu, *ts, scene_frame, flag);
         break;
       }
 
       case DataChannelType::FCURVE: {
         FCurveChannel &fcurve_channel = static_cast<FCurveChannel &>(data_channel);
-        FCurve *fcu = data_channel.get_source<FCurve>();
+        FCurve *fcu = data_channel.source().data_as<FCurve>();
         ID *id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
         /* If an ID exists in the tags, go through the full key insertion codepath so unkeyed
          * changes on the data are recorded into keys. */
@@ -1124,7 +1124,7 @@ static void insert_keys_to_channel_tree(Main &bmain,
         using namespace blender::bke::greasepencil;
         ID *owner_id = data_channel.source().owner_id;
         GreasePencil *grease_pencil = id_cast<GreasePencil *>(owner_id);
-        Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
+        Layer &layer = data_channel.source().data_as<GreasePencilLayer>()->wrap();
         bool changed = false;
         if (grease_pencil_hold_previous) {
           const std::optional<int> active_frame_number = layer.start_frame_at(scene_frame);
