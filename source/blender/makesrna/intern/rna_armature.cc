@@ -194,6 +194,24 @@ static void rna_Armature_edit_bone_remove(bArmature *arm,
   ebone_ptr->invalidate();
 }
 
+static void rna_Armature_edit_bone_clear(bArmature *arm, ReportList *reports)
+{
+  if (arm->edbo == nullptr) {
+    BKE_reportf(reports,
+                RPT_ERROR,
+                "Armature '%s' not in edit mode, cannot clear editbone",
+                arm->id.name + 2);
+    return;
+  }
+
+  arm->act_edbone = nullptr;
+  ED_armature_ebone_listbase_free(arm->edbo, true);
+
+  DEG_id_tag_update(&arm->id, ID_RECALC_SYNC_TO_EVAL);
+  WM_main_add_notifier(NC_GEOM | ND_DATA, &arm->id);
+  WM_main_add_notifier(NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+}
+
 static void rna_iterator_bone_collections_all_begin(CollectionPropertyIterator *iter,
                                                     PointerRNA *ptr)
 {
@@ -1987,6 +2005,9 @@ static void rna_def_armature_edit_bones(BlenderRNA *brna, rna::CollectionPropert
       .never_null()
       .required()
       .rna_pointer_ref();
+
+  func = srna.add_function("clear", "rna_Armature_edit_bone_clear");
+  func.use_reports().description("Remove all EditBones from the armature");
 }
 
 /** Armature.collections collection-of-bone-collections interface. */

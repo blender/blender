@@ -419,6 +419,29 @@ class ArmatureCreationTest(unittest.TestCase):
                    expect_connected=True,
                    msg="Should been kept connected")
 
+    def test_clear_editbones(self) -> None:
+        with bpy.context.temp_override(active_object=self.arm_ob):
+            bpy.ops.object.mode_set(mode='EDIT')
+
+        root = self.create_bone("root", None, (0, 0, 0), (0, 0, 1))
+
+        self.create_bone(
+            "child_1",
+            root,
+            root.tail,
+            root.tail + Vector((1, 0, 0)),
+        )
+
+        self.create_bone(
+            "child_2",
+            root,
+            root.tail,
+            root.tail + Vector((-0.5, 0, 0.5)),
+        )
+
+        self.arm.edit_bones.clear()
+        self.assertEqual([], list(self.arm.edit_bones))
+
 
 class ArmatureJoinWithActionConstraintsTest(unittest.TestCase):
     arm_ob_1: bpy.types.Object
