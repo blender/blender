@@ -220,9 +220,10 @@ ccl_device_noinline
                   }
                 }
 
-                const int point_type = kernel_data_fetch(prim_type, prim_addr);
+                kernel_assert((kernel_data_fetch(prim_type, prim_addr) & PRIMITIVE_ALL) ==
+                              (type & PRIMITIVE_ALL));
                 const bool hit = point_intersect(
-                    kg, isect, P, dir, tmin, isect->t, prim_object, prim, ray->time, point_type);
+                    kg, isect, P, dir, tmin, isect->t, prim_object, prim, ray->time, type);
                 if (hit) {
                   /* shadow ray early termination */
                   if (visibility & PATH_RAY_VISIBILITY_SHADOW_OPAQUE)
@@ -241,9 +242,10 @@ ccl_device_noinline
                   }
                 }
 
-                const int point_type = kernel_data_fetch(prim_type, prim_addr);
+                kernel_assert((kernel_data_fetch(prim_type, prim_addr) & PRIMITIVE_ALL) ==
+                              (type & PRIMITIVE_ALL));
                 const bool hit = gsplat_intersect(
-                    kg, isect, P, dir, tmin, isect->t, prim_object, prim, ray->time, point_type);
+                    kg, isect, P, dir, tmin, isect->t, prim_object, prim, ray->time, type);
                 if (hit) {
                   /* shadow ray early termination */
                   if (visibility & PATH_RAY_VISIBILITY_SHADOW_OPAQUE)

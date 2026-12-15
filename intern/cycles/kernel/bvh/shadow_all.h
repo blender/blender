@@ -200,9 +200,10 @@ ccl_device_inline
                   }
                 }
 
-                const int point_type = kernel_data_fetch(prim_type, prim_addr);
+                kernel_assert((kernel_data_fetch(prim_type, prim_addr) & PRIMITIVE_ALL) ==
+                              (type & PRIMITIVE_ALL));
                 hit = point_intersect(
-                    kg, &isect, P, dir, tmin, tmax, prim_object, prim, ray->time, point_type);
+                    kg, &isect, P, dir, tmin, tmax, prim_object, prim, ray->time, type);
                 break;
               }
 #  endif
@@ -218,9 +219,10 @@ ccl_device_inline
                 }
 
                 /* TODO(sergey): Accumulate throughput instead of recording intersection. */
-                const int point_type = kernel_data_fetch(prim_type, prim_addr);
+                kernel_assert((kernel_data_fetch(prim_type, prim_addr) & PRIMITIVE_ALL) ==
+                              (type & PRIMITIVE_ALL));
                 hit = gsplat_intersect(
-                    kg, &isect, P, dir, tmin, tmax, prim_object, prim, ray->time, point_type);
+                    kg, &isect, P, dir, tmin, tmax, prim_object, prim, ray->time, type);
                 break;
               }
 #  endif
