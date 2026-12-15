@@ -22,6 +22,39 @@ void add_newell_cross_v3_v3v3(float3 &n, float3 v_prev, float3 v_curr)
   n[2] += (v_prev[0] - v_curr[0]) * (v_prev[1] + v_curr[1]);
 }
 
+/* Same as #math::normalize on the CPU, returning zero for zero length vectors. */
+float3 normalize_or_zero(float3 v)
+{
+  const float length_squared = dot(v, v);
+  return (length_squared > 1.0e-35f) ? v * inversesqrt(length_squared) : float3(0.0f);
+}
+
+/* Same as #normal_calc_ngon on the CPU, for a quad. */
+float3 quad_normal(float3 v0, float3 v1, float3 v2, float3 v3)
+{
+  float3 normal = float3(0.0f);
+  add_newell_cross_v3_v3v3(normal, v3, v0);
+  add_newell_cross_v3_v3v3(normal, v0, v1);
+  add_newell_cross_v3_v3v3(normal, v1, v2);
+  add_newell_cross_v3_v3v3(normal, v2, v3);
+
+  normal = normalize_or_zero(normal);
+  if (all(equal(normal, float3(0.0f)))) {
+    normal.z = 1.0f;
+  }
+  return normal;
+}
+
+/* Same as #math::safe_acos_approx on the CPU. */
+float safe_acos_approx(float x)
+{
+  const float f = abs(x);
+  const float m = (f < 1.0f) ? 1.0f - (1.0f - f) : 1.0f;
+  const float a = sqrt(1.0f - m) *
+                  (1.5707963267f + m * (-0.213300989f + m * (0.077980478f + m * -0.02164095f)));
+  return (x < 0.0f) ? M_PI - a : a;
+}
+
 /* Adapted from BLI_math_vector_c.hh */
 float angle_normalized_v3v3(float3 v1, float3 v2)
 {
@@ -90,39 +123,31 @@ void normals_accumulate_main([[resource_table]] const SubdivResources &srt,
     uint adjacent_face = accum.face_adjacency_lists[first_adjacent_face_offset + i];
     uint start_loop_index = adjacent_face * 4;
 
-    /* Compute the face normal using Newell's method. */
     float3 verts[4];
     for (uint j = 0; j < 4; j++) [[unroll]] {
       StoredFloat3 data = accum.positions[start_loop_index + j];
       verts[j] = load_data(data);
     }
 
-    float3 face_normal = float3(0.0f);
-    add_newell_cross_v3_v3v3(face_normal, verts[0], verts[1]);
-    add_newell_cross_v3_v3v3(face_normal, verts[1], verts[2]);
-    add_newell_cross_v3_v3v3(face_normal, verts[2], verts[3]);
-    add_newell_cross_v3_v3v3(face_normal, verts[3], verts[0]);
+    const float3 face_normal = quad_normal(verts[0], verts[1], verts[2], verts[3]);
 
-    /* Accumulate angle weighted normal. */
+    /* Accumulate angle weighted normal, the same way as #normals_calc_verts on the CPU. */
     uint curr_vert = 0;
     uint next_vert = 0;
     uint prev_vert = 0;
     accum.find_prev_and_next_vertex_on_face(
         adjacent_face, vertex_index, curr_vert, next_vert, prev_vert);
 
-    float3 curr_co = verts[curr_vert];
-    float3 prev_co = verts[next_vert];
-    float3 next_co = verts[prev_vert];
+    const float3 curr_co = verts[curr_vert];
+    const float3 dir_prev = normalize_or_zero(verts[prev_vert] - curr_co);
+    const float3 dir_next = normalize_or_zero(verts[next_vert] - curr_co);
 
-    float3 edvec_prev = normalize(prev_co - curr_co);
-    float3 edvec_next = normalize(curr_co - next_co);
-
-    float fac = acos(-dot(edvec_prev, edvec_next));
+    const float fac = safe_acos_approx(dot(dir_prev, dir_next));
 
     accumulated_normal += face_normal * fac;
   }
 
-  accumulated_normal = normalize(accumulated_normal);
+  accumulated_normal = normalize_or_zero(accumulated_normal);
   if (accum.use_hq) {
     accum.vert_normals[vertex_index * 2 + 0] = packSnorm2x16(accumulated_normal.xy);
     accum.vert_normals[vertex_index * 2 + 1] = packSnorm2x16(accumulated_normal.zz);
@@ -296,13 +321,7 @@ void loop_normals_main([[resource_table]] const SubdivResources &srt,
     float3 v2 = load_data(f2);
     float3 v3 = load_data(f3);
 
-    float3 face_normal = float3(0.0f);
-    add_newell_cross_v3_v3v3(face_normal, v0, v1);
-    add_newell_cross_v3_v3v3(face_normal, v1, v2);
-    add_newell_cross_v3_v3v3(face_normal, v2, v3);
-    add_newell_cross_v3_v3v3(face_normal, v3, v0);
-
-    float3 normal = normalize(face_normal);
+    float3 normal = quad_normal(v0, v1, v2, v3);
 
     for (uint i = 0; i < 4; i++) [[unroll]] {
       lnors.write_output(start_loop_index + i, normal);
