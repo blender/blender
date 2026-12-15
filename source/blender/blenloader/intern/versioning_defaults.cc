@@ -767,8 +767,9 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
     }
 
     if (app_template && STREQ(app_template, "Video_Editing")) {
-      /* Pass: no extra tweaks needed. Keep the view settings configured above, and rely on the
-       * default state of enabled AV sync. */
+      /* Keep the view settings configured above. AV sync is off by default, but video editing
+       * needs playback to stay in sync with audio. */
+      scene.audio.flag |= AUDIO_SYNC;
     }
     else {
       /* AV Sync break physics sim caching, disable until that is fixed. */

@@ -9658,7 +9658,7 @@ void RNA_def_scene(BlenderRNA *brna)
   srna.add_enum("sync_mode")
       .funcs("rna_Scene_sync_mode_get", "rna_Scene_sync_mode_set")
       .items(sync_mode_items)
-      .default_value(AUDIO_SYNC)
+      .default_value(0)
       .label("Sync Mode")
       .description("How to sync playback")
       .update(NC_SCENE);
