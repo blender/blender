@@ -1406,7 +1406,8 @@ struct Preprocessor {
                                                    IToken &tok)
   {
     std::vector<TokenRange<IToken>> args;
-    for (const TokenAtom param_atom : params) {
+    for (size_t i = 0; i < params.size(); i++) {
+      const TokenAtom param_atom = params[i];
       IToken param_start = tok;
       IToken param_end = get_end_of_parameter(param_start);
 
@@ -1418,8 +1419,13 @@ struct Preprocessor {
       args.push_back({param_start.next(), param_end});
       /* Continue to the next separator. */
       tok = param_end;
-      if (tok == Invalid) {
+      if (!tok.is_valid()) {
         break;
+      }
+      if (tok == ParClose && i + 1 < params.size()) {
+        /* Error: too few arguments provided to function-like macro invocation. */
+        /* Cancel expansion. */
+        return {};
       }
     }
     /* No parameter case. */
@@ -1427,7 +1433,7 @@ struct Preprocessor {
       /* Continue to end parenthesis. */
       tok = tok.next();
     }
-    if (tok == Invalid) {
+    if (!tok.is_valid()) {
       /* Error: missing closing parenthesis. */
       /* Cancel expansion. */
       return {};
@@ -1508,6 +1514,12 @@ struct Preprocessor {
       }
 
       fn_arguments = parse_macro_args(macro.params, tok);
+      if (fn_arguments.size() != macro.params.size()) {
+        /* Invalid invocation. Don't expand, so that it is reported as an error later on. */
+        TokenStreamPtr expanded = stream_pool.alloc();
+        *expanded << expanded_tok;
+        return {std::move(expanded), expanded_tok};
+      }
       /* Make sure to replace the whole call. */
       end_of_expansion = tok;
     }
