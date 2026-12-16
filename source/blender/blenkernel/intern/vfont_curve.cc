@@ -1210,8 +1210,12 @@ static bool vfont_to_curve(Object *ob,
     i++;
   }
 
-  current_line_length += offset.x + twidth - MARGIN_X_MIN;
-  longest_line_length = std::max(current_line_length, longest_line_length);
+  /* Ending the last line included it in the longest line length & reset the line state
+   * (the terminator has no width), so there is nothing left to include. */
+  BLI_assert(current_line_length == 0.0f);
+  BLI_assert(longest_line_length >= current_line_length);
+  BLI_assert(offset.x == MARGIN_X_MIN);
+  BLI_assert(twidth == 0.0f);
 
   if (ef && selboxes) {
     /* Set combined style flags for the selected string. Start with all styles then
