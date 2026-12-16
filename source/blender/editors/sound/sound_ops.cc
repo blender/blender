@@ -833,8 +833,8 @@ static void SOUND_OT_mixdown(wmOperatorType *ot)
                                  WM_FILESEL_FILEPATH | WM_FILESEL_RELPATH | WM_FILESEL_SHOW_PROPS,
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
-  rna::StructBuilder srna = ot->srna;
 #ifdef WITH_AUDASPACE
+  rna::StructBuilder srna = ot->srna;
   srna.add_int("accuracy")
       .label("Accuracy")
       .description(
