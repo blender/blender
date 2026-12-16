@@ -981,6 +981,12 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
      * don't use them. */
     available_slots.reserve_sampler_slot(HIZ_PREVIOUS_LAYER_TEX_SLOT);
     available_slots.reserve_sampler_slot(RADIANCE_PREVIOUS_LAYER_TEX_SLOT);
+    available_slots.reserve_sampler_slot(SHADOW_TILEMAPS_TEX_SLOT);
+    available_slots.reserve_sampler_slot(SHADOW_ATLAS_TEX_SLOT);
+    available_slots.reserve_sampler_slot(VOLUME_PROBE_TEX_SLOT);
+    available_slots.reserve_sampler_slot(SPHERE_PROBE_TEX_SLOT);
+    available_slots.reserve_sampler_slot(PLANAR_PROBE_DEPTH_TEX_SLOT);
+    available_slots.reserve_sampler_slot(PLANAR_PROBE_RADIANCE_TEX_SLOT);
   }
 
   /* Iterate over user samplers and request their slots. */
