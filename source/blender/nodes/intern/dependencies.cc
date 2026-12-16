@@ -276,13 +276,7 @@ static void gather_geometry_nodes_eval_dependencies(
                          has_enabled_nodes_of_type(ntree, "GeometryNodeSimulationInput"_ustr) ||
                          has_enabled_nodes_of_type(ntree, "GeometryNodeInputSceneTime"_ustr) ||
                          has_enabled_nodes_of_type(ntree, "CompositorNodeSceneTime"_ustr) ||
-                         has_enabled_nodes_of_type(ntree, "CompositorNodeTime"_ustr) ||
-                         has_enabled_nodes_of_type(ntree, "CompositorNodeTrackPos"_ustr) ||
-                         has_enabled_nodes_of_type(ntree, "CompositorNodeStabilize"_ustr) ||
-                         has_enabled_nodes_of_type(ntree, "CompositorNodePlaneTrackDeform"_ustr) ||
-                         has_enabled_nodes_of_type(ntree, "CompositorNodeMovieDistortion"_ustr) ||
-                         has_enabled_nodes_of_type(ntree, "CompositorNodeMovieClip"_ustr) ||
-                         has_enabled_nodes_of_type(ntree, "CompositorNodeKeyingScreen"_ustr);
+                         has_enabled_nodes_of_type(ntree, "CompositorNodeTime"_ustr);
 
   add_eval_dependencies_from_node_data(ntree, deps);
   add_own_transform_dependencies(ntree, deps);
