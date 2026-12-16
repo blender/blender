@@ -311,16 +311,17 @@ static std::optional<rctf> get_channel_data_bounds(ed::animfilter::AnimationChan
 
   if (channel.type() == AnimationChannelType::SUMMARY) {
     SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
-    foreach_channel(summary_channel, [&](AnimationChannel &child) {
-      if (child.type() == AnimationChannelType::DATA) {
-        DataChannel &data_channel = static_cast<DataChannel &>(child);
-        if (data_channel.data_type() == DataChannelType::FCURVE) {
-          std::optional<rctf> fcurve_bounds = get_channel_fcurve_bounds(
-              static_cast<FCurveChannel &>(data_channel), space_link, scene, id, range);
-          if (fcurve_bounds.has_value()) {
-            BLI_rctf_union(&bounds, &fcurve_bounds.value());
-          }
-        }
+    const ChannelVisitRule visit_rule = ChannelVisitRule::DATACHANNEL;
+    foreach_channel(summary_channel, visit_rule, [&](AnimationChannel &child) {
+      BLI_assert(child.type() == AnimationChannelType::DATA);
+      DataChannel &data_channel = static_cast<DataChannel &>(child);
+      if (data_channel.data_type() != DataChannelType::FCURVE) {
+        return;
+      }
+      std::optional<rctf> fcurve_bounds = get_channel_fcurve_bounds(
+          static_cast<FCurveChannel &>(data_channel), space_link, scene, id, range);
+      if (fcurve_bounds.has_value()) {
+        BLI_rctf_union(&bounds, &fcurve_bounds.value());
       }
     });
   }

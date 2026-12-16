@@ -20,12 +20,6 @@ class SummaryChannel;
 using ForEachChannelIndexCallback = FunctionRef<void(AnimationChannel &channel, int row_index)>;
 using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel)>;
 
-/**
- * Iterate all channels in depth-first order. This is the same order as the channels are listed
- * (top to bottom) in the dope sheet channel list (assuming they're all expanded).
- */
-void foreach_channel(SummaryChannel &root, ForEachChannelCallback callback);
-
 enum ChannelVisitRule : uint8_t {
   /* Visit all channels. */
   ALL = 0,
