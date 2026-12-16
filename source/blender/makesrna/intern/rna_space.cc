@@ -4997,6 +4997,12 @@ static void rna_def_space_outliner(BlenderRNA *brna)
       .description("Show grease pencil effects")
       .update(NC_SPACE | ND_SPACE_OUTLINER);
 
+  srna.add_bool("show_indirect_children_objects")
+      .sdna_negative("filter", SO_FILTER_NO_INDIRECT_OBJECT_CHILDREN)
+      .label("Show Indirect Objects")
+      .description("Show children objects that are in different collections")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
+
   srna.add_bool("use_filter_pose_bones")
       .sdna_negative("filter", SO_FILTER_NO_POSE_BONES)
       .label("Show Pose Bones")
