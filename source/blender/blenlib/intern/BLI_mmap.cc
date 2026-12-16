@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include <cstring>
+#include <fcntl.h>
 
 #ifndef WIN32
 #  include <csignal>
@@ -502,6 +503,35 @@ void BLI_mmap_free(BLI_mmap_file *file)
 #endif
 
   MEM_delete(file);
+}
+
+std::optional<FileContents> FileContents::from_file_descriptor(const int file)
+{
+  FileContents result;
+  result.mmap_file_.reset(BLI_mmap_open(file));
+  if (result.mmap_file_) {
+    return result;
+  }
+  const size_t size = BLI_file_descriptor_size(file);
+  if (size == size_t(-1)) {
+    return std::nullopt;
+  }
+  result.buffer_.resize(int64_t(size));
+  if (BLI_read(file, result.buffer_.data(), size) != int64_t(size)) {
+    return std::nullopt;
+  }
+  return result;
+}
+
+std::optional<FileContents> FileContents::from_path(const StringRefNull filepath)
+{
+  const int file = BLI_open(filepath.c_str(), O_BINARY | O_RDONLY, 0);
+  if (file == -1) {
+    return std::nullopt;
+  }
+  std::optional<FileContents> result = from_file_descriptor(file);
+  close(file);
+  return result;
 }
 
 }  // namespace blender

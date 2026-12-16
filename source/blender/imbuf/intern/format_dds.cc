@@ -11,19 +11,12 @@
  */
 
 #include <algorithm>
-#include <fcntl.h>
-#if defined(WIN32)
-#  include <io.h>
-#else
-#  include <unistd.h>
-#endif
 
 #include "oiio/openimageio_support.hh"
 
 #include "IMB_filetype.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BLI_fileops.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_mmap.hh"
 #include "BLI_path_utils.hh"
@@ -322,24 +315,18 @@ uint8_t *imb_load_dds_compressed_data(const char *filepath, int width, int heigh
     return nullptr;
   }
 
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
-  if (file == -1) {
-    return nullptr;
-  }
-  BLI_mmap_file *mmap_file = BLI_mmap_open(file);
-  close(file);
-  if (mmap_file == nullptr) {
+  const std::optional<FileContents> contents = FileContents::from_path(filepath);
+  if (!contents) {
     return nullptr;
   }
 
   uint8_t *result = nullptr;
 
-  const uchar *file_data = static_cast<const uchar *>(BLI_mmap_get_pointer(mmap_file));
-  const size_t file_size = BLI_mmap_get_length(mmap_file);
+  const uchar *file_data = contents->data().cast<uchar>().data();
+  const size_t file_size = contents->data().size();
 
   constexpr size_t dds_header_size = 128;
   if (file_size < dds_header_size) {
-    BLI_mmap_free(mmap_file);
     return nullptr;
   }
 
@@ -366,7 +353,10 @@ uint8_t *imb_load_dds_compressed_data(const char *filepath, int width, int heigh
     r_mipcount = flip_dxtc_image(result, pixel_data_size, width, height, mipcount, fourcc);
   }
 
-  BLI_mmap_free(mmap_file);
+  if (contents->any_io_error()) {
+    MEM_SAFE_DELETE(result);
+    r_mipcount = 0;
+  }
 
   return result;
 }

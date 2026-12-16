@@ -20,8 +20,8 @@
 #include "BKE_report.hh"
 
 #include "BLI_csv_parse.hh"
-#include "BLI_fileops.hh"
 #include "BLI_implicit_sharing.hh"
+#include "BLI_mmap.hh"
 #include "BLI_vector.hh"
 
 #include "IO_csv.hh"
@@ -262,15 +262,16 @@ static Array<std::optional<GArray<>>> flatten_valid_attribute_chunks(
 
 PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
 {
-  const std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(import_params.filepath);
-  if (!buffer) {
+  const std::optional<FileContents> contents = FileContents::from_path(import_params.filepath);
+  if (!contents) {
     BKE_reportf(import_params.reports,
                 RPT_ERROR,
                 "CSV Import: Cannot open file '%s'",
                 import_params.filepath);
     return nullptr;
   }
-  if (buffer->is_empty()) {
+  const Span<char> buffer = contents->data();
+  if (buffer.is_empty()) {
     BKE_reportf(
         import_params.reports, RPT_ERROR, "CSV Import: empty file '%s'", import_params.filepath);
     return nullptr;
@@ -301,9 +302,9 @@ PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
   };
 
   std::optional<Vector<ChunkResult>> parsed_chunks = csv_parse::parse_csv_in_chunks<ChunkResult>(
-      *buffer, parse_options, parse_header, parse_data_chunk);
+      buffer, parse_options, parse_header, parse_data_chunk);
 
-  if (!parsed_chunks.has_value()) {
+  if (!parsed_chunks.has_value() || contents->any_io_error()) {
     BKE_reportf(import_params.reports,
                 RPT_ERROR,
                 "CSV import: failed to parse file '%s'",

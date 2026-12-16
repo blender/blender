@@ -8,8 +8,12 @@
  * \ingroup bli
  */
 
+#include <memory>
+#include <optional>
+
 #include "BLI_compiler_attrs.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_string_ref.hh"
+#include "BLI_vector.hh"
 
 namespace blender {
 
@@ -33,5 +37,40 @@ size_t BLI_mmap_get_length(const BLI_mmap_file *file) ATTR_WARN_UNUSED_RESULT;
 bool BLI_mmap_any_io_error(const BLI_mmap_file *file) ATTR_WARN_UNUSED_RESULT;
 
 void BLI_mmap_free(BLI_mmap_file *file) ATTR_NONNULL(1);
+
+/**
+ * A file's contents, memory mapped when possible to avoid copies. Mapping can fail, in which case
+ * the file is read into an owned buffer instead.
+ */
+class FileContents {
+  struct MmapFileDeleter {
+    void operator()(BLI_mmap_file *file) const
+    {
+      BLI_mmap_free(file);
+    }
+  };
+  std::unique_ptr<BLI_mmap_file, MmapFileDeleter> mmap_file_;
+  Vector<char> buffer_;
+
+ public:
+  static std::optional<FileContents> from_path(StringRefNull filepath);
+  /** The file descriptor is expected to be positioned at the start of the file. */
+  static std::optional<FileContents> from_file_descriptor(int file);
+
+  Span<char> data() const
+  {
+    if (mmap_file_) {
+      return {static_cast<const char *>(BLI_mmap_get_pointer(mmap_file_.get())),
+              int64_t(BLI_mmap_get_length(mmap_file_.get()))};
+    }
+    return buffer_;
+  }
+
+  /** Failed reads from a memory mapping return zeros, so check this after using the data. */
+  bool any_io_error() const
+  {
+    return mmap_file_ && BLI_mmap_any_io_error(mmap_file_.get());
+  }
+};
 
 }  // namespace blender

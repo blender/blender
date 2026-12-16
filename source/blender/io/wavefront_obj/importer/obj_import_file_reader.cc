@@ -28,13 +28,6 @@
 
 #include <algorithm>
 
-#include <fcntl.h>
-#ifndef WIN32
-#  include <unistd.h>
-#else
-#  include <io.h>
-#endif
-
 #include "CLG_log.h"
 
 namespace blender {
@@ -441,33 +434,16 @@ static void geom_new_object(const char *p,
       r_curr_geom, GEOM_MESH, StringRef(p, end).trim(), r_all_geometries);
 }
 
-OBJParser::OBJParser(const OBJImportParams &import_params) : import_params_(import_params)
+OBJParser::OBJParser(const OBJImportParams &import_params)
+    : import_params_(import_params), file_data_(FileContents::from_path(import_params.filepath))
 {
-  const int obj_file = BLI_open(import_params_.filepath, O_BINARY | O_RDONLY, 0);
-  if (obj_file == -1) {
+  if (!file_data_) {
     CLOG_ERROR(&LOG, "Cannot read from OBJ file:'%s'.", import_params_.filepath);
     BKE_reportf(import_params_.reports,
                 RPT_ERROR,
                 "OBJ Import: Cannot open file '%s'",
                 import_params_.filepath);
     return;
-  }
-  mmap_file_ = BLI_mmap_open(obj_file);
-  close(obj_file);
-  if (mmap_file_ == nullptr) {
-    CLOG_ERROR(&LOG, "Cannot mmap OBJ file:'%s'.", import_params_.filepath);
-    BKE_reportf(import_params_.reports,
-                RPT_ERROR,
-                "OBJ Import: Cannot mmap file '%s'",
-                import_params_.filepath);
-    return;
-  }
-}
-
-OBJParser::~OBJParser()
-{
-  if (mmap_file_ != nullptr) {
-    BLI_mmap_free(mmap_file_);
   }
 }
 
@@ -699,7 +675,7 @@ void OBJParser::parse_string_buffer(StringRef &buffer_str,
 void OBJParser::parse(Vector<std::unique_ptr<Geometry>> &r_all_geometries,
                       GlobalVertices &r_global_vertices)
 {
-  if (!mmap_file_) {
+  if (!file_data_) {
     return;
   }
 
@@ -710,9 +686,7 @@ void OBJParser::parse(Vector<std::unique_ptr<Geometry>> &r_all_geometries,
 
   Geometry *curr_geom = create_geometry(nullptr, GEOM_MESH, ob_name, r_all_geometries);
 
-  const char *file_data = static_cast<const char *>(BLI_mmap_get_pointer(mmap_file_));
-  size_t file_size = BLI_mmap_get_length(mmap_file_);
-  StringRef buffer_str{file_data, int64_t(file_size)};
+  StringRef buffer_str{file_data_->data()};
   OBJParser::parse_string_buffer(buffer_str, r_all_geometries, r_global_vertices, curr_geom);
 
   r_global_vertices.flush_mrgb_block();

@@ -6,15 +6,6 @@
  * \ingroup stl
  */
 
-#include <cstring>
-#include <fcntl.h>
-#include <optional>
-#ifndef WIN32
-#  include <unistd.h>
-#else
-#  include <io.h>
-#endif
-
 #include "BKE_context.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
@@ -27,10 +18,8 @@
 #include "DNA_layer_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_fileops.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
-#include "BLI_memory_utils.hh"
 #include "BLI_mmap.hh"
 #include "BLI_span.hh"
 #include "BLI_string.hh"
@@ -53,49 +42,6 @@ namespace blender {
 static CLG_LogRef LOG = {"io.stl"};
 
 namespace io::stl {
-
-/** A file's contents, memory mapped when possible to avoid copying them. */
-class FileContents {
-  BLI_mmap_file *mmap_file_ = nullptr;
-  Vector<char> buffer_;
-  Span<char> data_;
-
- public:
-  FileContents(const int file, const char *filepath)
-  {
-    mmap_file_ = BLI_mmap_open(file);
-    if (mmap_file_) {
-      data_ = {static_cast<const char *>(BLI_mmap_get_pointer(mmap_file_)),
-               int64_t(BLI_mmap_get_length(mmap_file_))};
-    }
-    /* Memory mapping can fail, for example for empty files or some network file systems. */
-    else if (std::optional<Vector<char>> buffer = BLI_file_read_binary_as_mem(filepath)) {
-      buffer_ = std::move(*buffer);
-      data_ = buffer_;
-    }
-  }
-
-  FileContents(const FileContents &other) = delete;
-  FileContents &operator=(const FileContents &other) = delete;
-
-  ~FileContents()
-  {
-    if (mmap_file_) {
-      BLI_mmap_free(mmap_file_);
-    }
-  }
-
-  Span<char> data() const
-  {
-    return data_;
-  }
-
-  /** Failed reads from a memory mapping return zeros, so check this after using the data. */
-  bool any_io_error() const
-  {
-    return mmap_file_ && BLI_mmap_any_io_error(mmap_file_);
-  }
-};
 
 /**
  * Detect STL file type by comparing file size with expected file size,
@@ -122,16 +68,14 @@ static Mesh *read_stl_data(const Span<char> data, const bool use_custom_normals)
 Mesh *read_stl_file(const STLImportParams &import_params)
 {
   const char *filepath = import_params.filepath;
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
-  if (file == -1) {
+  const std::optional<FileContents> contents = FileContents::from_path(filepath);
+  if (!contents) {
     CLOG_ERROR(&LOG, "Failed to open STL file: '%s'.", filepath);
     BKE_reportf(import_params.reports, RPT_ERROR, "STL Import: Cannot open file '%s'", filepath);
     return nullptr;
   }
-  BLI_SCOPED_DEFER([&]() { close(file); });
 
-  const FileContents contents(file, filepath);
-  Mesh *mesh = read_stl_data(contents.data(), import_params.use_facet_normal);
+  Mesh *mesh = read_stl_data(contents->data(), import_params.use_facet_normal);
   if (mesh == nullptr) {
     CLOG_ERROR(&LOG, "STL Importer: Failed to import mesh '%s'", filepath);
     BKE_reportf(import_params.reports,
@@ -141,7 +85,7 @@ Mesh *read_stl_file(const STLImportParams &import_params)
     return nullptr;
   }
 
-  if (contents.any_io_error()) {
+  if (contents->any_io_error()) {
     CLOG_ERROR(&LOG, "STL Importer: Failed to read file");
     BKE_id_free(nullptr, mesh);
     mesh = nullptr;

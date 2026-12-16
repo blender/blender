@@ -6,19 +6,11 @@
  * \ingroup imbuf
  */
 
-#ifdef _WIN32
-#  include <io.h>
-#else
-#  include <unistd.h>
-#endif
-
-#include <fcntl.h>
 #include <string>
 #include <webp/decode.h>
 
 #include "oiio/openimageio_support.hh"
 
-#include "BLI_fileops.hh"
 #include "BLI_mmap.hh"
 
 #include "IMB_filetype.hh"
@@ -63,27 +55,20 @@ ImBuf *imb_load_filepath_thumbnail_webp(const char *filepath,
                                         size_t *r_width,
                                         size_t *r_height)
 {
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
-  if (file == -1) {
+  const std::optional<FileContents> file_data = FileContents::from_path(filepath);
+  if (!file_data) {
     return nullptr;
   }
 
-  BLI_mmap_file *mmap_file = BLI_mmap_open(file);
-  close(file);
-  if (mmap_file == nullptr) {
-    return nullptr;
-  }
-
-  const uchar *data = static_cast<const uchar *>(BLI_mmap_get_pointer(mmap_file));
-  const size_t data_size = BLI_mmap_get_length(mmap_file);
+  const uchar *data = file_data->data().cast<uchar>().data();
+  const size_t data_size = file_data->data().size();
 
   WebPDecoderConfig config;
   if (!data || !WebPInitDecoderConfig(&config) ||
       WebPGetFeatures(data, data_size, &config.input) != VP8_STATUS_OK ||
-      BLI_mmap_any_io_error(mmap_file))
+      file_data->any_io_error())
   {
     CLOG_ERROR(&LOG, "Invalid file");
-    BLI_mmap_free(mmap_file);
     return nullptr;
   }
 
@@ -98,7 +83,6 @@ ImBuf *imb_load_filepath_thumbnail_webp(const char *filepath,
   ImBuf *ibuf = IMB_allocImBuf(dest_w, dest_h, ImBufFlags::ByteData);
   if (ibuf == nullptr) {
     CLOG_ERROR(&LOG, "Failed to allocate image memory");
-    BLI_mmap_free(mmap_file);
     return nullptr;
   }
 
@@ -115,17 +99,14 @@ ImBuf *imb_load_filepath_thumbnail_webp(const char *filepath,
   config.output.u.RGBA.stride = 4 * ibuf->x;
   config.output.u.RGBA.size = size_t(config.output.u.RGBA.stride) * size_t(ibuf->y);
 
-  if (WebPDecode(data, data_size, &config) != VP8_STATUS_OK || BLI_mmap_any_io_error(mmap_file)) {
+  if (WebPDecode(data, data_size, &config) != VP8_STATUS_OK || file_data->any_io_error()) {
     CLOG_ERROR(&LOG, "Failed to decode image");
     IMB_freeImBuf(ibuf);
-    BLI_mmap_free(mmap_file);
     return nullptr;
   }
 
   /* Free the output buffer. */
   WebPFreeDecBuffer(&config.output);
-
-  BLI_mmap_free(mmap_file);
 
   return ibuf;
 }

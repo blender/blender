@@ -169,31 +169,26 @@ ImBuf *IMB_load_image_from_file_descriptor(const int file,
                                            const char *filepath,
                                            ColorManagedColorspaceSettings *colorspace_settings)
 {
-  ImBuf *ibuf = nullptr;
-
   if (file == -1) {
     return nullptr;
   }
 
-  BLI_mmap_file *mmap_file = BLI_mmap_open(file);
-  if (mmap_file == nullptr) {
-    CLOG_ERROR(&LOG, "%s: couldn't get mapping for \"%s\"", __func__, filepath);
+  const std::optional<FileContents> contents = FileContents::from_file_descriptor(file);
+  if (!contents) {
+    CLOG_ERROR(&LOG, "%s: couldn't read \"%s\"", __func__, filepath);
     return nullptr;
   }
 
-  const uchar *mem = static_cast<const uchar *>(BLI_mmap_get_pointer(mmap_file));
-  const size_t size = BLI_mmap_get_length(mmap_file);
-
-  ibuf = IMB_load_image_from_memory(mem, size, flags, filepath, filepath, colorspace_settings);
+  const Span<uchar> data = contents->data().cast<uchar>();
+  ImBuf *ibuf = IMB_load_image_from_memory(
+      data.data(), data.size(), flags, filepath, filepath, colorspace_settings);
 
   /* If we got an image but mmap encountered an error,
    * free the image and return nullptr as it could be corrupted. */
-  if (ibuf != nullptr && BLI_mmap_any_io_error(mmap_file)) {
+  if (ibuf != nullptr && contents->any_io_error()) {
     IMB_freeImBuf(ibuf);
     ibuf = nullptr;
   }
-
-  BLI_mmap_free(mmap_file);
 
   return ibuf;
 }

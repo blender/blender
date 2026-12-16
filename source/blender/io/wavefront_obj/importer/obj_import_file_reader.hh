@@ -11,13 +11,10 @@
 #include "IO_wavefront_obj.hh"
 
 #include "BLI_map.hh"
+#include "BLI_mmap.hh"
 #include "BLI_vector.hh"
 
 #include "obj_import_objects.hh"
-
-namespace blender {
-struct BLI_mmap_file;
-}
 
 namespace blender::io::obj {
 
@@ -27,7 +24,7 @@ class OBJParser {
  private:
   const OBJImportParams &import_params_;
   Vector<std::string> mtl_libraries_;
-  BLI_mmap_file *mmap_file_ = nullptr;
+  std::optional<FileContents> file_data_;
   std::string line_buffer_;
 
  public:
@@ -35,7 +32,6 @@ class OBJParser {
    * Open OBJ file at the path given in import parameters.
    */
   OBJParser(const OBJImportParams &import_params);
-  ~OBJParser();
 
   /**
    * Read the OBJ file line by line and create OBJ Geometry instances. Also store all the vertex
