@@ -938,6 +938,11 @@ static void image_free_old_layers(Image *ima)
     image_free_layers(&layers);
   }
   ima->runtime->layers.old_layers.clear();
+
+  for (ListBaseT<ImageView> &views : ima->runtime->layers.old_views) {
+    views.free_no_destruct();
+  }
+  ima->runtime->layers.old_views.clear();
 }
 
 /* only image block itself */
@@ -3569,7 +3574,9 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
        * sequences behave stable
        */
       BKE_image_free_buffers(ima);
-      image_layers_replace(ima, {});
+      if (ima->type != IMA_TYPE_R_RESULT) {
+        image_layers_replace(ima, {});
+      }
 
       if (iuser) {
         image_tag_frame_recalc(ima, nullptr, iuser, ima);
@@ -3611,7 +3618,9 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
         BKE_image_free_buffers(ima);
       }
 
-      image_layers_replace(ima, {});
+      if (ima->type != IMA_TYPE_R_RESULT) {
+        image_layers_replace(ima, {});
+      }
 
       if (ima->source == IMA_SRC_TILED) {
         ListBaseT<LinkData> new_tiles = {nullptr, nullptr};
@@ -4268,11 +4277,15 @@ void BKE_image_multiview_index(const Image *ima, ImageUser *iuser)
 
 bool BKE_image_has_layers(const Image *ima)
 {
-  return image_has_layers(ima);
+  return ima->type == IMA_TYPE_R_RESULT || image_has_layers(ima);
 }
+
+static void image_sync_render_layers(Image *ima);
 
 const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima)
 {
+  image_sync_render_layers(const_cast<Image *>(ima));
+
   static const ListBaseT<ImageLayer> empty_layers = {};
   return image_has_layers(ima) ? ima->layers : empty_layers;
 }
@@ -4280,14 +4293,8 @@ const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima)
 bool BKE_image_layers_have_name(const Image *ima)
 {
   const ListBaseT<ImageLayer> &layers = BKE_image_layers(ima);
-  switch (BLI_listbase_count_at_most(&layers, 2)) {
-    case 0:
-      return false;
-    case 1:
-      return layers.first()->name[0] != '\0';
-    default:
-      return true;
-  }
+  const ImageLayer *first = layers.first();
+  return first && (first->next || first->name[0] != '\0');
 }
 
 ImageLayer *BKE_image_user_layer(const Image *ima, const ImageUser *iuser)
@@ -4355,33 +4362,64 @@ bool BKE_image_is_stereo(const Image *ima)
           BLI_findstring(&ima->views, STEREO_RIGHT_NAME, offsetof(ImageView, name)));
 }
 
-static void image_init_multilayer_multiview(Image *ima, RenderResult *rr)
+/** Test if \a views has the given names. */
+static bool image_views_match(const ListBaseT<ImageView> &views,
+                              const Span<StringRefNull> view_names)
 {
-  /* update image views from render views, but only if they actually changed,
-   * to avoid invalid memory access during render. ideally these should always
-   * be acquired with a mutex along with the render result, but there are still
-   * some places with just an image pointer that need to access views */
-  if (rr && ima->views.count() == rr->views.count()) {
-    ImageView *iv = ima->views.first();
-    RenderView *rv = rr->views.first();
-    bool modified = false;
-    for (; rv; rv = rv->next, iv = iv->next) {
-      modified |= !STREQ(rv->name, iv->name);
+  const ImageView *iv = views.first();
+  for (const StringRefNull name : view_names) {
+    if (iv == nullptr || iv->name != name) {
+      return false;
     }
-    if (!modified) {
-      return;
-    }
+    iv = iv->next;
+  }
+  return iv == nullptr;
+}
+
+static void image_init_multilayer_multiview(Image *ima, const Span<StringRefNull> view_names)
+{
+  /* Set #Image.views from the views of a render result or multi-layer EXR file.
+   * Like layers, old views are kept as other threads may still be reading them. */
+
+  if (image_views_match(ima->views, view_names)) {
+    return;
   }
 
-  BKE_image_free_views(ima);
-
-  if (rr) {
-    for (RenderView &rv : rr->views) {
+  Vector<ListBaseT<ImageView>> &old = ima->runtime->layers.old_views;
+  ListBaseT<ImageView> views = {nullptr, nullptr};
+  for (const int64_t i : old.index_range()) {
+    if (image_views_match(old[i], view_names)) {
+      views = old[i];
+      old.remove_and_reorder(i);
+      break;
+    }
+  }
+  if (views.is_empty()) {
+    for (const StringRefNull name : view_names) {
       ImageView *iv = MEM_new<ImageView>("Viewer Image View");
-      STRNCPY_UTF8(iv->name, rv.name);
-      BLI_addtail(&ima->views, iv);
+      STRNCPY_UTF8(iv->name, name.c_str());
+      BLI_addtail(&views, iv);
     }
   }
+
+  const ListBaseT<ImageView> replaced = ima->views;
+  ima->views.last_ = views.last_;
+  std::atomic_ref(ima->views.first_).store(views.first_, std::memory_order_release);
+
+  if (!replaced.is_empty()) {
+    old.append(replaced);
+  }
+}
+
+static void image_init_multilayer_multiview(Image *ima, const RenderResult *rr)
+{
+  Vector<StringRefNull> view_names;
+  if (rr) {
+    for (const RenderView &rv : rr->views) {
+      view_names.append(rv.name);
+    }
+  }
+  image_init_multilayer_multiview(ima, view_names);
 }
 
 RenderResult *BKE_image_acquire_renderresult(Image *ima)
@@ -4457,6 +4495,55 @@ static ListBaseT<ImageLayer> image_copy_render_layers(const RenderResult *rr)
   }
 
   return layers;
+}
+
+/** Sync #Image.layers from a #RenderResult. */
+static void image_sync_render_layers(Image *ima)
+{
+  if (ima->type != IMA_TYPE_R_RESULT) {
+    return;
+  }
+
+  /* Copy the layers when the render result version changed. It's unique over
+   * all render results, so this also detects switching render slots. */
+  std::atomic<uint64_t> &synced_version = ima->runtime->layers.render_result_layers_version;
+  RenderResult *rr = BKE_image_acquire_renderresult(ima);
+  const uint64_t version = rr ? rr->layers_version : 0;
+  const bool changed = synced_version.load(std::memory_order_acquire) != version;
+  ListBaseT<ImageLayer> layers = {nullptr, nullptr};
+  if (changed && rr != nullptr) {
+    layers = image_copy_render_layers(rr);
+  }
+  BKE_image_release_renderresult(ima, rr);
+
+  if (!changed) {
+    return;
+  }
+
+  /* Other threads read the layers while holding the lock, when acquiring buffers. Lock only
+   * after releasing the render result, as they acquire it while holding the lock. */
+  std::scoped_lock lock(ima->runtime->cache_mutex);
+
+  /* Another thread synced while we were building the layers list. */
+  if (synced_version.load(std::memory_order_relaxed) == version) {
+    image_free_layers(&layers);
+    return;
+  }
+
+  /* Replaced layers may still be read by other threads, e.g. Python handlers on the render
+   * thread. They are freed after render. */
+  image_layers_replace(ima, std::move(layers));
+  synced_version.store(version, std::memory_order_release);
+}
+
+void BKE_image_free_old_render_layers(Image *ima)
+{
+  if (ima == nullptr || ima->type != IMA_TYPE_R_RESULT) {
+    return;
+  }
+
+  std::scoped_lock lock(ima->runtime->cache_mutex);
+  image_free_old_layers(ima);
 }
 
 bool BKE_image_is_openexr(Image *ima)

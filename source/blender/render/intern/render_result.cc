@@ -6,6 +6,7 @@
  * \ingroup render
  */
 
+#include <atomic>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -43,6 +44,12 @@
 #include "render_types.h"
 
 namespace blender {
+
+uint64_t render_result_layers_version_new()
+{
+  static std::atomic<uint64_t> counter = 0;
+  return counter.fetch_add(1, std::memory_order_relaxed) + 1;
+}
 
 /* -------------------------------------------------------------------- */
 /** \name Free
@@ -239,6 +246,7 @@ RenderPass *render_layer_add_pass(RenderResult *rr,
       rpass->fullname, nullptr, rpass->name, rpass->view, rpass->chan_id, -1);
 
   BLI_addtail(&rl->passes, rpass);
+  rr->layers_version = render_result_layers_version_new();
 
   if (allocate) {
     render_layer_allocate_pass(rr, rpass);
@@ -268,6 +276,7 @@ RenderResult *render_result_new(Render *re,
   }
 
   rr = MEM_new<RenderResult>("new render result");
+  rr->layers_version = render_result_layers_version_new();
   rr->rectx = rectx;
   rr->recty = recty;
 
@@ -593,6 +602,7 @@ RenderResult *render_result_new_from_exr(
 {
   RenderResult *rr = MEM_new<RenderResult>(__func__);
 
+  rr->layers_version = render_result_layers_version_new();
   rr->rectx = rectx;
   rr->recty = recty;
   IMB_exr_get_image_metadata(exrhandle, &rr->meta);
@@ -810,6 +820,8 @@ void render_result_single_layer_end(Render *re)
         }
       }
     }
+
+    re->result->layers_version = render_result_layers_version_new();
   }
 
   RE_FreeRenderResult(re->pushedresult);

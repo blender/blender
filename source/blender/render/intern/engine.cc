@@ -201,6 +201,7 @@ static RenderResult *render_result_from_bake(
   /* Create render result with specified size. */
   RenderResult *rr = MEM_new<RenderResult>(__func__);
 
+  rr->layers_version = render_result_layers_version_new();
   rr->rectx = w;
   rr->recty = h;
   rr->tilerect.xmin = x;

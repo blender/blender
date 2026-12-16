@@ -880,6 +880,7 @@ void RE_InitState(Render *re,
     /* make empty render result, so display callbacks can initialize */
     render_result_free(re->result);
     re->result = MEM_new<RenderResult>("new render result");
+    re->result->layers_version = render_result_layers_version_new();
     re->result->rectx = re->rectx;
     re->result->recty = re->recty;
     BKE_scene_image_metadata_get(&re->r, &re->result->meta);

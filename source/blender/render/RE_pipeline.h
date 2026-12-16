@@ -103,6 +103,9 @@ struct RenderLayer {
 struct RenderResult {
   struct RenderResult *next = nullptr, *prev = nullptr;
 
+  /** Incremented when layers or passes are added or removed, to sync to the #Image. */
+  uint64_t layers_version = 0;
+
   /* The number of users of this render result. Default value is 0. The result is freed when
    * #RE_FreeRenderResult is called with the render result with 0 users. In a way this is
    * off-by-one, but it is the easiest for the currently used zero-initialized state. The way to

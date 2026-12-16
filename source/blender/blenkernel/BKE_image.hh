@@ -18,6 +18,7 @@
 
 #include "IMB_imbuf_enums.h"
 
+#include <atomic>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -45,6 +46,7 @@ struct ImageLayer;
 struct ImagePass;
 struct ImagePool;
 struct ImageTile;
+struct ImageView;
 struct ImbFormatOptions;
 struct Library;
 struct Main;
@@ -63,10 +65,14 @@ enum eImageRenderStage : char;
 
 namespace bke {
 
-/** Runtime state of #Image.layers. */
+/** Runtime state of #Image.layers and #Image.views. */
 struct ImageLayersRuntime {
-  /** Replaced older layers, kept as other threads may still use them. */
+  /** #RenderResult::layers_version of the render result layers, zero if none. */
+  std::atomic<uint64_t> render_result_layers_version = 0;
+
+  /** Replaced older layers and views, kept as other threads may still use them. */
   Vector<ListBaseT<ImageLayer>> old_layers;
+  Vector<ListBaseT<ImageView>> old_views;
 };
 
 struct ImageRuntime {
@@ -424,9 +430,14 @@ bool BKE_image_has_layers(const Image *ima);
 
 /**
  * Layers of a multilayer image, empty if it has none. Use this instead of reading
- * #Image.layers directly, as other threads may still be building them.
+ * #Image.layers directly, as other threads may still be building them, and render result
+ * layers are synced to the render result here.
  *
- * The layers remain valid until the image is freed, also after reloading.
+ * Don't call while holding the render result or an image buffer of a render result image, as
+ * syncing acquires the render result.
+ *
+ * Layers of image files remain valid until the image is freed, also after reloading. Replaced
+ * render result layers remain valid until rendering ends.
  */
 const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima);
 
@@ -477,6 +488,12 @@ bool BKE_image_is_stereo(const Image *ima);
  */
 RenderResult *BKE_image_acquire_renderresult(Image *ima);
 void BKE_image_release_renderresult(Image *ima, RenderResult *render_result);
+
+/**
+ * Free render result layers replaced while rendering. Call on the main thread once the render
+ * thread finished, as it may have been using them.
+ */
+void BKE_image_free_old_render_layers(Image *ima);
 
 /**
  * For multi-layer images as well as for single-layer.

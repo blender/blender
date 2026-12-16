@@ -30,6 +30,9 @@ struct rcti;
 
 /* New */
 
+/** New value for #RenderResult::layers_version, unique among all render results. */
+uint64_t render_result_layers_version_new();
+
 /**
  * Called by main render as well for parts will read info from Render *re to define layers.
  * \note Called in threads.

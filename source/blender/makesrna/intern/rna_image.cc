@@ -522,7 +522,7 @@ static void rna_Image_active_tile_set(PointerRNA *ptr, PointerRNA value, ReportL
 
 static void rna_Image_layers_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
-  const Image *image = static_cast<const Image *>(ptr->data);
+  Image *image = static_cast<Image *>(ptr->data);
   rna_iterator_listbase_begin(
       iter, ptr, const_cast<ListBaseT<ImageLayer> *>(&BKE_image_layers(image)), nullptr);
 }

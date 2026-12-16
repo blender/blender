@@ -289,6 +289,8 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
 
   WM_event_add_notifier(C, NC_SCENE | ND_RENDER_RESULT, scene);
 
+  BKE_image_free_old_render_layers(ima);
+
   if (cancelled) {
     return OPERATOR_CANCELLED;
   }
@@ -668,6 +670,8 @@ static void render_endjob(void *rjv)
   if (rj->area) {
     render_image_restore_scene_and_layer(rj);
   }
+
+  BKE_image_free_old_render_layers(BKE_image_scene_render_get(rj->scene));
 
   /* XXX render stability hack */
   G.is_rendering = false;
