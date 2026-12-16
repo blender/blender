@@ -73,6 +73,12 @@ struct ImageLayersRuntime {
   /** Replaced older layers and views, kept as other threads may still use them. */
   Vector<ListBaseT<ImageLayer>> old_layers;
   Vector<ListBaseT<ImageView>> old_views;
+
+  /**
+   * #Image.filepath the layers were read from, in case it changed and
+   * we still need to load passes on demand from this file.
+   */
+  std::string filepath;
 };
 
 struct ImageRuntime {

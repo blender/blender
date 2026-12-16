@@ -579,6 +579,13 @@ static ImBuf *load_image_single(Image *ima,
                                 bool is_sequence,
                                 bool layers_only,
                                 bool *r_cache_ibuf);
+static void image_user_file_path(const Main *bmain,
+                                 const ImageUser *iuser,
+                                 const Image *ima,
+                                 const char *base_filepath,
+                                 char *filepath,
+                                 bool resolve_udim,
+                                 bool resolve_multiview);
 static ImBuf *image_acquire_ibuf(Image *ima,
                                  ImageUser *iuser,
                                  void **r_lock,
@@ -889,6 +896,9 @@ static void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers)
 {
   ListBaseT<ImageLayer> layers = new_layers;
   new_layers.clear_no_delete();
+
+  /* Set by the caller when read from a file. */
+  ima->runtime->layers.filepath.clear();
 
   const ListBaseT<ImageLayer> replaced = ima->layers;
   Vector<ListBaseT<ImageLayer>> &old = ima->runtime->layers.old_layers;
@@ -4695,6 +4705,7 @@ static void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<Ex
     BLI_addtail(&layer->passes, pass);
   }
   image_layers_replace(ima, std::move(layers));
+  ima->runtime->layers.filepath = ima->filepath;
 
   /* Lookups now include the pass, use the default pass like #BKE_image_fill_tile. */
   const ImagePass *default_pass = image_user_find_pass(ima, nullptr);
@@ -5149,7 +5160,16 @@ static ImBuf *load_image_single(Image *ima,
 
     iuser_t.view = view_id;
 
-    BKE_image_user_file_path(&iuser_t, ima, filepath);
+    /* Passes of multi-layer images are loaded on demand, from the same filepath
+     * the layers were originally loaded from (in case it changed). */
+    const std::string &layers_filepath = ima->runtime->layers.filepath;
+    image_user_file_path(G_MAIN,
+                         &iuser_t,
+                         ima,
+                         layers_filepath.empty() ? ima->filepath : layers_filepath.c_str(),
+                         filepath,
+                         true,
+                         true);
 
     /* read ibuf */
     ibuf = IMB_load_image_from_filepath(filepath, flag, &ima->colorspace_settings);
@@ -6199,9 +6219,10 @@ void BKE_image_user_file_path(const ImageUser *iuser, const Image *ima, char *fi
   BKE_image_user_file_path_ex(G_MAIN, iuser, ima, filepath, true, true);
 }
 
-void BKE_image_user_file_path_ex(const Main *bmain,
+static void image_user_file_path(const Main *bmain,
                                  const ImageUser *iuser,
                                  const Image *ima,
+                                 const char *base_filepath,
                                  char *filepath,
                                  const bool resolve_udim,
                                  const bool resolve_multiview)
@@ -6212,11 +6233,11 @@ void BKE_image_user_file_path_ex(const Main *bmain,
       BLI_strncpy(filepath, iv->filepath, FILE_MAX);
     }
     else {
-      BLI_strncpy(filepath, ima->filepath, FILE_MAX);
+      BLI_strncpy(filepath, base_filepath, FILE_MAX);
     }
   }
   else {
-    BLI_strncpy(filepath, ima->filepath, FILE_MAX);
+    BLI_strncpy(filepath, base_filepath, FILE_MAX);
   }
 
   if (ELEM(ima->source, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
@@ -6240,6 +6261,17 @@ void BKE_image_user_file_path_ex(const Main *bmain,
   }
 
   BLI_path_abs(filepath, ID_BLEND_PATH(bmain, &ima->id));
+}
+
+void BKE_image_user_file_path_ex(const Main *bmain,
+                                 const ImageUser *iuser,
+                                 const Image *ima,
+                                 char *filepath,
+                                 const bool resolve_udim,
+                                 const bool resolve_multiview)
+{
+  image_user_file_path(
+      bmain, iuser, ima, ima->filepath, filepath, resolve_udim, resolve_multiview);
 }
 
 bool BKE_image_has_alpha(Image *image)

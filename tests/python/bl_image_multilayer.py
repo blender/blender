@@ -452,6 +452,17 @@ class ImageTiledTest(MultilayerTest):
             self.assertAlmostEqual(saved["A.Combined.R"], value, places=5)
             self.assertAlmostEqual(saved["A.Normal.X"], value, places=5)
 
+        # Also after changing the file path, with passes and tiles not loaded yet read from the
+        # original files.
+        image.reload()
+        self.assertAlmostEqual(image.pixels[0], 0.25, places=5)
+        image.filepath_raw = self.filepath("moved.<UDIM>.exr")
+        image.save()
+        for tile, value in ((1001, 0.25), (1002, 0.75)):
+            saved = read_exr(self.filepath("moved.{:d}.exr".format(tile)))
+            self.assertAlmostEqual(saved["A.Combined.R"], value, places=5)
+            self.assertAlmostEqual(saved["A.Normal.X"], value, places=5)
+
 
 class ImageSequenceTest(MultilayerTest):
     def test_sequence_frames(self):
@@ -524,6 +535,21 @@ class ImageSaveTest(MultilayerTest):
 
         for name, value in read_exr(filepath).items():
             self.assertAlmostEqual(read_exr(saved_filepath)[name], value, places=5, msg=name)
+
+    def test_save_after_filepath_change(self):
+        # Passes that were not loaded yet are still read from the original file.
+        filepath = self.filepath("original.exr")
+        write_exr(filepath, TWO_LAYERS)
+        image = bpy.data.images.load(filepath)
+        self.assertAlmostEqual(image.pixels[0], TWO_LAYERS[0][3][0], places=5)
+
+        saved_filepath = self.filepath("saved.exr")
+        image.filepath_raw = saved_filepath
+        image.save()
+
+        saved = read_exr(saved_filepath)
+        for name, value in read_exr(filepath).items():
+            self.assertAlmostEqual(saved[name], value, places=5, msg=name)
 
     def test_save_render_png(self):
         # The default pass is saved with the view transform.
