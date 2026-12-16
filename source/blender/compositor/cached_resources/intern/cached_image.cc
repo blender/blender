@@ -46,21 +46,21 @@ namespace blender::compositor {
 
 CachedImageKey::CachedImageKey(const std::string layer_name,
                                const std::string pass_name,
-                               const std::string view_name,
+                               const int view,
                                const int frame)
-    : layer_name(layer_name), pass_name(pass_name), view_name(view_name), frame(frame)
+    : layer_name(layer_name), pass_name(pass_name), view(view), frame(frame)
 {
 }
 
 uint64_t CachedImageKey::hash() const
 {
-  return get_default_hash(this->layer_name, this->view_name, this->pass_name, this->frame);
+  return get_default_hash(this->layer_name, this->view, this->pass_name, this->frame);
 }
 
 bool operator==(const CachedImageKey &a, const CachedImageKey &b)
 {
-  return a.layer_name == b.layer_name && a.pass_name == b.pass_name &&
-         a.view_name == b.view_name && a.frame == b.frame;
+  return a.layer_name == b.layer_name && a.pass_name == b.pass_name && a.view == b.view &&
+         a.frame == b.frame;
 }
 
 /* --------------------------------------------------------------------
@@ -440,19 +440,18 @@ Result &CachedImageContainer::get(Context &context,
   ImageUser image_user_for_frame = image_user;
   BKE_image_user_frame_calc(&image, &image_user_for_frame, context.get_frame_number());
 
-  /* A view of 0 is a special value that means the current view being rendered so use the context
-   * view name. For other values, just convert the view index into a string and use it as the name,
-   * while this is not correct it works as the cache key and is very fast compared to reading the
-   * views from file and finding out their name. */
-  const std::string view_name = image_user.view == 0 ? std::string(context.get_view_name()) :
-                                                       std::to_string(image_user.view);
+  /* Ensure layers exist, needed to compute the view index. This only populates the
+   * layers and does not load pixels. */
+  BKE_image_ensure_layers(&image, &image_user_for_frame);
 
-  /* Use the selected layer if the image is loaded, which differs from the layer name for legacy
-   * and missing layers. */
+  /* After the layers, as views of multi-layer images are read along with them. */
+  const int view = get_view_index(context, &image, image_user);
+
+  /* Use the selected layer, which differs from the layer name for legacy and missing layers. */
   const ImageLayer *layer = BKE_image_user_layer(&image, &image_user);
   const std::string layer_name = layer ? layer->name : image_user.layer_name;
 
-  const CachedImageKey key(layer_name, pass_name, view_name, image_user_for_frame.framenr);
+  const CachedImageKey key(layer_name, pass_name, view, image_user_for_frame.framenr);
 
   const std::string library_key = image.id.lib ? image.id.lib->id.name : "";
   const std::string id_key = std::string(image.id.name) + library_key;

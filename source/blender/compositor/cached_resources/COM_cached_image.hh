@@ -30,12 +30,13 @@ class CachedImageKey {
  public:
   const std::string layer_name;
   const std::string pass_name;
-  const std::string view_name;
+  /** Index of the view in #Image.views. */
+  const int view;
   const int frame;
 
   CachedImageKey(const std::string layer_name,
                  const std::string pass_name,
-                 const std::string view_name,
+                 const int view,
                  const int frame);
 
   uint64_t hash() const;
