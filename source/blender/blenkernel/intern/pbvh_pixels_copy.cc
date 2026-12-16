@@ -282,7 +282,7 @@ struct Rows {
    * Mark pixels that are painted on by the brush. Those pixels don't need to be updated, but will
    * act as a source for other pixels.
    */
-  void mark_pixels_effected_by_brush(const PixelNodesTileData &nodes_tile_pixels)
+  void mark_pixels_affected_by_brush(const PixelNodesTileData &nodes_tile_pixels)
   {
     for (const UDIMTilePixels &tile_pixels : nodes_tile_pixels) {
       const int num_runs = tile_pixels.pixel_row_run_starts.size() - 1;
@@ -652,7 +652,7 @@ void copy_update(bke::pbvh::Tree &pbvh,
     CopyPixelTile copy_tile(image_tile.get_tile_number());
 
     Rows rows(tile_resolution, image.seam_margin);
-    rows.mark_pixels_effected_by_brush(nodes_tile_pixels);
+    rows.mark_pixels_affected_by_brush(nodes_tile_pixels);
 
     Vector<int64_t> selected_pixels = rows.filter_pixels_for_closer_examination(tile_edges);
     Array<CopyPixelCommand> selected_commands(selected_pixels.size());
