@@ -1068,7 +1068,9 @@ static void insert_keys_to_channel_tree(Main &bmain,
 
   const float scene_frame = BKE_scene_frame_get(&scene);
   const ToolSettings *ts = scene.toolsettings;
-  const eInsertKeyFlags flag = animrig::get_keyframing_flags(&scene);
+  /* We only use the cycle aware flag here because this is only used when directly inserting to a
+   * single FCurve in which case INSERTKEY_MATRIX and INSERTKEY_NEEDED are not useful.*/
+  const eInsertKeyFlags flag = animrig::get_keyframing_flags(&scene) & INSERTKEY_CYCLE_AWARE;
   const bool grease_pencil_hold_previous = ((ts->gpencil_flags & GP_TOOL_FLAG_RETAIN_LAST) != 0);
 
   const ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE |
