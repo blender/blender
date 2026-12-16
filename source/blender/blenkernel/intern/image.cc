@@ -568,6 +568,7 @@ IDTypeInfo IDType_ID_IM = {
 
 /* prototypes */
 static int image_num_viewfiles(Image *ima);
+static bool image_packedfiles_complete(const Image *ima, int tot_viewfiles);
 static ImBuf *image_load_image_file(
     Image *ima, ImageUser *iuser, ImageCacheKey key, int cfra, bool is_sequence);
 static ImBuf *load_image_single(Image *ima,
@@ -3639,9 +3640,8 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       /* try to repack file */
       if (BKE_image_has_packedfile(ima)) {
         const int tot_viewfiles = image_num_viewfiles(ima);
-        const int tot_files = tot_viewfiles * ima->tiles.count();
 
-        if (!BLI_listbase_count_is_equal_to(&ima->packedfiles, tot_files)) {
+        if (!image_packedfiles_complete(ima, tot_viewfiles)) {
           /* in case there are new available files to be loaded */
           image_free_packedfiles(ima);
           BKE_image_packfiles(nullptr, ima, ID_BLEND_PATH(bmain, &ima->id));
@@ -4887,9 +4887,34 @@ static int image_num_viewfiles(Image *ima)
   if (ima->views_format == R_IMF_VIEWS_STEREO_3D) {
     return 1;
   }
+  /* Views read from a multi-view EXR file have no file path. */
+  if (ima->type == IMA_TYPE_MULTILAYER && ima->views.first()->filepath[0] == '\0') {
+    return 1;
+  }
   /* R_IMF_VIEWS_INDIVIDUAL */
 
   return ima->views.count();
+}
+
+static bool image_packedfiles_complete(const Image *ima, const int tot_viewfiles)
+{
+  /* Test if there is a packed file for every view file and tile. Files packed
+   * before the views were known may have fewer, extra packed files are unused. */
+  for (const int view : IndexRange(tot_viewfiles)) {
+    for (const ImageTile &tile : ima->tiles) {
+      bool found = false;
+      for (const ImagePackedFile &imapf : ima->packedfiles) {
+        if (imapf.view == view && imapf.tile_number == tile.tile_number) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 static ImBuf *image_load_sequence_multilayer(Image *ima,
@@ -5185,12 +5210,9 @@ static ImBuf *image_load_image_file(
   }
 
   /* this should never happen, but just playing safe */
-  if (!is_sequence && has_packed) {
-    const int totfiles = tot_viewfiles * ima->tiles.count();
-    if (!BLI_listbase_count_is_equal_to(&ima->packedfiles, totfiles)) {
-      image_free_packedfiles(ima);
-      has_packed = false;
-    }
+  if (!is_sequence && has_packed && !image_packedfiles_complete(ima, tot_viewfiles)) {
+    image_free_packedfiles(ima);
+    has_packed = false;
   }
 
   if (!is_multiview) {
@@ -5206,8 +5228,9 @@ static ImBuf *image_load_image_file(
     const int totviews = ima->views.count();
     BLI_assert(totviews > 0);
 
-    Array<ImBuf *> ibuf_arr(totviews);
-    Array<bool> cache_ibuf_arr(totviews);
+    /* With fewer view files than views, the remaining views are filled in below or unused. */
+    Array<ImBuf *> ibuf_arr(totviews, nullptr);
+    Array<bool> cache_ibuf_arr(totviews, false);
 
     const int requested_view = iuser ? image_effective_view(ima, iuser) : 0;
     for (int i = 0; i < tot_viewfiles; i++) {
