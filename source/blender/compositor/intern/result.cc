@@ -1079,11 +1079,6 @@ void Result::set_reference_count(int count)
   reference_count_ = count;
 }
 
-void Result::decrement_reference_count(int count)
-{
-  reference_count_ -= count;
-}
-
 void Result::release()
 {
   /* Decrement the reference count, and if it is not yet zero, return and do not free. */

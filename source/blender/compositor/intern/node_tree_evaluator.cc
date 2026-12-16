@@ -311,7 +311,8 @@ void NodeTreeEvaluator::map_pixel_operation_inputs_to_their_results(PixelOperati
      * inputs_to_reference_counts_map_ variable for more information. */
     const int internal_reference_count = operation->get_internal_input_reference_count(
         input_identifier);
-    input_result->decrement_reference_count(internal_reference_count - 1);
+    input_result->set_reference_count(input_result->reference_count() - internal_reference_count +
+                                      1);
   }
 
   for (const auto item : operation->get_implicit_inputs_to_input_identifiers_map().items()) {
