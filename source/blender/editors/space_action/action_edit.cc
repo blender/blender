@@ -1782,12 +1782,13 @@ void ACTION_OT_clean(wmOperatorType *ot)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Keyframes: Sample Operator
+/** \name Keyframes: Bake Keys Operator
  * \{ */
 
 /* Evaluates the curves between each selected keyframe on each frame, and keys the value. */
 static void bake_action_keys(bAnimContext *ac)
 {
+  /* XXX-OLD-ANIMFILTER-XXX */
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   eAnimFilter_Flags filter;
 
@@ -1811,20 +1812,41 @@ static void bake_action_keys(bAnimContext *ac)
 
 static wmOperatorStatus actkeys_bake_exec(bContext *C, wmOperator *op)
 {
-  bAnimContext ac;
-
-  /* get editor data */
-  if (ANIM_animdata_get_context(C, &ac) == 0) {
-    return OPERATOR_CANCELLED;
-  }
-
-  if (ELEM(ac.datatype, ANIMCONT_GPENCIL, ANIMCONT_MASK)) {
+  SpaceAction *space_action = CTX_wm_space_action(C);
+  if (space_action && ELEM(space_action->mode, SACTCONT_GPENCIL, SACTCONT_MASK)) {
     BKE_report(op->reports, RPT_ERROR, "Not implemented");
     return OPERATOR_PASS_THROUGH;
   }
 
-  /* sample keyframes */
-  bake_action_keys(&ac);
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value() || !arena->root()) {
+      return OPERATOR_CANCELLED;
+    }
+    ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE | ChannelVisitRule::DATACHANNEL;
+    foreach_channel(arena, visit_rule, [](AnimationChannel &channel) {
+      BLI_assert(channel.type() == AnimationChannelType::DATA);
+      DataChannel &data_channel = static_cast<DataChannel &>(channel);
+      if (!ELEM(data_channel.data_type(), DataChannelType::FCURVE, DataChannelType::DRIVER)) {
+        return;
+      }
+      FCurve *fcurve = data_channel.source().data_as<FCurve>();
+      animrig::bake_fcurve_segments(fcurve);
+      tag_id_for_update(channel);
+      BKE_fcurve_handles_recalc(*fcurve);
+    });
+  }
+  else {
+    bAnimContext ac;
+
+    /* get editor data */
+    if (ANIM_animdata_get_context(C, &ac) == 0) {
+      return OPERATOR_CANCELLED;
+    }
+    /* sample keyframes */
+    bake_action_keys(&ac);
+  }
 
   /* set notifier that keyframes have changed */
   WM_event_add_notifier(C, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
