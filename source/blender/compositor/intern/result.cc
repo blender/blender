@@ -557,7 +557,6 @@ void Result::allocate_texture(const Domain domain,
                               const bool from_pool,
                               const std::optional<ResultStorageType> storage_type)
 {
-  BLI_assert(this->should_compute());
   BLI_assert(!this->is_allocated());
   BLI_assert(!Result::is_single_value_only_type(this->type()));
 
@@ -584,8 +583,6 @@ void Result::allocate_texture(const Domain domain,
 
 void Result::allocate_single_value()
 {
-  /* Make sure we are not allocating a result that should not be computed. */
-  BLI_assert(this->should_compute());
   BLI_assert(!this->is_allocated());
 
   storage_type_ = ResultStorageType::SingleValue;
@@ -1120,11 +1117,6 @@ void Result::free()
       cpu_data_ = GSpan();
       break;
   }
-}
-
-bool Result::should_compute() const
-{
-  return reference_count_ != 0;
 }
 
 DerivedResources &Result::derived_resources()

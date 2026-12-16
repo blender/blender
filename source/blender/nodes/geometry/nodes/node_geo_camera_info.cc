@@ -164,59 +164,59 @@ class CameraInfoOperation : public NodeOperation {
     const Scene &scene = this->context().get_scene();
     const CameraParams camera_parameters = get_camera_parameters(scene, *camera_object);
 
-    Result &projection_matrix_result = this->get_result("Projection Matrix"_ustr);
-    if (projection_matrix_result.should_compute()) {
+    if (this->is_result_needed("Projection Matrix"_ustr)) {
+      Result &projection_matrix_result = this->get_result("Projection Matrix"_ustr);
       projection_matrix_result.allocate_single_value();
       projection_matrix_result.set_single_value(float4x4(camera_parameters.winmat));
     }
 
-    Result &focal_length_result = this->get_result("Focal Length"_ustr);
-    if (focal_length_result.should_compute()) {
+    if (this->is_result_needed("Focal Length"_ustr)) {
+      Result &focal_length_result = this->get_result("Focal Length"_ustr);
       focal_length_result.allocate_single_value();
       focal_length_result.set_single_value(camera_parameters.lens);
     }
 
     const float2 sensor_size = compute_sensor_size(scene, camera_parameters);
-    Result &sensor_result = this->get_result("Sensor"_ustr);
-    if (sensor_result.should_compute()) {
+    if (this->is_result_needed("Sensor"_ustr)) {
+      Result &sensor_result = this->get_result("Sensor"_ustr);
       sensor_result.allocate_single_value();
       sensor_result.set_single_value(sensor_size);
     }
 
     const float2 lens_shift = compute_lens_shift(scene, camera_parameters);
-    Result &shift_result = this->get_result("Shift"_ustr);
-    if (shift_result.should_compute()) {
+    if (this->is_result_needed("Shift"_ustr)) {
+      Result &shift_result = this->get_result("Shift"_ustr);
       shift_result.allocate_single_value();
       shift_result.set_single_value(lens_shift);
     }
 
-    Result &clip_start_result = this->get_result("Clip Start"_ustr);
-    if (clip_start_result.should_compute()) {
+    if (this->is_result_needed("Clip Start"_ustr)) {
+      Result &clip_start_result = this->get_result("Clip Start"_ustr);
       clip_start_result.allocate_single_value();
       clip_start_result.set_single_value(camera_parameters.clip_start);
     }
 
-    Result &clip_end_result = this->get_result("Clip End"_ustr);
-    if (clip_end_result.should_compute()) {
+    if (this->is_result_needed("Clip End"_ustr)) {
+      Result &clip_end_result = this->get_result("Clip End"_ustr);
       clip_end_result.allocate_single_value();
       clip_end_result.set_single_value(camera_parameters.clip_end);
     }
 
-    Result &focus_distance_result = this->get_result("Focus Distance"_ustr);
-    if (focus_distance_result.should_compute()) {
+    if (this->is_result_needed("Focus Distance"_ustr)) {
+      Result &focus_distance_result = this->get_result("Focus Distance"_ustr);
       focus_distance_result.allocate_single_value();
       const float focus_distance = BKE_camera_object_dof_distance(camera_object);
       focus_distance_result.set_single_value(focus_distance);
     }
 
-    Result &is_orthographic_result = this->get_result("Is Orthographic"_ustr);
-    if (is_orthographic_result.should_compute()) {
+    if (this->is_result_needed("Is Orthographic"_ustr)) {
+      Result &is_orthographic_result = this->get_result("Is Orthographic"_ustr);
       is_orthographic_result.allocate_single_value();
       is_orthographic_result.set_single_value(camera_parameters.is_ortho);
     }
 
-    Result &orthographic_scale_result = this->get_result("Orthographic Scale"_ustr);
-    if (orthographic_scale_result.should_compute()) {
+    if (this->is_result_needed("Orthographic Scale"_ustr)) {
+      Result &orthographic_scale_result = this->get_result("Orthographic Scale"_ustr);
       orthographic_scale_result.allocate_single_value();
       orthographic_scale_result.set_single_value(camera_parameters.ortho_scale);
     }

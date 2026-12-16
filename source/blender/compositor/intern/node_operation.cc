@@ -110,6 +110,7 @@ void NodeOperation::compute_results_reference_counts(const Schedule &schedule)
 
     const int reference_count = compute_output_reference_count(*output, schedule);
     this->get_result(output->identifier_ustr()).set_reference_count(reference_count);
+    this->set_is_result_needed(output->identifier_ustr(), reference_count != 0);
   }
 }
 
@@ -204,9 +205,8 @@ Result *NodeOperation::get_preview_result()
       continue;
     }
 
-    Result &output_result = this->get_result(output->identifier_ustr());
-    if (output_result.should_compute()) {
-      return &output_result;
+    if (this->is_result_needed(output->identifier_ustr())) {
+      return &this->get_result(output->identifier_ustr());
     }
   }
 

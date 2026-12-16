@@ -152,9 +152,7 @@ class TrackPositionOperation : public NodeOperation {
 
   void execute_position(MovieTrackingTrack *track, float2 current_marker_position, int2 size)
   {
-    Result &x_result = this->get_result("X"_ustr);
-    Result &y_result = this->get_result("Y"_ustr);
-    if (!x_result.should_compute() && !y_result.should_compute()) {
+    if (!this->is_result_needed("X"_ustr) && !this->is_result_needed("Y"_ustr)) {
       return;
     }
 
@@ -163,12 +161,14 @@ class TrackPositionOperation : public NodeOperation {
     const float2 reference_marker_position = compute_reference_marker_position(track);
     const float2 position = (current_marker_position - reference_marker_position) * float2(size);
 
-    if (x_result.should_compute()) {
+    if (this->is_result_needed("X"_ustr)) {
+      Result &x_result = this->get_result("X"_ustr);
       x_result.allocate_single_value();
       x_result.set_single_value(position.x);
     }
 
-    if (y_result.should_compute()) {
+    if (this->is_result_needed("Y"_ustr)) {
+      Result &y_result = this->get_result("Y"_ustr);
       y_result.allocate_single_value();
       y_result.set_single_value(position.y);
     }
@@ -176,10 +176,11 @@ class TrackPositionOperation : public NodeOperation {
 
   void execute_speed(MovieTrackingTrack *track, float2 current_marker_position, int2 size)
   {
-    Result &result = this->get_result("Speed"_ustr);
-    if (!result.should_compute()) {
+    if (!this->is_result_needed("Speed"_ustr)) {
       return;
     }
+
+    Result &result = this->get_result("Speed"_ustr);
 
     /* Compute the speed as the difference between the previous marker position and the current
      * marker position. Notice that we compute the speed from the current to the previous position,
@@ -204,18 +205,18 @@ class TrackPositionOperation : public NodeOperation {
 
   void execute_invalid()
   {
-    Result &x_result = this->get_result("X"_ustr);
-    if (x_result.should_compute()) {
+    if (this->is_result_needed("X"_ustr)) {
+      Result &x_result = this->get_result("X"_ustr);
       x_result.allocate_single_value();
       x_result.set_single_value(0.0f);
     }
-    Result &y_result = this->get_result("Y"_ustr);
-    if (y_result.should_compute()) {
+    if (this->is_result_needed("Y"_ustr)) {
+      Result &y_result = this->get_result("Y"_ustr);
       y_result.allocate_single_value();
       y_result.set_single_value(0.0f);
     }
-    Result &speed_result = this->get_result("Speed"_ustr);
-    if (speed_result.should_compute()) {
+    if (this->is_result_needed("Speed"_ustr)) {
+      Result &speed_result = this->get_result("Speed"_ustr);
       speed_result.allocate_single_value();
       speed_result.set_single_value(float4(0.0f));
     }

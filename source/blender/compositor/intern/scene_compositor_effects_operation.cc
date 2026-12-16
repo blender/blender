@@ -215,11 +215,12 @@ void SceneCompositorEffectsOperation::execute()
     bool effect_has_output = false;
     node_group.ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *output_socket : node_group.interface_outputs()) {
+      const UString output_identifier = UString(output_socket->identifier);
       const bool is_first_output = output_socket == node_group.interface_outputs().first();
-      Result &output_result = effect_operation->get_result(UString(output_socket->identifier));
+      Result &output_result = effect_operation->get_result(output_identifier);
       const bool is_color = output_result.type() == ResultType::Color;
       const bool is_needed = is_effect_output_needed && is_first_output && is_color;
-      output_result.set_reference_count(is_needed ? 1 : 0);
+      effect_operation->set_is_result_needed(output_identifier, is_needed);
       effect_has_output = effect_has_output || is_needed;
     }
 
@@ -294,14 +295,15 @@ void SceneCompositorEffectsOperation::execute()
   }
 
   /* The output is not actually needed, so default allocate the operation output. */
-  Result &output_result = last_operation->get_result(
-      UString(last_operation->node_group().interface_outputs().first()->identifier));
-  if (!output_result.should_compute()) {
+  const UString output_identifier = UString(
+      last_operation->node_group().interface_outputs().first()->identifier);
+  if (!last_operation->is_result_needed(output_identifier)) {
     this->allocate_default_remaining_outputs();
     return;
   }
 
   /* Share the first output of the last operation with the operation result. */
+  Result &output_result = last_operation->get_result(output_identifier);
   this->get_result().share_data(output_result);
   output_result.release();
   has_output_ = true;

@@ -276,10 +276,11 @@ class ImageOperation : public NodeOperation {
 
   void compute_output(const UString identifier)
   {
-    Result &result = this->get_result(identifier);
-    if (!result.should_compute()) {
+    if (!this->is_result_needed(identifier)) {
       return;
     }
+
+    Result &result = this->get_result(identifier);
 
     if (identifier == "Alpha") {
       this->compute_alpha();
@@ -365,8 +366,7 @@ class ImageOperation : public NodeOperation {
     if (!alpha_output || !is_socket_available(alpha_output)) {
       return false;
     }
-    const Result &result = this->get_result(alpha_output->identifier_ustr());
-    return result.should_compute();
+    return this->is_result_needed(alpha_output->identifier_ustr());
   }
 };
 

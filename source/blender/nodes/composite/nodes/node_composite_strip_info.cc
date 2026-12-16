@@ -42,33 +42,33 @@ class StripInfoOperation : public NodeOperation {
       return;
     }
 
-    Result &start_frame_result = this->get_result("Start Frame"_ustr);
-    if (start_frame_result.should_compute()) {
+    if (this->is_result_needed("Start Frame"_ustr)) {
+      Result &start_frame_result = this->get_result("Start Frame"_ustr);
       start_frame_result.allocate_single_value();
       start_frame_result.set_single_value(strip->left_handle());
     }
 
-    Result &end_frame_result = this->get_result("End Frame"_ustr);
-    if (end_frame_result.should_compute()) {
+    if (this->is_result_needed("End Frame"_ustr)) {
+      Result &end_frame_result = this->get_result("End Frame"_ustr);
       end_frame_result.allocate_single_value();
       end_frame_result.set_single_value(strip->right_handle(&context().get_scene()));
     }
 
-    Result &location_result = this->get_result("Location"_ustr);
-    if (location_result.should_compute()) {
+    if (this->is_result_needed("Location"_ustr)) {
+      Result &location_result = this->get_result("Location"_ustr);
       location_result.allocate_single_value();
       location_result.set_single_value(
           float2(strip->data->transform->xofs, strip->data->transform->yofs));
     }
 
-    Result &rotation_result = this->get_result("Rotation"_ustr);
-    if (rotation_result.should_compute()) {
+    if (this->is_result_needed("Rotation"_ustr)) {
+      Result &rotation_result = this->get_result("Rotation"_ustr);
       rotation_result.allocate_single_value();
       rotation_result.set_single_value(strip->data->transform->rotation);
     }
 
-    Result &scale_result = this->get_result("Scale"_ustr);
-    if (scale_result.should_compute()) {
+    if (this->is_result_needed("Scale"_ustr)) {
+      Result &scale_result = this->get_result("Scale"_ustr);
       scale_result.allocate_single_value();
       scale_result.set_single_value(
           float2(strip->data->transform->scale_x, strip->data->transform->scale_y));

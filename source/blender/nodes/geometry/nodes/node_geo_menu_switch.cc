@@ -532,8 +532,8 @@ class MenuSwitchOperation : public NodeOperation {
       const UString identifier = UString(
           MenuSwitchItemsAccessor::socket_identifier_for_item(enum_item));
       const bool is_selected = enum_item.identifier == menu_identifier.value;
-      Result &item_output = this->get_result(identifier);
-      if (item_output.should_compute()) {
+      if (this->is_result_needed(identifier)) {
+        Result &item_output = this->get_result(identifier);
         item_output.allocate_single_value();
         item_output.set_single_value(is_selected);
       }

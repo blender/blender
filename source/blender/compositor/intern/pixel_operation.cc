@@ -304,6 +304,7 @@ void PixelOperation::compute_results_reference_counts(const Schedule &schedule)
     }
 
     this->get_result(identifier).set_reference_count(reference_count);
+    this->set_is_result_needed(identifier, reference_count != 0);
   }
 }
 

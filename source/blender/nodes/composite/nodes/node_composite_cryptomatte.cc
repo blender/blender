@@ -278,24 +278,22 @@ class BaseCryptoMatteOperation : public NodeOperation {
       }
     });
 
-    Result &output_pick = get_result("Pick"_ustr);
-    if (output_pick.should_compute()) {
+    if (this->is_result_needed("Pick"_ustr)) {
       compute_pick(layers);
     }
 
-    Result &matte_output = get_result("Matte"_ustr);
-    Result &image_output = get_result("Image"_ustr);
-    if (!matte_output.should_compute() && !image_output.should_compute()) {
+    if (!this->is_result_needed("Matte"_ustr) && !this->is_result_needed("Image"_ustr)) {
       return;
     }
 
     Result matte = compute_matte(layers);
 
-    if (image_output.should_compute()) {
+    if (this->is_result_needed("Image"_ustr)) {
       compute_image(matte);
     }
 
-    if (matte_output.should_compute()) {
+    if (this->is_result_needed("Matte"_ustr)) {
+      Result &matte_output = get_result("Matte"_ustr);
       matte_output.share_data(matte);
     }
 

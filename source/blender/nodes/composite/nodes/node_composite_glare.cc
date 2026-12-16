@@ -304,8 +304,8 @@ class GlareOperation : public NodeOperation {
   {
     const Result &image_input = this->get_input("Image"_ustr);
     if (image_input.is_single_value()) {
-      Result &image_output = this->get_result("Image"_ustr);
-      if (image_output.should_compute()) {
+      if (this->is_result_needed("Image"_ustr)) {
+        Result &image_output = this->get_result("Image"_ustr);
         image_output.share_data(image_input);
       }
       this->allocate_default_remaining_outputs();
@@ -315,8 +315,7 @@ class GlareOperation : public NodeOperation {
     Result highlights = this->compute_highlights();
     Result glare = this->compute_glare(highlights);
 
-    Result &highlights_output = this->get_result("Highlights"_ustr);
-    if (highlights_output.should_compute()) {
+    if (this->is_result_needed("Highlights"_ustr)) {
       if (highlights.domain().data_size != image_input.domain().data_size) {
         /* The highlights were computed on a fraction of the image size, see the get_quality_factor
          * method. So we need to upsample them while writing as opposed to just stealing the
@@ -324,6 +323,7 @@ class GlareOperation : public NodeOperation {
         this->write_highlights_output(highlights);
       }
       else {
+        Result &highlights_output = this->get_result("Highlights"_ustr);
         highlights_output.share_data(highlights);
       }
     }
@@ -332,8 +332,7 @@ class GlareOperation : public NodeOperation {
     /* Combine the original input and the generated glare. */
     execute_mix(glare);
 
-    Result &glare_output = this->get_result("Glare"_ustr);
-    if (glare_output.should_compute()) {
+    if (this->is_result_needed("Glare"_ustr)) {
       this->write_glare_output(glare);
     }
     glare.release();
@@ -652,8 +651,7 @@ class GlareOperation : public NodeOperation {
    * output is needed. */
   bool should_compute_glare()
   {
-    return this->get_result("Glare"_ustr).should_compute() ||
-           this->get_result("Image"_ustr).should_compute();
+    return this->is_result_needed("Glare"_ustr) || this->is_result_needed("Image"_ustr);
   }
 
   /* ------------------
@@ -2561,8 +2559,7 @@ class GlareOperation : public NodeOperation {
 
   void execute_mix(const Result &glare_result)
   {
-    Result &image_output = this->get_result("Image"_ustr);
-    if (!image_output.should_compute()) {
+    if (!this->is_result_needed("Image"_ustr)) {
       return;
     }
 

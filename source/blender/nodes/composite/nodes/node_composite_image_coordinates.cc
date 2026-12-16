@@ -50,24 +50,24 @@ class ImageCoordinatesOperation : public NodeOperation {
 
     const Domain domain = input.domain();
 
-    Result &uniform_coordinates_result = this->get_result("Uniform"_ustr);
-    if (uniform_coordinates_result.should_compute()) {
+    if (this->is_result_needed("Uniform"_ustr)) {
+      Result &uniform_coordinates_result = this->get_result("Uniform"_ustr);
       const Result &uniform_coordinates = this->context().cache_manager().image_coordinates.get(
           this->context(), domain, CoordinatesType::Uniform);
       uniform_coordinates_result.share_data(uniform_coordinates);
       uniform_coordinates_result.domain().transformation = domain.transformation;
     }
 
-    Result &normalized_coordinates_result = this->get_result("Normalized"_ustr);
-    if (normalized_coordinates_result.should_compute()) {
+    if (this->is_result_needed("Normalized"_ustr)) {
+      Result &normalized_coordinates_result = this->get_result("Normalized"_ustr);
       const Result &normalized_coordinates = this->context().cache_manager().image_coordinates.get(
           this->context(), domain, CoordinatesType::Normalized);
       normalized_coordinates_result.share_data(normalized_coordinates);
       normalized_coordinates_result.domain().transformation = domain.transformation;
     }
 
-    Result &pixel_coordinates_result = this->get_result("Pixel"_ustr);
-    if (pixel_coordinates_result.should_compute()) {
+    if (this->is_result_needed("Pixel"_ustr)) {
+      Result &pixel_coordinates_result = this->get_result("Pixel"_ustr);
       const Result &pixel_coordinates = this->context().cache_manager().image_coordinates.get(
           this->context(), domain, CoordinatesType::Pixel);
       pixel_coordinates_result.share_data(pixel_coordinates);

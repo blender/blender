@@ -210,10 +210,12 @@ class SeparateBundleOperation : public NodeOperation {
 
     const NodeSeparateBundle &storage = node_storage(this->node());
     for (const int i : IndexRange(storage.items_num)) {
-      Result &result = this->get_result(this->node().output_socket(i).identifier_ustr());
-      if (!result.should_compute()) {
+      const UString output_identifier = this->node().output_socket(i).identifier_ustr();
+      if (!this->is_result_needed(output_identifier)) {
         continue;
       }
+
+      Result &result = this->get_result(output_identifier);
 
       const NodeSeparateBundleItem &item = storage.items[i];
       const StringRef name = item.name;

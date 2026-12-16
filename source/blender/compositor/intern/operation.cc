@@ -54,6 +54,16 @@ const Result &Operation::get_result(const UString identifier) const
   return results_.lookup(identifier);
 }
 
+bool Operation::is_result_needed(const UString identifier) const
+{
+  return are_results_needed_.lookup(identifier);
+}
+
+void Operation::set_is_result_needed(const UString identifier, const bool is_needed)
+{
+  are_results_needed_.lookup(identifier) = is_needed;
+}
+
 void Operation::map_input_to_result(const UString identifier, Result *result)
 {
   results_mapped_to_inputs_.add_new(identifier, result);
@@ -134,6 +144,7 @@ void Operation::log_data() {};
 void Operation::populate_result(const UString identifier, const ResultType type)
 {
   results_.add_new(identifier, this->context().create_result(type));
+  are_results_needed_.add_new(identifier, true);
 }
 
 void Operation::declare_input_descriptor(const UString identifier, InputDescriptor descriptor)
@@ -148,8 +159,10 @@ InputDescriptor &Operation::get_input_descriptor(const UString identifier)
 
 void Operation::allocate_default_remaining_outputs()
 {
-  for (Result &result : results_.values()) {
-    if (result.should_compute() && !result.is_allocated()) {
+  for (const auto &item : results_.items()) {
+    const UString identifier = item.key;
+    Result &result = item.value;
+    if (this->is_result_needed(identifier) && !result.is_allocated()) {
       result.allocate_invalid();
     }
   }

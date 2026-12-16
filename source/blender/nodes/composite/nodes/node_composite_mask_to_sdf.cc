@@ -37,17 +37,16 @@ class MaskToSDFOperation : public NodeOperation {
   void execute() override
   {
     const Result &input_mask = this->get_input("Mask"_ustr);
-    Result &distance_output = this->get_result("SDF"_ustr);
-
     Result &nearest_pixel_output = this->get_result("Nearest Pixel"_ustr);
     nearest_pixel_output.set_precision(ResultPrecision::Half);
 
     if (input_mask.is_single_value()) {
-      if (distance_output.should_compute()) {
+      if (this->is_result_needed("SDF"_ustr)) {
+        Result &distance_output = this->get_result("SDF"_ustr);
         distance_output.allocate_single_value();
         distance_output.set_single_value(0.0f);
       }
-      if (nearest_pixel_output.should_compute()) {
+      if (this->is_result_needed("Nearest Pixel"_ustr)) {
         nearest_pixel_output.allocate_single_value();
         nearest_pixel_output.set_single_value(int2(0));
       }
@@ -61,11 +60,11 @@ class MaskToSDFOperation : public NodeOperation {
     jump_flooding(this->context(), mask_boundary, flooded_boundary);
     mask_boundary.release();
 
-    if (distance_output.should_compute()) {
+    if (this->is_result_needed("SDF"_ustr)) {
       this->compute_signed_distance(flooded_boundary);
     }
 
-    if (nearest_pixel_output.should_compute()) {
+    if (this->is_result_needed("Nearest Pixel"_ustr)) {
       nearest_pixel_output.share_data(flooded_boundary);
     }
 

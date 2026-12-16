@@ -139,13 +139,13 @@ class PlaneTrackDeformOperation : public NodeOperation {
 
     const Result &input_image = get_input("Image"_ustr);
     if (input_image.is_single_value() || !plane_track) {
-      Result &output_image = get_result("Image"_ustr);
-      if (output_image.should_compute()) {
+      if (this->is_result_needed("Image"_ustr)) {
+        Result &output_image = get_result("Image"_ustr);
         output_image.share_data(input_image);
       }
 
-      Result &output_mask = get_result("Plane"_ustr);
-      if (output_mask.should_compute()) {
+      if (this->is_result_needed("Plane"_ustr)) {
+        Result &output_mask = get_result("Plane"_ustr);
         output_mask.allocate_single_value();
         output_mask.set_single_value(1.0f);
       }
@@ -175,16 +175,15 @@ class PlaneTrackDeformOperation : public NodeOperation {
     smaa(context(), plane_mask, anti_aliased_plane_mask);
     plane_mask.release();
 
-    Result &output_image = get_result("Image"_ustr);
-    if (output_image.should_compute()) {
+    if (this->is_result_needed("Image"_ustr)) {
       this->compute_plane_gpu(
           homography_matrices, homography_matrices_buffer, anti_aliased_plane_mask);
     }
 
     GPU_uniformbuf_free(homography_matrices_buffer);
 
-    Result &output_mask = get_result("Plane"_ustr);
-    if (output_mask.should_compute()) {
+    if (this->is_result_needed("Plane"_ustr)) {
+      Result &output_mask = get_result("Plane"_ustr);
       output_mask.share_data(anti_aliased_plane_mask);
     }
 
@@ -259,13 +258,12 @@ class PlaneTrackDeformOperation : public NodeOperation {
     smaa(context(), plane_mask, anti_aliased_plane_mask);
     plane_mask.release();
 
-    Result &output_image = get_result("Image"_ustr);
-    if (output_image.should_compute()) {
+    if (this->is_result_needed("Image"_ustr)) {
       this->compute_plane_cpu(homography_matrices, anti_aliased_plane_mask);
     }
 
-    Result &output_mask = get_result("Plane"_ustr);
-    if (output_mask.should_compute()) {
+    if (this->is_result_needed("Plane"_ustr)) {
+      Result &output_mask = get_result("Plane"_ustr);
       output_mask.share_data(anti_aliased_plane_mask);
     }
 

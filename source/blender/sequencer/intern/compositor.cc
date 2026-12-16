@@ -380,18 +380,19 @@ void CompositorContext::write_outputs(const bNodeTree &node_group,
 {
   using namespace compositor;
   for (const bNodeTreeInterfaceSocket *output_socket : node_group.interface_outputs()) {
-    Result &output_result = node_group_operation.get_result(UString(output_socket->identifier));
-    if (!output_result.should_compute()) {
+    const UString identifier = UString(output_socket->identifier);
+    if (!node_group_operation.is_result_needed(identifier)) {
       continue;
     }
 
+    Result &output_result = node_group_operation.get_result(identifier);
     this->write_viewer_impl(output_result, output_image);
     output_result.release();
   }
 }
 
-void CompositorContext::set_output_refcount(const bNodeTree &node_group,
-                                            compositor::NodeGroupOperation &node_group_operation)
+void CompositorContext::set_needed_outputs(const bNodeTree &node_group,
+                                           compositor::NodeGroupOperation &node_group_operation)
 {
   using namespace compositor;
 
@@ -408,11 +409,12 @@ void CompositorContext::set_output_refcount(const bNodeTree &node_group,
    * while the rest are ignored. */
   node_group.ensure_interface_cache();
   for (const bNodeTreeInterfaceSocket *output_socket : node_group.interface_outputs()) {
+    const UString output_identifier = UString(output_socket->identifier);
     const bool is_first_output = output_socket == node_group.interface_outputs().first();
-    Result &output_result = node_group_operation.get_result(UString(output_socket->identifier));
+    Result &output_result = node_group_operation.get_result(output_identifier);
     const bool is_color = output_result.type() == ResultType::Color;
     const bool is_needed = is_group_output_needed && is_first_output && is_color;
-    output_result.set_reference_count(is_needed ? 1 : 0);
+    node_group_operation.set_is_result_needed(output_identifier, is_needed);
   }
 }
 

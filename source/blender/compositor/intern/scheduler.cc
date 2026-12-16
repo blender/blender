@@ -273,12 +273,8 @@ static bool is_input_needed(const Context &context,
     return true;
   }
 
-  if (node.is_group_output()) {
-    const Result *result = get_socket_result(input, operation, zone);
-    if (!result) {
-      return true;
-    }
-    return result->should_compute();
+  if (!zone && node.is_group_output()) {
+    return operation.is_result_needed(input.identifier_ustr());
   }
 
   if (node.is_type("GeometryNodeSwitch"_ustr)) {

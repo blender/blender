@@ -179,9 +179,9 @@ class KeyingOperation : public NodeOperation {
   void execute() override
   {
     const Result &input_image = get_input("Image"_ustr);
-    Result &output_image = get_result("Image"_ustr);
     if (input_image.is_single_value()) {
-      if (output_image.should_compute()) {
+      if (this->is_result_needed("Image"_ustr)) {
+        Result &output_image = get_result("Image"_ustr);
         output_image.share_data(input_image);
       }
       this->allocate_default_remaining_outputs();
@@ -197,8 +197,7 @@ class KeyingOperation : public NodeOperation {
     Result tweaked_matte = compute_tweaked_matte(matte);
     matte.release();
 
-    Result &output_matte = this->get_result("Matte"_ustr);
-    if (output_image.should_compute() || output_matte.should_compute()) {
+    if (this->is_result_needed("Image"_ustr) || this->is_result_needed("Matte"_ustr)) {
       Result blurred_matte = compute_blurred_matte(tweaked_matte);
       tweaked_matte.release();
 
@@ -208,11 +207,12 @@ class KeyingOperation : public NodeOperation {
       Result feathered_matte = compute_feathered_matte(morphed_matte);
       morphed_matte.release();
 
-      if (output_image.should_compute()) {
+      if (this->is_result_needed("Image"_ustr)) {
         compute_image(feathered_matte);
       }
 
-      if (output_matte.should_compute()) {
+      if (this->is_result_needed("Matte"_ustr)) {
+        Result &output_matte = this->get_result("Matte"_ustr);
         output_matte.share_data(feathered_matte);
       }
 
@@ -488,8 +488,7 @@ class KeyingOperation : public NodeOperation {
     /* The edges output is not needed and the matte is not tweaked, so return the original matte.
      * We also increment the reference count of the input because the caller will release it after
      * the call, and we want to extend its life since it is now returned as the output. */
-    Result &output_edges = get_result("Edges"_ustr);
-    if (!output_edges.should_compute() && black_level == 0.0f && white_level == 1.0f &&
+    if (!this->is_result_needed("Edges"_ustr) && black_level == 0.0f && white_level == 1.0f &&
         core_matte.get_single_value_default<float>() == 0.0f &&
         garbage_matte.get_single_value_default<float>() == 0.0f)
     {
@@ -528,8 +527,8 @@ class KeyingOperation : public NodeOperation {
     output_matte.allocate_texture(input_matte.domain());
     output_matte.bind_as_image(shader, "output_matte_img");
 
-    Result &output_edges = get_result("Edges"_ustr);
-    if (output_edges.should_compute()) {
+    if (this->is_result_needed("Edges"_ustr)) {
+      Result &output_edges = get_result("Edges"_ustr);
       output_edges.allocate_texture(input_matte.domain());
       output_edges.bind_as_image(shader, "output_edges_img");
     }
@@ -541,7 +540,8 @@ class KeyingOperation : public NodeOperation {
     garbage_matte.unbind_as_texture_or_single_value(garbage_matte_texture);
     core_matte.unbind_as_texture_or_single_value(core_matte_texture);
     output_matte.unbind_as_image();
-    if (output_edges.should_compute()) {
+    if (this->is_result_needed("Edges"_ustr)) {
+      Result &output_edges = get_result("Edges"_ustr);
       output_edges.unbind_as_image();
     }
 
@@ -550,9 +550,8 @@ class KeyingOperation : public NodeOperation {
 
   const char *get_tweak_matte_shader_name()
   {
-    Result &output_edges = get_result("Edges"_ustr);
-    return output_edges.should_compute() ? "compositor_keying_tweak_matte_with_edges" :
-                                           "compositor_keying_tweak_matte_without_edges";
+    return this->is_result_needed("Edges"_ustr) ? "compositor_keying_tweak_matte_with_edges" :
+                                                  "compositor_keying_tweak_matte_without_edges";
   }
 
   Result compute_tweaked_matte_cpu(Result &input_matte)
@@ -569,7 +568,7 @@ class KeyingOperation : public NodeOperation {
     output_matte.allocate_texture(input_matte.domain());
 
     Result &output_edges = this->get_result("Edges"_ustr);
-    const bool compute_edges = output_edges.should_compute();
+    const bool compute_edges = this->is_result_needed("Edges"_ustr);
     if (compute_edges) {
       output_edges.allocate_texture(input_matte.domain());
     }

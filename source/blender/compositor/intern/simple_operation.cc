@@ -34,9 +34,6 @@ Result &SimpleOperation::get_input()
 void SimpleOperation::populate_result(const ResultType type)
 {
   Operation::populate_result(output_identifier_, type);
-
-  /* The result of a simple operation is guaranteed to have a single user. */
-  get_result().set_reference_count(1);
 }
 
 void SimpleOperation::declare_input_descriptor(InputDescriptor descriptor)

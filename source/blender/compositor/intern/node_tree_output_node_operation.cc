@@ -47,9 +47,9 @@ class NodeTreeOutputNodeOperation : public NodeOperation {
         continue;
       }
 
-      Result &operation_result = operation_.get_result(input_socket->identifier_ustr());
-      if (operation_result.should_compute()) {
+      if (operation_.is_result_needed(input_socket->identifier_ustr())) {
         const Result &input_result = this->get_input(input_socket->identifier_ustr());
+        Result &operation_result = operation_.get_result(input_socket->identifier_ustr());
         operation_result.share_data(input_result);
       }
     }

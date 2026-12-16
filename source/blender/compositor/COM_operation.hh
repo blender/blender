@@ -35,7 +35,10 @@ using ProcessorsVector = Vector<std::unique_ptr<SimpleOperation>>;
  * are linked to the inputs. Such mappings are established by the compiler during compilation by
  * calling the map_input_to_result method. Outputs are populated by calling the populate_result
  * method, providing a result of an appropriate type. Upon execution, the operation allocates a
- * result for each of its outputs and computes their value based on its inputs and options.
+ * result for each of its outputs and computes their value based on its inputs and options. Some
+ * outputs of the operation might not be needed, in that case, its value should not be allocated
+ * nor computed, see the are_results_needed_ member, the is_result_needed method, and the
+ * set_is_result_needed method for more information.
  *
  * Each input may have one or more input processors, which are simple operations that process the
  * inputs before the operation is executed, see the discussion in COM_simple_operation.hh for more
@@ -58,6 +61,9 @@ class Operation {
    * map during operation construction by calling the populate_result method. The results should be
    * allocated and their contents should be computed in the execute method. */
   Map<UString, Result> results_;
+  /* A mapping between each output of the operation identified by its identifier and whether it is
+   * needed and should be computed. */
+  Map<UString, bool> are_results_needed_;
   /* A mapping between each input of the operation identified by its identifier and its input
    * descriptor. Those descriptors should be declared during operation construction by calling the
    * declare_input_descriptor method. */
@@ -85,6 +91,11 @@ class Operation {
   /* Get a reference to the output result identified by the given identifier. */
   Result &get_result(UString identifier);
   const Result &get_result(UString identifier) const;
+
+  /* Returns and sets the needed status of the operation output with the given identifier. It is
+   * set to true if the output is needed and should be computed. */
+  bool is_result_needed(UString identifier) const;
+  void set_is_result_needed(UString identifier, bool is_needed);
 
   /* Map the input identified by the given identifier to the result providing its data. See
    * results_mapped_to_inputs_ for more details. This should be called by the evaluator to

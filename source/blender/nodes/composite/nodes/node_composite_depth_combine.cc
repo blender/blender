@@ -89,8 +89,8 @@ class ZCombineOperation : public NodeOperation {
     const float alpha_factor = use_alpha() ? first_color.w : 1.0f;
     const float mix_factor = z_combine_factor * alpha_factor;
 
-    Result &combined = get_result("Result"_ustr);
-    if (combined.should_compute()) {
+    if (this->is_result_needed("Result"_ustr)) {
+      Result &combined = get_result("Result"_ustr);
       float4 combined_color = math::interpolate(second_color, first_color, mix_factor);
       /* Use the more opaque alpha from the two images. */
       combined_color.w = use_alpha() ? math::max(second_color.w, first_color.w) : combined_color.w;
@@ -99,8 +99,8 @@ class ZCombineOperation : public NodeOperation {
       combined.set_single_value(Color(combined_color));
     }
 
-    Result &combined_z = get_result("Depth"_ustr);
-    if (combined_z.should_compute()) {
+    if (this->is_result_needed("Depth"_ustr)) {
+      Result &combined_z = get_result("Depth"_ustr);
       const float combined_z_value = math::interpolate(second_z_value, first_z_value, mix_factor);
       combined_z.allocate_single_value();
       combined_z.set_single_value(combined_z_value);
@@ -119,11 +119,11 @@ class ZCombineOperation : public NodeOperation {
 
   void execute_simple_gpu()
   {
-    if (this->get_result("Result"_ustr).should_compute()) {
+    if (this->is_result_needed("Result"_ustr)) {
       this->execute_simple_image_gpu();
     }
 
-    if (this->get_result("Depth"_ustr).should_compute()) {
+    if (this->is_result_needed("Depth"_ustr)) {
       this->execute_simple_depth_gpu();
     }
   }
@@ -194,8 +194,8 @@ class ZCombineOperation : public NodeOperation {
     const Result &second_z = this->get_input("Depth B"_ustr);
 
     const Domain domain = this->compute_domain();
-    Result &combined = this->get_result("Result"_ustr);
-    if (combined.should_compute()) {
+    if (this->is_result_needed("Result"_ustr)) {
+      Result &combined = this->get_result("Result"_ustr);
       combined.allocate_texture(domain);
       parallel_for(domain.data_size, [&](const int2 texel) {
         float4 first_color = float4(first.load_pixel<Color, true>(texel));
@@ -217,8 +217,8 @@ class ZCombineOperation : public NodeOperation {
       });
     }
 
-    Result &combined_z_output = this->get_result("Depth"_ustr);
-    if (combined_z_output.should_compute()) {
+    if (this->is_result_needed("Depth"_ustr)) {
+      Result &combined_z_output = this->get_result("Depth"_ustr);
       combined_z_output.allocate_texture(domain);
       parallel_for(domain.data_size, [&](const int2 texel) {
         float first_z_value = first_z.load_pixel<float, true>(texel);
@@ -249,11 +249,11 @@ class ZCombineOperation : public NodeOperation {
 
   void execute_anti_aliased_gpu(const Result &mask)
   {
-    if (this->get_result("Result"_ustr).should_compute()) {
+    if (this->is_result_needed("Result"_ustr)) {
       this->execute_anti_aliased_image_gpu(mask);
     }
 
-    if (this->get_result("Depth"_ustr).should_compute()) {
+    if (this->is_result_needed("Depth"_ustr)) {
       this->execute_anti_aliased_depth_gpu();
     }
   }
@@ -319,8 +319,8 @@ class ZCombineOperation : public NodeOperation {
     const Result &second_z = this->get_input("Depth B"_ustr);
 
     const Domain domain = this->compute_domain();
-    Result &combined = this->get_result("Result"_ustr);
-    if (combined.should_compute()) {
+    if (this->is_result_needed("Result"_ustr)) {
+      Result &combined = this->get_result("Result"_ustr);
       combined.allocate_texture(domain);
       parallel_for(domain.data_size, [&](const int2 texel) {
         float4 first_color = float4(first.load_pixel<Color, true>(texel));
@@ -341,8 +341,8 @@ class ZCombineOperation : public NodeOperation {
       });
     }
 
-    Result &combined_z_output = this->get_result("Depth"_ustr);
-    if (combined_z_output.should_compute()) {
+    if (this->is_result_needed("Depth"_ustr)) {
+      Result &combined_z_output = this->get_result("Depth"_ustr);
       combined_z_output.allocate_texture(domain);
       parallel_for(domain.data_size, [&](const int2 texel) {
         float first_z_value = first_z.load_pixel<float, true>(texel);

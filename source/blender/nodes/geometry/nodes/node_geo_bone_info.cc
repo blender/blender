@@ -281,7 +281,7 @@ class BoneInfoOperation : public compositor::NodeOperation {
     const bPoseChannel *pchan = BKE_pose_channel_find_name(object->pose, bone_name.c_str());
     if (!pchan) {
       this->allocate_default_remaining_outputs();
-      if (!this->get_result("Exists"_ustr).should_compute()) {
+      if (!this->is_result_needed("Exists"_ustr)) {
         this->add_warning(NodeWarningType::Error,
                           fmt::format(fmt::runtime(TIP_("Bone \"{}\" not found")), bone_name));
       }
@@ -290,62 +290,62 @@ class BoneInfoOperation : public compositor::NodeOperation {
 
     const BoneInfo values = compute_bone_info(*object, *pchan);
 
-    compositor::Result &pose_result = this->get_result("Pose"_ustr);
-    if (pose_result.should_compute()) {
+    if (this->is_result_needed("Pose"_ustr)) {
+      compositor::Result &pose_result = this->get_result("Pose"_ustr);
       pose_result.allocate_single_value();
       pose_result.set_single_value(values.pose);
     }
 
-    compositor::Result &local_pose_result = this->get_result("Local Pose"_ustr);
-    if (local_pose_result.should_compute()) {
+    if (this->is_result_needed("Local Pose"_ustr)) {
+      compositor::Result &local_pose_result = this->get_result("Local Pose"_ustr);
       local_pose_result.allocate_single_value();
       local_pose_result.set_single_value(values.local_pose);
     }
 
-    compositor::Result &transform_pose_result = this->get_result("Transform Pose"_ustr);
-    if (transform_pose_result.should_compute()) {
+    if (this->is_result_needed("Transform Pose"_ustr)) {
+      compositor::Result &transform_pose_result = this->get_result("Transform Pose"_ustr);
       transform_pose_result.allocate_single_value();
       transform_pose_result.set_single_value(values.transform_pose);
     }
 
-    compositor::Result &rest_pose_result = this->get_result("Rest Pose"_ustr);
-    if (rest_pose_result.should_compute()) {
+    if (this->is_result_needed("Rest Pose"_ustr)) {
+      compositor::Result &rest_pose_result = this->get_result("Rest Pose"_ustr);
       rest_pose_result.allocate_single_value();
       rest_pose_result.set_single_value(values.rest_pose);
     }
 
-    compositor::Result &rest_length_result = this->get_result("Rest Length"_ustr);
-    if (rest_length_result.should_compute()) {
+    if (this->is_result_needed("Rest Length"_ustr)) {
+      compositor::Result &rest_length_result = this->get_result("Rest Length"_ustr);
       rest_length_result.allocate_single_value();
       rest_length_result.set_single_value(values.rest_length);
     }
 
-    compositor::Result &parent_name_result = this->get_result("Parent Name"_ustr);
-    if (parent_name_result.should_compute()) {
+    if (this->is_result_needed("Parent Name"_ustr)) {
+      compositor::Result &parent_name_result = this->get_result("Parent Name"_ustr);
       parent_name_result.allocate_single_value();
       parent_name_result.set_single_value(values.parent_name);
     }
 
-    compositor::Result &exists_result = this->get_result("Exists"_ustr);
-    if (exists_result.should_compute()) {
+    if (this->is_result_needed("Exists"_ustr)) {
+      compositor::Result &exists_result = this->get_result("Exists"_ustr);
       exists_result.allocate_single_value();
       exists_result.set_single_value(true);
     }
 
-    compositor::Result &envelope_result = this->get_result("Envelope Distance"_ustr);
-    if (envelope_result.should_compute()) {
+    if (this->is_result_needed("Envelope Distance"_ustr)) {
+      compositor::Result &envelope_result = this->get_result("Envelope Distance"_ustr);
       envelope_result.allocate_single_value();
       envelope_result.set_single_value(values.envelope);
     }
 
-    compositor::Result &radius_head_result = this->get_result("Radius Head"_ustr);
-    if (radius_head_result.should_compute()) {
+    if (this->is_result_needed("Radius Head"_ustr)) {
+      compositor::Result &radius_head_result = this->get_result("Radius Head"_ustr);
       radius_head_result.allocate_single_value();
       radius_head_result.set_single_value(values.radius_head);
     }
 
-    compositor::Result &radius_tail_result = this->get_result("Radius Tail"_ustr);
-    if (radius_tail_result.should_compute()) {
+    if (this->is_result_needed("Radius Tail"_ustr)) {
+      compositor::Result &radius_tail_result = this->get_result("Radius Tail"_ustr);
       radius_tail_result.allocate_single_value();
       radius_tail_result.set_single_value(values.radius_tail);
     }

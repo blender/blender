@@ -57,21 +57,21 @@ class ImageInfoOperation : public NodeOperation {
 
     const Domain domain = input.domain();
 
-    Result &dimensions_result = this->get_result("Dimensions"_ustr);
-    if (dimensions_result.should_compute()) {
+    if (this->is_result_needed("Dimensions"_ustr)) {
+      Result &dimensions_result = this->get_result("Dimensions"_ustr);
       dimensions_result.allocate_single_value();
       const Domain realized_domain = domain.realize_transformation();
       dimensions_result.set_single_value(realized_domain.data_size);
     }
 
-    Result &resolution_result = this->get_result("Resolution"_ustr);
-    if (resolution_result.should_compute()) {
+    if (this->is_result_needed("Resolution"_ustr)) {
+      Result &resolution_result = this->get_result("Resolution"_ustr);
       resolution_result.allocate_single_value();
       resolution_result.set_single_value(domain.data_size);
     }
 
-    Result &pixel_size_result = this->get_result("Pixel Size"_ustr);
-    if (pixel_size_result.should_compute()) {
+    if (this->is_result_needed("Pixel Size"_ustr)) {
+      Result &pixel_size_result = this->get_result("Pixel Size"_ustr);
       pixel_size_result.allocate_single_value();
       pixel_size_result.set_single_value(domain.pixel_size);
     }
@@ -80,20 +80,20 @@ class ImageInfoOperation : public NodeOperation {
     float2 location, scale;
     math::to_loc_rot_scale(domain.transformation, location, rotation, scale);
 
-    Result &location_result = this->get_result("Location"_ustr);
-    if (location_result.should_compute()) {
+    if (this->is_result_needed("Location"_ustr)) {
+      Result &location_result = this->get_result("Location"_ustr);
       location_result.allocate_single_value();
       location_result.set_single_value(location);
     }
 
-    Result &rotation_result = this->get_result("Rotation"_ustr);
-    if (rotation_result.should_compute()) {
+    if (this->is_result_needed("Rotation"_ustr)) {
+      Result &rotation_result = this->get_result("Rotation"_ustr);
       rotation_result.allocate_single_value();
       rotation_result.set_single_value(float(rotation));
     }
 
-    Result &scale_result = this->get_result("Scale"_ustr);
-    if (scale_result.should_compute()) {
+    if (this->is_result_needed("Scale"_ustr)) {
+      Result &scale_result = this->get_result("Scale"_ustr);
       scale_result.allocate_single_value();
       scale_result.set_single_value(scale);
     }

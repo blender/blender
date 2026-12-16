@@ -70,23 +70,21 @@ class GroupNodeOperation : public NodeOperation {
             &this->get_compute_context(), this->node().identifier, &this->node().owner_tree());
     NodeGroupOperation operation(this->context(), *node_group, compute_context);
 
-    this->set_reference_counts(operation);
+    this->set_needed_outputs(operation);
     Vector<std::unique_ptr<Result>> temporary_inputs = this->map_inputs(operation);
     operation.evaluate();
     this->write_outputs(operation);
   }
 
-  /* Sets the reference counts of the node group operation according to the needed status of the
-   * outputs of the group node. */
-  void set_reference_counts(Operation &operation)
+  /* Sets the needed status of the node group operation outputs according to the needed status of
+   * the outputs of the group node. */
+  void set_needed_outputs(Operation &operation)
   {
     const bNodeTree *node_group = this->get_node_group();
     node_group->ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *output_socket : node_group->interface_outputs()) {
       const UString identifier = UString(output_socket->identifier);
-      Result &node_group_result = operation.get_result(identifier);
-      Result &group_node_result = this->get_result(identifier);
-      node_group_result.set_reference_count(group_node_result.should_compute() ? 1 : 0);
+      operation.set_is_result_needed(identifier, this->is_result_needed(identifier));
     }
   }
 
@@ -118,8 +116,8 @@ class GroupNodeOperation : public NodeOperation {
     for (const bNodeTreeInterfaceSocket *output_socket : node_group->interface_outputs()) {
       const UString identifier = UString(output_socket->identifier);
       Result &node_group_result = operation.get_result(identifier);
-      Result &group_node_result = this->get_result(identifier);
-      if (group_node_result.should_compute()) {
+      if (this->is_result_needed(identifier)) {
+        Result &group_node_result = this->get_result(identifier);
         group_node_result.share_data(node_group_result);
         node_group_result.release();
       }

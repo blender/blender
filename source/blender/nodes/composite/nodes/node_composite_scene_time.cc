@@ -28,21 +28,22 @@ class SceneTimeOperation : public NodeOperation {
 
   void execute_seconds()
   {
-    Result &result = get_result("Seconds"_ustr);
-    if (!result.should_compute()) {
+    if (!this->is_result_needed("Seconds"_ustr)) {
       return;
     }
 
+    Result &result = get_result("Seconds"_ustr);
     result.allocate_single_value();
     result.set_single_value(context().get_time());
   }
 
   void execute_frame()
   {
-    Result &result = get_result("Frame"_ustr);
-    if (!result.should_compute()) {
+    if (!this->is_result_needed("Frame"_ustr)) {
       return;
     }
+
+    Result &result = get_result("Frame"_ustr);
 
     result.allocate_single_value();
     result.set_single_value(float(context().get_frame_number()));
