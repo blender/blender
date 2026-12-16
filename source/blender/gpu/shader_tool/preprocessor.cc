@@ -1698,14 +1698,18 @@ static std::string build_external_defines_source(
     std::string sanitized;
     sanitized.reserve(definition.size());
     for (size_t i = 0; i < definition.size(); i++) {
-      /* Strip stray newlines which would break out of the directive. Newlines following a
-       * backslash (line continuations) are kept as is. */
-      if (definition[i] == '\n' && (i == 0 || definition[i - 1] != '\\')) {
-        sanitized += ' ';
+      /* Write the definition on a single line, as newlines would break out of the directive.
+       * Line continuations become a space, like during macro expansion. The lexer allows
+       * whitespace between the backslash and the newline (e.g. `1.0f \ ` then `+ 2.0f`). */
+      if (definition[i] == '\\') {
+        const size_t next = definition.find_first_not_of(" \t\r", i + 1);
+        if (next != std::string::npos && definition[next] == '\n') {
+          sanitized += ' ';
+          i = next;
+          continue;
+        }
       }
-      else {
-        sanitized += definition[i];
-      }
+      sanitized += (definition[i] == '\n') ? ' ' : definition[i];
     }
     /* The parameter list of a function-like macro has to directly follow its name, or the macro
      * would not be detected as function-like. */
