@@ -201,20 +201,36 @@ struct PixelNode {
 constexpr int SEAM_TILE_BITS = 6;
 constexpr int SEAM_TILE_SIZE = 1 << SEAM_TILE_BITS;
 
-struct DeltaCopyPixelCommand {
+/**
+ * Encoded form of \a CopyPixelCommand to save on memory.
+ */
+struct CopyPixelCommandDelta {
+  /* Delta from previous `source_1` */
   char2 delta_source_1;
+
+  /* Delta from current `source_1`*/
   char2 delta_source_2;
+
+  /* TODO: Storing this as a uint8_t is a lossy conversion from the original data, this may need to
+   * be modified to store the original float instead. */
   uint8_t mix_factor;
 
-  DeltaCopyPixelCommand(char2 delta_source_1, char2 delta_source_2, uint8_t mix_factor)
+  CopyPixelCommandDelta(char2 delta_source_1, char2 delta_source_2, uint8_t mix_factor)
       : delta_source_1(delta_source_1), delta_source_2(delta_source_2), mix_factor(mix_factor)
   {
   }
 };
 
+/**
+ * A contiguous group of \a CopyPixelCommandDelta elements.
+ *
+ * All elements are in a row in the destination image.
+ */
 struct CopyPixelGroup {
   int2 start_destination;
   int2 start_source_1;
+
+  /* Index into `command_deltas` */
   int64_t start_delta_index;
   int num_deltas;
 };
@@ -222,7 +238,7 @@ struct CopyPixelGroup {
 struct CopyPixelTile {
   image::TileNumber tile_number;
   Vector<CopyPixelGroup> groups;
-  Vector<DeltaCopyPixelCommand> command_deltas;
+  Vector<CopyPixelCommandDelta> command_deltas;
 
   /**
    * The groups used by each seam tile, as an index range into #groups which is

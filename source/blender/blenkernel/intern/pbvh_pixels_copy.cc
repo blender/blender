@@ -214,10 +214,10 @@ struct CopyPixelCommand {
   float mix_factor;
 };
 
-static DeltaCopyPixelCommand encode_delta(const CopyPixelCommand &previous,
+static CopyPixelCommandDelta encode_delta(const CopyPixelCommand &previous,
                                           const CopyPixelCommand &next)
 {
-  return DeltaCopyPixelCommand(char2(next.source_1 - previous.source_1),
+  return CopyPixelCommandDelta(char2(next.source_1 - previous.source_1),
                                char2(next.source_2 - next.source_1),
                                uint8_t(next.mix_factor * 255));
 }
@@ -501,7 +501,7 @@ struct Rows {
                                           .mix_factor = 0.0f};
         }
 
-        DeltaCopyPixelCommand delta_command = encode_delta(*last_command, command);
+        CopyPixelCommandDelta delta_command = encode_delta(*last_command, command);
         copy_tile.command_deltas.append(delta_command);
         last_group->get().num_deltas++;
         last_command = command;
@@ -566,7 +566,7 @@ template<typename T>
 static void copy_pixels(T *buffer,
                         const int width,
                         const Span<CopyPixelGroup> groups,
-                        const Span<DeltaCopyPixelCommand> command_deltas)
+                        const Span<CopyPixelCommandDelta> command_deltas)
 {
   for (const CopyPixelGroup &group : groups) {
     CopyPixelCommand command{.destination = group.start_destination,
@@ -574,7 +574,7 @@ static void copy_pixels(T *buffer,
                              .source_2 = group.start_source_1,
                              .mix_factor = 0.0f};
 
-    for (const DeltaCopyPixelCommand &delta :
+    for (const CopyPixelCommandDelta &delta :
          Span(&command_deltas[group.start_delta_index], group.num_deltas))
     {
       command.destination.x += 1;
@@ -611,7 +611,7 @@ void CopyPixelTile::print_compression_rate() const
 {
   const int decoded_size = command_deltas.size() * int(sizeof(CopyPixelCommand));
   const int encoded_size = groups.size() * int(sizeof(CopyPixelGroup)) +
-                           command_deltas.size() * int(sizeof(DeltaCopyPixelCommand));
+                           command_deltas.size() * int(sizeof(CopyPixelCommandDelta));
   printf("Tile %d compression rate: %d->%d = %d%%\n",
          tile_number,
          decoded_size,
