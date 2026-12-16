@@ -9,6 +9,7 @@
 #pragma once
 
 #include "BLI_linklist.hh"
+#include "BLI_map.hh"
 #include "BLI_set.hh"
 #include "BLI_threads.hh"
 
@@ -83,9 +84,6 @@ void lineart_count_and_print_render_buffer_memory(struct LineartData *ld);
   } \
   }
 
-#define LRT_BOUND_AREA_CROSSES(b1, b2) \
-  ((b1)[0] < (b2)[1] && (b1)[1] > (b2)[0] && (b1)[3] < (b2)[2] && (b1)[2] > (b2)[3])
-
 /* Initial bounding area row/column count, setting 10 is tested to be relatively optimal for the
  * performance under current algorithm. */
 #define LRT_BA_ROWS 10
@@ -139,16 +137,10 @@ void lineart_main_load_geometries(struct Depsgraph *depsgraph,
 void lineart_main_get_view_vector(struct LineartData *ld);
 void lineart_main_bounding_area_make_initial(struct LineartData *ld);
 void lineart_main_bounding_areas_connect_post(struct LineartData *ld);
-void lineart_main_clear_linked_edges(struct LineartData *ld);
-/**
- * Link lines to their respective bounding areas.
- */
-void lineart_main_link_lines(struct LineartData *ld);
-/**
- * Sequentially add triangles into render buffer, intersection lines between those triangles will
- * also be computed at the same time.
- */
+
+/* Build the tile hierarchy and compute intersection lines in its leaves. */
 void lineart_main_add_triangles(struct LineartData *ld);
+
 /**
  * This call would internally duplicate #original_ld, override necessary configurations for shadow
  * computations. It will return:
@@ -191,12 +183,17 @@ void lineart_main_transform_and_add_shadow(struct LineartData *ld,
                                            struct LineartElementLinkNode *veln,
                                            struct LineartElementLinkNode *eeln);
 
-LineartElementLinkNode *lineart_find_matching_eln(ListBaseT<LineartElementLinkNode> *shadow_elns,
-                                                  int obindex);
-LineartElementLinkNode *lineart_find_matching_eln_obj(ListBaseT<LineartElementLinkNode> *elns,
-                                                      struct Object *ob);
-LineartEdge *lineart_find_matching_edge(struct LineartElementLinkNode *shadow_eln,
-                                        uint64_t edge_identifier);
+/**
+ * Map from `obindex` to the first matching element node in the list, for repeated lookups.
+ */
+Map<uint32_t, LineartElementLinkNode *> lineart_eln_map_by_obindex(
+    ListBaseT<LineartElementLinkNode> *elns);
+/**
+ * Map from #LineartEdge::edge_identifier to the first edge with that identifier in the element
+ * node, for matching edges between the shadow and the regular view stage.
+ */
+Map<uint64_t, LineartEdge *> lineart_edge_map_by_identifier(
+    const struct LineartElementLinkNode *eln);
 /**
  * Cuts the original edge based on the occlusion results under light-camera, if segment
  * is occluded in light-camera, then that segment on the original edge must be shaded.
@@ -240,7 +237,8 @@ void lineart_edge_cut(struct LineartData *ld,
                       double end,
                       uchar material_mask_bits,
                       uchar mat_occlusion,
-                      uint32_t shadow_bits);
+                      uint32_t shadow_bits,
+                      ListBaseT<LineartEdgeSegment> *free_segments = nullptr);
 void lineart_add_edge_to_array(struct LineartPendingEdges *pe, struct LineartEdge *e);
 void lineart_finalize_object_edge_array_reserve(struct LineartPendingEdges *pe, int count);
 void lineart_destroy_render_data_keep_init(struct LineartData *ld);

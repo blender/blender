@@ -10,6 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 #include "BLI_linklist.hh"
+#include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_set.hh"
@@ -76,25 +77,15 @@ struct LineartTriangle {
 
   uint8_t intersection_priority;
 
+  /* Index among all triangles of the data, see #LineartData::triangle_testing. */
+  uint32_t index;
+
   /**
    * Only use single link list, because we don't need to go back in order.
    * This variable is also reused to store the pointer to adjacent lines of this triangle before
    * intersection stage.
    */
   LinkNode *intersecting_verts;
-};
-
-struct LineartTriangleThread {
-  LineartTriangle base;
-  /**
-   * This variable is used to store per-thread triangle-line testing pair,
-   * also re-used to store triangle-triangle pair for intersection testing stage.
-   * Do not directly use #LineartTriangleThread.
-   * The size of #LineartTriangle is dynamically allocated to contain set thread number of
-   * "testing_e" field. Worker threads will test lines against the "base" triangle.
-   * At least one thread is present, thus we always have at least `testing_e[0]`.
-   */
-  LineartEdge *testing_e[1];
 };
 
 enum eLineArtElementNodeFlag {
@@ -113,7 +104,7 @@ struct LineartElementLinkNode {
   eLineArtElementNodeFlag flags;
 
   /* For edge element link nodes, used for shadow edge matching. */
-  int obindex;
+  uint32_t obindex;
   int global_index_offset;
 
   /** Per object value, always set, if not enabled by #ObjectLineArt, then it's set to global. */
@@ -293,9 +284,6 @@ enum eLineArtTileRecursiveLimit {
   LRT_TILE_RECURSIVE_ORTHO = 10,
 };
 
-#define LRT_TILE_SPLITTING_TRIANGLE_LIMIT 100
-#define LRT_TILE_EDGE_COUNT_INITIAL 32
-
 enum eLineartShadowCameraType {
   LRT_SHADOW_CAMERA_DIRECTIONAL = 1,
   LRT_SHADOW_CAMERA_POINT = 2,
@@ -310,7 +298,29 @@ struct LineartPendingEdges {
 struct LineartData {
   int w, h;
   int thread_count;
-  int sizeof_triangle;
+
+  /* Each worker tracks the last edge tested against each triangle across tiles. The extra
+   * entry at the end of each block holds the edge counter across occlusion and shadow passes. */
+  uint32_t *triangle_testing;
+  int triangle_count;
+  size_t triangle_testing_stride() const
+  {
+    return size_t(triangle_count) + 1;
+  }
+  uint32_t *triangle_testing_for_thread(const int thread_id)
+  {
+    return triangle_testing + thread_id * triangle_testing_stride();
+  }
+  uint32_t next_edge_marker(uint32_t *testing) const
+  {
+    uint32_t &counter = testing[triangle_count];
+    if (++counter == 0) {
+      /* Zero means untested. Clear stale markers before reusing them after wraparound. */
+      std::fill_n(testing, triangle_count, 0u);
+      counter = 1;
+    }
+    return counter;
+  }
 
   LineartStaticMemPool render_data_pool;
   /* A pointer to LineartCache::chain_data_pool, which acts as a cache for edge chains. */
@@ -430,9 +440,6 @@ struct LineartData {
     double view_vector_secondary[3]; /* For shadow. */
   } conf;
 
-  LineartElementLinkNode *isect_scheduled_up_to;
-  int isect_scheduled_up_to_index;
-
   /* NOTE: Data inside #pending_edges are allocated with MEM_xxx call instead of in pool. */
   struct LineartPendingEdges pending_edges;
   int scheduled_count;
@@ -444,7 +451,6 @@ struct LineartData {
   ListBaseT<LineartEdgeChain> chains;
 
   ListBaseT<LineartEdgeSegment> wasted_cuts;
-  ListBaseT<LineartShadowSegment> wasted_shadow_cuts;
   SpinLock lock_cuts;
   SpinLock lock_task;
 };
@@ -500,25 +506,6 @@ enum eLineartTriangleFlags {
   (LRT_SHADOW_MASK_ILLUMINATED | LRT_SHADOW_MASK_SHADED | LRT_SHADOW_MASK_INHIBITED | \
    LRT_SHADOW_MASK_ILLUMINATED_SHAPE)
 
-/**
- * Controls how many edges a worker thread is processing at one request.
- * There's no significant performance impact on choosing different values.
- * Don't make it too small so that the worker thread won't request too many times.
- */
-#define LRT_THREAD_EDGE_COUNT 1000
-
-struct LineartRenderTaskInfo {
-  struct LineartData *ld;
-
-  int thread_id;
-
-  /**
-   * #pending_edges here only stores a reference to a portion in
-   * LineartData::pending_edges, assigned by the occlusion scheduler.
-   */
-  struct LineartPendingEdges pending_edges;
-};
-
 #define LRT_OBINDEX_SHIFT 20
 #define LRT_OBINDEX_LOWER 0x0FFFFF    /* Lower 20 bits. */
 #define LRT_OBINDEX_HIGHER 0xFFF00000 /* Higher 12 bits. */
@@ -539,10 +526,9 @@ struct LineartObjectInfo {
   int usage;
   uint8_t override_intersection_mask;
   uint8_t intersection_priority;
-  int global_i_offset;
 
   /* Shifted LRT_OBINDEX_SHIFT bits to be combined with object triangle index. */
-  int obindex;
+  uint32_t obindex;
 
   bool free_use_mesh;
 
@@ -557,7 +543,8 @@ struct LineartObjectLoadTaskInfo {
   LineartObjectInfo *pending;
   /* Used to spread the load across several threads. This can not overflow. */
   uint64_t total_faces;
-  ListBaseT<LineartElementLinkNode> *shadow_elns;
+  /** Shadow stage edge buffers by object index, null when there is no shadow stage. */
+  const Map<uint32_t, LineartElementLinkNode *> *shadow_eln_by_obindex;
 };
 
 /**
@@ -591,18 +578,14 @@ struct LineartBoundingArea {
   /** 1,2,3,4 quadrant */
   LineartBoundingArea *child;
 
-  SpinLock lock;
-
   ListBaseT<LinkData> lp;
   ListBaseT<LinkData> rp;
   ListBaseT<LinkData> up;
   ListBaseT<LinkData> bp;
 
   uint32_t triangle_count;
-  uint32_t max_triangle_count;
   uint32_t line_count;
   uint32_t max_line_count;
-  uint32_t insider_triangle_count;
 
   /* Use array for speeding up multiple accesses. */
   LineartTriangle **linked_triangles;

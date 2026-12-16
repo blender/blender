@@ -1081,19 +1081,14 @@ void MOD_lineart_chain_clear_picked_flag(LineartCache *lc)
   }
 }
 
-LineartElementLinkNode *lineart_find_matching_eln_obj(ListBaseT<LineartElementLinkNode> *elns,
-                                                      Object *ob)
-{
-  for (LineartElementLinkNode &eln : *elns) {
-    if (eln.object_ref == ob) {
-      return &eln;
-    }
-  }
-  return nullptr;
-}
-
 void MOD_lineart_finalize_chains(LineartData *ld)
 {
+  Map<const void *, LineartElementLinkNode *> vertex_eln_by_object;
+  for (LineartElementLinkNode &eln : ld->geom.vertex_buffer_pointers) {
+    /* Keep the first one in case of duplicates. */
+    vertex_eln_by_object.add(eln.object_ref, &eln);
+  }
+
   for (LineartEdgeChain &ec : ld->chains) {
     if (ELEM(ec.type,
              MOD_LINEART_EDGE_FLAG_INTERSECTION,
@@ -1102,8 +1097,7 @@ void MOD_lineart_finalize_chains(LineartData *ld)
     {
       continue;
     }
-    LineartElementLinkNode *eln = lineart_find_matching_eln_obj(&ld->geom.vertex_buffer_pointers,
-                                                                ec.object_ref);
+    LineartElementLinkNode *eln = vertex_eln_by_object.lookup_default(ec.object_ref, nullptr);
     BLI_assert(eln != nullptr);
     if (eln) [[likely]] {
       for (LineartEdgeChainItem &eci : ec.chain) {
@@ -1394,13 +1388,14 @@ void MOD_lineart_chain_offset_towards_camera(LineartData *ld, float dist, bool u
 
 void MOD_lineart_chain_find_silhouette_backdrop_objects(LineartData *ld)
 {
+  const Map<uint32_t, LineartElementLinkNode *> eln_by_obindex = lineart_eln_map_by_obindex(
+      &ld->geom.line_buffer_pointers);
   for (LineartEdgeChain &ec : ld->chains) {
     if (ec.type == MOD_LINEART_EDGE_FLAG_CONTOUR &&
         ec.shadow_mask_bits & LRT_SHADOW_SILHOUETTE_ERASED_GROUP)
     {
       uint32_t target = ec.shadow_mask_bits & LRT_OBINDEX_HIGHER;
-      LineartElementLinkNode *eln = lineart_find_matching_eln(&ld->geom.line_buffer_pointers,
-                                                              target);
+      LineartElementLinkNode *eln = eln_by_obindex.lookup_default(target, nullptr);
       if (!eln) {
         continue;
       }

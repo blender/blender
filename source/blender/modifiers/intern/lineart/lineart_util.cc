@@ -220,7 +220,7 @@ void lineart_count_and_print_render_buffer_memory(LineartData *ld)
 
   for (LineartElementLinkNode &reln : ld->geom.triangle_buffer_pointers) {
     count_this++;
-    sum_this += reln.element_count * ld->sizeof_triangle;
+    sum_this += reln.element_count * sizeof(LineartTriangle);
   }
   printf("             allocated %zu triangle blocks, total %zu Bytes.\n", count_this, sum_this);
   total += sum_this;
