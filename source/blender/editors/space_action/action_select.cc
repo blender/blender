@@ -783,7 +783,7 @@ static wmOperatorStatus actkeys_box_select_exec(bContext *C, wmOperator *op)
       else {
         const float first_channel = ANIM_UI_get_first_channel_top(v2d);
         const float channel_step = ANIM_UI_get_channel_step();
-        const bool visit_root = true;
+        const bool visit_root = ac.ads && (ac.ads->filterflag & ADS_FILTER_SUMMARY);
         Bounds<float> selection_bounds = {rectf.xmin, rectf.xmax};
         if (mode == ACTKEYS_BORDERSEL_CHANNELS) {
           selection_bounds = {-INFINITY, INFINITY};
