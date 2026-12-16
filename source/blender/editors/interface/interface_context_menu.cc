@@ -601,6 +601,22 @@ static void set_layout_context_from_button(bContext *C, Layout &layout, Button *
   CTX_store_set(C, layout.context_store());
 }
 
+/**
+ * Buttons for the documentation and developer items the context menu adds itself. Their own
+ * context menu should not show these items again, see: #103589.
+ */
+static bool button_is_context_menu_docs_item(const Button *but)
+{
+  if (but->optype == nullptr) {
+    return false;
+  }
+  const StringRef idname = but->optype->idname;
+  return ELEM(idname,
+              "WM_OT_doc_view_manual_ui_context",
+              "WM_OT_doc_view",
+              "UI_OT_copy_python_command_button");
+}
+
 bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *event)
 {
   /* but_is_interactive() may let some buttons through that should not get a context menu - it
@@ -1363,7 +1379,8 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     layout.separator();
   }
 
-  { /* Docs */
+  if (!button_is_context_menu_docs_item(but)) {
+    /* Docs */
     if (std::optional<std::string> manual_id = button_online_manual_id(but)) {
       PointerRNA ptr_props;
       layout.op("WM_OT_doc_view_manual_ui_context",
@@ -1380,10 +1397,9 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         RNA_string_set(&ptr_props, "doc_id", manual_id.value().c_str());
       }
     }
-  }
-
-  if (but->optype && U.flag & USER_DEVELOPER_UI) {
-    layout.op("UI_OT_copy_python_command_button", std::nullopt, ICON_NONE);
+    if (but->optype && U.flag & USER_DEVELOPER_UI) {
+      layout.op("UI_OT_copy_python_command_button", std::nullopt, ICON_NONE);
+    }
   }
 
   /* Show header tools for header buttons. */
