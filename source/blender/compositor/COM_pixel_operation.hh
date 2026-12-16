@@ -19,7 +19,6 @@ class ComputeContext;
 
 namespace blender::compositor {
 
-struct Schedule;
 class NodeTreeEvaluator;
 
 /* A type representing a contiguous subset of the node execution schedule that will be compiled
@@ -132,29 +131,24 @@ class PixelOperation : public Operation {
    * were already computed. The node_domains_ is updated with the result after computation. */
   void compute_node_domain(const bNode &node);
 
-  /* Get the identifier of the operation output corresponding to the given output socket. This is
-   * called by the compiler to identify the operation output that provides the result for an input
-   * by providing the output socket that the input is linked to. See
-   * output_sockets_to_output_identifiers_map_ for more information. */
-  UString get_output_identifier_from_output_socket(const bNodeSocket &output_socket);
+  /* Get a reference to output_sockets_to_output_identifiers_map_. */
+  const Map<const bNodeSocket *, UString> &get_output_sockets_to_output_identifiers_map() const;
 
-  /* Get a reference to the inputs to linked outputs map of the operation. This is called by the
-   * compiler to identify the output that each input of the operation is linked to for correct
-   * input mapping. See inputs_to_linked_outputs_map_ for more information. */
-  Map<UString, const bNodeSocket *> &get_inputs_to_linked_outputs_map();
+  /* Get a reference to inputs_to_linked_outputs_map_. */
+  const Map<UString, const bNodeSocket *> &get_inputs_to_linked_outputs_map() const;
 
-  /* Get a reference to the implicit inputs to input identifiers map of the operation. This is
-   * called by the compiler to link the operations inputs with their corresponding implicit input
-   * results. See implicit_inputs_to_input_identifiers_map_ for more information. */
-  Map<ImplicitInputType, UString> &get_implicit_inputs_to_input_identifiers_map();
+  /* Get a reference to implicit_inputs_to_input_identifiers_map_. */
+  const Map<ImplicitInputType, UString> &get_implicit_inputs_to_input_identifiers_map() const;
+
+  /* Get a reference to preview_outputs_. */
+  const VectorSet<const bNodeSocket *> &get_preview_outputs() const;
+
+  /* Get a reference to logged_outputs_. */
+  const VectorSet<const bNodeSocket *> &get_logged_outputs() const;
 
   /* Returns the internal reference count of the operation input with the given identifier. See the
    * inputs_to_reference_counts_map_ member for more information. */
-  int get_internal_input_reference_count(UString identifier);
-
-  /* Compute and set the initial reference counts of all the results of the operation. The node
-   * execution schedule is given as an input. */
-  void compute_results_reference_counts(const Schedule &schedule);
+  int get_internal_input_reference_count(UString identifier) const;
 };
 
 }  // namespace blender::compositor

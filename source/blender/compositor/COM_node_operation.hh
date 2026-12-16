@@ -20,8 +20,6 @@ class ComputeContext;
 
 namespace blender::compositor {
 
-struct Schedule;
-
 /* ------------------------------------------------------------------------------------------------
  * Node Operation
  *
@@ -47,13 +45,12 @@ class NodeOperation : public Operation {
    * in the context's profile data. */
   void evaluate() override;
 
-  /* Compute and set the initial reference counts of all the results of the operation. The node
-   * execution schedule is given as an input. */
-  void compute_results_reference_counts(const Schedule &schedule);
-
   /* Setter and getter for compute_context_. */
   void set_compute_context(const ComputeContext &compute_context);
   const ComputeContext &get_compute_context() const;
+
+  /* Returns a reference to the node that this operation represents. */
+  const bNode &node() const;
 
  protected:
   /* Add a warning of the given type and message to the node. */
@@ -68,9 +65,6 @@ class NodeOperation : public Operation {
    * dispatches a shader should set this to true. This is only meant as a heuristic, so identity
    * cases and implicit operations can be ignored. */
   virtual bool uses_asynchronous_execution() const;
-
-  /* Returns a reference to the node that this operation represents. */
-  const bNode &node() const;
 
  private:
   /* Get the result which will be previewed in the node, this is chosen as the first linked output

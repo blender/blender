@@ -91,7 +91,8 @@ Result &NodeTreeEvaluator::get_result_from_output_socket(const bNodeSocket &outp
   /* The output belongs to a node that was compiled into a pixel operation. */
   PixelOperation *pixel_operation = pixel_operations_.lookup_default(&node, nullptr);
   if (pixel_operation) {
-    const UString identifier = pixel_operation->get_output_identifier_from_output_socket(output);
+    const UString identifier =
+        pixel_operation->get_output_sockets_to_output_identifiers_map().lookup(&output);
     return pixel_operation->get_result(identifier);
   }
 
@@ -180,6 +181,21 @@ NodeOperation *NodeTreeEvaluator::create_node_operation(const bNode &node)
   return node.typeinfo->get_compositor_operation(this->context(), node);
 }
 
+/* Compute and set the reference counts of all the outputs of the given node operation. */
+static void compute_node_operation_outputs_reference_counts(NodeOperation &operation,
+                                                            const Schedule &schedule)
+{
+  for (const bNodeSocket *output : operation.node().output_sockets()) {
+    if (!is_socket_available(output)) {
+      continue;
+    }
+
+    const int reference_count = compute_output_reference_count(*output, schedule);
+    operation.get_result(output->identifier_ustr()).set_reference_count(reference_count);
+    operation.set_is_result_needed(output->identifier_ustr(), reference_count != 0);
+  }
+}
+
 void NodeTreeEvaluator::evaluate_node(const bNode &node)
 {
   NodeOperation *operation = this->create_node_operation(node);
@@ -191,7 +207,7 @@ void NodeTreeEvaluator::evaluate_node(const bNode &node)
 
   operations_stream_.append(std::unique_ptr<Operation>(operation));
 
-  operation->compute_results_reference_counts(this->schedule());
+  compute_node_operation_outputs_reference_counts(*operation, this->schedule());
 
   operation->evaluate();
 }
@@ -249,6 +265,33 @@ PixelOperation *NodeTreeEvaluator::create_pixel_operation()
   return new ShaderOperation(this->context(), *this, compute_context_);
 }
 
+/* Compute and set the reference counts of all the outputs of the given pixel operation. */
+static void compute_pixel_operation_outputs_reference_counts(
+    PixelOperation &operation,
+    const Schedule &schedule,
+    const PixelCompileUnit &pixel_compile_unit)
+{
+  for (const auto item : operation.get_output_sockets_to_output_identifiers_map().items()) {
+    const bNodeSocket &output = *item.key;
+    const UString identifier = item.value;
+
+    /* We ignore inputs that are part of the pixel compile unit, because they are internal and do
+     * not deal with the result directly. */
+    int reference_count = compute_output_reference_count(output, schedule, &pixel_compile_unit);
+
+    if (operation.get_preview_outputs().contains(&output)) {
+      reference_count++;
+    }
+
+    if (operation.get_logged_outputs().contains(&output)) {
+      reference_count++;
+    }
+
+    operation.get_result(identifier).set_reference_count(reference_count);
+    operation.set_is_result_needed(identifier, reference_count != 0);
+  }
+}
+
 void NodeTreeEvaluator::evaluate_pixel_compile_unit()
 {
   PixelCompileUnit &compile_unit = this->pixel_compile_unit();
@@ -290,7 +333,7 @@ void NodeTreeEvaluator::evaluate_pixel_compile_unit()
 
   operations_stream_.append(std::unique_ptr<Operation>(operation));
 
-  operation->compute_results_reference_counts(this->schedule());
+  compute_pixel_operation_outputs_reference_counts(*operation, this->schedule(), compile_unit);
 
   operation->evaluate();
 
@@ -339,6 +382,21 @@ ZoneOperation *NodeTreeEvaluator::create_zone_operation(const bke::bNodeTreeZone
   return nullptr;
 }
 
+/* Compute and set the reference counts of all the outputs of the given zone operation. */
+static void compute_zone_operation_outputs_reference_counts(ZoneOperation &operation,
+                                                            const Schedule &schedule)
+{
+  for (const bNodeSocket *output : operation.zone().output_node()->output_sockets()) {
+    if (!is_socket_available(output)) {
+      continue;
+    }
+
+    const int reference_count = compute_output_reference_count(*output, schedule);
+    operation.get_result(output->identifier_ustr()).set_reference_count(reference_count);
+    operation.set_is_result_needed(output->identifier_ustr(), reference_count != 0);
+  }
+}
+
 void NodeTreeEvaluator::evaluate_zone(const bke::bNodeTreeZone &zone)
 {
   ZoneOperation *operation = this->create_zone_operation(zone);
@@ -349,7 +407,7 @@ void NodeTreeEvaluator::evaluate_zone(const bke::bNodeTreeZone &zone)
 
   operations_stream_.append(std::unique_ptr<Operation>(operation));
 
-  operation->compute_results_reference_counts(this->schedule());
+  compute_zone_operation_outputs_reference_counts(*operation, this->schedule());
 
   operation->evaluate();
 }
