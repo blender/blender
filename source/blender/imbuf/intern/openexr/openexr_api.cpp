@@ -1422,7 +1422,8 @@ Vector<ExrPassInfo> IMB_exr_get_passes(ExrReadHandle *handle)
                   .pass = pass.internal_name,
                   .view = pass.view,
                   .chan_id = StringRefNull(pass.chan_id, strnlen(pass.chan_id, EXR_PASS_MAXCHAN)),
-                  .channels = pass.totchan});
+                  .channels = pass.totchan,
+                  .part = pass.chan[0]->part_number});
     }
   }
   return out;

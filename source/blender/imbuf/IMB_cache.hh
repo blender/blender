@@ -43,6 +43,7 @@ void IMB_cache_set_priority_callback(ImBufCache *cache,
 void IMB_cache_put(ImBufCache *cache, void *userkey, ImBuf *ibuf);
 bool IMB_cache_put_if_possible(ImBufCache *cache, void *userkey, ImBuf *ibuf);
 ImBuf *IMB_cache_get(ImBufCache *cache, void *userkey, bool *r_is_cached_empty);
+ImBuf *IMB_cache_peek(ImBufCache *cache, void *userkey);
 void IMB_cache_remove(ImBufCache *cache, void *userkey);
 bool IMB_cache_has_frame(ImBufCache *cache, void *userkey);
 void IMB_cache_free(ImBufCache *cache);

@@ -431,6 +431,24 @@ ImBuf *IMB_cache_get(ImBufCache *cache, void *userkey, bool *r_is_cached_empty)
   return nullptr;
 }
 
+ImBuf *IMB_cache_peek(ImBufCache *cache, void *userkey)
+{
+  ImBufCacheKey key;
+  key.cache_owner = cache;
+  key.userkey = userkey;
+  ImBufCacheItem *item = static_cast<ImBufCacheItem *>(BLI_ghash_lookup(cache->hash, &key));
+  if (item == nullptr) {
+    return nullptr;
+  }
+
+  std::lock_guard lock(limiter_lock);
+  if (item->ibuf == nullptr) {
+    return nullptr;
+  }
+  IMB_refImBuf(item->ibuf);
+  return item->ibuf;
+}
+
 bool IMB_cache_has_frame(ImBufCache *cache, void *userkey)
 {
   ImBufCacheKey key;

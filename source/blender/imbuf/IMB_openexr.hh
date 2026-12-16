@@ -126,6 +126,8 @@ struct ExrPassInfo {
   /** Channel layout, e.g. "RGBA", "XYZ", "V". */
   StringRefNull chan_id;
   int channels = 0;
+  /** Part of a multi-part file the pass is stored in. */
+  int part = 0;
   /** Image buffer for reading pass pixels. */
   ImBuf *ibuf = nullptr;
 };

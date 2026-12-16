@@ -262,8 +262,7 @@ CachedImage::CachedImage(Context &context,
 
   ImBuf *image_buffer = BKE_image_acquire_ibuf(&image, &image_user_for_pass, nullptr);
   if (!image_buffer) {
-    /* Image layers are shared by all frames, tiles and views, while the pass may be missing in
-     * this particular file. */
+    /* EXR lazy loading may fail. */
     return;
   }
 

@@ -645,6 +645,14 @@ static ImBuf *imagecache_get(Image *image, ImageCacheKey key, bool *r_is_cached_
   return nullptr;
 }
 
+static ImBuf *imagecache_peek(Image *image, ImageCacheKey key)
+{
+  if (image->runtime->cache) {
+    return IMB_cache_peek(image->runtime->cache, &key);
+  }
+  return nullptr;
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -4493,20 +4501,57 @@ static void image_add_view(Image *ima, const char *viewname, const char *filepat
 }
 
 /**
+ * View names of a multi-layer EXR file, with an unnamed view if it has none. Stereo views go
+ * first, for stereo drawing.
+ */
+static Vector<StringRefNull> image_exr_view_names(ExrReadHandle *handle)
+{
+  Vector<StringRefNull> names;
+  for (const StringRefNull view : IMB_exr_get_views(handle)) {
+    if (view == STEREO_LEFT_NAME) {
+      names.insert(0, view);
+    }
+    else if (view == STEREO_RIGHT_NAME) {
+      names.insert(names.first_index_of_try(STEREO_LEFT_NAME) + 1, view);
+    }
+    else {
+      names.append(view);
+    }
+  }
+  if (names.is_empty()) {
+    names.append("");
+  }
+  return names;
+}
+
+/**
  * Build #Image.layers and #Image.views from the header of the first EXR file loaded.
  * They are shared by all frames and UDIM tiles.
  */
-static void image_create_layers(Image *ima, RenderResult *rr, const Span<ExrPassInfo> passes)
+static void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<ExrPassInfo> passes)
 {
   if (image_has_layers(ima)) {
     return;
   }
 
-  /* Clear buffers cached before the layers existed, for example a failed load. */
-  image_free_cached_frames(ima);
+  /* Clear buffers cached before the layers existed, for example a failed load. Keep modified
+   * buffers, like a painted generated UDIM tile, to cache them again with a pass below. */
+  Vector<std::pair<ImageCacheKey, ImBuf *>> modified_ibufs;
+  if (ima->runtime->cache != nullptr) {
+    IMB_cache_cleanup(
+        ima->runtime->cache,
+        [](ImBuf *ibuf, void *userkey, void *userdata) {
+          if (ibuf && (ibuf->userflags & IB_BITMAPDIRTY)) {
+            IMB_refImBuf(ibuf);
+            static_cast<Vector<std::pair<ImageCacheKey, ImBuf *>> *>(userdata)->append(
+                {*static_cast<const ImageCacheKey *>(userkey), ibuf});
+          }
+          return true;
+        },
+        &modified_ibufs);
+  }
 
-  /* Build the image views from the render views. */
-  image_init_multilayer_multiview(ima, rr);
+  image_init_multilayer_multiview(ima, image_exr_view_names(handle));
 
   /* Build the view-independent layers from the EXR header (file order). */
   ListBaseT<ImageLayer> layers = {nullptr, nullptr};
@@ -4530,93 +4575,179 @@ static void image_create_layers(Image *ima, RenderResult *rr, const Span<ExrPass
     BLI_addtail(&layer->passes, pass);
   }
   image_layers_replace(ima, std::move(layers));
+
+  /* Lookups now include the pass, use the default pass like #BKE_image_fill_tile. */
+  const ImagePass *default_pass = image_user_find_pass(ima, nullptr);
+  for (auto [key, ibuf] : modified_ibufs) {
+    key.pass = default_pass;
+    imagecache_put(ima, key, ibuf);
+    IMB_freeImBuf(ibuf);
+  }
+}
+
+/** The layer containing \a pass. */
+static const ImageLayer *image_pass_layer(const Image *ima, const ImagePass *pass)
+{
+  for (const ImageLayer &layer : ima->layers) {
+    if (BLI_findindex(&layer.passes, pass) != -1) {
+      return &layer;
+    }
+  }
+  return nullptr;
 }
 
 /**
- * After an EXR-handle #ImBuf load, ensure #Image.layers exists and move the
- * file's pixel buffers into the per-Image keyed cache. \a key carries the cache
- * slot (frame or UDIM tile) the buffers belong to.
+ * A cached pass buffer for the frame or tile of \a key, to share its file metadata.
+ * The caller must free it.
  */
-static void image_create_multilayer(Image *ima,
-                                    ImBuf *ibuf,
-                                    ExrReadHandle *handle,
-                                    ImageCacheKey key)
+static ImBuf *image_multilayer_find_cached_ibuf(Image *ima, ImageCacheKey key)
 {
-  const char *colorspace = ima->colorspace_settings.name;
-  const bool predivide = (ima->alpha_mode == IMA_ALPHA_PREMUL);
+  const int views_num = BKE_image_is_multiview(ima) ? ima->views.count() : 0;
+  for (const ImageLayer &layer : ima->layers) {
+    for (const ImagePass &pass : layer.passes) {
+      key.pass = &pass;
+      for (const int view : IndexRange(std::max(views_num, 1))) {
+        key.view = views_num ? view : IMA_NO_VIEW;
+        if (ImBuf *ibuf = imagecache_peek(ima, key)) {
+          return ibuf;
+        }
+      }
+    }
+  }
+  return nullptr;
+}
 
-  /* #Image.layers (layer/pass structure and order) is built from the EXR
-   * header, so it follows the file's own layer/pass order rather than the render-pass
-   * order the temporary render result is sorted into. */
-  const Vector<ExrPassInfo> passes = IMB_exr_get_passes(handle);
+/**
+ * After an EXR-handle #ImBuf load, ensure #Image.layers exists and read the pass
+ * selected by \a iuser into the per-Image keyed cache. \a key carries the cache
+ * slot (frame or UDIM tile) the buffers belong to.
+ *
+ * Passes are read on demand. Other passes in the same part of the file are read
+ * along with it, as that costs little extra. For example single-part files are
+ * read entirely, and multi-part files written by Blender one pass at a time.
+ */
+static void image_create_multilayer(
+    Image *ima, ImBuf *ibuf, ExrReadHandle *handle, ImageCacheKey key, ImageUser *iuser)
+{
+  Vector<ExrPassInfo> passes = IMB_exr_get_passes(handle);
+  image_create_layers(ima, handle, passes);
 
-  /* Decode the EXR into a temporary render result; its pixel buffers are then moved
-   * into the cache, keyed by the matching pass. The handle is owned by this
-   * function. */
-  RenderResult *rr = RE_MultilayerConvert(handle, colorspace, predivide, ibuf->x, ibuf->y);
-
-  if (rr == nullptr) {
-    IMB_exr_close(handle);
+  const ImagePass *selected_pass = image_user_find_pass(ima, iuser);
+  const ImageLayer *selected_layer = selected_pass ? image_pass_layer(ima, selected_pass) :
+                                                     nullptr;
+  if (selected_layer == nullptr) {
     return;
   }
 
-  image_create_layers(ima, rr, passes);
+  /* Find the part of the file containing the selected pass and view. */
+  const int selected_view = BKE_image_is_multiview(ima) ? image_effective_view(ima, iuser) : 0;
+  auto entry_view = [&](const ExrPassInfo &entry) {
+    return entry.view.is_empty() ?
+               0 :
+               BLI_findstringindex(&ima->views, entry.view.c_str(), offsetof(ImageView, name));
+  };
+  const ExrPassInfo *selected_entry = nullptr;
+  for (const ExrPassInfo &entry : passes) {
+    if (entry.layer == selected_layer->name && entry.pass == selected_pass->name &&
+        entry_view(entry) == selected_view)
+    {
+      selected_entry = &entry;
+      break;
+    }
+  }
+  if (selected_entry == nullptr) {
+    return;
+  }
 
-  /* Metadata from the EXR header, shared by the pass buffers below. */
-  BKE_stamp_info_from_imbuf(rr, ibuf);
-
-  /* The layers are built; the EXR header data (which the #ExrPassInfo names point into)
-   * is no longer needed. */
-  IMB_exr_close(handle);
-
-  /* Move each render pass's pixel buffer into the per-Image keyed cache, keyed by the
-   * matching pass. */
-  const ImBuf *metadata_ibuf = nullptr;
-  for (const RenderLayer &rl : rr->layers) {
-    ImageLayer *layer = static_cast<ImageLayer *>(
-        BLI_findstring(&ima->layers, rl.name, offsetof(ImageLayer, name)));
-    if (layer == nullptr) {
+  /* Gather passes of that part, keeping buffers that are already cached and may have been
+   * modified, for example by painting. */
+  Vector<ExrPassInfo> read_entries;
+  Vector<ImageCacheKey> read_keys;
+  for (const ExrPassInfo &entry : passes) {
+    if (entry.part != selected_entry->part) {
       continue;
     }
-    for (const RenderPass &rp : rl.passes) {
-      ImagePass *pass = static_cast<ImagePass *>(
-          BLI_findstring(&layer->passes, rp.name, offsetof(ImagePass, name)));
-      /* Layers are shared by all frames, tiles and views. Skip passes that changed
-       * in the meantime and differ in this file. */
-      if (pass == nullptr || rp.ibuf == nullptr || rp.channels != pass->channels_num) {
-        continue;
-      }
+    const ImageLayer *layer = static_cast<const ImageLayer *>(
+        BLI_findstring(&ima->layers, entry.layer.c_str(), offsetof(ImageLayer, name)));
+    const ImagePass *pass = layer ? static_cast<const ImagePass *>(
+                                        BLI_findstring(&layer->passes,
+                                                       entry.pass.c_str(),
+                                                       offsetof(ImagePass, name))) :
+                                    nullptr;
+    /* Layers are shared by all frames, tiles and views. Skip passes that changed
+     * in the meantime and differ in this file. */
+    if (pass == nullptr || entry.channels != pass->channels_num) {
+      continue;
+    }
 
-      /* File format and options, for saving. Half float is per pass, not for the whole file. */
-      const bool half_float = rp.ibuf->foptions.flag & OPENEXR_HALF;
-      rp.ibuf->ftype = ibuf->ftype;
-      rp.ibuf->foptions = ibuf->foptions;
-      SET_FLAG_FROM_TEST(rp.ibuf->foptions.flag, half_float, OPENEXR_HALF);
+    ImageCacheKey put_key = key;
+    put_key.pass = pass;
+    /* Match the view keying of #image_effective_view: a numeric view for a
+     * multi-view image, #IMA_NO_VIEW for a single-view one. */
+    put_key.view = BKE_image_is_multiview(ima) ? entry_view(entry) : IMA_NO_VIEW;
 
-      /* Cryptomatte manifests can be large, so all passes share one metadata copy. */
-      if (metadata_ibuf != nullptr) {
-        rp.ibuf->assign_metadata(metadata_ibuf->metadata(), metadata_ibuf->metadata_sharing_info);
-      }
-      else {
-        BKE_imbuf_stamp_info(rr, rp.ibuf);
-        if (rp.ibuf->metadata() != nullptr) {
-          metadata_ibuf = rp.ibuf;
-        }
-      }
-      rp.ibuf->meta = rr->meta;
+    if (ImBuf *cached_ibuf = imagecache_peek(ima, put_key)) {
+      IMB_freeImBuf(cached_ibuf);
+      continue;
+    }
 
-      /* The cache takes its own reference; the render result still owns the
-       * buffer until it is freed below. */
-      ImageCacheKey put_key = key;
-      put_key.pass = pass;
-      /* Match the view keying of #image_effective_view: a numeric view for a
-       * multi-view image, #IMA_NO_VIEW for a single-view one. */
-      put_key.view = BKE_image_is_multiview(ima) ? rp.view_id : IMA_NO_VIEW;
-      imagecache_put(ima, put_key, rp.ibuf);
+    read_entries.append(entry);
+    read_keys.append(put_key);
+  }
+
+  /* Move the selected pass to the end, so it goes in the cache last and is more likely
+   * to not be evicted. */
+  for (int64_t i = read_entries.size() - 1, end = read_entries.size(); i >= 0; i--) {
+    if (read_keys[i].pass == selected_pass) {
+      end--;
+      std::swap(read_entries[i], read_entries[end]);
+      std::swap(read_keys[i], read_keys[end]);
     }
   }
 
-  RE_FreeRenderResult(rr);
+  if (read_entries.is_empty()) {
+    return;
+  }
+
+  const char *colorspace = ima->colorspace_settings.name;
+  const bool predivide = (ima->alpha_mode == IMA_ALPHA_PREMUL);
+  IMB_exr_read_passes(handle, read_entries, colorspace, predivide);
+
+  /* Cryptomatte manifests can be large, so all passes share the file metadata, also with
+   * passes read before. */
+  ImBuf *metadata_ibuf = image_multilayer_find_cached_ibuf(ima, key);
+  if (metadata_ibuf == nullptr) {
+    metadata_ibuf = ibuf;
+    IMB_refImBuf(ibuf);
+  }
+
+  ImBufMetadata meta;
+  IMB_exr_get_image_metadata(handle, &meta);
+
+  for (const int i : read_entries.index_range()) {
+    ImBuf *pass_ibuf = read_entries[i].ibuf;
+    if (pass_ibuf == nullptr) {
+      continue;
+    }
+
+    /* Remember which frame this sequence buffer holds, for per-frame cache management. */
+    pass_ibuf->fileframe = key.frame;
+
+    /* File format and options, for saving. Half float is per pass, not for the whole file. */
+    const bool half_float = pass_ibuf->foptions.flag & OPENEXR_HALF;
+    pass_ibuf->ftype = ibuf->ftype;
+    pass_ibuf->foptions = ibuf->foptions;
+    SET_FLAG_FROM_TEST(pass_ibuf->foptions.flag, half_float, OPENEXR_HALF);
+    pass_ibuf->meta = meta;
+    if (metadata_ibuf->metadata() != nullptr) {
+      pass_ibuf->assign_metadata(metadata_ibuf->metadata(), metadata_ibuf->metadata_sharing_info);
+    }
+
+    imagecache_put(ima, read_keys[i], pass_ibuf);
+    IMB_freeImBuf(pass_ibuf);
+  }
+
+  IMB_freeImBuf(metadata_ibuf);
 }
 
 /** Common stuff to do with images after loading. */
@@ -4884,7 +5015,8 @@ static ImBuf *load_image_single(Image *ima,
        * multi-layer pixels are loaded into the Image.layers cache. The
        * loaded ibuf only contains metadata, so it is discarded here. */
       if (exr_handle) {
-        image_create_multilayer(ima, ibuf, exr_handle, key);
+        image_create_multilayer(ima, ibuf, exr_handle, key, iuser);
+        IMB_exr_close(exr_handle);
         ima->type = IMA_TYPE_MULTILAYER;
       }
       IMB_freeImBuf(ibuf);
@@ -4937,7 +5069,10 @@ static ImBuf *image_load_image_file(
    * multi-layer EXR, whose per-pass buffers are keyed in #image_create_multilayer). */
   key.pass = nullptr;
 
-  if (!(is_sequence || is_tiled)) {
+  /* Multi-layer EXR passes are loaded on demand, keep the passes loaded before. */
+  const bool is_multilayer_loaded = ima->type == IMA_TYPE_MULTILAYER && image_has_layers(ima);
+
+  if (!(is_sequence || is_tiled || is_multilayer_loaded)) {
     /* ensure clean ima */
     BKE_image_free_buffers(ima);
   }
@@ -4966,7 +5101,13 @@ static ImBuf *image_load_image_file(
     Array<ImBuf *> ibuf_arr(totviews);
     Array<bool> cache_ibuf_arr(totviews);
 
+    const int requested_view = iuser ? image_effective_view(ima, iuser) : 0;
     for (int i = 0; i < tot_viewfiles; i++) {
+      if (is_multilayer_loaded && tot_viewfiles > 1 && i != requested_view) {
+        ibuf_arr[i] = nullptr;
+        cache_ibuf_arr[i] = false;
+        continue;
+      }
       ibuf_arr[i] = load_image_single(
           ima, iuser, cfra, key, i, has_packed, is_sequence, &cache_ibuf_arr[i]);
     }
@@ -4979,7 +5120,6 @@ static ImBuf *image_load_image_file(
     }
 
     /* return the original requested ImBuf */
-    const int requested_view = iuser ? image_effective_view(ima, iuser) : 0;
     const int ibuf_index = (requested_view >= 0 && requested_view < totviews) ? requested_view : 0;
     ibuf = ibuf_arr[ibuf_index];
 
