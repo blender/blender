@@ -4587,9 +4587,11 @@ static void image_create_multilayer(Image *ima,
         continue;
       }
 
-      /* File format and options, for saving. */
+      /* File format and options, for saving. Half float is per pass, not for the whole file. */
+      const bool half_float = rp.ibuf->foptions.flag & OPENEXR_HALF;
       rp.ibuf->ftype = ibuf->ftype;
       rp.ibuf->foptions = ibuf->foptions;
+      SET_FLAG_FROM_TEST(rp.ibuf->foptions.flag, half_float, OPENEXR_HALF);
 
       /* Cryptomatte manifests can be large, so all passes share one metadata copy. */
       if (metadata_ibuf != nullptr) {

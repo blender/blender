@@ -1477,6 +1477,15 @@ void IMB_exr_read_passes(ExrReadHandle *handle,
             found = true;
             break;
           }
+
+          /* Set half only if all channels are half. */
+          const bool half_float = std::all_of(
+              pass.chan, pass.chan + pass.totchan, [](const ExrChannel *echan) {
+                return echan->use_half_float;
+              });
+          if (half_float) {
+            entry.ibuf->foptions.flag |= OPENEXR_HALF;
+          }
         }
         else {
           BLI_assert(entry.ibuf->x == width && entry.ibuf->y == height);
@@ -1866,6 +1875,7 @@ static Vector<ExrChannel> exr_channels_in_multi_part_file(const MultiPartInputFi
 
       echan.part_number = p;
       echan.colorspace = colorspace;
+      echan.use_half_float = i.channel().type == HALF;
       channels.append(std::move(echan));
     }
   }
