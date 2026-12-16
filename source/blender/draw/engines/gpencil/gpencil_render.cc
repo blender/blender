@@ -413,8 +413,10 @@ void Engine::render_to_image(RenderEngine *engine, RenderLayer *render_layer, co
 
   if (draw_ctx->view_layer->grease_pencil_flags & GREASE_PENCIL_AS_SEPARATE_PASS) {
     Render *re = engine->re;
+    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
     RE_create_render_pass(
         re->result, RE_PASSNAME_GREASE_PENCIL, 4, "RGBA", render_layer->name, viewname, true);
+    BLI_rw_mutex_unlock(&re->resultmutex);
   }
 
   gpencil::Instance inst;

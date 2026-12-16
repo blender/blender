@@ -492,8 +492,10 @@ void FRS_composite_result(Render *re, ViewLayer *view_layer, Render *freestyle_r
   if (freestyle_render == nullptr || freestyle_render->result == nullptr) {
     if (view_layer->freestyle_config.flags & FREESTYLE_AS_RENDER_PASS) {
       // Create a blank render pass output.
+      BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
       RE_create_render_pass(
           re->result, RE_PASSNAME_FREESTYLE, 4, "RGBA", view_layer->name, re->viewname, true);
+      BLI_rw_mutex_unlock(&re->resultmutex);
     }
     return;
   }
@@ -529,8 +531,10 @@ void FRS_composite_result(Render *re, ViewLayer *view_layer, Render *freestyle_r
 
   const char *dest_pass;
   if (view_layer->freestyle_config.flags & FREESTYLE_AS_RENDER_PASS) {
+    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
     RE_create_render_pass(
         re->result, RE_PASSNAME_FREESTYLE, 4, "RGBA", view_layer->name, re->viewname, true);
+    BLI_rw_mutex_unlock(&re->resultmutex);
     dest_pass = RE_PASSNAME_FREESTYLE;
   }
   else {

@@ -417,11 +417,15 @@ void RE_engine_add_pass(RenderEngine *engine,
 {
   Render *re = engine->re;
 
-  if (!re || !re->result) {
+  if (!re) {
     return;
   }
 
-  RE_create_render_pass(re->result, name, channels, chan_id, layername, nullptr, false);
+  BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+  if (re->result) {
+    RE_create_render_pass(re->result, name, channels, chan_id, layername, nullptr, false);
+  }
+  BLI_rw_mutex_unlock(&re->resultmutex);
 }
 
 void RE_engine_end_result(
