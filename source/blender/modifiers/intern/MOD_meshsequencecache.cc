@@ -65,17 +65,14 @@ static ModifierData *new_data()
   return &mcmd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
-#if 0
-  const MeshSeqCacheModifierData *mcmd = (const MeshSeqCacheModifierData *)md;
-#endif
-  MeshSeqCacheModifierData *tmcmd = reinterpret_cast<MeshSeqCacheModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  MeshSeqCacheModifierData *tmcmd = MEM_new<MeshSeqCacheModifierData>(
+      __func__, *reinterpret_cast<const MeshSeqCacheModifierData *>(md));
 
   tmcmd->reader = nullptr;
   tmcmd->reader_object_path[0] = '\0';
+  return &tmcmd->modifier;
 }
 
 static void free_data(ModifierData *md)

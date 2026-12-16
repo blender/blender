@@ -44,15 +44,12 @@ static ModifierData *new_data()
   return &MEM_new<ArmatureModifierData>(__func__)->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
-#if 0
-  const ArmatureModifierData *amd = (const ArmatureModifierData *)md;
-#endif
-  ArmatureModifierData *tamd = reinterpret_cast<ArmatureModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  ArmatureModifierData *tamd = MEM_new<ArmatureModifierData>(
+      __func__, *reinterpret_cast<const ArmatureModifierData *>(md));
   tamd->vert_coords_prev = nullptr;
+  return &tamd->modifier;
 }
 
 static void required_data_mask(ModifierData * /*md*/, CustomData_MeshMasks *r_cddata_masks)

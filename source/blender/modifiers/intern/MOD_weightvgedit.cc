@@ -71,14 +71,13 @@ static void free_data(ModifierData *md)
   BKE_curvemapping_free(wmd->cmap_curve);
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const WeightVGEditModifierData *wmd = reinterpret_cast<const WeightVGEditModifierData *>(md);
-  WeightVGEditModifierData *twmd = reinterpret_cast<WeightVGEditModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  WeightVGEditModifierData *twmd = MEM_new<WeightVGEditModifierData>(__func__, *wmd);
 
   twmd->cmap_curve = BKE_curvemapping_copy(wmd->cmap_curve);
+  return &twmd->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)

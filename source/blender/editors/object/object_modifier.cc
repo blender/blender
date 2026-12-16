@@ -1364,10 +1364,8 @@ bool modifier_copy(
     return true;
   }
 
-  ModifierData *nmd = BKE_modifier_new(md->type);
-  BKE_modifier_copydata(md, nmd);
+  ModifierData *nmd = BKE_modifier_copy_ex(md, 0);
   BLI_insertlinkafter(&ob->modifiers, md, nmd);
-  STRNCPY_UTF8(nmd->name, md->name);
   BKE_modifier_unique_name(&ob->modifiers, nmd);
   BKE_modifiers_persistent_uid_init(*ob, *nmd);
   BKE_object_modifier_set_active(ob, nmd);

@@ -729,17 +729,16 @@ static ModifierData *new_data()
   return &MEM_new<LaplacianDeformModifierData>(__func__)->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const LaplacianDeformModifierData *lmd = reinterpret_cast<const LaplacianDeformModifierData *>(
       md);
-  LaplacianDeformModifierData *tlmd = reinterpret_cast<LaplacianDeformModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  LaplacianDeformModifierData *tlmd = MEM_new<LaplacianDeformModifierData>(__func__, *lmd);
 
   implicit_sharing::copy_shared_pointer(
       lmd->vertexco, lmd->vertexco_sharing_info, &tlmd->vertexco, &tlmd->vertexco_sharing_info);
   tlmd->cache_system = nullptr;
+  return &tlmd->modifier;
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)

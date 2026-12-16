@@ -94,16 +94,11 @@ static void free_data(ModifierData *md)
 #endif /* WITH_OCEANSIM */
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
+  const OceanModifierData *omd = reinterpret_cast<const OceanModifierData *>(md);
+  OceanModifierData *tomd = MEM_new<OceanModifierData>(__func__, *omd);
 #ifdef WITH_OCEANSIM
-#  if 0
-  const OceanModifierData *omd = (const OceanModifierData *)md;
-#  endif
-  OceanModifierData *tomd = (OceanModifierData *)target;
-
-  BKE_modifier_copydata_generic(md, target, flag);
-
   /* The oceancache object will be recreated for this copy
    * automatically when cached=true */
   tomd->oceancache = nullptr;
@@ -112,12 +107,8 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   if (BKE_ocean_init_from_modifier(tomd->ocean, tomd, tomd->viewport_resolution)) {
     simulate_ocean_modifier(tomd);
   }
-#else  /* WITH_OCEANSIM */
-  /* unused */
-  (void)md;
-  (void)target;
-  (void)flag;
 #endif /* WITH_OCEANSIM */
+  return &tomd->modifier;
 }
 
 #ifdef WITH_OCEANSIM

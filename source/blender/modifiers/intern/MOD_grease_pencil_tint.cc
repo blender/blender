@@ -70,18 +70,14 @@ static ModifierData *new_data()
   return &tmd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const auto *tmd = reinterpret_cast<const GreasePencilTintModifierData *>(md);
-  auto *ttmd = reinterpret_cast<GreasePencilTintModifierData *>(target);
-
-  modifier::greasepencil::free_influence_data(&ttmd->influence);
-  MEM_SAFE_DELETE(ttmd->color_ramp);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  GreasePencilTintModifierData *ttmd = MEM_new<GreasePencilTintModifierData>(__func__, *tmd);
   modifier::greasepencil::copy_influence_data(&tmd->influence, &ttmd->influence, flag);
 
   ttmd->color_ramp = BKE_colorband_copy_or_null(tmd->color_ramp);
+  return &ttmd->modifier;
 }
 
 static void free_data(ModifierData *md)

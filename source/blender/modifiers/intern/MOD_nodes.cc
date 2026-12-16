@@ -2071,12 +2071,10 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
   nmd->runtime->cache = std::make_shared<bake::ModifierCache>();
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const NodesModifierData *nmd = reinterpret_cast<const NodesModifierData *>(md);
-  NodesModifierData *tnmd = reinterpret_cast<NodesModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  NodesModifierData *tnmd = MEM_new<NodesModifierData>(__func__, *nmd);
 
   if (nmd->bakes) {
     tnmd->bakes = MEM_dupalloc(nmd->bakes);
@@ -2114,6 +2112,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
     /* Clear the bake path when duplicating. */
     tnmd->bake_directory = nullptr;
   }
+  return &tnmd->modifier;
 }
 
 void nodes_modifier_packed_bake_copy(NodesModifierBake &bake_dst,

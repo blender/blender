@@ -196,7 +196,7 @@ ModifierTypeInfo modifierType_MeshToVolume = {
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<MeshToVolumeModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

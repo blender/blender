@@ -164,7 +164,7 @@ ModifierTypeInfo modifierType_EdgeSplit = {
     /*icon*/ ICON_MOD_EDGESPLIT,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<EdgeSplitModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

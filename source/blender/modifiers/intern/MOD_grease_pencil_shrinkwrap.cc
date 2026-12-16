@@ -52,15 +52,13 @@ static ModifierData *new_data()
   return &smd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const auto *smd = reinterpret_cast<const GreasePencilShrinkwrapModifierData *>(md);
-  auto *tsmd = reinterpret_cast<GreasePencilShrinkwrapModifierData *>(target);
-
-  modifier::greasepencil::free_influence_data(&tsmd->influence);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  GreasePencilShrinkwrapModifierData *tsmd = MEM_new<GreasePencilShrinkwrapModifierData>(__func__,
+                                                                                         *smd);
   modifier::greasepencil::copy_influence_data(&smd->influence, &tsmd->influence, flag);
+  return &tsmd->modifier;
 }
 
 static void free_data(ModifierData *md)

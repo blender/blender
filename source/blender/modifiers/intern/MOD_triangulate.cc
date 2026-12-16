@@ -130,7 +130,7 @@ ModifierTypeInfo modifierType_Triangulate = {
     /*icon*/ ICON_MOD_TRIANGULATE,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<TriangulateModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

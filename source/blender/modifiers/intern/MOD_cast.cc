@@ -507,7 +507,7 @@ ModifierTypeInfo modifierType_Cast = {
     /*icon*/ ICON_MOD_CAST,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<CastModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

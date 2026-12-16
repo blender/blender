@@ -2131,7 +2131,7 @@ ModifierTypeInfo modifierType_Skin = {
     /*icon*/ ICON_MOD_SKIN,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<SkinModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

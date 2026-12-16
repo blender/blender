@@ -314,7 +314,7 @@ ModifierTypeInfo modifierType_UVWarp = {
     /*icon*/ ICON_MOD_UVPROJECT, /* TODO: Use correct icon. */
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<UVWarpModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

@@ -309,38 +309,6 @@ void BKE_modifiers_foreach_tex_link(Object *ob, TexWalkFunc walk, void *user_dat
   }
 }
 
-ModifierData *BKE_modifier_copy_ex(const ModifierData *md, int flag)
-{
-  ModifierData *md_dst = modifier_allocate_and_init(md->type);
-
-  STRNCPY_UTF8(md_dst->name, md->name);
-  BKE_modifier_copydata_ex(md, md_dst, flag);
-
-  return md_dst;
-}
-
-void BKE_modifier_copydata_generic(const ModifierData *md_src,
-                                   ModifierData *md_dst,
-                                   const int /*flag*/)
-{
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md_src->type);
-
-  /* `md_dst` may have already be fully initialized with some extra allocated data,
-   * we need to free it now to avoid a memory leak. */
-  if (mti->free_data) {
-    mti->free_data(md_dst);
-  }
-
-  const size_t data_size = sizeof(ModifierData);
-  const char *md_src_data = (reinterpret_cast<const char *>(md_src)) + data_size;
-  char *md_dst_data = (reinterpret_cast<char *>(md_dst)) + data_size;
-  BLI_assert(data_size <= size_t(mti->struct_size));
-  memcpy(md_dst_data, md_src_data, size_t(mti->struct_size) - data_size);
-
-  /* Runtime fields are never to be preserved. */
-  md_dst->runtime = nullptr;
-}
-
 static void modifier_copy_data_id_us_cb(void * /*user_data*/,
                                         Object * /*ob*/,
                                         ID **idpoin,
@@ -352,33 +320,27 @@ static void modifier_copy_data_id_us_cb(void * /*user_data*/,
   }
 }
 
-void BKE_modifier_copydata_ex(const ModifierData *md, ModifierData *target, const int flag)
+ModifierData *BKE_modifier_copy_ex(const ModifierData *md, const int flag)
 {
   const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
 
-  target->mode = md->mode;
-  target->flag = md->flag;
-  target->ui_expand_flag = md->ui_expand_flag;
-  target->persistent_uid = md->persistent_uid;
-
-  if (mti->copy_data) {
-    mti->copy_data(md, target, flag);
-  }
+  ModifierData *md_dst = mti->copy_data(md, flag);
+  md_dst->next = nullptr;
+  md_dst->prev = nullptr;
+  md_dst->execution_time = 0.0f;
+  md_dst->error = nullptr;
+  md_dst->runtime = nullptr;
+  md_dst->system_properties = md->system_properties ?
+                                  IDP_CopyProperty_ex(md->system_properties, flag) :
+                                  nullptr;
 
   if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
     if (mti->foreach_ID_link) {
-      mti->foreach_ID_link(target, nullptr, modifier_copy_data_id_us_cb, nullptr);
+      mti->foreach_ID_link(md_dst, nullptr, modifier_copy_data_id_us_cb, nullptr);
     }
   }
 
-  if (md->system_properties) {
-    target->system_properties = IDP_CopyProperty_ex(md->system_properties, flag);
-  }
-}
-
-void BKE_modifier_copydata(const ModifierData *md, ModifierData *target)
-{
-  BKE_modifier_copydata_ex(md, target, 0);
+  return md_dst;
 }
 
 bool BKE_modifier_supports_cage(Scene *scene, ModifierData *md)

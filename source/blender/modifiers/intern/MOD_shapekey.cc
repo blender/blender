@@ -117,7 +117,7 @@ ModifierTypeInfo modifierType_ShapeKey = {
     /*icon*/ ICON_DOT,
 
     /*new_data*/ new_data,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ BKE_modifier_copy_data_default<ShapeKeyModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ deform_matrices,

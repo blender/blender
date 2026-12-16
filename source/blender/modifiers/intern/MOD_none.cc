@@ -28,6 +28,11 @@ static ModifierData *new_data()
   return MEM_new<ModifierData>(__func__);
 }
 
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
+{
+  return MEM_new<ModifierData>(__func__, *md);
+}
+
 ModifierTypeInfo modifierType_None = {
     /*idname*/ "None",
     /*name*/ "None",
@@ -39,7 +44,7 @@ ModifierTypeInfo modifierType_None = {
     /*icon*/ ICON_NONE,
 
     /*new_data*/ new_data,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ copy_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

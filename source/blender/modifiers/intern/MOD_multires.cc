@@ -58,11 +58,6 @@ static ModifierData *new_data()
   return &mmd->modifier;
 }
 
-static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const int flag)
-{
-  BKE_modifier_copydata_generic(md_src, md_dst, flag);
-}
-
 static void free_runtime_data(void *runtime_data_v)
 {
   if (runtime_data_v == nullptr) {
@@ -454,7 +449,7 @@ ModifierTypeInfo modifierType_Multires = {
     /*icon*/ ICON_MOD_MULTIRES,
 
     /*new_data*/ new_data,
-    /*copy_data*/ copy_data,
+    /*copy_data*/ BKE_modifier_copy_data_default<MultiresModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ deform_matrices,

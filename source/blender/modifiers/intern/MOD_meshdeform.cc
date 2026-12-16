@@ -65,12 +65,10 @@ static void free_data(ModifierData *md)
   }
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const MeshDeformModifierData *mmd = reinterpret_cast<const MeshDeformModifierData *>(md);
-  MeshDeformModifierData *tmmd = reinterpret_cast<MeshDeformModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  MeshDeformModifierData *tmmd = MEM_new<MeshDeformModifierData>(__func__, *mmd);
 
   implicit_sharing::copy_shared_pointer(mmd->bindinfluences,
                                         mmd->bindinfluences_sharing_info,
@@ -98,6 +96,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   if (mmd->bindcos) {
     tmmd->bindcos = MEM_dupalloc(mmd->bindcos); /* deprecated */
   }
+  return &tmmd->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)

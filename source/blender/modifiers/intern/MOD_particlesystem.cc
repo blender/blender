@@ -62,14 +62,10 @@ static void free_data(ModifierData *md)
   }
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
-#if 0
-  const ParticleSystemModifierData *psmd = (const ParticleSystemModifierData *)md;
-#endif
-  ParticleSystemModifierData *tpsmd = reinterpret_cast<ParticleSystemModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  ParticleSystemModifierData *tpsmd = MEM_new<ParticleSystemModifierData>(
+      __func__, *reinterpret_cast<const ParticleSystemModifierData *>(md));
 
   /* NOTE: `psys` pointer here is just copied over from `md` to `target`. This is dangerous, as it
    * will generate invalid data in case we are copying between different objects. Extra external
@@ -79,6 +75,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   tpsmd->mesh_final = nullptr;
   tpsmd->mesh_original = nullptr;
   tpsmd->totdmvert = tpsmd->totdmedge = tpsmd->totdmface = 0;
+  return &tpsmd->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)

@@ -276,15 +276,14 @@ static void free_data(ModifierData *md)
   BKE_curvemapping_free(wmd->cmap_curve);
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const WeightVGProximityModifierData *wmd =
       reinterpret_cast<const WeightVGProximityModifierData *>(md);
-  WeightVGProximityModifierData *twmd = reinterpret_cast<WeightVGProximityModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  WeightVGProximityModifierData *twmd = MEM_new<WeightVGProximityModifierData>(__func__, *wmd);
 
   twmd->cmap_curve = BKE_curvemapping_copy(wmd->cmap_curve);
+  return &twmd->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)

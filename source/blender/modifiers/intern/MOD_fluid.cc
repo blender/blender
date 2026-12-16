@@ -49,13 +49,13 @@ static ModifierData *new_data()
   return &fmd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const FluidModifierData *fmd = reinterpret_cast<const FluidModifierData *>(md);
-  FluidModifierData *tfmd = reinterpret_cast<FluidModifierData *>(target);
-
-  BKE_fluid_modifier_free(tfmd);
+  FluidModifierData *tfmd = reinterpret_cast<FluidModifierData *>(new_data());
+  tfmd->modifier = fmd->modifier;
   BKE_fluid_modifier_copy(fmd, tfmd, flag);
+  return &tfmd->modifier;
 }
 
 static void free_data(ModifierData *md)

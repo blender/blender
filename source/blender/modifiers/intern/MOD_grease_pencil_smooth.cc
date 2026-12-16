@@ -41,15 +41,13 @@ static ModifierData *new_data()
   return &gpmd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const GreasePencilSmoothModifierData *gmd =
       reinterpret_cast<const GreasePencilSmoothModifierData *>(md);
-  GreasePencilSmoothModifierData *tgmd = reinterpret_cast<GreasePencilSmoothModifierData *>(
-      target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  GreasePencilSmoothModifierData *tgmd = MEM_new<GreasePencilSmoothModifierData>(__func__, *gmd);
   modifier::greasepencil::copy_influence_data(&gmd->influence, &tgmd->influence, flag);
+  return &tgmd->modifier;
 }
 
 static void free_data(ModifierData *md)

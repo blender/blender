@@ -52,14 +52,13 @@ static ModifierData *new_data()
   return &wmd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const WarpModifierData *wmd = reinterpret_cast<const WarpModifierData *>(md);
-  WarpModifierData *twmd = reinterpret_cast<WarpModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  WarpModifierData *twmd = MEM_new<WarpModifierData>(__func__, *wmd);
 
   twmd->curfalloff = BKE_curvemapping_copy(wmd->curfalloff);
+  return &twmd->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)

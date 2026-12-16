@@ -153,23 +153,12 @@ static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_
   }
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const ClothModifierData *clmd = reinterpret_cast<const ClothModifierData *>(md);
-  ClothModifierData *tclmd = reinterpret_cast<ClothModifierData *>(target);
+  ClothModifierData *tclmd = MEM_new<ClothModifierData>(__func__);
+  tclmd->modifier = clmd->modifier;
 
-  if (tclmd->sim_parms) {
-    if (tclmd->sim_parms->effector_weights) {
-      MEM_delete(tclmd->sim_parms->effector_weights);
-    }
-    MEM_delete(tclmd->sim_parms);
-  }
-
-  if (tclmd->coll_parms) {
-    MEM_delete(tclmd->coll_parms);
-  }
-
-  BKE_ptcache_free_list(&tclmd->ptcaches);
   if (flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) {
     /* Share the cache with the original object's modifier. */
     tclmd->modifier.flag |= eModifierFlag_SharedCaches;
@@ -189,9 +178,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
         MEM_dupalloc(clmd->sim_parms->effector_weights));
   }
   tclmd->coll_parms = MEM_dupalloc(clmd->coll_parms);
-  tclmd->clothObject = nullptr;
-  tclmd->hairdata = nullptr;
-  tclmd->solver_result = nullptr;
+  return &tclmd->modifier;
 }
 
 static bool depends_on_time(Scene * /*scene*/, ModifierData * /*md*/)

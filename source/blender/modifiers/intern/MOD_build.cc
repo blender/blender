@@ -289,7 +289,7 @@ ModifierTypeInfo modifierType_Build = {
     /*icon*/ ICON_MOD_BUILD,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<BuildModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

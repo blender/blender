@@ -240,15 +240,14 @@ static void free_data(ModifierData *md)
   implicit_sharing::free_shared_data(&smd->verts, &smd->verts_sharing_info);
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const SurfaceDeformModifierData *smd = reinterpret_cast<const SurfaceDeformModifierData *>(md);
-  SurfaceDeformModifierData *tsmd = reinterpret_cast<SurfaceDeformModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  SurfaceDeformModifierData *tsmd = MEM_new<SurfaceDeformModifierData>(__func__, *smd);
 
   implicit_sharing::copy_shared_pointer(
       smd->verts, smd->verts_sharing_info, &tsmd->verts, &tsmd->verts_sharing_info);
+  return &tsmd->modifier;
 }
 
 static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void *user_data)

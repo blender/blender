@@ -234,7 +234,7 @@ ModifierTypeInfo modifierType_Mirror = {
     /*icon*/ ICON_MOD_MIRROR,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<MirrorModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

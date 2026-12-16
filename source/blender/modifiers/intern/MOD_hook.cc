@@ -53,16 +53,15 @@ static ModifierData *new_data()
   return &hmd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const HookModifierData *hmd = reinterpret_cast<const HookModifierData *>(md);
-  HookModifierData *thmd = reinterpret_cast<HookModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  HookModifierData *thmd = MEM_new<HookModifierData>(__func__, *hmd);
 
   thmd->curfalloff = BKE_curvemapping_copy(hmd->curfalloff);
 
   thmd->indexar = MEM_dupalloc(hmd->indexar);
+  return &thmd->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)

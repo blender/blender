@@ -42,12 +42,13 @@ static ModifierData *new_data()
   return &MEM_new<DynamicPaintModifierData>(__func__)->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const DynamicPaintModifierData *pmd = reinterpret_cast<const DynamicPaintModifierData *>(md);
-  DynamicPaintModifierData *tpmd = reinterpret_cast<DynamicPaintModifierData *>(target);
-
+  DynamicPaintModifierData *tpmd = MEM_new<DynamicPaintModifierData>(__func__);
+  tpmd->modifier = pmd->modifier;
   dynamicPaint_Modifier_copy(pmd, tpmd, flag);
+  return &tpmd->modifier;
 }
 
 static void free_runtime_data(void *runtime_data_v)

@@ -41,13 +41,13 @@ static ModifierData *new_data()
   return &MEM_new<SurfaceModifierData>(__func__)->modifier;
 }
 
-static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const int flag)
+static ModifierData *copy_data(const ModifierData *md_src, const int /*flag*/)
 {
-  SurfaceModifierData *surmd_dst = reinterpret_cast<SurfaceModifierData *>(md_dst);
-
-  BKE_modifier_copydata_generic(md_src, md_dst, flag);
+  SurfaceModifierData *surmd_dst = MEM_new<SurfaceModifierData>(
+      __func__, *reinterpret_cast<const SurfaceModifierData *>(md_src));
 
   surmd_dst->runtime = SurfaceModifierData_Runtime{};
+  return &surmd_dst->modifier;
 }
 
 static void free_data(ModifierData *md)

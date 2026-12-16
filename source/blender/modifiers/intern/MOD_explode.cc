@@ -67,16 +67,13 @@ static void free_data(ModifierData *md)
     emd->facepa = nullptr;
   }
 }
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
-#if 0
-  const ExplodeModifierData *emd = (const ExplodeModifierData *)md;
-#endif
-  ExplodeModifierData *temd = reinterpret_cast<ExplodeModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  ExplodeModifierData *temd = MEM_new<ExplodeModifierData>(
+      __func__, *reinterpret_cast<const ExplodeModifierData *>(md));
 
   temd->facepa = nullptr;
+  return &temd->modifier;
 }
 static bool depends_on_time(Scene * /*scene*/, ModifierData * /*md*/)
 {

@@ -495,7 +495,7 @@ ModifierTypeInfo modifierType_WeightVGMix = {
     /*icon*/ ICON_MOD_VERTEX_WEIGHT,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<WeightVGMixModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

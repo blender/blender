@@ -6,6 +6,8 @@
 /** \file
  * \ingroup bke
  */
+#include "MEM_guardedalloc.h"
+
 #include "BLI_compiler_attrs.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_function_ref.hh"
@@ -226,12 +228,13 @@ struct ModifierTypeInfo {
   ModifierData *(*new_data)();
 
   /**
-   * Copy instance data for this modifier type. Should copy all user
-   * level settings to the target modifier.
+   * Allocate a copy of the modifier, including the generic #ModifierData settings. The caller
+   * clears the list pointers, error, and runtime data of the generic settings afterwards, and
+   * copies the system properties.
    *
    * \param flag: Copying options (see BKE_lib_id.hh's LIB_ID_COPY_... flags for more).
    */
-  void (*copy_data)(const ModifierData *md, ModifierData *target, int flag);
+  ModifierData *(*copy_data)(const ModifierData *md, int flag);
 
   /********************* Deform modifier functions *********************/
 
@@ -455,12 +458,19 @@ void BKE_modifier_unique_name(ListBaseT<ModifierData> *modifiers, ModifierData *
 
 ModifierData *BKE_modifier_copy_ex(const ModifierData *md, int flag);
 
-/**
- * Callback's can use this to avoid copying every member.
- */
-void BKE_modifier_copydata_generic(const ModifierData *md, ModifierData *md_dst, int flag);
-void BKE_modifier_copydata(const ModifierData *md, ModifierData *target);
-void BKE_modifier_copydata_ex(const ModifierData *md, ModifierData *target, int flag);
+/** #ModifierTypeInfo::copy_data for modifier types that don't own any other allocations. */
+template<typename T>
+ModifierData *BKE_modifier_copy_data_default(const ModifierData *md, int /*flag*/)
+{
+  const T &src = *reinterpret_cast<const T *>(md);
+  if constexpr (std::is_copy_constructible_v<T>) {
+    return &MEM_new<T>(__func__, src)->modifier;
+  }
+  else {
+    return &MEM_new<T>(__func__, dna::shallow_copy(src))->modifier;
+  }
+}
+
 bool BKE_modifier_depends_ontime(Scene *scene, ModifierData *md);
 bool BKE_modifier_supports_mapping(ModifierData *md);
 bool BKE_modifier_supports_cage(Scene *scene, ModifierData *md);

@@ -41,6 +41,14 @@ static ModifierData *new_data()
   return &MEM_new<CollisionModifierData>(__func__)->modifier;
 }
 
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
+{
+  /* All collision data is runtime data that isn't copied. */
+  CollisionModifierData *collmd = MEM_new<CollisionModifierData>(__func__);
+  collmd->modifier = *md;
+  return &collmd->modifier;
+}
+
 static void free_data(ModifierData *md)
 {
   CollisionModifierData *collmd = reinterpret_cast<CollisionModifierData *>(md);
@@ -278,7 +286,7 @@ ModifierTypeInfo modifierType_Collision = {
     /*icon*/ ICON_MOD_PHYSICS,
 
     /*new_data*/ new_data,
-    /*copy_data*/ nullptr,
+    /*copy_data*/ copy_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

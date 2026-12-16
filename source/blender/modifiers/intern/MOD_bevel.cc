@@ -57,13 +57,12 @@ static ModifierData *new_data()
   return &bmd->modifier;
 }
 
-static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const int flag)
+static ModifierData *copy_data(const ModifierData *md_src, const int /*flag*/)
 {
   const BevelModifierData *bmd_src = reinterpret_cast<const BevelModifierData *>(md_src);
-  BevelModifierData *bmd_dst = reinterpret_cast<BevelModifierData *>(md_dst);
-
-  BKE_modifier_copydata_generic(md_src, md_dst, flag);
+  BevelModifierData *bmd_dst = MEM_new<BevelModifierData>(__func__, *bmd_src);
   bmd_dst->custom_profile = BKE_curveprofile_copy(bmd_src->custom_profile);
+  return &bmd_dst->modifier;
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)

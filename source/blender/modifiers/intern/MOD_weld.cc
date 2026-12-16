@@ -172,7 +172,7 @@ ModifierTypeInfo modifierType_Weld = {
     /*icon*/ ICON_AUTOMERGE_OFF, /* TODO: Use correct icon. */
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<WeldModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

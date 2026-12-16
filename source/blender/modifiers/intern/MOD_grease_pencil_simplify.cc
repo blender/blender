@@ -50,13 +50,13 @@ static void free_data(ModifierData *md)
   modifier::greasepencil::free_influence_data(&mmd->influence);
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, int flag)
+static ModifierData *copy_data(const ModifierData *md, const int flag)
 {
   const auto *gmd = reinterpret_cast<const GreasePencilSimplifyModifierData *>(md);
-  auto *tgmd = reinterpret_cast<GreasePencilSimplifyModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  GreasePencilSimplifyModifierData *tgmd = MEM_new<GreasePencilSimplifyModifierData>(__func__,
+                                                                                     *gmd);
   modifier::greasepencil::copy_influence_data(&gmd->influence, &tgmd->influence, flag);
+  return &tgmd->modifier;
 }
 
 static void blend_write(BlendWriter *writer, const ID * /*id_owner*/, const ModifierData *md)

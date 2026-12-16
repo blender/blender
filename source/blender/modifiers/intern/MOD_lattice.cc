@@ -163,7 +163,7 @@ ModifierTypeInfo modifierType_Lattice = {
     /*icon*/ ICON_MOD_LATTICE,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<LatticeModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

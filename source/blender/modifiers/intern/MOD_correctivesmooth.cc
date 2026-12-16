@@ -61,13 +61,11 @@ static ModifierData *new_data()
   return &csmd->modifier;
 }
 
-static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
+static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
   const CorrectiveSmoothModifierData *csmd =
       reinterpret_cast<const CorrectiveSmoothModifierData *>(md);
-  CorrectiveSmoothModifierData *tcsmd = reinterpret_cast<CorrectiveSmoothModifierData *>(target);
-
-  BKE_modifier_copydata_generic(md, target, flag);
+  CorrectiveSmoothModifierData *tcsmd = MEM_new<CorrectiveSmoothModifierData>(__func__, *csmd);
 
   implicit_sharing::copy_shared_pointer(csmd->bind_coords,
                                         csmd->bind_coords_sharing_info,
@@ -76,6 +74,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   tcsmd->delta_cache.deltas = nullptr;
   tcsmd->delta_cache.deltas_num = 0;
+  return &tcsmd->modifier;
 }
 
 static void freeBind(CorrectiveSmoothModifierData *csmd)

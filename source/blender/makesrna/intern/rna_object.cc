@@ -1905,17 +1905,23 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
   ParticleSystem *psys_dst = (mod_dst->type == eModifierType_ParticleSystem) ?
                                  (reinterpret_cast<ParticleSystemModifierData *>(mod_dst))->psys :
                                  nullptr;
-  const int persistent_uid = mod_dst->persistent_uid;
-  BKE_modifier_copydata(mod_src, mod_dst);
-  mod_dst->persistent_uid = persistent_uid;
-  if (mod_dst->type == eModifierType_ParticleSystem) {
+
+  /* Replace the added modifier with a copy of the source modifier. */
+  ModifierData *mod_new = BKE_modifier_copy_ex(mod_src, 0);
+  mod_new->persistent_uid = mod_dst->persistent_uid;
+  if (mod_anchor == mod_dst) {
+    mod_anchor = mod_dst->prev;
+  }
+  BLI_remlink(&ob_dst->modifiers, mod_dst);
+  BKE_modifier_free(mod_dst);
+  if (mod_new->type == eModifierType_ParticleSystem) {
+    /* Freeing the added modifier tagged its particle system for deletion. */
     psys_dst->flag &= ~PSYS_DELETE;
-    (reinterpret_cast<ParticleSystemModifierData *>(mod_dst))->psys = psys_dst;
+    (reinterpret_cast<ParticleSystemModifierData *>(mod_new))->psys = psys_dst;
   }
 
-  BLI_remlink(&ob_dst->modifiers, mod_dst);
   /* This handles nullptr anchor as expected by adding at head of list. */
-  BLI_insertlinkafter(&ob_dst->modifiers, mod_anchor, mod_dst);
+  BLI_insertlinkafter(&ob_dst->modifiers, mod_anchor, mod_new);
 
   //  printf("%s: We inserted a modifier '%s'...\n", __func__, mod_dst->name);
   if (bmain) {

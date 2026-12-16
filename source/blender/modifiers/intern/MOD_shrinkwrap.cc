@@ -189,7 +189,7 @@ ModifierTypeInfo modifierType_Shrinkwrap = {
     /*icon*/ ICON_MOD_SHRINKWRAP,
 
     /*new_data*/ new_data,
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BKE_modifier_copy_data_default<ShrinkwrapModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
