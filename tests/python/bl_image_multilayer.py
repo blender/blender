@@ -397,6 +397,20 @@ class ImageMultiViewTest(MultilayerTest):
             self.assertAlmostEqual(saved["A.Combined.R"], combined, places=5)
             self.assertAlmostEqual(saved["A.Normal.X"], normal, places=5)
 
+    def test_save_render_individual_views_png(self):
+        image = self.write_stereo(self.filepath("stereo.exr"))
+        scene = bpy.context.scene
+        scene.render.use_multiview = True
+        scene.view_settings.view_transform = 'Standard'
+        settings = scene.render.image_settings
+        settings.file_format = 'PNG'
+        settings.views_format = 'INDIVIDUAL'
+        image.save_render(self.filepath("views.png"), scene=scene)
+
+        for suffix, combined in (("_L", 0.1), ("_R", 0.9)):
+            pixel = read_pixels(self.filepath("views" + suffix + ".png"))[0, 0]
+            self.assertAlmostEqual(pixel[0], srgb_from_linear(combined), delta=1.0 / 255.0)
+
     def test_save_render_stereo_3d(self):
         image = self.write_stereo(self.filepath("stereo.exr"))
         scene = bpy.context.scene

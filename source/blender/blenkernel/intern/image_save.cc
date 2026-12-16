@@ -557,6 +557,7 @@ static bool image_save_single(ReportList *reports,
       BKE_image_release_ibuf(ima, ibuf, lock);
     }
 
+    ok = true;
     for (int i = 0; i < totviews; i++) {
       char filepath[FILE_MAX];
       bool ok_view = false;
