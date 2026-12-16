@@ -83,7 +83,9 @@ static int get_view_index(const Context &context, const Image *image, const Imag
     return 0;
   }
 
-  const int view = image_user.view;
+  /* The node only shows a view menu for multi-layer images. For other images, ignore a value left
+   * over from a previously assigned image, and use the view being rendered. */
+  const int view = BKE_image_is_multilayer(image) ? image_user.view : 0;
   /* The view is not zero, which means it is manually specified and the actual index is then the
    * view value minus 1. */
   if (view != 0) {
