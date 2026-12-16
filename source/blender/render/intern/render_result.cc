@@ -983,7 +983,7 @@ void render_result_exr_file_cache_write(Render *re)
   render_result_exr_file_cache_path(re->scene, root, str);
   printf("Caching exr file, %dx%d, %s\n", rr->rectx, rr->recty, str);
 
-  BKE_image_render_write_exr(nullptr, rr, str, nullptr, true, nullptr, nullptr);
+  BKE_image_render_write_exr(nullptr, rr, str, nullptr, nullptr, nullptr);
 }
 
 bool render_result_exr_file_cache_read(Render *re)

@@ -68,7 +68,6 @@ bool BKE_image_render_write_exr(ReportList *reports,
                                 const RenderResult *rr,
                                 const char *filepath,
                                 const ImageFormatData *imf,
-                                bool save_as_render,
                                 const char *view,
                                 const char *single_layer_name);
 
