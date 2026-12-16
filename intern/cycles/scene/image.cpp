@@ -549,7 +549,8 @@ void ImageManager::device_load_image(Device *device,
   tex.width = img->metadata.width;
   tex.height = img->metadata.height;
   tex.interpolation = img->params.interpolation;
-  tex.extension = img->params.extension;
+  tex.extension_s = img->params.extension_s;
+  tex.extension_t = img->params.extension_t;
   tex.use_transform_3d = img->metadata.use_transform_3d;
   tex.transform_3d = img->metadata.transform_3d;
   tex.average_color = img->metadata.average_color;

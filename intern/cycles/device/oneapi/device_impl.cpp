@@ -730,6 +730,23 @@ static sycl::ext::oneapi::experimental::image_descriptor image_desc(const device
 }
 #  endif /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
 
+static sycl::addressing_mode oneapi_address_mode(const uint extension)
+{
+  switch (extension) {
+    case EXTENSION_REPEAT:
+      return sycl::addressing_mode::repeat;
+    case EXTENSION_EXTEND:
+      return sycl::addressing_mode::clamp_to_edge;
+    case EXTENSION_CLIP:
+      return sycl::addressing_mode::clamp;
+    case EXTENSION_MIRROR:
+      return sycl::addressing_mode::mirrored_repeat;
+    default:
+      assert(0);
+      return sycl::addressing_mode::none;
+  }
+}
+
 void OneapiDevice::image_alloc(device_image &mem)
 {
   assert(device_queue_);
@@ -737,24 +754,9 @@ void OneapiDevice::image_alloc(device_image &mem)
 #  ifndef WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING
   size_t size = mem.memory_size();
 
-  sycl::addressing_mode address_mode = sycl::addressing_mode::none;
-  switch (mem.info.extension) {
-    case EXTENSION_REPEAT:
-      address_mode = sycl::addressing_mode::repeat;
-      break;
-    case EXTENSION_EXTEND:
-      address_mode = sycl::addressing_mode::clamp_to_edge;
-      break;
-    case EXTENSION_CLIP:
-      address_mode = sycl::addressing_mode::clamp;
-      break;
-    case EXTENSION_MIRROR:
-      address_mode = sycl::addressing_mode::mirrored_repeat;
-      break;
-    default:
-      assert(0);
-      break;
-  }
+  sycl::addressing_mode address_mode[3] = {oneapi_address_mode(mem.info.extension_s),
+                                           oneapi_address_mode(mem.info.extension_t),
+                                           oneapi_address_mode(mem.info.extension_s)};
 
   sycl::filtering_mode filter_mode;
   if (mem.info.interpolation == INTERPOLATION_CLOSEST) {

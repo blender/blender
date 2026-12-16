@@ -130,6 +130,87 @@ template<typename TexT, typename OutT = float4> struct ImageInterpolator {
     return m;
   }
 
+  /* Wrap a single sample index, returns false if the sample is in the clip region. */
+  static ccl_always_inline bool wrap_closest(const uint extension, int &x, const int width)
+  {
+    switch (extension) {
+      case EXTENSION_REPEAT:
+        x = wrap_periodic(x, width);
+        return true;
+      case EXTENSION_CLIP:
+        return (x >= 0 && x < width);
+      case EXTENSION_EXTEND:
+        x = wrap_clamp(x, width);
+        return true;
+      case EXTENSION_MIRROR:
+        x = wrap_mirror(x, width);
+        return true;
+      default:
+        kernel_assert(0);
+        return false;
+    }
+  }
+
+  /* Clip indices are not wrapped, out of bounds reads are handled by read_clip. */
+  static ccl_always_inline bool wrap_linear(const uint extension, int &x, int &nx, const int width)
+  {
+    switch (extension) {
+      case EXTENSION_REPEAT:
+        x = wrap_periodic(x, width);
+        nx = wrap_periodic(x + 1, width);
+        return true;
+      case EXTENSION_CLIP:
+        /* No linear samples are inside the clip region. */
+        nx = x + 1;
+        return !(x < -1 || x >= width);
+      case EXTENSION_EXTEND:
+        nx = wrap_clamp(x + 1, width);
+        x = wrap_clamp(x, width);
+        return true;
+      case EXTENSION_MIRROR:
+        nx = wrap_mirror(x + 1, width);
+        x = wrap_mirror(x, width);
+        return true;
+      default:
+        kernel_assert(0);
+        return false;
+    }
+  }
+
+  static ccl_always_inline bool wrap_cubic(
+      const uint extension, int &x, int &px, int &nx, int &nnx, const int width)
+  {
+    switch (extension) {
+      case EXTENSION_REPEAT:
+        x = wrap_periodic(x, width);
+        px = wrap_periodic(x - 1, width);
+        nx = wrap_periodic(x + 1, width);
+        nnx = wrap_periodic(x + 2, width);
+        return true;
+      case EXTENSION_CLIP:
+        /* No cubic samples are inside the clip region. */
+        px = x - 1;
+        nx = x + 1;
+        nnx = x + 2;
+        return !(x < -2 || x > width);
+      case EXTENSION_EXTEND:
+        px = wrap_clamp(x - 1, width);
+        nx = wrap_clamp(x + 1, width);
+        nnx = wrap_clamp(x + 2, width);
+        x = wrap_clamp(x, width);
+        return true;
+      case EXTENSION_MIRROR:
+        px = wrap_mirror(x - 1, width);
+        nx = wrap_mirror(x + 1, width);
+        nnx = wrap_mirror(x + 2, width);
+        x = wrap_mirror(x, width);
+        return true;
+      default:
+        kernel_assert(0);
+        return false;
+    }
+  }
+
   /* ********  2D interpolation ******** */
 
   static ccl_always_inline OutT interp_closest(const ccl_global KernelImageInfo &info,
@@ -141,28 +222,10 @@ template<typename TexT, typename OutT = float4> struct ImageInterpolator {
     int ix, iy;
     frac(x, &ix);
     frac(y, &iy);
-    switch (info.extension) {
-      case EXTENSION_REPEAT:
-        ix = wrap_periodic(ix, width);
-        iy = wrap_periodic(iy, height);
-        break;
-      case EXTENSION_CLIP:
-        /* No samples are inside the clip region. */
-        if (ix < 0 || ix >= width || iy < 0 || iy >= height) {
-          return zero();
-        }
-        break;
-      case EXTENSION_EXTEND:
-        ix = wrap_clamp(ix, width);
-        iy = wrap_clamp(iy, height);
-        break;
-      case EXTENSION_MIRROR:
-        ix = wrap_mirror(ix, width);
-        iy = wrap_mirror(iy, height);
-        break;
-      default:
-        kernel_assert(0);
-        return zero();
+
+    if (!wrap_closest(info.extension_s, ix, width) || !wrap_closest(info.extension_t, iy, height))
+    {
+      return zero();
     }
 
     const ccl_global TexT *data = (const ccl_global TexT *)info.data;
@@ -183,40 +246,17 @@ template<typename TexT, typename OutT = float4> struct ImageInterpolator {
     const float ty = frac(y - 0.5f, &iy);
     const ccl_global TexT *data = (const ccl_global TexT *)info.data;
 
-    switch (info.extension) {
-      case EXTENSION_REPEAT:
-        ix = wrap_periodic(ix, width);
-        nix = wrap_periodic(ix + 1, width);
+    if (!wrap_linear(info.extension_s, ix, nix, width) ||
+        !wrap_linear(info.extension_t, iy, niy, height))
+    {
+      return zero();
+    }
 
-        iy = wrap_periodic(iy, height);
-        niy = wrap_periodic(iy + 1, height);
-        break;
-      case EXTENSION_CLIP:
-        /* No linear samples are inside the clip region. */
-        if (ix < -1 || ix >= width || iy < -1 || iy >= height) {
-          return zero();
-        }
-        nix = ix + 1;
-        niy = iy + 1;
-        return (1.0f - ty) * (1.0f - tx) * read_clip(data, ix, iy, width, height) +
-               (1.0f - ty) * tx * read_clip(data, nix, iy, width, height) +
-               ty * (1.0f - tx) * read_clip(data, ix, niy, width, height) +
-               ty * tx * read_clip(data, nix, niy, width, height);
-      case EXTENSION_EXTEND:
-        nix = wrap_clamp(ix + 1, width);
-        ix = wrap_clamp(ix, width);
-        niy = wrap_clamp(iy + 1, height);
-        iy = wrap_clamp(iy, height);
-        break;
-      case EXTENSION_MIRROR:
-        nix = wrap_mirror(ix + 1, width);
-        ix = wrap_mirror(ix, width);
-        niy = wrap_mirror(iy + 1, height);
-        iy = wrap_mirror(iy, height);
-        break;
-      default:
-        kernel_assert(0);
-        return zero();
+    if (info.extension_s == EXTENSION_CLIP || info.extension_t == EXTENSION_CLIP) {
+      return (1.0f - ty) * (1.0f - tx) * read_clip(data, ix, iy, width, height) +
+             (1.0f - ty) * tx * read_clip(data, nix, iy, width, height) +
+             ty * (1.0f - tx) * read_clip(data, ix, niy, width, height) +
+             ty * tx * read_clip(data, nix, niy, width, height);
     }
 
     return (1.0f - ty) * (1.0f - tx) * read(data, ix, iy, width, height) +
@@ -241,57 +281,10 @@ template<typename TexT, typename OutT = float4> struct ImageInterpolator {
     int nix, niy;
     int nnix, nniy;
 
-    switch (info.extension) {
-      case EXTENSION_REPEAT:
-        ix = wrap_periodic(ix, width);
-        pix = wrap_periodic(ix - 1, width);
-        nix = wrap_periodic(ix + 1, width);
-        nnix = wrap_periodic(ix + 2, width);
-
-        iy = wrap_periodic(iy, height);
-        piy = wrap_periodic(iy - 1, height);
-        niy = wrap_periodic(iy + 1, height);
-        nniy = wrap_periodic(iy + 2, height);
-        break;
-      case EXTENSION_CLIP:
-        /* No cubic samples are inside the clip region. */
-        if (ix < -2 || ix > width || iy < -2 || iy > height) {
-          return zero();
-        }
-
-        pix = ix - 1;
-        nix = ix + 1;
-        nnix = ix + 2;
-
-        piy = iy - 1;
-        niy = iy + 1;
-        nniy = iy + 2;
-        break;
-      case EXTENSION_EXTEND:
-        pix = wrap_clamp(ix - 1, width);
-        nix = wrap_clamp(ix + 1, width);
-        nnix = wrap_clamp(ix + 2, width);
-        ix = wrap_clamp(ix, width);
-
-        piy = wrap_clamp(iy - 1, height);
-        niy = wrap_clamp(iy + 1, height);
-        nniy = wrap_clamp(iy + 2, height);
-        iy = wrap_clamp(iy, height);
-        break;
-      case EXTENSION_MIRROR:
-        pix = wrap_mirror(ix - 1, width);
-        nix = wrap_mirror(ix + 1, width);
-        nnix = wrap_mirror(ix + 2, width);
-        ix = wrap_mirror(ix, width);
-
-        piy = wrap_mirror(iy - 1, height);
-        niy = wrap_mirror(iy + 1, height);
-        nniy = wrap_mirror(iy + 2, height);
-        iy = wrap_mirror(iy, height);
-        break;
-      default:
-        kernel_assert(0);
-        return zero();
+    if (!wrap_cubic(info.extension_s, ix, pix, nix, nnix, width) ||
+        !wrap_cubic(info.extension_t, iy, piy, niy, nniy, height))
+    {
+      return zero();
     }
 
     const ccl_global TexT *data = (const ccl_global TexT *)info.data;
@@ -349,7 +342,9 @@ ccl_device float4 kernel_image_interp(KernelGlobals kg,
 
   if (tex.tile_descriptor_offset != UINT_MAX) {
     /* Wrapping. */
-    if (!kernel_image_tile_wrap(ExtensionType(tex.extension), uv.val)) {
+    if (!kernel_image_tile_wrap(
+            ExtensionType(tex.extension_s), ExtensionType(tex.extension_t), uv.val))
+    {
       return zero_float4();
     }
 

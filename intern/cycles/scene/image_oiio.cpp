@@ -259,7 +259,8 @@ static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
                                            const int x_adjacent,
                                            const int y_adjacent,
                                            const int64_t padding,
-                                           const ExtensionType extension,
+                                           const ExtensionType extension_s,
+                                           const ExtensionType extension_t,
                                            uint8_t *pixels)
 {
   const int64_t tile_size = metadata.tile_size;
@@ -267,68 +268,79 @@ static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
   int64_t x_new = x + x_adjacent * tile_size;
   int64_t y_new = y + y_adjacent * tile_size;
 
-  const bool in_range = x_new >= 0 && x_new < width && y_new >= 0 && y_new < height;
+  const bool x_out = x_new < 0 || x_new >= width;
+  const bool y_out = y_new < 0 || y_new >= height;
 
   const int64_t pad_x = (x_adjacent < 0) ? 0 : (x_adjacent == 0) ? padding : padding + w;
   const int64_t pad_y = (y_adjacent < 0) ? 0 : (y_adjacent == 0) ? padding : padding + h;
   const int64_t pad_w = (x_adjacent == 0) ? w : padding;
   const int64_t pad_h = (y_adjacent == 0) ? h : padding;
 
-  if (!in_range) {
+  /* Source pixel along one axis when padding is generated from the edge of a tile. */
+  const auto edge_source = [&](const int adjacent,
+                               const ExtensionType axis_extension,
+                               const int64_t size,
+                               const int64_t i) -> int64_t {
+    if (adjacent == 0) {
+      return i;
+    }
+    if (axis_extension == EXTENSION_MIRROR) {
+      return (adjacent < 0) ? padding - 1 - i : size - 1 - i;
+    }
+    return (adjacent < 0) ? 0 : size - 1;
+  };
+
+  /* Padding along an axis that is wrapped or clipped needs to be read from a tile. */
+  const bool load_x = (x_adjacent != 0 &&
+                       (extension_s == EXTENSION_REPEAT || extension_s == EXTENSION_CLIP));
+  const bool load_y = (y_adjacent != 0 &&
+                       (extension_t == EXTENSION_REPEAT || extension_t == EXTENSION_CLIP));
+  /* Axes that are extended or mirrored past the image, read from the edge of a tile. */
+  bool edge_x = false;
+  bool edge_y = false;
+
+  if (x_out || y_out) {
     /* Adjacent tile does not exist, fill in padding depending on extension mode. */
-    if (extension == EXTENSION_EXTEND) {
-      /* Duplicate pixels from border of tile. */
-      for (int64_t j = 0; j < pad_h; j++) {
-        for (int64_t i = 0; i < pad_w; i++) {
-          const int64_t source_x = (x_adjacent < 0) ? 0 : (x_adjacent == 0) ? i : w - 1;
-          const int64_t source_y = (y_adjacent < 0) ? 0 : (y_adjacent == 0) ? j : h - 1;
-
-          std::copy_n(pixels + (padding + source_x) * x_stride + (padding + source_y) * y_stride,
-                      x_stride,
-                      pixels + (pad_x + i) * x_stride + (pad_y + j) * y_stride);
-        }
-      }
-      return true;
-    }
-    if (extension == EXTENSION_MIRROR) {
-      /* Mirror pixels from border of tile. */
-      for (int64_t j = 0; j < pad_h; j++) {
-        for (int64_t i = 0; i < pad_w; i++) {
-          const int64_t source_x = (x_adjacent < 0)  ? padding - 1 - i :
-                                   (x_adjacent == 0) ? i :
-                                                       w - 1 - i;
-          const int64_t source_y = (y_adjacent < 0)  ? padding - 1 - j :
-                                   (y_adjacent == 0) ? j :
-                                                       h - 1 - j;
-
-          std::copy_n(pixels + (padding + source_x) * x_stride + (padding + source_y) * y_stride,
-                      x_stride,
-                      pixels + (pad_x + i) * x_stride + (pad_y + j) * y_stride);
-        }
-      }
-      return true;
-    }
-    if (extension == EXTENSION_CLIP) {
+    if ((x_out && extension_s == EXTENSION_CLIP) || (y_out && extension_t == EXTENSION_CLIP)) {
       /* Fill with zeros. */
       for (int64_t j = 0; j < pad_h; j++) {
         std::fill_n(pixels + pad_x * x_stride + (pad_y + j) * y_stride, x_stride * pad_w, 0);
       }
       return true;
     }
-    if (extension == EXTENSION_REPEAT) {
-      /* Wrap around for repeat mode. */
-      if (x_new < 0) {
-        x_new = (divide_up(width, tile_size) - 1) * tile_size;
-      }
-      else if (x_new >= width) {
-        x_new = 0;
-      }
 
-      if (y_new < 0) {
-        y_new = (divide_up(height, tile_size) - 1) * tile_size;
+    if (!load_x && !load_y) {
+      /* Duplicate or mirror pixels from border of tile. */
+      for (int64_t j = 0; j < pad_h; j++) {
+        for (int64_t i = 0; i < pad_w; i++) {
+          const int64_t source_x = edge_source(x_adjacent, extension_s, w, i);
+          const int64_t source_y = edge_source(y_adjacent, extension_t, h, j);
+
+          std::copy_n(pixels + (padding + source_x) * x_stride + (padding + source_y) * y_stride,
+                      x_stride,
+                      pixels + (pad_x + i) * x_stride + (pad_y + j) * y_stride);
+        }
       }
-      else if (y_new >= height) {
-        y_new = 0;
+      return true;
+    }
+
+    /* Wrap around for repeat mode, and read edge tile for other axis if needed. */
+    if (x_out) {
+      if (extension_s == EXTENSION_REPEAT) {
+        x_new = (x_new < 0) ? (divide_up(width, tile_size) - 1) * tile_size : 0;
+      }
+      else {
+        x_new = x;
+        edge_x = true;
+      }
+    }
+    if (y_out) {
+      if (extension_t == EXTENSION_REPEAT) {
+        y_new = (y_new < 0) ? (divide_up(height, tile_size) - 1) * tile_size : 0;
+      }
+      else {
+        y_new = y;
+        edge_y = true;
       }
     }
   }
@@ -360,6 +372,22 @@ static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
   const int64_t tile_x = (x_adjacent < 0) ? adj_tile_w - padding : 0;
   const int64_t tile_y = (y_adjacent < 0) ? adj_tile_h - padding : 0;
 
+  if (edge_x || edge_y) {
+    for (int64_t j = 0; j < pad_h; j++) {
+      for (int64_t i = 0; i < pad_w; i++) {
+        const int64_t source_x = edge_x ? edge_source(x_adjacent, extension_s, adj_tile_w, i) :
+                                          tile_x + i;
+        const int64_t source_y = edge_y ? edge_source(y_adjacent, extension_t, adj_tile_h, j) :
+                                          tile_y + j;
+
+        std::copy_n(tile_pixels.data() + source_x * x_stride + source_y * (tile_size * x_stride),
+                    x_stride,
+                    pixels + (pad_x + i) * x_stride + (pad_y + j) * y_stride);
+      }
+    }
+    return true;
+  }
+
   for (int64_t j = 0; j < pad_h; j++) {
     std::copy_n(tile_pixels.data() + tile_x * x_stride + (tile_y + j) * (tile_size * x_stride),
                 x_stride * pad_w,
@@ -378,7 +406,8 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
                                        const int64_t x_stride,
                                        const int64_t y_stride,
                                        const int64_t padding,
-                                       const ExtensionType extension,
+                                       const ExtensionType extension_s,
+                                       const ExtensionType extension_t,
                                        uint8_t *pixels)
 {
   assert(metadata.tile_size != 0);
@@ -451,7 +480,8 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
                                              i,
                                              j,
                                              padding,
-                                             extension,
+                                             extension_s,
+                                             extension_t,
                                              pixels);
       }
     }

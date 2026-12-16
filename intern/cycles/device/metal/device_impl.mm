@@ -1074,27 +1074,30 @@ void MetalDevice::create_sampler_table()
                                                  MTLSamplerAddressModeMirrorRepeat};
 
   for (int filter = 0; filter < 2; filter++) {
-    for (int ext = 0; ext < 4; ext++) {
-      MTLSamplerDescriptor *desc = [[MTLSamplerDescriptor alloc] init];
-      desc.supportArgumentBuffers = true;
-      desc.minFilter = desc.magFilter = filter ? MTLSamplerMinMagFilterLinear :
-                                                 MTLSamplerMinMagFilterNearest;
-      desc.sAddressMode = modes[ext];
-      desc.tAddressMode = modes[ext];
-      desc.rAddressMode = modes[ext];
-      /* Index = filter * 4 + extension */
-      sampler_states[filter * 4 + ext] = [mtlDevice newSamplerStateWithDescriptor:desc];
-      [desc release];
+    for (int ext_t = 0; ext_t < 4; ext_t++) {
+      for (int ext_s = 0; ext_s < 4; ext_s++) {
+        MTLSamplerDescriptor *desc = [[MTLSamplerDescriptor alloc] init];
+        desc.supportArgumentBuffers = true;
+        desc.minFilter = desc.magFilter = filter ? MTLSamplerMinMagFilterLinear :
+                                                   MTLSamplerMinMagFilterNearest;
+        desc.sAddressMode = modes[ext_s];
+        desc.tAddressMode = modes[ext_t];
+        desc.rAddressMode = modes[ext_s];
+        /* Index = filter * 16 + extension T * 4 + extension S */
+        sampler_states[filter * 16 + ext_t * 4 + ext_s] = [mtlDevice
+            newSamplerStateWithDescriptor:desc];
+        [desc release];
+      }
     }
   }
 
-  sampler_bindings = [mtlDevice newBufferWithLength:sizeof(uint64_t) * 8
+  sampler_bindings = [mtlDevice newBufferWithLength:sizeof(uint64_t) * 32
                                             options:MTLResourceStorageModeShared];
   metal_mem_alloc(sampler_bindings);
 
   uint64_t *table = (uint64_t *)sampler_bindings.contents;
-  /* 8 indices = 2 filters (nearest, linear) * 4 address modes */
-  for (int i = 0; i < 8; i++) {
+  /* 32 indices = 2 filters (nearest, linear) * 4 S address modes * 4 T address modes */
+  for (int i = 0; i < 32; i++) {
     MTLResourceID resource_id = sampler_states[i].gpuResourceID;
     table[i] = (uint64_t &)resource_id;
   }
@@ -1107,7 +1110,7 @@ void MetalDevice::free_sampler_table()
 
     sampler_bindings = nil;
   }
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 32; i++) {
     [sampler_states[i] release];
     sampler_states[i] = nil;
   }
@@ -1158,9 +1161,9 @@ void MetalDevice::image_alloc(device_image &mem)
     size_t size = mem.memory_size();
 
     /* sampler_index maps into the GPU's 'sampler_states' array */
-    uint64_t sampler_index = mem.info.extension;
+    uint64_t sampler_index = mem.info.extension_s + mem.info.extension_t * 4;
     if (mem.info.interpolation != INTERPOLATION_CLOSEST) {
-      sampler_index += 4;
+      sampler_index += 16;
     }
 
     /* Image Texture Storage */

@@ -220,7 +220,8 @@ device_image::device_image(Device *device,
                            const uint image_info_id,
                            ImageDataType image_data_type,
                            InterpolationType interpolation,
-                           ExtensionType extension)
+                           ExtensionType extension_s,
+                           ExtensionType extension_t)
     : device_memory(device, name, MEM_IMAGE_TEXTURE), image_info_id(image_info_id)
 {
   switch (image_data_type) {
@@ -269,7 +270,8 @@ device_image::device_image(Device *device,
 
   info.data_type = image_data_type;
   info.interpolation = interpolation;
-  info.extension = extension;
+  info.extension_s = extension_s;
+  info.extension_t = extension_t;
 }
 
 device_image::~device_image()

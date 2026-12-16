@@ -10,6 +10,7 @@
 #include "util/atomic.h"
 #include "util/defines.h"
 #include "util/math_fast.h"
+#include "util/types_float2.h"
 #include "util/types_image.h"
 
 CCL_NAMESPACE_BEGIN
@@ -45,23 +46,21 @@ ccl_device_forceinline int kernel_image_udim_map(KernelGlobals kg,
   return KERNEL_IMAGE_NONE;
 }
 
-ccl_device_forceinline bool kernel_image_tile_wrap(const ExtensionType extension,
-                                                   ccl_private float2 &uv)
+ccl_device_forceinline bool kernel_image_wrap(const ExtensionType extension, ccl_private float &x)
 {
-  /* Wrapping. */
   switch (extension) {
     case EXTENSION_REPEAT:
-      uv = uv - floor(uv);
+      x = x - floorf(x);
       return true;
     case EXTENSION_CLIP:
-      return (uv.x >= 0.0f && uv.x <= 1.0f && uv.y >= 0.0f && uv.y <= 1.0f);
+      return (x >= 0.0f && x <= 1.0f);
     case EXTENSION_EXTEND:
-      uv = clamp(uv, zero_float2(), one_float2());
+      x = clamp(x, 0.0f, 1.0f);
       return true;
     case EXTENSION_MIRROR: {
-      const float2 t = uv * 0.5f;
-      uv = 2.0f * (t - floor(t));
-      uv = select(uv >= one_float2(), 2.0f * one_float2() - uv, uv);
+      const float t = x * 0.5f;
+      x = 2.0f * (t - floorf(t));
+      x = (x >= 1.0f) ? 2.0f - x : x;
       return true;
     }
     default:
@@ -69,6 +68,17 @@ ccl_device_forceinline bool kernel_image_tile_wrap(const ExtensionType extension
   }
 
   return false;
+}
+
+ccl_device_forceinline bool kernel_image_tile_wrap(const ExtensionType extension_s,
+                                                   const ExtensionType extension_t,
+                                                   ccl_private float2 &uv)
+{
+  float u = uv.x;
+  float v = uv.y;
+  bool valid = kernel_image_wrap(extension_s, u) && kernel_image_wrap(extension_t, v);
+  uv = make_float2(u, v);
+  return valid;
 }
 
 /* From UV coordinates in 0..1 range, compute tile and pixel coordinates. */

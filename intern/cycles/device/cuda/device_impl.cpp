@@ -827,28 +827,29 @@ static CUDA_MEMCPY2D tex_2d_copy_param(const device_image &mem, const int pitch_
   return param;
 }
 
+static CUaddress_mode cuda_address_mode(const uint extension)
+{
+  switch (extension) {
+    case EXTENSION_REPEAT:
+      return CU_TR_ADDRESS_MODE_WRAP;
+    case EXTENSION_EXTEND:
+      return CU_TR_ADDRESS_MODE_CLAMP;
+    case EXTENSION_CLIP:
+      return CU_TR_ADDRESS_MODE_BORDER;
+    case EXTENSION_MIRROR:
+      return CU_TR_ADDRESS_MODE_MIRROR;
+    default:
+      assert(0);
+      return CU_TR_ADDRESS_MODE_WRAP;
+  }
+}
+
 void CUDADevice::image_alloc(device_image &mem)
 {
   CUDAContextScope scope(this);
 
-  CUaddress_mode address_mode = CU_TR_ADDRESS_MODE_WRAP;
-  switch (mem.info.extension) {
-    case EXTENSION_REPEAT:
-      address_mode = CU_TR_ADDRESS_MODE_WRAP;
-      break;
-    case EXTENSION_EXTEND:
-      address_mode = CU_TR_ADDRESS_MODE_CLAMP;
-      break;
-    case EXTENSION_CLIP:
-      address_mode = CU_TR_ADDRESS_MODE_BORDER;
-      break;
-    case EXTENSION_MIRROR:
-      address_mode = CU_TR_ADDRESS_MODE_MIRROR;
-      break;
-    default:
-      assert(0);
-      break;
-  }
+  const CUaddress_mode address_mode_s = cuda_address_mode(mem.info.extension_s);
+  const CUaddress_mode address_mode_t = cuda_address_mode(mem.info.extension_t);
 
   CUfilter_mode filter_mode;
   if (mem.info.interpolation == INTERPOLATION_CLOSEST) {
@@ -951,9 +952,9 @@ void CUDADevice::image_alloc(device_image &mem)
 
     CUDA_TEXTURE_DESC texDesc;
     memset(&texDesc, 0, sizeof(texDesc));
-    texDesc.addressMode[0] = address_mode;
-    texDesc.addressMode[1] = address_mode;
-    texDesc.addressMode[2] = address_mode;
+    texDesc.addressMode[0] = address_mode_s;
+    texDesc.addressMode[1] = address_mode_t;
+    texDesc.addressMode[2] = address_mode_s;
     texDesc.filterMode = filter_mode;
     /* CUDA's flag CU_TRSF_READ_AS_INTEGER is intentionally not used and it is
      * significant, see above an explanation about how Blender treat images. */

@@ -101,7 +101,7 @@ class MetalDevice : public Device {
   std::vector<id<MTLResource>> image_info_id_map;
 
   /* Texture Samplers */
-  id<MTLSamplerState> sampler_states[8] = {nil};
+  id<MTLSamplerState> sampler_states[32] = {nil};
   id<MTLBuffer> sampler_bindings = nil;
 
   MetalPipelineType kernel_specialization_level = PSO_GENERIC;

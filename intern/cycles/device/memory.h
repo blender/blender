@@ -669,7 +669,8 @@ class device_image : public device_memory {
                const uint image_info_id,
                ImageDataType image_data_type,
                InterpolationType interpolation,
-               ExtensionType extension);
+               ExtensionType extension_s,
+               ExtensionType extension_t);
   ~device_image() override;
 
   string log_name() const override;

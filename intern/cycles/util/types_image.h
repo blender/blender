@@ -130,10 +130,11 @@ struct KernelImageInfo {
   uint64_t data = 0;
   /* Data Type */
   uint8_t data_type = IMAGE_DATA_NUM_TYPES;
-  /* Interpolation and extension type. */
+  /* Interpolation and extension type, `extension_s` is for the horizontal axis
+   * and `extension_t` for the vertical axis. */
   uint8_t interpolation = INTERPOLATION_NONE;
-  uint8_t extension = EXTENSION_REPEAT;
-  uint8_t pad;
+  uint8_t extension_s = EXTENSION_REPEAT;
+  uint8_t extension_t = EXTENSION_REPEAT;
   /* Dimensions. */
   uint width = 0;
   uint height = 0;
@@ -189,9 +190,11 @@ struct KernelImageTexture {
   /* Image dimensions */
   int width = 0;
   int height = 0;
-  /* Interpolation and extension type. */
+  /* Interpolation and extension type, `extension_s` is for the horizontal axis
+   * and `extension_t` for the vertical axis. */
   uint8_t interpolation = INTERPOLATION_NONE;
-  uint8_t extension = EXTENSION_REPEAT;
+  uint8_t extension_s = EXTENSION_REPEAT;
+  uint8_t extension_t = EXTENSION_REPEAT;
   /* Transform for 3D textures. */
   uint8_t use_transform_3d = false;
   /* Number of channels, also available when only some tiles are loaded. */
