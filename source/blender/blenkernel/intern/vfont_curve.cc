@@ -1861,9 +1861,10 @@ static bool vfont_to_curve(Object *ob,
     for (i = 0; i < slen; i++) {
 
       if ((cu.overflow == CU_OVERFLOW_TRUNCATE) && (ob && ob->mode != OB_MODE_EDIT) &&
-          /* Overflow is flagged on the character that ends the line,
-           * a hyphen there is visible so truncate after it (as the String to Curves node does). */
-          (ct->is_overflow ? (mem[i] != '-') : ((i != 0) && (ct - 1)->is_overflow)))
+          /* Overflow is flagged on the character that ends the line, truncate after it
+           * (as the "String to Curves" node does) since a hyphen there is visible,
+           * a space there is past the line's width so it isn't underlined. */
+          (i != 0) && (ct - 1)->is_overflow)
       {
         break;
       }
@@ -1880,17 +1881,20 @@ static bool vfont_to_curve(Object *ob,
         vfont_char_build_impl(
             cu, r_nubase, che, info, ct->is_smallcaps, ct->offset, ct->rotate, i, font_size);
 
-        if (info->flag & CU_CHINFO_UNDERLINE) {
+        /* Don't underline blank-space hanging past the end of the line, as it extends past the
+         * text-box (LibreOffice doesn't underline past the margin either). */
+        if ((info->flag & CU_CHINFO_UNDERLINE) && !char_is_past_line_width_fn(i)) {
           float ulwidth, uloverlap = 0.0f;
           rctf rect;
 
           twidth = vfont_char_width(cu, che, ct->is_smallcaps);
 
           BLI_assert(&ct[1] == &chartransdata[i + 1]);
-          if ((i < (slen - 1)) && (mem[i + 1] != '\n') &&
-              ((mem[i + 1] != ' ') || (custrinfo[i + 1].flag & CU_CHINFO_UNDERLINE)) &&
-              ((ct[1].is_wrap) == 0))
+          if (((mem[i + 1] != ' ') || (custrinfo[i + 1].flag & CU_CHINFO_UNDERLINE)) &&
+              ((ct[1].is_wrap) == 0) && !char_is_past_line_width_fn(i + 1))
           {
+            /* New-lines & the terminator are past the line's width. */
+            BLI_assert((i < (slen - 1)) && (mem[i + 1] != '\n'));
             uloverlap = XTRAX_WITH_CHAR_WIDTH(twidth);
           }
           ulwidth = (twidth * (1.0f + (info->kern / 40.0f))) + uloverlap;

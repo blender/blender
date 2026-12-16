@@ -3225,6 +3225,25 @@ class TestTextBoxes(TestImageComparison_MixIn, unittest.TestCase):
             text_boxes=[TextBox(0.0, 0.0, 1.95, 0.0)],
             align_x='RIGHT',
         ),
+        # Trailing blank-space that hangs past the end of a line isn't underlined,
+        # blank-space before a new-line that fits is.
+        CaseVFont(
+            name="underline_trailing_spaces",
+            text=TextFormatCompose().style(underline=True).text("Hotel   Mike\nHotel \nHotel      "),
+            size=(158, 281),
+            expected_dimensions=(1.915522, 3.621978),
+            position_offset=(10.0, 233.2),
+            text_boxes=[TextBox(0.0, 0.0, 1.95, 0.0)],
+        ),
+        CaseVFont(
+            name="underline_trailing_spaces_align_right",
+            text=TextFormatCompose().style(underline=True).text("Hotel   Mike\nHotel \nHotel      "),
+            size=(158, 281),
+            expected_dimensions=(1.915522, 3.621978),
+            position_offset=(7.5, 233.2),
+            text_boxes=[TextBox(0.0, 0.0, 1.95, 0.0)],
+            align_x='RIGHT',
+        ),
         # A single word scales to fit when followed by blank-space or ending with a hyphen.
         CaseVFont(
             name="scale_to_fit_trailing_spaces",
