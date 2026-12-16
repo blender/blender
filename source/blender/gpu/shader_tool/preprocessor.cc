@@ -1513,7 +1513,8 @@ struct Preprocessor {
       }
 
       fn_arguments = parse_macro_args(macro.params, tok);
-      if (fn_arguments.size() != macro.params.size()) {
+      /* Argument count alone doesn't detect errors for macros without parameters. */
+      if (fn_arguments.size() != macro.params.size() || tok != ParClose) {
         /* Invalid invocation. Don't expand, so that it is reported as an error later on. */
         TokenStreamPtr expanded = stream_pool.alloc();
         *expanded << expanded_tok;
