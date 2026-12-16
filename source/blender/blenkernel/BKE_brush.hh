@@ -282,6 +282,7 @@ bool supports_sculpt_plane(const Brush &brush);
 bool supports_color(const Brush &brush);
 bool supports_secondary_cursor_color(const Brush &brush);
 bool supports_smooth_stroke(const Brush &brush);
+bool supports_restore_step(const Brush &brush);
 bool supports_space_attenuation(const Brush &brush);
 bool supports_strength_pressure(const Brush &brush);
 bool supports_size_pressure(const Brush &brush);

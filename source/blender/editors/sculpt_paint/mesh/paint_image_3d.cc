@@ -108,6 +108,23 @@ std::unique_ptr<ImageData> ImageData::init_mask_image(ImagePaintSettings &settin
   return image_data;
 }
 
+void ImageData::reset_after_restore()
+{
+  /* Restoring invalidates all undo tiles. Clear the mask so the next dab pushes the tiles it
+   * touches again, which validates them. Tiles only touched by earlier dabs stay invalid and are
+   * left out of the undo step, as their pixels are unchanged. */
+  for (MutableSpan<uint32_t> tile_pushed : this->undo_tile_pushed.values()) {
+    tile_pushed.fill(0);
+  }
+
+  /* Reset all the colors painted by earlier dabs. But keep the original scene-linear colors. */
+  for (StrokeTiles &tiles : this->stroke_tiles.values()) {
+    for (Vector<float4> &colors : tiles.colors) {
+      colors.fill(float4(0.0f));
+    }
+  }
+}
+
 static void fetch_image_buffers(ImageData &image_data,
                                 ImageData *mask_data,
                                 bke::pbvh::Node & /*node*/,
@@ -2315,9 +2332,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
 
   /* TODO: does this need to be projected in some way? Based on the normals of the specific vertex
    * maybe, or the view plane? */
-  const float3 brush_delta = -1.0f * (brush.stroke_method == BRUSH_STROKE_ANCHORED ?
-                                          ss.cache->grab_delta_symm :
-                                          ss.cache->location_symm - ss.cache->last_location_symm);
+  const float3 brush_delta = ss.cache->last_location_symm - ss.cache->location_symm;
 
   /* Every affected pixel is inside the brush bounds, and nothing further from its sample position
    * than its own position is used, so these bounds contain every pixel that can be sampled. */

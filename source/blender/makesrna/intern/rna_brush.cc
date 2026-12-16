@@ -1013,9 +1013,9 @@ static Span<EnumPropertyItem> rna_Brush_direction_itemf(bContext *C,
 }
 
 static Span<EnumPropertyItem> rna_Brush_stroke_itemf(bContext *C,
-                                                     PointerRNA * /*ptr*/,
+                                                     PointerRNA *ptr,
                                                      PropertyRNA * /*prop*/,
-                                                     Vector<EnumPropertyItem> & /*r_items*/)
+                                                     Vector<EnumPropertyItem> &r_items)
 {
   PaintMode mode = (C) ? BKE_paintmode_get_active_from_context(C) : PaintMode::Invalid;
 
@@ -1046,8 +1046,19 @@ static Span<EnumPropertyItem> rna_Brush_stroke_itemf(bContext *C,
   switch (mode) {
     case PaintMode::Sculpt:
     case PaintMode::Texture2D:
-    case PaintMode::Texture3D:
+    case PaintMode::Texture3D: {
+      const Brush *brush = static_cast<const Brush *>(ptr->data);
+      if (brush && !bke::brush::supports_restore_step(*brush)) {
+        for (const EnumPropertyItem &item : sculpt_stroke_method_items) {
+          /* These two methods require the restore step support. */
+          if (!ELEM(item.value, BRUSH_STROKE_DRAG_DOT, BRUSH_STROKE_ANCHORED)) {
+            r_items.append(item);
+          }
+        }
+        return r_items;
+      }
       return sculpt_stroke_method_items;
+    }
 
     default:
       return brush_stroke_method_items;
