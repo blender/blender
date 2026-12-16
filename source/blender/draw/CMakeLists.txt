@@ -291,6 +291,7 @@ set(SRC
   engines/overlay/overlay_sculpt.hh
   engines/overlay/overlay_speaker.hh
   engines/overlay/overlay_text.hh
+  engines/overlay/overlay_viewer_flat_geometry.hh
   engines/overlay/overlay_wireframe.hh
   engines/overlay/overlay_xray_fade.hh
   engines/select/select_defines.hh
@@ -566,6 +567,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_sculpt_mesh.bsl.hh
   engines/overlay/shaders/overlay_uniform_color.bsl.hh
   engines/overlay/shaders/overlay_viewer_attribute.bsl.hh
+  engines/overlay/shaders/overlay_viewer_flat_geometry.bsl.hh
   engines/overlay/shaders/overlay_volume.bsl.hh
   engines/overlay/shaders/overlay_wireframe.bsl.hh
   engines/overlay/shaders/overlay_xray_fade.bsl.hh

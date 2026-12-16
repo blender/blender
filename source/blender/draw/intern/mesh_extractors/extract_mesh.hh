@@ -518,6 +518,7 @@ gpu::VertBufPtr extract_attribute_subdiv(const MeshRenderData &mr,
                                          const DRWSubdivCache &subdiv_cache,
                                          StringRef name);
 gpu::VertBufPtr extract_attr_viewer(const MeshRenderData &mr, MeshBufferCache &cache);
+gpu::VertBufPtr extract_viewer_color(const MeshRenderData &mr, MeshBufferCache &cache);
 
 gpu::VertBufPtr extract_paint_overlay_flags(const MeshRenderData &mr);
 gpu::VertBufPtr extract_paint_overlay_flags_subdiv(const MeshRenderData &mr,

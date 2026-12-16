@@ -59,6 +59,7 @@ b6bb38bb-bfe1-4a12-b2bc-fc87d060864f:Geometry Nodes/Mesh/Read:Geometry Nodes-Mes
 b8945cf7-3045-4675-aae3-0b0eba853415:Geometry Nodes/Utilities:Geometry Nodes-Utilities
 373286bf-39ea-4988-bbb0-cf334c19cf6b:Geometry Nodes/Utilities/Field:Geometry Nodes-Utilities-Field
 8c0273f0-3645-449f-9d95-c4f17fb910db:Geometry Nodes/Utilities/Vector:Geometry Nodes-Utilities-Vector
+aba45087-2ebf-4710-a36a-ce899e62feed:Geometry Nodes/Viewer:Geometry Nodes-Viewer
 f14d3c5d-8223-4e8c-b3b3-cbce81e4b3ee:Hair:Hair
 87cbaad7-ae4e-404c-9b6b-4fe60ecc39dc:Hair/Deformation:Hair-Deformation
 40aedbf9-be4b-4ddb-8eec-8a9cd37d0921:Hair/Generation:Hair-Generation
