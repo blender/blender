@@ -102,6 +102,9 @@ struct TraceJob {
   int frame_number;
   int material_index;
 
+  bool use_alpha_limit;
+  float alpha_limit;
+
   bool success;
   bool was_canceled;
 
@@ -174,6 +177,12 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
    * Note: Colors above threshold are interpreted as "background". This works well for images with
    * black-on-white drawings, but is quite arbitrary. */
   potrace_bitmap_t *bm = image_trace::image_to_bitmap(ibuf, [&](const ColorGeometry4f &color) {
+    if (trace_job.use_alpha_limit && color.a <= trace_job.alpha_limit &&
+        trace_job.alpha_limit != 1.0f)
+    {
+      return false;
+    }
+
     return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
   });
 
@@ -366,6 +375,8 @@ static wmOperatorStatus grease_pencil_trace_image_exec(bContext *C, wmOperator *
   job->image = id_cast<Image *>(job->ob_active->data);
   job->frame_target = scene->r.cfra;
   job->use_current_frame = RNA_boolean_get(op->ptr, "use_current_frame");
+  job->use_alpha_limit = RNA_boolean_get(op->ptr, "use_alpha_limit");
+  job->alpha_limit = RNA_float_get(op->ptr, "alpha_limit");
 
   /* Create a new grease pencil object or reuse selected. */
   const TargetObjectMode target = RNA_enum_get<TargetObjectMode>(op->ptr, "target");
@@ -521,6 +532,16 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
       .description("Used to trace only one frame of the image sequence, set to zero to trace all")
       .range(0, 9999)
       .skip_save();
+  srna.add_bool("use_alpha_limit")
+      .label("Use Alpha Threshold")
+      .description("Ignore any pixel with a transparency that's less than the alpha threshold")
+      .default_value(true);
+  srna.add_float("alpha_limit")
+      .label("Alpha Threshold")
+      .description("Ignore any pixel with a transparency that's less than this threshold")
+      .default_value(0.2f)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 #endif
