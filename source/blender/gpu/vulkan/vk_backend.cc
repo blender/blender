@@ -25,6 +25,7 @@
 #include "gpu_validation.hh"
 
 #include "vk_batch.hh"
+#include "vk_binding_array.hh"
 #include "vk_context.hh"
 #include "vk_fence.hh"
 #include "vk_framebuffer.hh"
@@ -184,6 +185,9 @@ static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physic
 
   /* Check device features. */
   VkPhysicalDeviceFeatures2 features = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+  VkPhysicalDeviceScalarBlockLayoutFeatures features_scalar_block_layout = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES};
+  features.pNext = &features_scalar_block_layout;
   vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
 
 #ifndef __APPLE__
@@ -203,6 +207,9 @@ static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physic
   }
   if (features.features.drawIndirectFirstInstance == VK_FALSE) {
     missing_capabilities.append("draw indirect first instance");
+  }
+  if (features_scalar_block_layout.scalarBlockLayout == VK_FALSE) {
+    missing_capabilities.append("scalar block layout");
   }
 
   return missing_capabilities;
@@ -840,6 +847,11 @@ UniformBuf *VKBackend::uniformbuf_alloc(size_t size, const char *name)
 StorageBuf *VKBackend::storagebuf_alloc(size_t size, GPUUsageType usage, const char *name)
 {
   return new VKStorageBuffer(size, usage, name);
+}
+
+BufferBindingArray *VKBackend::buffer_binding_array_alloc(size_t size, const char *name)
+{
+  return new VKBufferBindingArray(size, name);
 }
 
 VertBuf *VKBackend::vertbuf_alloc()

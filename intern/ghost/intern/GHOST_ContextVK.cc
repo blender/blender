@@ -227,6 +227,8 @@ class GHOST_DeviceVK {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT};
   VkPhysicalDeviceAccelerationStructureFeaturesKHR features_acceleration_structure = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR};
+  VkPhysicalDeviceScalarBlockLayoutFeatures features_scalar_block_layout = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES};
 
   int users = 0;
 
@@ -249,6 +251,7 @@ class GHOST_DeviceVK {
     features_timeline_semaphore.pNext = &features_buffer_device_address;
     features_buffer_device_address.pNext = &features_robustness2;
     features_robustness2.pNext = &features_acceleration_structure;
+    features_acceleration_structure.pNext = &features_scalar_block_layout;
 
     volk::vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
     init_extensions();
@@ -449,7 +452,8 @@ struct GHOST_InstanceVK {
 #endif
           !device_vk.features.features.fragmentStoresAndAtomics ||
           !device_vk.features.features.imageCubeArray ||
-          !device_vk.features.features.dualSrcBlend || !device_vk.features.features.imageCubeArray)
+          !device_vk.features.features.dualSrcBlend ||
+          !device_vk.features_scalar_block_layout.scalarBlockLayout)
       {
         continue;
       }
@@ -814,6 +818,13 @@ struct GHOST_InstanceVK {
     if (device.extensions.is_enabled(VK_KHR_RAY_QUERY_EXTENSION_NAME)) {
       feature_struct_ptr.push_back(&ray_query);
     }
+
+    /* Enable scalar block layout. */
+    VkPhysicalDeviceScalarBlockLayoutFeatures scalar_block_layout_features = {};
+    scalar_block_layout_features.sType =
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES;
+    scalar_block_layout_features.scalarBlockLayout = VK_TRUE;
+    feature_struct_ptr.push_back(&scalar_block_layout_features);
 
     /* Link all registered feature structs. */
     for (int i = 1; i < feature_struct_ptr.size(); i++) {

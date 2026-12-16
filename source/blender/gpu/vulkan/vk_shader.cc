@@ -322,6 +322,15 @@ static void print_resource(std::ostream &os,
                            const ShaderCreateInfo::Resource &res,
                            const ShaderCreateInfo & /*info*/)
 {
+  if (res.bind_type == ShaderCreateInfo::Resource::BindType::BUFFER_BINDING_ARRAY) {
+    /* Declare the reference type.
+     * Declared as name_ref_t instead of type_ref_t to avoid redefinitions. */
+    os << "layout(buffer_reference, scalar) ";
+    print_qualifier(os, res.buffer_binding_array.qualifiers);
+    os << "buffer " << res.buffer_binding_array.name << "_ref_t { "
+       << res.buffer_binding_array.type_name << " _ptr[]; }; ";
+  }
+
   os << "layout(binding = " << uint32_t(location);
   if (res.bind_type == ShaderCreateInfo::Resource::BindType::IMAGE) {
     os << ", " << to_string(res.image.format);
@@ -329,7 +338,10 @@ static void print_resource(std::ostream &os,
   else if (res.bind_type == ShaderCreateInfo::Resource::BindType::UNIFORM_BUFFER) {
     os << ", std140";
   }
-  else if (res.bind_type == ShaderCreateInfo::Resource::BindType::STORAGE_BUFFER) {
+  else if (ELEM(res.bind_type,
+                ShaderCreateInfo::Resource::BindType::STORAGE_BUFFER,
+                ShaderCreateInfo::Resource::BindType::BUFFER_BINDING_ARRAY))
+  {
     os << ", std430";
   }
   os << ") ";
@@ -357,6 +369,11 @@ static void print_resource(std::ostream &os,
       break;
     case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
       os << "uniform accelerationStructureEXT " << res.acceleration_structure.name << ";";
+      break;
+    case ShaderCreateInfo::Resource::BindType::BUFFER_BINDING_ARRAY:
+      os << "restrict readonly buffer _" << res.buffer_binding_array.name << " { "
+         << res.buffer_binding_array.name << "_ref_t " << res.buffer_binding_array.name
+         << "[]; };";
       break;
   }
 }

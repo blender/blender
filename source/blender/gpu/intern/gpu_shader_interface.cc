@@ -72,6 +72,8 @@ void ShaderInterface::sort_inputs()
   offset += ssbo_len_;
   sort_input_list(MutableSpan<ShaderInput>(inputs_ + offset, tlas_len_));
   offset += tlas_len_;
+  sort_input_list(MutableSpan<ShaderInput>(inputs_ + offset, buffer_binding_array_len_));
+  offset += buffer_binding_array_len_;
   sort_input_list(MutableSpan<ShaderInput>(inputs_ + offset, constant_len_));
   offset += constant_len_;
 }

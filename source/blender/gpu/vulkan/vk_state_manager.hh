@@ -24,6 +24,7 @@ class VKIndexBuffer;
 class VKContext;
 class VKDescriptorSetTracker;
 class VKTopLevelAS;
+class VKBufferBindingArray;
 
 /**
  * Offset when searching for bindings.
@@ -311,6 +312,42 @@ class BindSpaceTopLevelAS {
   }
 };
 
+/* Bind space for buffer binding arrays contents. */
+class BindSpaceBufferBindingArrays {
+ public:
+  Vector<VKBufferBindingArray *> bound_resources;
+
+  void bind(VKBufferBindingArray *resource, int binding)
+  {
+    if (bound_resources.size() <= binding) {
+      bound_resources.resize(binding + 1);
+    }
+    bound_resources[binding] = resource;
+  }
+
+  VKBufferBindingArray *get(int binding) const
+  {
+    if (binding >= bound_resources.size()) {
+      return nullptr;
+    }
+    return bound_resources[binding];
+  }
+
+  void unbind(void *resource)
+  {
+    for (int index : IndexRange(bound_resources.size())) {
+      if (bound_resources[index] == resource) {
+        bound_resources[index] = nullptr;
+      }
+    }
+  }
+
+  void unbind_all()
+  {
+    bound_resources.clear();
+  }
+};
+
 class VKStateManager : public StateManager {
   friend class VKDescriptorSetUpdator;
   friend class VKDescriptorSetTracker;
@@ -320,6 +357,7 @@ class VKStateManager : public StateManager {
   BindSpaceUniformBuffers uniform_buffers_;
   BindSpaceStorageBuffers storage_buffers_;
   BindSpaceTopLevelAS acceleration_structures_;
+  BindSpaceBufferBindingArrays buffer_binding_arrays_;
 
  public:
   bool is_dirty = false;
@@ -389,5 +427,8 @@ class VKStateManager : public StateManager {
 
   void toplevelas_bind(VKTopLevelAS &tlas, int slot);
   void toplevelas_unbind(void *resource);
+
+  void buffer_binding_array_bind(VKBufferBindingArray &buffer_binding_array, int slot);
+  void buffer_binding_array_unbind(void *resource);
 };
 }  // namespace blender::gpu

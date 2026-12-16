@@ -300,6 +300,9 @@ shader::GeneratedSource VKDevice::extensions_define(StringRefNull stage_define,
   ss << "#define gl_InstanceID (gpu_InstanceIndex)\n";
 
   ss << "#extension GL_ARB_shader_viewport_layer_array: enable\n";
+
+  ss << "#extension GL_EXT_buffer_reference : require\n";
+  ss << "#extension GL_EXT_scalar_block_layout : require\n";
   if (GPU_stencil_export_support()) {
     ss << "#extension GL_ARB_shader_stencil_export: enable\n";
     ss << "#define GPU_ARB_shader_stencil_export 1\n";

@@ -14,7 +14,6 @@ static void add_push_constant(shader::ShaderCreateInfo &info,
                               int array_size)
 {
   shader::ShaderCreateInfo::PushConst pc;
-  pc.type_is_ptr = false;
   pc.type = type;
   pc.name = name;
   pc.array_size = array_size;

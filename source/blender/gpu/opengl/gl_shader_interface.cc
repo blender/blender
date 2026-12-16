@@ -418,6 +418,7 @@ GLShaderInterface::GLShaderInterface(GLuint program, const shader::ShaderCreateI
         uniform_len_++;
         break;
       case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
+      case ShaderCreateInfo::Resource::BindType::BUFFER_BINDING_ARRAY:
         BLI_assert_unreachable();
         break;
     }

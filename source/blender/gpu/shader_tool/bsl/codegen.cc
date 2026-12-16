@@ -298,7 +298,8 @@ struct CodegenContext : NodeErrorHandler {
             left.is_ptr = false;
             return left;
           }
-          left.str += string(front) + param.str + string(back);
+          /* Access the array of the BDA reference block. */
+          left.str += "._ptr" + string(front) + param.str + string(back);
           left.is_ptr = false;
           return left;
         }
@@ -353,8 +354,9 @@ struct CodegenContext : NodeErrorHandler {
           rhs.array_dim--;
           return rhs;
         }
-        /* Convert to `[0]` syntax for BDA. */
-        rhs.str += "[0]";
+        /* Convert to `._ptr[0]` syntax for BDA. */
+        /* NOTE: May need to use a macro instead, for Metal support (e.g. `#define _PTR ._ptr`). */
+        rhs.str += "._ptr[0]";
         rhs.is_ptr = false;
         return rhs;
       }
@@ -3817,7 +3819,6 @@ struct CodegenContext : NodeErrorHandler {
             .var_array = array_size_to_string(array, cls),
             .res_type = string(attr.attr.identifier().str()),
             .res_condition = parse_condition(cls, attr.condition),
-            .contains_pointer = var.is_ptr,
         };
       case ResourceType::SPECIALIZATION_CONST:
         return {
@@ -3861,7 +3862,6 @@ struct CodegenContext : NodeErrorHandler {
             .res_slot = string(attr.param1.str()),
             .res_condition = parse_condition(cls, attr.condition),
             .res_frequency = parse_frequency(attr.frequency),
-            .contains_pointer = var.is_ptr,
         };
       case ResourceType::STORAGE_BUF:
         return {

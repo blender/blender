@@ -166,6 +166,12 @@ namespace blender {
 #  define STORAGE_BUF_FREQ(slot, qualifiers, type_name, name, freq) \
     .storage_buf(slot, Qualifier::qualifiers, STRINGIFY(type_name), #name, Frequency::freq)
 
+#  define BUFFER_BINDING_ARRAY(slot, qualifiers, type_name, name) \
+    .buffer_binding_array(slot, Qualifier::qualifiers, STRINGIFY(type_name), #name)
+#  define BUFFER_BINDING_ARRAY_FREQ(slot, qualifiers, type_name, name, freq) \
+    .buffer_binding_array( \
+        slot, Qualifier::qualifiers, STRINGIFY(type_name), #name, Frequency::freq)
+
 #  define ACCELERATION_STRUCTURE(slot, name) .acceleration_structure(slot, #name)
 #  define ACCELERATION_STRUCTURE_FREQ(slot, name, freq) \
     .acceleration_structure(slot, #name, Frequency::freq)
@@ -276,6 +282,14 @@ namespace blender {
 #  define STORAGE_BUF(slot, qualifiers, type_name, name) extern _##qualifiers type_name name;
 #  define STORAGE_BUF_FREQ(slot, qualifiers, type_name, name, freq) \
     extern _##qualifiers type_name name;
+
+#  define BUFFER_BINDING_ARRAY(slot, qualifiers, type_name, name) \
+    struct name##_ref_t { \
+      _##qualifiers type_name *_ptr; \
+    }; \
+    extern const name##_ref_t name[];
+#  define BUFFER_BINDING_ARRAY_FREQ(slot, qualifiers, type_name, name, freq) \
+    BUFFER_BINDING_ARRAY(slot, qualifiers, type_name, name)
 
 #  define ACCELERATION_STRUCTURE(slot, name) accelerationStructure name;
 #  define ACCELERATION_STRUCTURE_FREQ(slot, name, freq) accelerationStructure name;
@@ -1006,16 +1020,21 @@ struct ShaderCreateInfo {
   };
 
   struct UniformBuf {
-    bool type_is_ptr;
     StringRefNull type_name;
     ResourceString name;
   };
 
   struct StorageBuf {
     Qualifier qualifiers;
-    bool type_is_ptr;
     StringRefNull type_name;
     ResourceString name;
+  };
+
+  /** Array of storage buffers, each one containing an unsized array of `type_name`. */
+  struct BufferBindingArray {
+    Qualifier qualifiers;
+    StringRefNull type_name;
+    StringRefNull name;
   };
 
   struct AccelerationStructure {
@@ -1029,6 +1048,7 @@ struct ShaderCreateInfo {
       SAMPLER,
       IMAGE,
       ACCELERATION_STRUCTURE,
+      BUFFER_BINDING_ARRAY,
     };
 
     /* Name of the create info that declared this resource. */
@@ -1042,6 +1062,7 @@ struct ShaderCreateInfo {
       UniformBuf uniformbuf;
       StorageBuf storagebuf;
       AccelerationStructure acceleration_structure;
+      BufferBindingArray buffer_binding_array;
     };
 
     Resource(const ShaderCreateInfo &info, BindType type, int _slot, ConditionFn cond)
@@ -1056,13 +1077,11 @@ struct ShaderCreateInfo {
       TEST_EQUAL(*this, b, slot);
       switch (bind_type) {
         case UNIFORM_BUFFER:
-          TEST_EQUAL(*this, b, uniformbuf.type_is_ptr);
           TEST_EQUAL(*this, b, uniformbuf.type_name);
           TEST_EQUAL(*this, b, uniformbuf.name);
           break;
         case STORAGE_BUFFER:
           TEST_EQUAL(*this, b, storagebuf.qualifiers);
-          TEST_EQUAL(*this, b, storagebuf.type_is_ptr);
           TEST_EQUAL(*this, b, storagebuf.type_name);
           TEST_EQUAL(*this, b, storagebuf.name);
           break;
@@ -1078,6 +1097,11 @@ struct ShaderCreateInfo {
           break;
         case ACCELERATION_STRUCTURE:
           TEST_EQUAL(*this, b, acceleration_structure.name);
+          break;
+        case BUFFER_BINDING_ARRAY:
+          TEST_EQUAL(*this, b, buffer_binding_array.qualifiers);
+          TEST_EQUAL(*this, b, buffer_binding_array.type_name);
+          TEST_EQUAL(*this, b, buffer_binding_array.name);
           break;
       }
       return true;
@@ -1136,7 +1160,6 @@ struct ShaderCreateInfo {
   Vector<StageInterfaceInfoHandle, 0> geometry_out_interfaces_;
 
   struct PushConst {
-    bool type_is_ptr;
     Type type;
     ResourceString name;
     int array_size;
@@ -1154,7 +1177,6 @@ struct ShaderCreateInfo {
 
     bool operator==(const PushConst &b) const
     {
-      TEST_EQUAL(*this, b, type_is_ptr);
       TEST_EQUAL(*this, b, type);
       TEST_EQUAL(*this, b, name);
       TEST_EQUAL(*this, b, array_size);
@@ -1421,12 +1443,10 @@ struct ShaderCreateInfo {
                     StringRefNull type_name,
                     StringRefNull name,
                     Frequency freq = Frequency::PASS,
-                    bool is_ptr = false,
                     ConditionFn cond = nullptr)
   {
     Resource res(*this, Resource::BindType::UNIFORM_BUFFER, slot, cond);
     res.uniformbuf.name = name;
-    res.uniformbuf.type_is_ptr = is_ptr;
     res.uniformbuf.type_name = type_name;
     resources_get_(freq).append(res);
     interface_names_size_ += name.size() + 1;
@@ -1438,14 +1458,28 @@ struct ShaderCreateInfo {
                     StringRefNull type_name,
                     StringRefNull name,
                     Frequency freq = Frequency::PASS,
-                    bool is_ptr = false,
                     ConditionFn cond = nullptr)
   {
     Resource res(*this, Resource::BindType::STORAGE_BUFFER, slot, cond);
     res.storagebuf.qualifiers = qualifiers;
-    res.storagebuf.type_is_ptr = is_ptr;
     res.storagebuf.type_name = type_name;
     res.storagebuf.name = name;
+    resources_get_(freq).append(res);
+    interface_names_size_ += name.size() + 1;
+    return *static_cast<Self *>(this);
+  }
+
+  Self &buffer_binding_array(int slot,
+                             Qualifier qualifiers,
+                             StringRefNull type_name,
+                             StringRefNull name,
+                             Frequency freq = Frequency::PASS,
+                             ConditionFn cond = nullptr)
+  {
+    Resource res(*this, Resource::BindType::BUFFER_BINDING_ARRAY, slot, cond);
+    res.buffer_binding_array.qualifiers = qualifiers;
+    res.buffer_binding_array.type_name = type_name;
+    res.buffer_binding_array.name = name;
     resources_get_(freq).append(res);
     interface_names_size_ += name.size() + 1;
     return *static_cast<Self *>(this);
@@ -1550,7 +1584,6 @@ struct ShaderCreateInfo {
   Self &push_constant(Type type,
                       StringRefNull name,
                       int array_size = 0,
-                      bool is_ptr = false,
                       ConditionFn cond = nullptr)
   {
     /* We don't have support for UINT push constants yet, use INT instead. */
@@ -1558,8 +1591,7 @@ struct ShaderCreateInfo {
     BLI_assert_msg(name.find("[") == -1,
                    "Array syntax is forbidden for push constants."
                    "Use the array_size parameter instead.");
-    push_constants_.append_as(
-        is_ptr, type, name, array_size, cond ? Conditions(cond) : Conditions());
+    push_constants_.append_as(type, name, array_size, cond ? Conditions(cond) : Conditions());
     interface_names_size_ += name.size() + 1;
     return *static_cast<Self *>(this);
   }
@@ -1722,7 +1754,8 @@ struct ShaderCreateInfo {
                          int &samplers,
                          int &ubos,
                          int &ssbos,
-                         int &acceleration_structures) const;
+                         int &acceleration_structures,
+                         int &buffer_binding_arrays) const;
   std::string check_error() const;
   bool is_vulkan_compatible() const;
 
@@ -1791,6 +1824,10 @@ struct ShaderCreateInfo {
         case Resource::BindType::ACCELERATION_STRUCTURE:
           stream << "ACCELERATION_STRUCTURE(" << res.slot << ", "
                  << res.acceleration_structure.name << ")" << std::endl;
+          break;
+        case Resource::BindType::BUFFER_BINDING_ARRAY:
+          stream << "BUFFER_BINDING_ARRAY(" << res.slot << ", " << res.buffer_binding_array.name
+                 << ")" << std::endl;
           break;
       }
     };

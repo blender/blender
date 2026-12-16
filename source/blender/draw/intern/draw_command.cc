@@ -119,6 +119,9 @@ void ResourceBind::execute() const
     case ResourceBind::Type::TopLevelAS:
       tlas->bind(slot);
       break;
+    case ResourceBind::Type::BufferBindingArray:
+      buffer_binding_array->bind(slot);
+      break;
   }
 }
 
@@ -457,6 +460,8 @@ std::string ResourceBind::serialize() const
     case Type::IndexAsStorageBuf:
       return std::string(".bind_indexbuf_as_ssbo") + (is_reference ? "_ref" : "") + "(" +
              std::to_string(slot) + ")";
+    case Type::BufferBindingArray:
+      return std::string(".bind_buffer_binding_array(") + std::to_string(slot) + ")";
     default:
       BLI_assert_unreachable();
       return "";

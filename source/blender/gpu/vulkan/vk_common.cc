@@ -833,6 +833,8 @@ VkDescriptorType to_vk_descriptor_type(const shader::ShaderCreateInfo::Resource 
       return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     case shader::ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
       return VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+    case shader::ShaderCreateInfo::Resource::BindType::BUFFER_BINDING_ARRAY:
+      return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
   }
   BLI_assert_unreachable();
   return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;

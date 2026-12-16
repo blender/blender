@@ -1550,12 +1550,9 @@ struct SymbolParser : NodeErrorHandler {
         if (decl.pointer().str().size() != 1) {
           error(decl.pointer(), Diag::PointerMultiIndirection);
         }
-        /* When declared inside a class, pointers are only allowed to be declared in resource
-         * declarations. */
-        if (cls && (attr.res_type != ResourceType::PUSH_CONST &&
-                    attr.res_type != ResourceType::UNIFORM_BUF &&
-                    attr.res_type != ResourceType::STORAGE_BUF))
-        {
+        /* When declared inside a class, pointers are only allowed to be declared in storage
+         * buffer declarations. */
+        if (cls && attr.res_type != ResourceType::STORAGE_BUF) {
           error(decl.pointer(), Diag::PointerNotResource);
         }
       }

@@ -34,6 +34,7 @@ namespace blender::gpu {
 enum VKBindType {
   UNIFORM_BUFFER = 0,
   STORAGE_BUFFER,
+  BUFFER_BINDING_ARRAY,
   SAMPLER,
   IMAGE,
   ACCELERATION_STRUCTURE,

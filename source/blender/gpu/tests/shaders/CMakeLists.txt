@@ -27,6 +27,7 @@ set(SRC_GLSL_FRAG
 )
 
 set(SRC_GLSL_COMP
+  gpu_buffer_binding_array_test.glsl
   gpu_buffer_texture_test.glsl
   gpu_compute_1d_test.glsl
   gpu_compute_2d_test.glsl

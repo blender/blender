@@ -592,8 +592,7 @@ static inline std::string_view diagnostic_message_get(Diag diag)
     case Diag::PointerMixedVarDecl:
       return "Variable declaration must declare either no pointer or only pointer";
     case Diag::PointerNotResource:
-      return "Pointer types are only allowed on 'storage', 'uniform' and 'push_constant' "
-             "resource declaration";
+      return "Pointer types are only allowed on 'storage' resource declaration";
     case Diag::Redefinition:
       return "Redefinition of '{}'";
     case Diag::RedefinitionFunction:

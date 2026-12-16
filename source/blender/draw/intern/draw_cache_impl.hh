@@ -27,6 +27,7 @@ class View;
 namespace gpu {
 class Batch;
 class BottomLevelAS;
+class IndexBuf;
 class UniformBuf;
 class VertBuf;
 }  // namespace gpu
