@@ -277,11 +277,7 @@ static void node_geo_exec(GeoNodeExecParams params)
         data_x.reinitialize(data.size());
         data_y.reinitialize(data.size());
         data_z.reinitialize(data.size());
-        for (const int i : data.index_range()) {
-          data_x[i] = data[i].x;
-          data_y[i] = data[i].y;
-          data_z[i] = data[i].z;
-        }
+        aos_to_soa(data.size(), data.data(), data_x.data(), data_y.data(), data_z.data());
       }
 
       if (data.size() != 0) {

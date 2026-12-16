@@ -21,6 +21,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_solvers.hh"
 #include "BLI_span.hh"
+#include "BLI_structure_of_array_conversion.hh"
 #include "BLI_vector.hh"
 
 #include "bmesh.hh"
@@ -278,11 +279,11 @@ void bmo_space_edge_loops_evenly_exec(BMesh *bm, BMOperator *op)
       Array<float> coords_x(verts_num);
       Array<float> coords_y(verts_num);
       Array<float> coords_z(verts_num);
-      for (const int i : IndexRange(verts_num)) {
-        coords_x[i] = measure.positions[i].x;
-        coords_y[i] = measure.positions[i].y;
-        coords_z[i] = measure.positions[i].z;
-      }
+      aos_to_soa(measure.positions.size(),
+                 measure.positions.data(),
+                 coords_x.data(),
+                 coords_y.data(),
+                 coords_z.data());
 
       Vector<SplineCoeffs> coeffs_x;
       Vector<SplineCoeffs> coeffs_y;

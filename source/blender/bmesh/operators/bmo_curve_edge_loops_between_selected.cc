@@ -13,6 +13,7 @@
 #include "BLI_length_parameterize.hh"
 #include "BLI_math_solvers.hh"
 #include "BLI_set.hh"
+#include "BLI_structure_of_array_conversion.hh"
 #include "BLI_vector.hh"
 
 #include "bmesh.hh"
@@ -451,12 +452,11 @@ static void calculate_curve_splines(const Span<float3> knot_positions,
   Array<float> coords_x(knots_num);
   Array<float> coords_y(knots_num);
   Array<float> coords_z(knots_num);
-
-  for (const int i : IndexRange(knots_num)) {
-    coords_x[i] = knot_positions[i].x;
-    coords_y[i] = knot_positions[i].y;
-    coords_z[i] = knot_positions[i].z;
-  }
+  aos_to_soa(knot_positions.size(),
+             knot_positions.data(),
+             coords_x.data(),
+             coords_y.data(),
+             coords_z.data());
 
   calculate_splines_axis(knot_distances, coords_x, is_closed, r_coeffs[0]);
   calculate_splines_axis(knot_distances, coords_y, is_closed, r_coeffs[1]);

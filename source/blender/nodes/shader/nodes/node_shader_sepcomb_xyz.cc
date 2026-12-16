@@ -8,6 +8,8 @@
 
 #include "node_shader_util.hh"
 
+#include "BLI_structure_of_array_conversion.hh"
+
 #include "FN_multi_function_builder.hh"
 
 #include "NOD_inverse_eval_params.hh"
@@ -58,6 +60,23 @@ class MF_SeparateXYZ : public mf::MultiFunction {
     MutableSpan<float> xs = params.uninitialized_single_output_if_required<float>(1, "X");
     MutableSpan<float> ys = params.uninitialized_single_output_if_required<float>(2, "Y");
     MutableSpan<float> zs = params.uninitialized_single_output_if_required<float>(3, "Z");
+
+    /* Unused outputs are empty spans, so the conversion can only be used when all are required. */
+    const bool all_outputs_used = !xs.is_empty() && !ys.is_empty() && !zs.is_empty();
+    if (all_outputs_used) {
+      if (const std::optional<IndexRange> range = mask.to_range()) {
+        const CommonVArrayInfo vectors_info = vectors.common_info();
+        if (vectors_info.type == CommonVArrayInfo::Type::Span) {
+          const Span vectors_span(static_cast<const float3 *>(vectors_info.data), vectors.size());
+          aos_to_soa(range->size(),
+                     vectors_span.slice(*range).data(),
+                     xs.slice(*range).data(),
+                     ys.slice(*range).data(),
+                     zs.slice(*range).data());
+          return;
+        }
+      }
+    }
 
     std::array<MutableSpan<float>, 3> outputs = {xs, ys, zs};
     Vector<int> used_outputs;
@@ -179,12 +198,58 @@ static int gpu_shader_combxyz(GPUMaterial *mat,
   return GPU_stack_link(mat, node, "combine_xyz", in, out);
 }
 
+class MF_CombineXYZ : public mf::MultiFunction {
+ public:
+  MF_CombineXYZ()
+  {
+    static const mf::Signature signature = []() {
+      mf::Signature signature;
+      mf::SignatureBuilder builder{"Combine Vector", signature};
+      builder.single_input<float>("X");
+      builder.single_input<float>("Y");
+      builder.single_input<float>("Z");
+      builder.single_output<float3>("Vector");
+      return signature;
+    }();
+    this->set_signature(&signature);
+  }
+
+  void call(const IndexMask &mask, mf::Params params, mf::Context context) const override
+  {
+    const VArray<float> &xs = params.readonly_single_input<float>(0, "X");
+    const VArray<float> &ys = params.readonly_single_input<float>(1, "Y");
+    const VArray<float> &zs = params.readonly_single_input<float>(2, "Z");
+    if (const std::optional<IndexRange> range = mask.to_range()) {
+      const CommonVArrayInfo xs_info = xs.common_info();
+      const CommonVArrayInfo ys_info = ys.common_info();
+      const CommonVArrayInfo zs_info = zs.common_info();
+      if (xs_info.type == CommonVArrayInfo::Type::Span &&
+          ys_info.type == CommonVArrayInfo::Type::Span &&
+          zs_info.type == CommonVArrayInfo::Type::Span)
+      {
+        const Span<float> xs_span(static_cast<const float *>(xs_info.data), xs.size());
+        const Span<float> ys_span(static_cast<const float *>(ys_info.data), ys.size());
+        const Span<float> zs_span(static_cast<const float *>(zs_info.data), zs.size());
+        MutableSpan<float3> vectors = params.uninitialized_single_output<float3>(3, "Vector");
+        soa_to_aos(range->size(),
+                   xs_span.slice(*range).data(),
+                   ys_span.slice(*range).data(),
+                   zs_span.slice(*range).data(),
+                   vectors.slice(*range).data());
+        return;
+      }
+    }
+    static auto fn = mf::build::SI3_SO<float, float, float, float3>(
+        "Combine Vector",
+        [](float x, float y, float z) { return float3(x, y, z); },
+        mf::build::exec_presets::AllSpanOrSingle());
+    fn.call(mask, params, context);
+  }
+};
+
 static void sh_node_combxyz_build_multi_function(NodeMultiFunctionBuilder &builder)
 {
-  static auto fn = mf::build::SI3_SO<float, float, float, float3>(
-      "Combine Vector",
-      [](float x, float y, float z) { return float3(x, y, z); },
-      mf::build::exec_presets::AllSpanOrSingle());
+  static MF_CombineXYZ fn;
   builder.set_matching_fn(fn);
 }
 
