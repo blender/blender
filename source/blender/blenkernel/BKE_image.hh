@@ -521,9 +521,10 @@ void BKE_image_all_free_anim_ibufs(Main *bmain, int except_frame);
 void BKE_image_free_old_buffers(Main *bmain);
 
 /**
- * Pack image to memory.
+ * Pack image buffers to memory, replacing existing packed files. Multi-layer images are not
+ * supported, they keep their packed files and an error is reported.
  */
-bool BKE_image_memorypack(Image *ima);
+bool BKE_image_memorypack(Image *ima, ReportList *reports);
 void BKE_image_packfiles(ReportList *reports, Image *ima, const char *basepath);
 void BKE_image_packfiles_from_mem(ReportList *reports, Image *ima, char *data, size_t data_len);
 

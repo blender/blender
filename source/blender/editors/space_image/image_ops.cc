@@ -2282,7 +2282,9 @@ static wmOperatorStatus image_save_exec(bContext *C, wmOperator *op)
 
   if (BKE_image_has_packedfile(image)) {
     /* Save packed files to memory. */
-    BKE_image_memorypack(image);
+    if (!BKE_image_memorypack(image, op->reports)) {
+      return OPERATOR_CANCELLED;
+    }
     /* Report since this can be called from key shortcuts. */
     BKE_reportf(op->reports, RPT_INFO, "Packed to memory image \"%s\"", image->filepath);
     return OPERATOR_FINISHED;
@@ -2493,7 +2495,14 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
 
     if (image_should_be_saved(ima, &is_format_writable)) {
       if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
-        if (ID_IS_EDITABLE(ima)) {
+        if (ima->type == IMA_TYPE_MULTILAYER) {
+          /* Not supported by #BKE_image_memorypack. */
+          BKE_reportf(reports,
+                      RPT_WARNING,
+                      "Packed multi-layer image cannot be saved: \"%s\"",
+                      ima->id.name + 2);
+        }
+        else if (ID_IS_EDITABLE(ima)) {
           num_saveable_images++;
         }
         else {
@@ -2549,7 +2558,7 @@ bool ED_image_save_all_modified(const bContext *C, ReportList *reports)
 
     if (image_should_be_saved(ima, &is_format_writable)) {
       if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
-        BKE_image_memorypack(ima);
+        ok = BKE_image_memorypack(ima, reports) && ok;
       }
       else if (is_format_writable) {
         if (image_has_valid_path(ima)) {
@@ -3540,7 +3549,9 @@ static wmOperatorStatus image_pack_exec(bContext *C, wmOperator *op)
   }
 
   if (BKE_image_is_dirty(ima)) {
-    BKE_image_memorypack(ima);
+    if (!BKE_image_memorypack(ima, op->reports)) {
+      return OPERATOR_CANCELLED;
+    }
   }
   else {
     BKE_image_packfiles(op->reports, ima, ID_BLEND_PATH(bmain, &ima->id));

@@ -137,7 +137,6 @@ static const ImagePass *image_user_find_pass(const Image *ima,
                                              const ImageUser *iuser);
 static const ImagePass *image_user_find_pass(const Image *ima, const ImageUser *iuser);
 static int image_effective_view(Image *ima, const ImageUser *iuser);
-static void image_free_packedfiles(Image *ima);
 static void image_free_autosave_packedfiles(Image *ima);
 static void copy_image_packedfiles(ListBaseT<ImagePackedFile> *lb_dst,
                                    const ListBaseT<ImagePackedFile> *lb_src);
@@ -210,7 +209,7 @@ static void image_free_data(ID *id)
   /* Also frees animations (#Image.anims list). */
   BKE_image_free_buffers(image);
 
-  image_free_packedfiles(image);
+  BKE_image_free_packedfiles(image);
   image_free_autosave_packedfiles(image);
 
   image->renderslots.free_no_destruct();
@@ -681,21 +680,21 @@ static void image_free_cached_frames(Image *image)
   }
 }
 
-static void image_free_packedfiles(Image *ima)
+static void image_free_packedfiles(ListBaseT<ImagePackedFile> &packedfiles)
 {
-  while (ima->packedfiles.last()) {
-    ImagePackedFile *imapf = ima->packedfiles.last();
+  while (packedfiles.last()) {
+    ImagePackedFile *imapf = packedfiles.last();
     if (imapf->packedfile) {
       BKE_packedfile_free(imapf->packedfile);
     }
-    BLI_remlink(&ima->packedfiles, imapf);
+    BLI_remlink(&packedfiles, imapf);
     MEM_delete(imapf);
   }
 }
 
 void BKE_image_free_packedfiles(Image *ima)
 {
-  image_free_packedfiles(ima);
+  image_free_packedfiles(ima->packedfiles);
 }
 
 static void image_free_autosave_packedfiles(Image *ima)
@@ -1588,17 +1587,18 @@ void BKE_image_replace_imbuf(Image *image, ImBuf *ibuf)
   IMB_mark_dirty(ibuf);
 }
 
-/** Pack image buffer to memory as PNG or EXR. */
-static bool image_memorypack_imbuf(
-    Image *ima, ImBuf *ibuf, int view, int tile_number, const char *filepath)
+/** Encode image buffer to memory as PNG or EXR, returns null on failure. */
+static ImagePackedFile *image_memorypack_imbuf(ImBuf *ibuf,
+                                               int view,
+                                               int tile_number,
+                                               const char *filepath)
 {
   ibuf->ftype = ibuf->float_data() ? IMB_FTYPE_OPENEXR : IMB_FTYPE_PNG;
 
   Vector<uint8_t> encoded = IMB_save_image_to_buffer(ibuf, ImBufFlags::ByteData);
   if (encoded.is_empty()) {
     CLOG_STR_ERROR(&LOG, "memory save for pack error");
-    image_free_packedfiles(ima);
-    return false;
+    return nullptr;
   }
 
   auto *shared_data = new ImplicitSharedValue<Vector<uint8_t>>(std::move(encoded));
@@ -1610,18 +1610,18 @@ static bool image_memorypack_imbuf(
   imapf->packedfile = pf;
   imapf->view = view;
   imapf->tile_number = tile_number;
-  BLI_addtail(&ima->packedfiles, imapf);
-
-  ibuf->userflags &= ~IB_BITMAPDIRTY;
-
-  return true;
+  return imapf;
 }
 
-bool BKE_image_memorypack(Image *ima)
+bool BKE_image_memorypack(Image *ima, ReportList *reports)
 {
-  bool ok = true;
-
-  image_free_packedfiles(ima);
+  /* Not supported, this would need to write all passes to a multi-layer EXR. Return before
+   * freeing the packed files, so they are not lost. */
+  if (ima->type == IMA_TYPE_MULTILAYER) {
+    BKE_reportf(
+        reports, RPT_ERROR, "Cannot pack multi-layer image \"%s\" from memory", ima->id.name + 2);
+    return false;
+  }
 
   const int tot_viewfiles = image_num_viewfiles(ima);
   const bool is_tiled = (ima->source == IMA_SRC_TILED);
@@ -1630,16 +1630,24 @@ bool BKE_image_memorypack(Image *ima)
   BKE_imageuser_default(&iuser);
   char tiled_filepath[FILE_MAX];
 
-  for (int view = 0; view < tot_viewfiles; view++) {
+  /* Encode all files before replacing the packed files, so they are kept if any fails. Buffers
+   * that are not cached, for example freed after a timeout, are loaded from the packed files. */
+  ListBaseT<ImagePackedFile> packedfiles = {nullptr, nullptr};
+  Vector<ImBuf *> ibufs;
+  bool ok = true;
+
+  for (int view = 0; view < tot_viewfiles && ok; view++) {
     for (ImageTile &tile : ima->tiles) {
-      const int key_view = is_multiview ? view : IMA_NO_VIEW;
-      const int tile_number = is_tiled ? tile.tile_number : 0;
-      ImBuf *ibuf = imagecache_get(
-          ima, ImageCacheKey{.tile_number = tile_number, .view = key_view}, nullptr);
+      ImageUser view_iuser = iuser;
+      view_iuser.tile = is_tiled ? tile.tile_number : 0;
+      view_iuser.view = view;
+      view_iuser.flag &= ~IMA_SHOW_STEREO;
+      ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &view_iuser, nullptr);
       if (!ibuf) {
         ok = false;
         break;
       }
+      ibufs.append(ibuf);
 
       const char *filepath = ibuf->filepath.c_str();
       if (is_tiled) {
@@ -1657,9 +1665,29 @@ bool BKE_image_memorypack(Image *ima)
         filepath = iv->filepath;
       }
 
-      ok = ok && image_memorypack_imbuf(ima, ibuf, view, tile.tile_number, filepath);
-      IMB_freeImBuf(ibuf);
+      ImagePackedFile *imapf = image_memorypack_imbuf(ibuf, view, tile.tile_number, filepath);
+      if (imapf == nullptr) {
+        ok = false;
+        break;
+      }
+      BLI_addtail(&packedfiles, imapf);
     }
+  }
+
+  if (!ok) {
+    BKE_reportf(reports, RPT_ERROR, "Could not pack image \"%s\" to memory", ima->id.name + 2);
+    image_free_packedfiles(packedfiles);
+    for (ImBuf *ibuf : ibufs) {
+      BKE_image_release_ibuf(ima, ibuf, nullptr);
+    }
+    return false;
+  }
+
+  image_free_packedfiles(ima->packedfiles);
+  ima->packedfiles = packedfiles;
+  for (ImBuf *ibuf : ibufs) {
+    ibuf->userflags &= ~IB_BITMAPDIRTY;
+    BKE_image_release_ibuf(ima, ibuf, nullptr);
   }
 
   if (is_multiview) {
@@ -1668,21 +1696,18 @@ bool BKE_image_memorypack(Image *ima)
 
   /* Images which were "generated" before packing should now be
    * treated as if they were saved as real files. */
-  if (ok) {
-    if (ima->source == IMA_SRC_GENERATED) {
-      ima->source = IMA_SRC_FILE;
-      ima->type = IMA_TYPE_IMAGE;
-    }
-
-    /* Clear the per-tile generated flag if all tiles were ok.
-     * Mirrors similar processing inside #BKE_image_save. */
-    for (ImageTile &tile : ima->tiles) {
-      tile.gen_flag &= ~IMA_GEN_TILE;
-    }
-    BKE_image_clear_autosave(ima);
+  if (ima->source == IMA_SRC_GENERATED) {
+    ima->source = IMA_SRC_FILE;
+    ima->type = IMA_TYPE_IMAGE;
   }
 
-  return ok;
+  /* Clear the per-tile generated flag. Mirrors similar processing inside #BKE_image_save. */
+  for (ImageTile &tile : ima->tiles) {
+    tile.gen_flag &= ~IMA_GEN_TILE;
+  }
+  BKE_image_clear_autosave(ima);
+
+  return true;
 }
 
 /** Pack image buffer to memory as PNG or EXR. */
@@ -1810,11 +1835,15 @@ void BKE_image_packfiles_from_mem(ReportList *reports,
 
   if (tot_viewfiles != 1) {
     BKE_report(reports, RPT_ERROR, "Cannot pack multiview images from raw data currently...");
+    MEM_delete_void(static_cast<void *>(data));
   }
   else if (ima->source == IMA_SRC_TILED) {
     BKE_report(reports, RPT_ERROR, "Cannot pack tiled images from raw data currently...");
+    MEM_delete_void(static_cast<void *>(data));
   }
   else {
+    BKE_image_free_packedfiles(ima);
+
     ImagePackedFile *imapf = MEM_new<ImagePackedFile>(__func__);
     BLI_addtail(&ima->packedfiles, imapf);
     imapf->packedfile = BKE_packedfile_new_from_memory(data, data_len);
@@ -1856,8 +1885,6 @@ void BKE_image_packfile_ensure(
     return;
   }
 
-  BKE_image_free_packedfiles(image);
-
   if (data) {
     char *data_dup = static_cast<char *>(
         MEM_new_array_uninitialized(size_t(data_len), 1, __func__));
@@ -1865,9 +1892,10 @@ void BKE_image_packfile_ensure(
     BKE_image_packfiles_from_mem(reports, image, data_dup, size_t(data_len));
   }
   else if (is_dirty) {
-    BKE_image_memorypack(image);
+    BKE_image_memorypack(image, reports);
   }
   else {
+    BKE_image_free_packedfiles(image);
     BKE_image_packfiles(reports, image, ID_BLEND_PATH(bmain, &image->id));
   }
 }
@@ -3643,7 +3671,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
 
         if (!image_packedfiles_complete(ima, tot_viewfiles)) {
           /* in case there are new available files to be loaded */
-          image_free_packedfiles(ima);
+          BKE_image_free_packedfiles(ima);
           BKE_image_packfiles(nullptr, ima, ID_BLEND_PATH(bmain, &ima->id));
         }
         else {
@@ -5211,7 +5239,7 @@ static ImBuf *image_load_image_file(
 
   /* this should never happen, but just playing safe */
   if (!is_sequence && has_packed && !image_packedfiles_complete(ima, tot_viewfiles)) {
-    image_free_packedfiles(ima);
+    BKE_image_free_packedfiles(ima);
     has_packed = false;
   }
 
