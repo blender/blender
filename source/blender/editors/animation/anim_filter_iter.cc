@@ -62,6 +62,9 @@ void foreach_channel(AnimationChannel &channel,
   if (visit_rule & ChannelVisitRule::DATACHANNEL) {
     execute_callback &= channel.type() == AnimationChannelType::DATA;
   }
+  if (visit_rule & ChannelVisitRule::SUMMARYCHANNEL) {
+    execute_callback &= channel.type() == AnimationChannelType::SUMMARY;
+  }
   if (visit_rule & ChannelVisitRule::DATA_EDITABLE) {
     execute_callback &= !channel.is_setting_on(ChannelSettingKey::LOCKED);
     execute_callback &= channel.is_source_editable();

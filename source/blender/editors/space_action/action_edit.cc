@@ -615,8 +615,20 @@ void ACTION_OT_view_frame(wmOperatorType *ot)
 /** \name Keyframes: Copy/Paste Operator
  * \{ */
 
-/* NOTE: the backend code for this is shared with the graph editor */
+/* NOTE: this is a stupid function that just wraps another equivalent function.
+ * It worked out that way when porting from the legacy animfilter system.
+ *
+ * When the legacy `copy_action_keys()` function below is ripped out along with
+ * the legacy animfilter system, remove this function and just call
+ * `copy_animedit_keys()` directly. */
+static bool copy_action_keys(ed::animfilter::ChannelArena &arena, const float current_frame)
+{
+  using namespace ed::animfilter;
+  return copy_animedit_keys(arena, current_frame, ChannelVisitRule(0));
+}
 
+/* NOTE: the backend code for this is shared with the graph editor */
+/* XXX-OLD-ANIMFILTER-XXX */
 static bool copy_action_keys(bAnimContext *ac)
 {
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
@@ -632,6 +644,86 @@ static bool copy_action_keys(bAnimContext *ac)
 
   /* clean up */
   ANIM_animdata_freelist(&anim_data);
+
+  return ok;
+}
+
+static eKeyPasteError paste_action_keys(ed::animfilter::ChannelArena &arena,
+                                        const float current_frame,
+                                        const eKeyPasteOffset offset_mode,
+                                        const eKeyMergeMode merge_mode,
+                                        bool flip)
+{
+  using namespace animrig;
+  using namespace ed::animfilter;
+
+  /* TODO: deduplicate this function and `paste_graph_keys()` in `graph_edit.cc`, */
+
+  SummaryChannel *root = arena.root();
+  if (root == nullptr) {
+    return eKeyPasteError::KEYFRAME_PASTE_NOWHERE_TO_PASTE;
+  }
+
+  /* Determine paste context. */
+  KeyframePasteContext paste_context{};
+  paste_context.offset_mode = offset_mode;
+  /* Value offset is always None because the user cannot see the effect of it. */
+  paste_context.value_offset_mode = KEYFRAME_PASTE_VALUE_OFFSET_NONE;
+  paste_context.merge_mode = merge_mode;
+  paste_context.flip = flip;
+
+  /* See how many slots are selected to paste into. This determines how slot matching is done:
+   * - Copied from one slot, paste into multiple: duplicate into each slot.
+   * - Otherwise: match slots by name. */
+  {
+    Set<Slot *> unique_selected_slots;
+    const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
+                                        ChannelVisitRule::SUMMARYCHANNEL;
+    foreach_channel(*root, visit_rule, [&](AnimationChannel &channel) {
+      const SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
+      if (summary_channel.tag_type() == ChannelTagType::ACTION_SLOT) {
+        Slot *slot = summary_channel.tags().data_of_first_tag<Slot>(ChannelTagType::ACTION_SLOT);
+        BLI_assert(slot != nullptr);
+        unique_selected_slots.add(slot);
+      }
+    });
+    paste_context.num_slots_selected += unique_selected_slots.size();
+  }
+
+  /* Find F-Curves to paste into, in two stages.
+   * - First time we try to filter more strictly, allowing only selected channels
+   *   to allow copying animation between channels
+   * - Second time, we loosen things up if nothing was found the first time, allowing
+   *   users to just paste keyframes back into the original curve again #31670.
+   */
+  Set<FCurveChannel *> target_fcurve_channels;
+  {
+    const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
+                                        ChannelVisitRule::DATACHANNEL;
+    foreach_channel(*root, visit_rule, [&](AnimationChannel &channel) {
+      DataChannel &data_channel = static_cast<DataChannel &>(channel);
+      if (data_channel.data_type() == DataChannelType::FCURVE) {
+        FCurveChannel &fcurve_channel = static_cast<FCurveChannel &>(data_channel);
+        target_fcurve_channels.add(&fcurve_channel);
+      }
+    });
+    paste_context.num_fcurves_selected = target_fcurve_channels.size();
+
+    if (target_fcurve_channels.size() == 0) {
+      target_fcurve_channels.clear();
+      const ChannelVisitRule visit_rule_2 = ChannelVisitRule::DATACHANNEL;
+      foreach_channel(*root, visit_rule_2, [&](AnimationChannel &channel) {
+        DataChannel &data_channel = static_cast<DataChannel &>(channel);
+        if (data_channel.data_type() == DataChannelType::FCURVE) {
+          FCurveChannel &fcurve_channel = static_cast<FCurveChannel &>(data_channel);
+          target_fcurve_channels.add(&fcurve_channel);
+        }
+      });
+    }
+  }
+
+  const eKeyPasteError ok = paste_animedit_keys(
+      target_fcurve_channels, paste_context, current_frame, std::nullopt);
 
   return ok;
 }
@@ -703,6 +795,39 @@ static ed::greasepencil::KeyframeClipboard &get_grease_pencil_keyframe_clipboard
 
 static wmOperatorStatus actkeys_copy_exec(bContext *C, wmOperator *op)
 {
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
+      return OPERATOR_CANCELLED;
+    }
+
+    const Scene *scene = CTX_data_scene(C);
+    float current_frame = 0.0;
+    if (scene != nullptr) {
+      current_frame = scene->r.cfra;
+    }
+
+    /* Unlike the old animfilter system, we don't care about editor mode and
+     * just handle all key types in one place. */
+    const bool kf_ok = copy_action_keys(*arena, current_frame);
+
+    /* TODO: grease pencil. */
+    const bool gpf_ok = false;
+    /* Old animfilter code:
+     * const bool gpf_ok = ED_gpencil_anim_copybuf_copy(&ac) ||
+     *                     ed::greasepencil::grease_pencil_copy_keyframes(
+     *                         &ac, get_grease_pencil_keyframe_clipboard());
+     */
+
+    if (!kf_ok && !gpf_ok) {
+      BKE_report(op->reports, RPT_ERROR, "No keyframes copied to the internal clipboard");
+      return OPERATOR_CANCELLED;
+    }
+
+    return OPERATOR_FINISHED;
+  }
+
   bAnimContext ac;
 
   /* get editor data */
@@ -759,11 +884,64 @@ void ACTION_OT_copy(wmOperatorType *ot)
 
 static wmOperatorStatus actkeys_paste_exec(bContext *C, wmOperator *op)
 {
-  bAnimContext ac;
-
   const eKeyPasteOffset offset_mode = RNA_enum_get<eKeyPasteOffset>(op->ptr, "offset");
   const eKeyMergeMode merge_mode = RNA_enum_get<eKeyMergeMode>(op->ptr, "merge");
   const bool flipped = RNA_boolean_get(op->ptr, "flipped");
+
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
+      return OPERATOR_CANCELLED;
+    }
+
+    const Scene *scene = CTX_data_scene(C);
+    float current_frame = 0.0;
+    if (scene != nullptr) {
+      current_frame = scene->r.cfra;
+    }
+
+    /* Unlike the old animfilter system, we don't care about editor mode and
+     * just handle all key types in one place. */
+    eKeyPasteError kf_empty = paste_action_keys(
+        *arena, current_frame, offset_mode, merge_mode, flipped);
+
+    /* TODO: grease pencil. */
+    const bool gpframes_inbuf = false;
+    /* Old animfilter code:
+     * gpframes_inbuf = ED_gpencil_anim_copybuf_paste(&ac, offset_mode) ||
+     *                  ed::greasepencil::grease_pencil_paste_keyframes(
+     *                  &ac, offset_mode, merge_mode, get_grease_pencil_keyframe_clipboard());
+     */
+
+    /* Only report an error if nothing was pasted, i.e. when both FCurve and GPencil failed. */
+    if (!gpframes_inbuf) {
+      switch (kf_empty) {
+        case KEYFRAME_PASTE_OK:
+          /* FCurve paste was ok, so it's all good. */
+          break;
+
+        case KEYFRAME_PASTE_NOWHERE_TO_PASTE:
+          BKE_report(op->reports, RPT_ERROR, "No selected F-Curves to paste into");
+          return OPERATOR_CANCELLED;
+
+        case KEYFRAME_PASTE_NOTHING_TO_PASTE:
+          BKE_report(op->reports, RPT_ERROR, "No data in the internal clipboard to paste");
+          return OPERATOR_CANCELLED;
+      }
+    }
+
+    /* Grease Pencil needs extra update to refresh the added keyframes. */
+    WM_event_add_notifier(C, NC_GPENCIL | ND_DATA, nullptr);
+
+    /* set notifier that keyframes have changed */
+    WM_event_add_notifier(C, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
+
+    return OPERATOR_FINISHED;
+  }
+
+  bAnimContext ac;
 
   bool gpframes_inbuf = false;
 

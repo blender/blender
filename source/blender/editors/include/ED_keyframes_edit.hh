@@ -13,6 +13,8 @@
 #include "BLI_math_vector_types.hh"
 
 #include "ED_anim_api.hh" /* for enum eAnimFilter_Flags */
+#include "ED_anim_filter.hh"
+#include "ED_anim_filter_iter.hh"
 
 #include "DNA_curve_types.h"
 #include "DNA_listBase.h"
@@ -568,6 +570,10 @@ void ANIM_fcurves_copybuf_free();
  *
  * \returns Whether anything was copied into the buffer.
  */
+bool copy_animedit_keys(ed::animfilter::ChannelArena &arena,
+                        float current_frame,
+                        ed::animfilter::ChannelVisitRule visit_rule);
+/* XXX-OLD-ANIMFILTER-XXX */
 bool copy_animedit_keys(bAnimContext *ac, ListBaseT<bAnimListElem> *anim_data);
 
 struct KeyframePasteContext {
@@ -580,6 +586,20 @@ struct KeyframePasteContext {
   int num_fcurves_selected; /* Number of selected F-Curves to paste into. */
 };
 
+/**
+ * Pastes keys into the given channels from the global keyframe copy buffer.
+ *
+ * \param channels: the fcurve channels to paste into.
+ * \param paste_context: settings etc. that determine how pasting is done.
+ * \param graph_editor_cursor_y: the y/value coordinate of the graph editor's
+ *        cursor. Set to null when not pasting in a graph editor context.
+ */
+eKeyPasteError paste_animedit_keys(Set<ed::animfilter::FCurveChannel *> &channels,
+                                   const KeyframePasteContext &paste_context,
+                                   float current_frame,
+                                   std::optional<float> graph_editor_cursor_y);
+
+/* XXX-OLD-ANIMFILTER-XXX */
 eKeyPasteError paste_animedit_keys(bAnimContext *ac,
                                    ListBaseT<bAnimListElem> *anim_data,
                                    const KeyframePasteContext &paste_context);
