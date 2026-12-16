@@ -40,6 +40,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_object.hh"
+#include "BKE_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -471,6 +472,7 @@ struct ImportJobData {
   bool *stop;
   bool *do_update;
   float *progress;
+  ReportList *reports;
 
   char error_code;
   bool was_cancelled;
@@ -653,6 +655,7 @@ static void import_startjob(void *user_data, wmJobWorkerStatus *worker_status)
   data->stop = &worker_status->stop;
   data->do_update = &worker_status->do_update;
   data->progress = &worker_status->progress;
+  data->reports = worker_status->reports;
   data->start_time = timeit::Clock::now();
 
   WM_locked_interface_set(data->wm, true);
@@ -697,9 +700,10 @@ static void import_endjob(void *user_data)
 
     LayerCollection *lc = BKE_layer_collection_get_active_editable(view_layer);
     if (!ID_IS_EDITABLE(lc->collection)) {
-      WM_global_report(RPT_WARNING,
-                       "Could not find an editable collection in current scene, imported data "
-                       "will not be instantiated");
+      BKE_report(data->reports,
+                 RPT_WARNING,
+                 "Could not find an editable collection in current scene, imported data "
+                 "will not be instantiated");
     }
 
     for (AbcObjectReader *reader : data->readers) {
@@ -772,8 +776,9 @@ static void import_endjob(void *user_data)
       data->import_ok = !data->was_cancelled;
       break;
     case ABC_ARCHIVE_FAIL:
-      WM_global_report(RPT_ERROR,
-                       "Could not open Alembic archive for reading, see console for detail");
+      BKE_report(data->reports,
+                 RPT_ERROR,
+                 "Could not open Alembic archive for reading, see console for detail");
       break;
   }
 
@@ -790,7 +795,10 @@ static void import_freejob(void *user_data)
   delete data;
 }
 
-bool ABC_import(bContext *C, const AlembicImportParams *params, bool as_background_job)
+bool ABC_import(bContext *C,
+                const AlembicImportParams *params,
+                bool as_background_job,
+                ReportList *reports)
 {
   /* Using new here since MEM_* functions do not call constructor to properly initialize data. */
   ImportJobData *job = new ImportJobData();
@@ -833,6 +841,8 @@ bool ABC_import(bContext *C, const AlembicImportParams *params, bool as_backgrou
   }
   else {
     wmJobWorkerStatus worker_status = {};
+    /* Use the operator's reports in non-background case. */
+    worker_status.reports = reports;
     import_startjob(job, &worker_status);
     import_endjob(job);
     import_ok = job->import_ok;

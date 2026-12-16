@@ -21,6 +21,7 @@ struct CacheReader;
 struct Main;
 struct Mesh;
 struct Object;
+struct ReportList;
 struct Scene;
 struct bContext;
 
@@ -103,11 +104,13 @@ bool ABC_export(struct Scene *scene,
                 struct bContext *C,
                 const char *filepath,
                 const struct AlembicExportParams *params,
-                bool as_background_job);
+                bool as_background_job,
+                struct ReportList *reports);
 
 bool ABC_import(struct bContext *C,
                 const struct AlembicImportParams *params,
-                bool as_background_job);
+                bool as_background_job,
+                struct ReportList *reports);
 
 struct CacheArchiveHandle *ABC_create_handle(const struct Main *bmain,
                                              const char *filepath,
