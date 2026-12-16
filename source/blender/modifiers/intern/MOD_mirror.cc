@@ -235,6 +235,7 @@ ModifierTypeInfo modifierType_Mirror = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<MirrorModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<MirrorModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -244,7 +245,6 @@ ModifierTypeInfo modifierType_Mirror = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ nullptr,

@@ -557,6 +557,7 @@ ModifierTypeInfo modifierType_LaplacianSmooth = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<LaplacianSmoothModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<LaplacianSmoothModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -566,7 +567,6 @@ ModifierTypeInfo modifierType_LaplacianSmooth = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

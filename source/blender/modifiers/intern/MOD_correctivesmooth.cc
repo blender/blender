@@ -89,6 +89,7 @@ static void free_data(ModifierData *md)
 {
   CorrectiveSmoothModifierData *csmd = reinterpret_cast<CorrectiveSmoothModifierData *>(md);
   freeBind(csmd);
+  MEM_delete(csmd);
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)
@@ -836,6 +837,7 @@ ModifierTypeInfo modifierType_CorrectiveSmooth = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -845,7 +847,6 @@ ModifierTypeInfo modifierType_CorrectiveSmooth = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

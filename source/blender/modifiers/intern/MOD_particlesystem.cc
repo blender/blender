@@ -60,6 +60,7 @@ static void free_data(ModifierData *md)
   if (psmd->psys) {
     psmd->psys->flag |= PSYS_DELETE;
   }
+  MEM_delete(psmd);
 }
 
 static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
@@ -264,6 +265,7 @@ ModifierTypeInfo modifierType_ParticleSystem = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -273,7 +275,6 @@ ModifierTypeInfo modifierType_ParticleSystem = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

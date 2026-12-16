@@ -70,6 +70,7 @@ static void free_data(ModifierData *md)
     BKE_shrinkwrap_free_tree(smd->cache_data);
     MEM_delete(smd->cache_data);
   }
+  MEM_delete(smd);
 }
 
 static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void *user_data)
@@ -331,6 +332,7 @@ ModifierTypeInfo modifierType_GreasePencilShrinkwrap = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -340,7 +342,6 @@ ModifierTypeInfo modifierType_GreasePencilShrinkwrap = {
     /*modify_geometry_set*/ modify_geometry_set,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ nullptr,

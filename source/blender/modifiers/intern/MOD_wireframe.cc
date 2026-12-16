@@ -164,6 +164,7 @@ ModifierTypeInfo modifierType_Wireframe = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<WireframeModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<WireframeModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -173,7 +174,6 @@ ModifierTypeInfo modifierType_Wireframe = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

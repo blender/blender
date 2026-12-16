@@ -63,6 +63,7 @@ static void free_data(ModifierData *md)
   if (mmd->bindcos) {
     MEM_delete(mmd->bindcos); /* deprecated */
   }
+  MEM_delete(mmd);
 }
 
 static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
@@ -676,6 +677,7 @@ ModifierTypeInfo modifierType_MeshDeform = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -685,7 +687,6 @@ ModifierTypeInfo modifierType_MeshDeform = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ nullptr,

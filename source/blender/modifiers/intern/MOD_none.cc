@@ -45,6 +45,7 @@ ModifierTypeInfo modifierType_None = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ BKE_modifier_free_data_default<ModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -54,7 +55,6 @@ ModifierTypeInfo modifierType_None = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

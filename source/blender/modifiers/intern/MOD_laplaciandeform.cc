@@ -780,6 +780,7 @@ static void free_data(ModifierData *md)
   }
   implicit_sharing::free_shared_data(&lmd->vertexco, &lmd->vertexco_sharing_info);
   lmd->verts_num = 0;
+  MEM_delete(lmd);
 }
 
 static void panel_draw(const bContext * /*C*/, Panel *panel)
@@ -865,6 +866,7 @@ ModifierTypeInfo modifierType_LaplacianDeform = {
     /*icon*/ ICON_MOD_MESHDEFORM,
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -874,7 +876,6 @@ ModifierTypeInfo modifierType_LaplacianDeform = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

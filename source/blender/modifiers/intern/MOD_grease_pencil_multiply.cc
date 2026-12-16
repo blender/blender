@@ -63,6 +63,7 @@ static void free_data(ModifierData *md)
 {
   auto *mmd = reinterpret_cast<GreasePencilMultiModifierData *>(md);
   modifier::greasepencil::free_influence_data(&mmd->influence);
+  MEM_delete(mmd);
 }
 
 static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void *user_data)
@@ -301,6 +302,7 @@ ModifierTypeInfo modifierType_GreasePencilMultiply = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -310,7 +312,6 @@ ModifierTypeInfo modifierType_GreasePencilMultiply = {
     /*modify_geometry_set*/ modify_geometry_set,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

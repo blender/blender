@@ -297,6 +297,7 @@ static void free_data(ModifierData *md)
 {
   BevelModifierData *bmd = reinterpret_cast<BevelModifierData *>(md);
   BKE_curveprofile_free(bmd->custom_profile);
+  MEM_delete(bmd);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -483,6 +484,7 @@ ModifierTypeInfo modifierType_Bevel = {
     /*icon*/ ICON_MOD_BEVEL,
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
     /*deform_verts_EM*/ nullptr,
@@ -490,7 +492,6 @@ ModifierTypeInfo modifierType_Bevel = {
     /*modify_mesh*/ modify_mesh,
     /*modify_geometry_set*/ nullptr,
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

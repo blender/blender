@@ -383,6 +383,7 @@ ModifierTypeInfo modifierType_MeshCache = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<MeshCacheModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<MeshCacheModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -392,7 +393,6 @@ ModifierTypeInfo modifierType_MeshCache = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ depends_on_time,

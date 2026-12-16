@@ -107,6 +107,7 @@ static void free_data(ModifierData *md)
     MEM_delete(runtime);
     lmd->runtime = nullptr;
   }
+  MEM_delete(lmd);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -929,6 +930,7 @@ ModifierTypeInfo modifierType_GreasePencilLineart = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -938,7 +940,6 @@ ModifierTypeInfo modifierType_GreasePencilLineart = {
     /*modify_geometry_set*/ modify_geometry_set,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ nullptr,

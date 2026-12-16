@@ -67,6 +67,7 @@ static void free_data(ModifierData *md)
 
     MEM_SAFE_DELETE(surmd->runtime.vert_velocities);
   }
+  MEM_delete(surmd);
 }
 
 static bool depends_on_time(Scene * /*scene*/, ModifierData * /*md*/)
@@ -189,6 +190,7 @@ ModifierTypeInfo modifierType_Surface = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -198,7 +200,6 @@ ModifierTypeInfo modifierType_Surface = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ depends_on_time,

@@ -69,6 +69,7 @@ static void free_data(ModifierData *md)
 {
   WeightVGEditModifierData *wmd = reinterpret_cast<WeightVGEditModifierData *>(md);
   BKE_curvemapping_free(wmd->cmap_curve);
+  MEM_delete(wmd);
 }
 
 static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
@@ -407,6 +408,7 @@ ModifierTypeInfo modifierType_WeightVGEdit = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -416,7 +418,6 @@ ModifierTypeInfo modifierType_WeightVGEdit = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

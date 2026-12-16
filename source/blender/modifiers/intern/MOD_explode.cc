@@ -66,6 +66,7 @@ static void free_data(ModifierData *md)
     MEM_delete(facepa_array(emd));
     emd->facepa = nullptr;
   }
+  MEM_delete(emd);
 }
 static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
 {
@@ -1222,6 +1223,7 @@ ModifierTypeInfo modifierType_Explode = {
     /*icon*/ ICON_MOD_EXPLODE,
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -1231,7 +1233,6 @@ ModifierTypeInfo modifierType_Explode = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ depends_on_time,

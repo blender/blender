@@ -64,6 +64,7 @@ static void free_data(ModifierData *md)
 {
   DynamicPaintModifierData *pmd = reinterpret_cast<DynamicPaintModifierData *>(md);
   dynamicPaint_Modifier_free(pmd);
+  MEM_delete(pmd);
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)
@@ -196,6 +197,7 @@ ModifierTypeInfo modifierType_DynamicPaint = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -205,7 +207,6 @@ ModifierTypeInfo modifierType_DynamicPaint = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

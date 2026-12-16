@@ -223,6 +223,7 @@ static void free_data(ModifierData *md)
       MEM_delete(clmd->solver_result);
     }
   }
+  MEM_delete(clmd);
 }
 
 static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void *user_data)
@@ -270,6 +271,7 @@ ModifierTypeInfo modifierType_Cloth = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -279,7 +281,6 @@ ModifierTypeInfo modifierType_Cloth = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

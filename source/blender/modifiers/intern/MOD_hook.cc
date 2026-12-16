@@ -87,6 +87,7 @@ static void free_data(ModifierData *md)
   BKE_curvemapping_free(hmd->curfalloff);
 
   MEM_SAFE_DELETE(hmd->indexar);
+  MEM_delete(hmd);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -543,6 +544,7 @@ ModifierTypeInfo modifierType_Hook = {
     /*icon*/ ICON_HOOK,
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -552,7 +554,6 @@ ModifierTypeInfo modifierType_Hook = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ nullptr,

@@ -2182,6 +2182,7 @@ static void free_data(ModifierData *md)
 
   MEM_SAFE_DELETE(nmd->bake_directory);
   MEM_delete(nmd->runtime);
+  MEM_delete(nmd);
 }
 
 static void required_data_mask(ModifierData * /*md*/, CustomData_MeshMasks *r_cddata_masks)
@@ -2207,6 +2208,7 @@ ModifierTypeInfo modifierType_Nodes = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -2216,7 +2218,6 @@ ModifierTypeInfo modifierType_Nodes = {
     /*modify_geometry_set*/ modify_geometry_set,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

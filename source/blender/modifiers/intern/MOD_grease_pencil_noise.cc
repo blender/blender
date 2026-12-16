@@ -45,6 +45,7 @@ static void free_data(ModifierData *md)
   GreasePencilNoiseModifierData *mmd = reinterpret_cast<GreasePencilNoiseModifierData *>(md);
 
   modifier::greasepencil::free_influence_data(&mmd->influence);
+  MEM_delete(mmd);
 }
 
 static ModifierData *copy_data(const ModifierData *md, const int flag)
@@ -339,6 +340,7 @@ ModifierTypeInfo modifierType_GreasePencilNoise = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -348,7 +350,6 @@ ModifierTypeInfo modifierType_GreasePencilNoise = {
     /*modify_geometry_set*/ modify_geometry_set,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ depends_on_time,

@@ -408,6 +408,7 @@ ModifierTypeInfo modifierType_Displace = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<DisplaceModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<DisplaceModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -417,7 +418,6 @@ ModifierTypeInfo modifierType_Displace = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

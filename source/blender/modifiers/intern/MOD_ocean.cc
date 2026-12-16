@@ -81,17 +81,14 @@ static ModifierData *new_data()
 
 static void free_data(ModifierData *md)
 {
+  OceanModifierData *omd = reinterpret_cast<OceanModifierData *>(md);
 #ifdef WITH_OCEANSIM
-  OceanModifierData *omd = (OceanModifierData *)md;
-
   BKE_ocean_free(omd->ocean);
   if (omd->oceancache) {
     BKE_ocean_free_cache(omd->oceancache);
   }
-#else  /* WITH_OCEANSIM */
-  /* unused */
-  (void)md;
 #endif /* WITH_OCEANSIM */
+  MEM_delete(omd);
 }
 
 static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
@@ -670,6 +667,7 @@ ModifierTypeInfo modifierType_Ocean = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
     /*deform_verts*/ nullptr,
 
     /*deform_matrices*/ nullptr,
@@ -679,7 +677,6 @@ ModifierTypeInfo modifierType_Ocean = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

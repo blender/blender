@@ -58,6 +58,7 @@ static void free_data(ModifierData *md)
   auto *mmd = reinterpret_cast<GreasePencilHookModifierData *>(md);
 
   modifier::greasepencil::free_influence_data(&mmd->influence);
+  MEM_delete(mmd);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -334,6 +335,7 @@ ModifierTypeInfo modifierType_GreasePencilHook = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -343,7 +345,6 @@ ModifierTypeInfo modifierType_GreasePencilHook = {
     /*modify_geometry_set*/ modify_geometry_set,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ nullptr,

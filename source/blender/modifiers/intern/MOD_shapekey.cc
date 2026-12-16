@@ -118,6 +118,7 @@ ModifierTypeInfo modifierType_ShapeKey = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<ShapeKeyModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<ShapeKeyModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ deform_matrices,
@@ -127,7 +128,6 @@ ModifierTypeInfo modifierType_ShapeKey = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

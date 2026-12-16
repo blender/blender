@@ -49,7 +49,7 @@ static ModifierData *copy_data(const ModifierData *md, const int /*flag*/)
   return &collmd->modifier;
 }
 
-static void free_data(ModifierData *md)
+static void free_collision_data(ModifierData *md)
 {
   CollisionModifierData *collmd = reinterpret_cast<CollisionModifierData *>(md);
 
@@ -74,6 +74,12 @@ static void free_data(ModifierData *md)
   }
 }
 
+static void free_data(ModifierData *md)
+{
+  free_collision_data(md);
+  MEM_delete(reinterpret_cast<CollisionModifierData *>(md));
+}
+
 static bool depends_on_time(Scene * /*scene*/, ModifierData * /*md*/)
 {
   return true;
@@ -93,7 +99,7 @@ static void deform_verts(ModifierData *md,
       printf("CollisionModifier: collision settings are missing!\n");
     }
 
-    free_data(md);
+    free_collision_data(md);
     return;
   }
 
@@ -113,17 +119,17 @@ static void deform_verts(ModifierData *md,
     mvert_num = mesh->verts_num;
 
     if (current_time < collmd->time_xnew) {
-      free_data(reinterpret_cast<ModifierData *>(collmd));
+      free_collision_data(reinterpret_cast<ModifierData *>(collmd));
     }
     else if (current_time == collmd->time_xnew) {
       if (mvert_num != collmd->mvert_num) {
-        free_data(reinterpret_cast<ModifierData *>(collmd));
+        free_collision_data(reinterpret_cast<ModifierData *>(collmd));
       }
     }
 
     /* check if mesh has changed */
     if (collmd->x && (mvert_num != collmd->mvert_num)) {
-      free_data(reinterpret_cast<ModifierData *>(collmd));
+      free_collision_data(reinterpret_cast<ModifierData *>(collmd));
     }
 
     if (collmd->time_xnew == -1000) { /* first time */
@@ -221,7 +227,7 @@ static void deform_verts(ModifierData *md,
       collmd->time_xnew = current_time;
     }
     else if (mvert_num != collmd->mvert_num) {
-      free_data(reinterpret_cast<ModifierData *>(collmd));
+      free_collision_data(reinterpret_cast<ModifierData *>(collmd));
     }
   }
 }
@@ -287,6 +293,7 @@ ModifierTypeInfo modifierType_Collision = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -296,7 +303,6 @@ ModifierTypeInfo modifierType_Collision = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

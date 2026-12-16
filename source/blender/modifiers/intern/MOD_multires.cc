@@ -74,6 +74,7 @@ static void free_data(ModifierData *md)
 {
   MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(md);
   free_runtime_data(mmd->modifier.runtime);
+  MEM_delete(mmd);
 }
 
 static MultiresRuntimeData *multires_ensure_runtime(MultiresModifierData *mmd)
@@ -450,6 +451,7 @@ ModifierTypeInfo modifierType_Multires = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<MultiresModifierData>,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ deform_matrices,
@@ -459,7 +461,6 @@ ModifierTypeInfo modifierType_Multires = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,

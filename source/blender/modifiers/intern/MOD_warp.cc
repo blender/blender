@@ -107,6 +107,7 @@ static void free_data(ModifierData *md)
 {
   WarpModifierData *wmd = reinterpret_cast<WarpModifierData *>(md);
   BKE_curvemapping_free(wmd->curfalloff);
+  MEM_delete(wmd);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -478,6 +479,7 @@ ModifierTypeInfo modifierType_Warp = {
     /*icon*/ ICON_MOD_WARP,
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -487,7 +489,6 @@ ModifierTypeInfo modifierType_Warp = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

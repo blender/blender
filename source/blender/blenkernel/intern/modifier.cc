@@ -190,9 +190,6 @@ void BKE_modifier_free_ex(ModifierData *md, const int flag)
     }
   }
 
-  if (mti->free_data) {
-    mti->free_data(md);
-  }
   if (md->error) {
     MEM_delete(md->error);
   }
@@ -200,7 +197,7 @@ void BKE_modifier_free_ex(ModifierData *md, const int flag)
     IDP_FreeProperty_ex(md->system_properties, false);
   }
 
-  MEM_delete(md);
+  mti->free_data(md);
 }
 
 void BKE_modifier_free(ModifierData *md)

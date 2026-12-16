@@ -99,6 +99,7 @@ ModifierTypeInfo modifierType_Softbody = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<SoftbodyModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<SoftbodyModifierData>,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,
@@ -108,7 +109,6 @@ ModifierTypeInfo modifierType_Softbody = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ depends_on_time,

@@ -702,6 +702,7 @@ ModifierTypeInfo modifierType_Boolean = {
 
     /*new_data*/ new_data,
     /*copy_data*/ BKE_modifier_copy_data_default<BooleanModifierData>,
+    /*free_data*/ BKE_modifier_free_data_default<BooleanModifierData>,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -711,7 +712,6 @@ ModifierTypeInfo modifierType_Boolean = {
     /*modify_geometry_set*/ nullptr,
 
     /*required_data_mask*/ required_data_mask,
-    /*free_data*/ nullptr,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ update_depsgraph,
     /*depends_on_time*/ nullptr,

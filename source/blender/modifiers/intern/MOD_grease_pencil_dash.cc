@@ -72,6 +72,7 @@ static void free_data(ModifierData *md)
   modifier::greasepencil::free_influence_data(&dmd->influence);
 
   MEM_SAFE_DELETE(dmd->segments_array);
+  MEM_delete(dmd);
 }
 
 static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void *user_data)
@@ -527,6 +528,7 @@ ModifierTypeInfo modifierType_GreasePencilDash = {
 
     /*new_data*/ new_data,
     /*copy_data*/ copy_data,
+    /*free_data*/ free_data,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,
@@ -536,7 +538,6 @@ ModifierTypeInfo modifierType_GreasePencilDash = {
     /*modify_geometry_set*/ modify_geometry_set,
 
     /*required_data_mask*/ nullptr,
-    /*free_data*/ free_data,
     /*is_disabled*/ is_disabled,
     /*update_depsgraph*/ nullptr,
     /*depends_on_time*/ nullptr,
