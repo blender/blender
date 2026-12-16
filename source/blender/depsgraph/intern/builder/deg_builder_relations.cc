@@ -3537,6 +3537,10 @@ void DepsgraphRelationBuilder::build_movieclip(MovieClip *clip)
   build_idproperties(clip->id.system_properties);
   build_animdata(&clip->id);
   build_parameters(&clip->id);
+
+  TimeSourceKey time_src_key;
+  OperationKey eval_key(&clip->id, NodeType::PARAMETERS, OperationCode::MOVIECLIP_EVAL);
+  add_relation(time_src_key, eval_key, "TimeSrc -> Movie Clip Eval");
 }
 
 void DepsgraphRelationBuilder::build_lightprobe(LightProbe *probe)
