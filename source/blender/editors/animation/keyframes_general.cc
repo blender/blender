@@ -219,7 +219,7 @@ void clean_fcurve(FCurve *fcu,
 
 bool delete_non_contributing_fcurves(ID &animated_id, FCurve &fcu)
 {
-  if (fcu.totvert > 1) {
+  if (!fcu.bezt || fcu.totvert != 1) {
     return false;
   }
   float default_value = 0.0f;

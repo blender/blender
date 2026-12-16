@@ -1336,12 +1336,16 @@ static bool duplicate_action_keys(bContext &C)
     if (!arena.has_value() || !arena->root()) {
       return false;
     }
+    Set<void *> visited_data;
     /* Not passing VISIBLE here. Any key selection will be shown on summary channels. */
     const ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE |
                                         ChannelVisitRule::DATACHANNEL;
-    foreach_channel(*arena->root(), visit_rule, [&changed](AnimationChannel &channel) {
+    foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
       BLI_assert(channel.type() == AnimationChannelType::DATA);
       DataChannel &data_channel = static_cast<DataChannel &>(channel);
+      if (!visited_data.add(data_channel.source().data)) {
+        return;
+      }
       switch (data_channel.data_type()) {
         case DataChannelType::FCURVE:
         case DataChannelType::DRIVER: {
@@ -1645,10 +1649,9 @@ static void clean_action_keys(bContext &C, const float thresh, const bool clean_
     if (!arena.has_value() || !arena->root()) {
       return;
     }
-    ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE | ChannelVisitRule::DATACHANNEL |
-                                  ChannelVisitRule::VISIBLE;
+    ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE | ChannelVisitRule::DATACHANNEL;
     if (clean_chan) {
-      visit_rule |= ChannelVisitRule::SELECTED;
+      visit_rule |= ChannelVisitRule::SELECTED | ChannelVisitRule::VISIBLE;
     }
     Vector<std::pair<ID *, FCurve *>> fcurves_to_remove;
     foreach_channel(*arena->root(), visit_rule, [&](AnimationChannel &channel) {
@@ -1659,6 +1662,8 @@ static void clean_action_keys(bContext &C, const float thresh, const bool clean_
       }
       FCurve *fcurve = data_channel.source().data_as<FCurve>();
       clean_fcurve(fcurve, thresh, clean_chan, only_selected_keys);
+      tag_id_for_update(channel);
+      BKE_fcurve_handles_recalc(*fcurve);
       ID *id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
       if (clean_chan && id) {
         fcurves_to_remove.append({id, fcurve});
