@@ -212,24 +212,6 @@ ImBuf *BKE_image_acquire_ibuf_gpu(Image *ima,
                                   bool *r_load_failed = nullptr,
                                   bool cached_only = false);
 
-/**
- * Return image buffer for given image, user, pass, and view.
- * Is thread-safe, so another thread can be changing image while this function is executed.
- *
- * If the image is single-layer then the pass name is completely ignored.
- *
- * If the image is multi-layer then this function does all needed internal configurations to read
- * the pass. There is no need to acquire a temporary ImBuf prior to this call (which is what some
- * legacy code had to do to ensure proper type and RenderResult).
- *
- * References the result, #BKE_image_release_ibuf should be used to de-reference.
- */
-ImBuf *BKE_image_acquire_multilayer_view_ibuf(const RenderData &render_data,
-                                              Image &image,
-                                              const ImageUser &image_user,
-                                              const char *pass_name,
-                                              const char *view_name);
-
 void BKE_image_release_ibuf(Image *ima, ImBuf *ibuf, void *lock);
 
 /**
