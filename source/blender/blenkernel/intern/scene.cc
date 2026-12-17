@@ -313,7 +313,6 @@ static void scene_copy_data(Main *bmain,
 
   scene_dst->ed = nullptr;
   scene_dst->depsgraph_hash = nullptr;
-  scene_dst->fps_info = nullptr;
 
   /* Master Collection */
   if (scene_src->master_collection) {
@@ -438,8 +437,6 @@ static void scene_free_data(ID *id)
   scene->toolsettings = nullptr;
 
   BKE_scene_free_depsgraph_hash(scene);
-
-  MEM_SAFE_DELETE_VOID(scene->fps_info);
 
   BKE_sound_destroy_scene(scene);
 
@@ -1417,7 +1414,6 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   }
 
   sce->depsgraph_hash = nullptr;
-  sce->fps_info = nullptr;
 
   sce->customdata_mask = CustomData_MeshMasks{};
   sce->customdata_mask_modal = CustomData_MeshMasks{};

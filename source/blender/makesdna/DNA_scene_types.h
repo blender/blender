@@ -2961,9 +2961,6 @@ struct Scene {
   /** First is the [scene, translate, rotate, scale]. */
   TransformOrientationSlot orientation_slots[4];
 
-  /** (runtime) info/cache used for presenting playback frame-rate info to the user. */
-  void *fps_info = nullptr;
-
   /** None of the dependency graph vars is mean to be saved. */
   SceneDepsgraphsMap *depsgraph_hash = nullptr;
 
@@ -3035,7 +3032,6 @@ struct Scene {
 
   /** Pointer to the Scene-level active dynamic override ID. */
   DynamicOverride *dynamic_override = nullptr;
-  void *_pad4 = nullptr;
 
   bke::SceneRuntime *runtime = nullptr;
 

@@ -16,6 +16,7 @@
 #include "BKE_compositor.hh"
 #include "BKE_sound_types.hh"
 
+#include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
 #include "BLI_mutex.hh"
 #include "BLI_set.hh"
@@ -122,6 +123,29 @@ struct SceneAudioRuntime {
   std::weak_ptr<SoundAnimationUse> animation_use;
 };
 
+/**
+ * Ring buffer of recent frame timestamps, used to display the playback frame-rate.
+ * FPS is `(samples - 1) / (newest - oldest)`, see #ED_scene_fps_average_calc.
+ *
+ * \note Stores timestamps rather than per-sample rates on purpose: averaging `1/interval`
+ * is biased by short intervals and spikes during uneven timer cadence.
+ */
+struct SceneFrameRateInfo {
+  /** When the target FPS is not a whole number. */
+  bool fps_target_is_fractional = false;
+
+  /** The target FPS, use to reset on change. */
+  float fps_target = 0.0f;
+  /** Final result, ignore when -1.0. */
+  float fps_average = -1.0f;
+
+  int times_index = 0;
+  /** Number of `times` set, never exceeds `times.size()`. */
+  int times_num_set = 0;
+
+  Array<double, 8> times;
+};
+
 class SceneRuntime : NonCopyable, NonMovable {
  public:
   CompositorRuntime compositor;
@@ -133,6 +157,9 @@ class SceneRuntime : NonCopyable, NonMovable {
   /* Images shown in Render Viewer editor, runtime only and not in Main. */
   Image *render_image = nullptr;
   Image *viewer_image = nullptr;
+
+  /** Info used for presenting playback frame-rate info to the user. */
+  std::unique_ptr<SceneFrameRateInfo> fps_info;
 
   ~SceneRuntime();
 };
