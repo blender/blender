@@ -2553,13 +2553,11 @@ Self &rna::PropertyMixin<Self, Owner>::description(const char *description)
   return self();
 }
 
-#ifndef RNA_RUNTIME
 template<typename Self, typename Owner>
 Self &rna::PropertyMixin<Self, Owner>::deprecated(const char *note,
                                                   const short version,
                                                   const short removal_version)
 {
-  StructRNA *srna = DefRNA.laststruct;
   BLI_assert(prop()->deprecated == nullptr);
   BLI_assert(note != nullptr);
   BLI_assert(version > 0);
@@ -2576,20 +2574,24 @@ Self &rna::PropertyMixin<Self, Owner>::deprecated(const char *note,
     fprintf(stderr,
             "\nWARNING: \"%s.%s\" deprecation starting at %d.%d marks this property to be removed "
             "in the current Blender version!\n\n",
-            srna->identifier.c_str(),
+            self().owner_ ? self().owner_->identifier.c_str() : "(unknown)",
             prop()->identifier.c_str(),
             version / 100,
             version % 100);
   }
 
+#ifndef RNA_RUNTIME
   DeprecatedRNA *deprecated = static_cast<DeprecatedRNA *>(rna_calloc(sizeof(DeprecatedRNA)));
+#else
+  /* Freed in #RNA_def_property_free_pointers. */
+  DeprecatedRNA *deprecated = MEM_new<DeprecatedRNA>(__func__);
+#endif
   deprecated->note = note;
   deprecated->version = version;
   deprecated->removal_version = removal_version;
   prop()->deprecated = deprecated;
   return self();
 }
-#endif
 
 template<typename Self>
 Self &rna::StructPropertyMixin<Self>::icon(const int icon, const int consecutive)
@@ -5226,6 +5228,11 @@ void RNA_def_property_free_pointers_set_py_data_callback(
 
 void RNA_def_property_free_pointers(PropertyRNA *prop)
 {
+  if (prop->flag_internal & PROP_INTERN_RUNTIME) {
+    /* Allocated by #PropertyMixin::deprecated at runtime, otherwise statically generated. */
+    MEM_SAFE_DELETE(prop->deprecated);
+  }
+
   if (prop->flag_internal & PROP_INTERN_FREE_POINTERS) {
     if (g_py_data_clear_fn) {
       g_py_data_clear_fn(prop);
@@ -5239,9 +5246,6 @@ void RNA_def_property_free_pointers(PropertyRNA *prop)
     }
     if (prop->py_data) {
       MEM_delete_void(prop->py_data);
-    }
-    if (prop->deprecated) {
-      MEM_delete(prop->deprecated);
     }
 
     switch (prop->type) {

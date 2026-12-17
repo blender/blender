@@ -334,11 +334,8 @@ void WM_OT_stl_import(wmOperatorType *ot)
 
   srna.add_bool("use_mesh_validate")
       .label("Validate Mesh")
-      .description(
-          "Deprecated, will be removed in 6.0. Has no effect, imported meshes are always valid")
-      .default_value(true)
-      .hidden()
-      .skip_save();
+      .deprecated("Has no effect, imported meshes are always valid", 504, 600)
+      .default_value(true);
 
   /* Only show `.stl` files by default. */
   srna.add_string("filter_glob").label("Extension Filter").default_value("*.stl").hidden();

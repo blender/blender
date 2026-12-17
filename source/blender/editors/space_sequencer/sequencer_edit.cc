@@ -2093,7 +2093,7 @@ void SEQUENCER_OT_split(wmOperatorType *ot)
   srna.add_bool("only_selected").label("Only Selected").description("Only split selected strips");
   srna.add_bool("ignore_selection")
       .label("Ignore Selection")
-      .description("Deprecated, will be removed in 6.0. Use only_selected instead")
+      .deprecated("Use \"only_selected\" instead", 504, 600)
       .hidden()
       .skip_save();
 
@@ -2370,7 +2370,7 @@ void SEQUENCER_OT_box_blade(wmOperatorType *ot)
   srna.add_bool("only_selected").label("Only Selected").description("Only split selected strips");
   srna.add_bool("ignore_selection")
       .label("Ignore Selection")
-      .description("Deprecated, will be removed in 6.0. Use only_selected instead")
+      .deprecated("Use \"only_selected\" instead", 504, 600)
       .hidden()
       .skip_save();
   srna.add_bool("ignore_connections")
