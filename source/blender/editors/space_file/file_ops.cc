@@ -1127,10 +1127,7 @@ static wmOperatorStatus bookmark_select_exec(bContext *C, wmOperator *op)
   if (params == nullptr) [[unlikely]] {
     return OPERATOR_CANCELLED;
   }
-  char entry[256];
-
-  RNA_property_string_get(op->ptr, prop, entry);
-  STRNCPY(params->dir, entry);
+  RNA_property_string_get(op->ptr, prop, params->dir);
   BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
   BLI_path_normalize_dir(params->dir);
   ED_file_change_dir(C);
