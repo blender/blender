@@ -1080,7 +1080,7 @@ void ED_image_undosys_type(UndoType *ut)
    * current code. */
   ut->flags = UNDOTYPE_FLAG_DECODE_ACTIVE_STEP;
 
-  ut->step_size = sizeof(ImageUndoStep);
+  ut->set_step_type<ImageUndoStep>();
 }
 
 /** \} */

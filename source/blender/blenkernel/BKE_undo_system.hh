@@ -7,6 +7,11 @@
  * \ingroup bke
  */
 
+#include <cstddef>
+#include <type_traits>
+
+#include "MEM_guardedalloc.h"
+
 #include "BLI_enum_flags.hh"
 #include "BLI_function_ref.hh"
 #include "BLI_path_utils.hh"
@@ -117,7 +122,7 @@ struct UndoStep {
   bool use_old_bmain_data;
   /** For use by undo systems that accumulate changes (mesh-sculpt & image-painting). */
   bool is_applied;
-  /* Over alloc 'type->struct_size'. */
+  /* Embedded at the start of the type specific step struct, see #UndoType::set_step_type. */
 };
 
 enum eUndoStepDir {
@@ -167,6 +172,8 @@ struct UndoType {
   void (*step_decode)(bContext *C, Main *bmain, UndoStep *us, eUndoStepDir dir, bool is_final);
 
   /**
+   * Optional, free data owned by the step that its destructor doesn't handle.
+   *
    * \note When freeing all steps,
    * free from the last since #BKE_UNDOSYS_TYPE_MEMFILE
    * will merge with the next undo type in the list.
@@ -192,11 +199,19 @@ struct UndoType {
   /** Information for the generic undo system to refine handling of this specific undo type. */
   uint flags;
 
-  /**
-   * The size of the undo struct 'inherited' from #UndoStep for that specific type. Used for
-   * generic allocation in BKE's `undo_system.cc`.
-   */
-  size_t step_size;
+  /** Allocate a step of this type, see #set_step_type. */
+  UndoStep *(*step_new)();
+  /** Destruct and free a step allocated by #step_new, after #step_free has been called. */
+  void (*step_delete)(UndoStep *us);
+
+  /** Set callbacks that allocate and free steps of type #StepT. */
+  template<typename StepT> void set_step_type()
+  {
+    static_assert(std::is_same_v<decltype(StepT::step), UndoStep>);
+    static_assert(offsetof(StepT, step) == 0);
+    this->step_new = []() -> UndoStep * { return &MEM_new<StepT>("UndoStep")->step; };
+    this->step_delete = [](UndoStep *us) { MEM_delete(reinterpret_cast<StepT *>(us)); };
+  }
 };
 
 /** #UndoType.flag bit-flags. */

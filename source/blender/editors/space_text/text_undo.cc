@@ -238,7 +238,7 @@ void ED_text_undosys_type(UndoType *ut)
 
   ut->flags = UNDOTYPE_FLAG_NEED_CONTEXT_FOR_ENCODE | UNDOTYPE_FLAG_DECODE_ACTIVE_STEP;
 
-  ut->step_size = sizeof(TextUndoStep);
+  ut->set_step_type<TextUndoStep>();
 }
 
 /** \} */

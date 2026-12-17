@@ -153,7 +153,7 @@ void ED_paintcurve_undosys_type(UndoType *ut)
 
   ut->flags = 0;
 
-  ut->step_size = sizeof(PaintCurveUndoStep);
+  ut->set_step_type<PaintCurveUndoStep>();
 }
 
 /** \} */

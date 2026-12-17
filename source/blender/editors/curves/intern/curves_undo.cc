@@ -58,7 +58,7 @@ static bool step_encode(bContext *C, Main *bmain, UndoStep *us_p)
   Vector<Object *> objects = ED_undo_editmode_objects_from_view_layer(*bmain, scene, view_layer);
 
   us->scene_ref.ptr = scene;
-  new (&us->objects) Array<StepObject>(objects.size());
+  us->objects.reinitialize(objects.size());
 
   threading::parallel_for(us->objects.index_range(), 8, [&](const IndexRange range) {
     for (const int i : range) {
@@ -110,12 +110,6 @@ static void step_decode(
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, nullptr);
 }
 
-static void step_free(UndoStep *us_p)
-{
-  CurvesUndoStep *us = reinterpret_cast<CurvesUndoStep *>(us_p);
-  us->objects.~Array();
-}
-
 static void foreach_ID_ref(UndoStep *us_p,
                            UndoTypeForEachIDRefFn foreach_ID_ref_fn,
                            void *user_data)
@@ -140,13 +134,12 @@ void undosys_type_register(UndoType *ut)
   ut->poll = editable_curves_in_edit_mode_poll;
   ut->step_encode = undo::step_encode;
   ut->step_decode = undo::step_decode;
-  ut->step_free = undo::step_free;
 
   ut->step_foreach_ID_ref = undo::foreach_ID_ref;
 
   ut->flags = UNDOTYPE_FLAG_NEED_CONTEXT_FOR_ENCODE | UNDOTYPE_FLAG_ENCODE_PRE_MEMFILE_SUPPORTED;
 
-  ut->step_size = sizeof(undo::CurvesUndoStep);
+  ut->set_step_type<undo::CurvesUndoStep>();
 }
 
 }  // namespace ed::curves

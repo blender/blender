@@ -313,7 +313,7 @@ void ED_memfile_undosys_type(UndoType *ut)
 
   ut->flags = 0;
 
-  ut->step_size = sizeof(MemFileUndoStep);
+  ut->set_step_type<MemFileUndoStep>();
 }
 
 /** \} */

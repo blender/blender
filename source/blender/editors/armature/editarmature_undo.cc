@@ -323,7 +323,7 @@ void ED_armature_undosys_type(UndoType *ut)
 
   ut->flags = UNDOTYPE_FLAG_NEED_CONTEXT_FOR_ENCODE | UNDOTYPE_FLAG_ENCODE_PRE_MEMFILE_SUPPORTED;
 
-  ut->step_size = sizeof(ArmatureUndoStep);
+  ut->set_step_type<ArmatureUndoStep>();
 }
 
 /** \} */
