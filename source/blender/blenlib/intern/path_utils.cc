@@ -1438,6 +1438,8 @@ const char *BLI_getenv(const char *env)
   if (env_16) {
     /* Skip zero for both empty strings and when the environment variable isn't found. */
     if (GetEnvironmentVariableW(env_16, buffer, ARRAY_SIZE(buffer))) {
+      /* NOTE: unpaired UTF16 surrogates are encoded as-is (as Python's `surrogatepass` does),
+       * so the result may not be valid UTF8. */
       char *res_utf8 = alloc_utf_8_from_16(buffer, 0);
       /* Make sure the result is valid, and will fit into our temporary storage buffer. */
       if (res_utf8) {
