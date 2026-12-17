@@ -460,48 +460,17 @@ ccl_device_forceinline void kernel_embree_filter_occluded_local_func_impl(
   }
 
   LocalIntersection *local_isect = ctx->local_isect;
-  int hit_idx = 0;
-
-  if (ctx->lcg_state) {
-    /* See triangle_intersect_subsurface() for the native equivalent. */
-    for (int i = min((int)ctx->max_hits, local_isect->num_hits) - 1; i >= 0; --i) {
-      if (local_isect->hits[i].t == ray->tfar) {
-        /* This tells Embree to continue tracing. */
-        *args->valid = 0;
-        return;
-      }
-    }
-
-    local_isect->num_hits++;
-
-    if (local_isect->num_hits <= ctx->max_hits) {
-      hit_idx = local_isect->num_hits - 1;
-    }
-    else {
-      /* reservoir sampling: if we are at the maximum number of
-       * hits, randomly replace element or skip it */
-      hit_idx = lcg_step_uint(ctx->lcg_state) % local_isect->num_hits;
-
-      if (hit_idx >= ctx->max_hits) {
-        /* This tells Embree to continue tracing. */
-        *args->valid = 0;
-        return;
-      }
-    }
-  }
-  else {
-    /* Record closest intersection only. */
-    if (local_isect->num_hits && current_isect.t > local_isect->hits[0].t) {
-      *args->valid = 0;
-      return;
-    }
-
-    local_isect->num_hits = 1;
+  const int hit_index = local_intersect_get_record_index(
+      local_isect, ray->tfar, ctx->lcg_state, ctx->max_hits);
+  if (hit_index == -1) {
+    *args->valid = 0;
+    return;
   }
 
-  /* record intersection */
-  local_isect->hits[hit_idx] = current_isect;
-  local_isect->Ng[hit_idx] = normalize(make_float3(hit->Ng_x, hit->Ng_y, hit->Ng_z));
+  /* Record intersection and geometric normal. */
+  local_isect->hits[hit_index] = current_isect;
+  local_isect->Ng[hit_index] = normalize(make_float3(hit->Ng_x, hit->Ng_y, hit->Ng_z));
+
   /* This tells Embree to continue tracing. */
   *args->valid = 0;
 }
