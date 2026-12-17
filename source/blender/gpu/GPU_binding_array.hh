@@ -41,7 +41,7 @@ class BufferBindingArray {
  protected:
   Vector<Buffer> buffers_;
   const char *debug_name_;
-  bool needs_update_ = false;
+  bool needs_update_ = true;
 
   BufferBindingArray(size_t size, const char *name);
 

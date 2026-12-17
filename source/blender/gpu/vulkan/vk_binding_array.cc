@@ -51,6 +51,16 @@ void VKBufferBindingArray::bind(int slot)
 
     needs_update_ = false;
   }
+#ifndef NDEBUG
+  else {
+    /* Reallocating buffers invalidates their device addresses.
+     * Buffers shouldn't be resized after calling `BufferBindingArray::set`.
+     * Note that, in practice, draw_cache buffers are never modified after creation. */
+    for (int64_t i : buffers_.index_range()) {
+      BLI_assert(bdas[i] == buffer_info_get(buffers_[i]).device_address);
+    }
+  }
+#endif
 
   VKContext &context = *VKContext::get();
   context.state_manager_get().buffer_binding_array_bind(*this, slot);
