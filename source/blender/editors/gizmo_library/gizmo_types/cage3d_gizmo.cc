@@ -593,7 +593,7 @@ static wmOperatorStatus gizmo_cage3d_modal(bContext *C,
 
 static void gizmo_cage3d_property_update(wmGizmo *gz, wmGizmoProperty *gz_prop)
 {
-  if (STREQ(gz_prop->type->idname, "matrix")) {
+  if (gz_prop->type->idname == "matrix") {
     if (WM_gizmo_target_property_array_length(gz, gz_prop) == 16) {
       WM_gizmo_target_property_float_get_array(gz, gz_prop, &gz->matrix_offset[0][0]);
     }

@@ -344,16 +344,15 @@ struct wmGizmoProperty {
 };
 
 struct wmGizmoPropertyType {
-  wmGizmoPropertyType *next, *prev;
+  wmGizmoPropertyType *next = nullptr;
+  wmGizmoPropertyType *prev = nullptr;
+  std::string idname;
   /** #PropertyType, typically #PROP_FLOAT. */
-  int data_type;
-  int array_length;
+  int data_type = 0;
+  int array_length = 0;
 
   /** Index within #wmGizmoType. */
-  int index_in_type;
-
-  /** Over allocate. */
-  char idname[0];
+  int index_in_type = 0;
 };
 
 /**

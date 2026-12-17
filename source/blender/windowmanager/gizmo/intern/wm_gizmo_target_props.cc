@@ -32,10 +32,10 @@ namespace blender {
 
 wmGizmoProperty *WM_gizmo_target_property_find(wmGizmo *gz, const char *idname)
 {
-  int index = BLI_findstringindex(
-      &gz->type->target_property_defs, idname, offsetof(wmGizmoPropertyType, idname));
-  if (index != -1) {
-    return &gz->target_properties[index];
+  for (const auto [index, gz_type] : gz->type->target_property_defs.enumerate()) {
+    if (gz_type.idname == idname) {
+      return &gz->target_properties[index];
+    }
   }
   return nullptr;
 }
@@ -249,8 +249,12 @@ int WM_gizmo_target_property_array_length(const wmGizmo * /*gz*/, wmGizmoPropert
 const wmGizmoPropertyType *WM_gizmotype_target_property_find(const wmGizmoType *gzt,
                                                              const char *idname)
 {
-  return static_cast<const wmGizmoPropertyType *>(
-      BLI_findstring(&gzt->target_property_defs, idname, offsetof(wmGizmoPropertyType, idname)));
+  for (const wmGizmoPropertyType &prop_type : gzt->target_property_defs) {
+    if (prop_type.idname == idname) {
+      return &prop_type;
+    }
+  }
+  return nullptr;
 }
 
 void WM_gizmotype_target_property_def(wmGizmoType *gzt,
@@ -261,10 +265,8 @@ void WM_gizmotype_target_property_def(wmGizmoType *gzt,
 
   BLI_assert(WM_gizmotype_target_property_find(gzt, idname) == nullptr);
 
-  const uint idname_size = strlen(idname) + 1;
-  wmGizmoPropertyType *gz_prop_type = static_cast<wmGizmoPropertyType *>(
-      MEM_new_zeroed(sizeof(wmGizmoPropertyType) + idname_size, __func__));
-  memcpy(gz_prop_type->idname, idname, idname_size);
+  wmGizmoPropertyType *gz_prop_type = MEM_new<wmGizmoPropertyType>(__func__);
+  gz_prop_type->idname = idname;
   gz_prop_type->data_type = data_type;
   gz_prop_type->array_length = array_length;
   gz_prop_type->index_in_type = gzt->target_property_defs_len;
