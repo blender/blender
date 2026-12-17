@@ -161,9 +161,61 @@ struct Interval {
   uint64_t hi;
 };
 
+/** Indices of the non-empty intervals, sorted by start. */
+Vector<int64_t> sorted_non_empty(const Span<Interval> intervals)
+{
+  Vector<int64_t> indices;
+  indices.reserve(intervals.size());
+  for (const int64_t i : intervals.index_range()) {
+    if (intervals[i].lo < intervals[i].hi) {
+      indices.append(i);
+    }
+  }
+  std::sort(indices.begin(), indices.end(), [&](const int64_t a, const int64_t b) {
+    return intervals[a].lo < intervals[b].lo;
+  });
+  return indices;
+}
+
+void log_overlap(const char *function_name, const int64_t i, const int64_t j, const char *buffer)
+{
+  CLOG_ERROR(&LOG,
+             "%s: ranges %lld and %lld overlap in the %s buffer (caller must split the "
+             "copy_sub batches)",
+             function_name,
+             (long long)i,
+             (long long)j,
+             buffer);
+}
+
 /**
- * Shared pairwise overlap check for the vertbuf and indexbuf validators. The intervals are
- * computed in bytes by the callers.
+ * Sweep over intervals sorted by start: an interval overlaps an earlier one when it starts before
+ * the furthest end seen so far. Avoids comparing all pairs, as callers can pass many ranges.
+ */
+bool validate_no_overlap(const Span<Interval> intervals,
+                         const Span<int64_t> sorted,
+                         const char *function_name,
+                         const char *buffer)
+{
+  if (sorted.is_empty()) {
+    return true;
+  }
+  int64_t max_hi_index = sorted.first();
+  for (const int64_t index : sorted.drop_front(1)) {
+    if (intervals[index].lo < intervals[max_hi_index].hi) {
+      log_overlap(function_name, max_hi_index, index, buffer);
+      return false;
+    }
+    if (intervals[index].hi > intervals[max_hi_index].hi) {
+      max_hi_index = index;
+    }
+  }
+  return true;
+}
+
+/**
+ * Shared overlap check for the vertbuf and indexbuf validators. The intervals are computed in
+ * bytes by the callers.
  *
  * Only the destination ranges decide whether the copy has a defined result between two
  * different buffers: two copies writing the same bytes race, while reading the same source
@@ -178,54 +230,35 @@ bool validate_intervals(Span<Interval> src_intervals,
                         bool same_buffer,
                         const char *function_name)
 {
-  const auto intervals_overlap = [](const Interval &a, const Interval &b) {
-    return std::max(a.lo, b.lo) < std::min(a.hi, b.hi);
-  };
-  const int range_len = src_intervals.size();
-  const int dst_range_len = dst_intervals.size();
-  for (const int i : IndexRange(dst_range_len)) {
-    for (const int j : IndexRange::from_begin_end(i + 1, dst_range_len)) {
-      if (intervals_overlap(dst_intervals[i], dst_intervals[j])) {
-        CLOG_ERROR(&LOG,
-                   "%s: ranges %d and %d overlap in the %s buffer (caller must split the "
-                   "copy_sub batches)",
-                   function_name,
-                   i,
-                   j,
-                   "destination");
-        return false;
-      }
-    }
+  const Vector<int64_t> dst_sorted = sorted_non_empty(dst_intervals);
+  if (!validate_no_overlap(dst_intervals, dst_sorted, function_name, "destination")) {
+    return false;
   }
-  if (same_buffer) {
-    for (const int i : IndexRange(range_len)) {
-      for (const int j : IndexRange::from_begin_end(i + 1, range_len)) {
-        if (intervals_overlap(src_intervals[i], src_intervals[j])) {
-          CLOG_ERROR(&LOG,
-                     "%s: ranges %d and %d overlap in the %s buffer (caller must split the "
-                     "copy_sub batches)",
-                     function_name,
-                     i,
-                     j,
-                     "source");
-          return false;
-        }
-      }
+  if (!same_buffer) {
+    return true;
+  }
+
+  const Vector<int64_t> src_sorted = sorted_non_empty(src_intervals);
+  if (!validate_no_overlap(src_intervals, src_sorted, function_name, "source")) {
+    return false;
+  }
+
+  /* Neither list overlaps itself, so both are also sorted by end. Walk them together, always
+   * advancing the interval that ends first. */
+  int64_t i = 0;
+  int64_t j = 0;
+  while (i < src_sorted.size() && j < dst_sorted.size()) {
+    const Interval &src = src_intervals[src_sorted[i]];
+    const Interval &dst = dst_intervals[dst_sorted[j]];
+    if (std::max(src.lo, dst.lo) < std::min(src.hi, dst.hi)) {
+      log_overlap(function_name, src_sorted[i], dst_sorted[j], "source/destination");
+      return false;
     }
-    /* Not symmetric: compare every source against every destination. */
-    for (const int i : IndexRange(range_len)) {
-      for (const int j : IndexRange(range_len)) {
-        if (intervals_overlap(src_intervals[i], dst_intervals[j])) {
-          CLOG_ERROR(&LOG,
-                     "%s: ranges %d and %d overlap in the %s buffer (caller must split the "
-                     "copy_sub batches)",
-                     function_name,
-                     i,
-                     j,
-                     "source/destination");
-          return false;
-        }
-      }
+    if (src.hi <= dst.hi) {
+      i++;
+    }
+    else {
+      j++;
     }
   }
   return true;
