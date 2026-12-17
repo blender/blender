@@ -131,17 +131,19 @@ void VKDescriptorSetTracker::update_resource_access_info_binding_buffer_binding_
     return;
   }
 
-  auto track_buffer = [&](const BufferBindingArray::Buffer &buffer) {
+  auto track_buffer = [&](const BufferBindingArray::Buffer &buffer, VkAccessFlags access_mask) {
     VKResourceWithHandle<VkBuffer> resource =
         VKBufferBindingArray::buffer_info_get(buffer).resource;
     if (resource.vk_handle != VK_NULL_HANDLE) {
-      access_info.buffers.append({resource.resource_handle, resource_binding.access_mask});
+      access_info.buffers.append({resource.resource_handle, access_mask});
     }
   };
 
-  track_buffer(buffer_binding_array->storage_buffer);
+  /* The resource_binding.access_mask refers to the array contents.
+   * The array itself is always read-only. */
+  track_buffer(buffer_binding_array->storage_buffer, VK_ACCESS_SHADER_READ_BIT);
   for (const BufferBindingArray::Buffer &buffer : buffer_binding_array->buffers()) {
-    track_buffer(buffer);
+    track_buffer(buffer, resource_binding.access_mask);
   }
 }
 
