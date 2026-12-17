@@ -432,7 +432,21 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     /* The brush tip angle is now stored on the brush instead of the texture slots. */
     for (Brush &brush : bmain->brushes) {
       brush.tip_settings.flags |= BRUSH_TIP_RAKE;
-      brush.tip_settings.random_angle = 2.0f * float(M_PI);
+      if ((brush.mtex.brush_angle_mode_legacy & MTEX_ANGLE_RANDOM) ||
+          (brush.mask_mtex.brush_angle_mode_legacy & MTEX_ANGLE_RANDOM))
+      {
+        brush.tip_settings.flags |= BRUSH_TIP_RANDOM_ANGLE;
+      }
+
+      if (brush.mtex.brush_angle_mode_legacy & MTEX_ANGLE_RANDOM) {
+        brush.tip_settings.random_angle = brush.mtex.random_angle_legacy;
+      }
+      else if (brush.mask_mtex.brush_angle_mode_legacy & MTEX_ANGLE_RANDOM) {
+        brush.tip_settings.random_angle = brush.mask_mtex.random_angle_legacy;
+      }
+      else {
+        brush.tip_settings.random_angle = 2.0f * float(M_PI);
+      }
 
       float tip_angle = 0.0f;
       if (brush.mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
