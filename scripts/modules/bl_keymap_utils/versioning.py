@@ -436,4 +436,27 @@ def keyconfig_update(keyconfig_data, keyconfig_version):
                 properties.append(("only_selected", not ignore_selection))
                 km_items[item_index] = (item_op, item_event, {**(item_prop or {}), "properties": properties})
 
+    if keyconfig_version < (5, 4, 14):
+        if not has_copy:
+            keyconfig_data = copy.deepcopy(keyconfig_data)
+            has_copy = True
+
+        # The brush tip angle is now stored on the brush instead of the texture slots.
+        for _km_name, _km_parms, km_items_data in keyconfig_data:
+            for item_op, _item_event, item_prop in km_items_data["items"]:
+                if item_op != "wm.radial_control" or not item_prop:
+                    continue
+
+                properties = item_prop.get("properties")
+                if not properties:
+                    continue
+
+                for prop_index, (prop_id, prop_path) in enumerate(properties):
+                    if prop_id not in {"data_path_primary", "rotation_path"}:
+                        continue
+                    if not prop_path.endswith((".texture_slot.angle", ".mask_texture_slot.angle")):
+                        continue
+                    brush_path = prop_path.rsplit(".", 2)[0]
+                    properties[prop_index] = (prop_id, brush_path + ".tip_settings.angle")
+
     return keyconfig_data

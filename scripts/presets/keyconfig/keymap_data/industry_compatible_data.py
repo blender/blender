@@ -2711,7 +2711,7 @@ def km_curve(params):
 def radial_control_properties(paint, prop, secondary_prop, secondary_rotation=False, color=False, zoom=False):
     brush_path = "tool_settings." + paint + ".brush"
     unified_path = "tool_settings." + paint + ".unified_paint_settings"
-    rotation = "mask_texture_slot.angle" if secondary_rotation else "texture_slot.angle"
+    rotation = "tip_settings.angle"
     return {
         "properties": [
             ("data_path_primary", brush_path + "." + prop),
@@ -2753,14 +2753,14 @@ def _template_paint_radial_control(
     if rotation:
         items.extend([
             ("wm.radial_control", {"type": 'F', "value": 'PRESS', "ctrl": True},
-             radial_control_properties(paint, "texture_slot.angle", None, color=color)),
+             radial_control_properties(paint, "tip_settings.angle", None, color=color)),
         ])
 
     if secondary_rotation:
         items.extend([
             ("wm.radial_control", {"type": 'F', "value": 'PRESS', "ctrl": True, "alt": True},
              radial_control_properties(
-                 paint, "mask_texture_slot.angle", None, secondary_rotation=secondary_rotation, color=color,
+                 paint, "tip_settings.angle", None, secondary_rotation=secondary_rotation, color=color,
             )),
         ])
 
@@ -2768,7 +2768,7 @@ def _template_paint_radial_control(
         items.extend([
             ("wm.radial_control", {"type": 'F', "value": 'PRESS', "ctrl": True, "alt": True},
              radial_control_properties(
-                 paint, "mask_texture_slot.angle", None, secondary_rotation=secondary_rotation, color=color,
+                 paint, "tip_settings.angle", None, secondary_rotation=secondary_rotation, color=color,
             )),
             ("wm.radial_control", {"type": 'F', "value": 'PRESS', "ctrl": True},
              radial_control_properties(
