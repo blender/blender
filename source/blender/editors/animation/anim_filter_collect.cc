@@ -1237,7 +1237,6 @@ ChannelArenaMaybeOwner get_summary_tree_for_context(const bContext &C)
       return ChannelArenaMaybeOwner::from_cached(graph::get_summary_tree(C));
     case SPACE_NLA:
       // TODO: figure out how to deal with operators asking for animation data in the NLA.
-      BLI_assert_unreachable();
       return ChannelArenaMaybeOwner::from_temporary(ChannelArena{});
     case SPACE_EMPTY:
     case SPACE_VIEW3D:
@@ -1258,7 +1257,6 @@ ChannelArenaMaybeOwner get_summary_tree_for_context(const bContext &C)
     case SPACE_SPREADSHEET:
     case SPACE_PROJECT:
       // TODO: return the default/global view of the animation data.
-      BLI_assert_unreachable();
       return ChannelArenaMaybeOwner::from_temporary(ChannelArena{});
   }
 
