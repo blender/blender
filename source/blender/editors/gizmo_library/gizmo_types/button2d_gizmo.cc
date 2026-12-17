@@ -466,7 +466,7 @@ static void GIZMO_GT_button_2d(wmGizmoType *gzt)
   gzt->screen_bounds_get = gizmo_button2d_bounds;
   gzt->free = gizmo_button2d_free;
 
-  gzt->struct_size = sizeof(ButtonGizmo2D);
+  gzt->set_struct_type<ButtonGizmo2D>();
 
   /* rna */
   static const EnumPropertyItem rna_enum_draw_options[] = {

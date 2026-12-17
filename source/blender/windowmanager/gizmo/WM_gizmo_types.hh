@@ -13,6 +13,11 @@
 
 #pragma once
 
+#include <cstddef>
+#include <type_traits>
+
+#include "MEM_guardedalloc.h"
+
 #include "BLI_enum_flags.hh"
 #include "BLI_vector.hh"
 
@@ -372,12 +377,13 @@ struct wmGizmoType {
   const char *idname; /* #MAX_NAME. */
 
   /**
-   * Set to `sizeof(wmGizmo)` or larger for instances of this type,
-   * use so we can cast to other types without the hassle of a custom-data pointer.
+   * Allocate and free gizmos of a type that embeds #wmGizmo, see #set_struct_type.
+   * When unset, a plain #wmGizmo is used.
    */
-  uint struct_size;
+  wmGizmo *(*gizmo_new)();
+  void (*gizmo_delete)(wmGizmo *gz);
 
-  /** Initialize struct (calloc'd 'struct_size' region). */
+  /** Initialize the gizmo after it has been created. */
   wmGizmoFnSetup setup;
 
   /** Draw gizmo. */
@@ -437,6 +443,15 @@ struct wmGizmoType {
 
   ListBaseT<wmGizmoPropertyType> target_property_defs;
   int target_property_defs_len;
+
+  /** Set new and delete callbacks for the specific type. */
+  template<typename GizmoT> void set_struct_type()
+  {
+    static_assert(std::is_same_v<decltype(GizmoT::gizmo), wmGizmo>);
+    static_assert(offsetof(GizmoT, gizmo) == 0);
+    this->gizmo_new = []() -> wmGizmo * { return &MEM_new<GizmoT>("wmGizmo")->gizmo; };
+    this->gizmo_delete = [](wmGizmo *gz) { MEM_delete(reinterpret_cast<GizmoT *>(gz)); };
+  }
 };
 
 /* -------------------------------------------------------------------- */

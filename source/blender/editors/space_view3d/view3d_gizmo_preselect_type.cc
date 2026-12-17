@@ -281,7 +281,6 @@ static void gizmo_preselect_elem_setup(wmGizmo *gz)
     gz_ele->psel = EDBM_preselect_elem_create();
   }
   gz_ele->base_index = -1;
-  new (&gz_ele->bases) Vector<Base *>();
 }
 
 static void gizmo_preselect_elem_free(wmGizmo *gz)
@@ -289,7 +288,6 @@ static void gizmo_preselect_elem_free(wmGizmo *gz)
   MeshElemGizmo3D *gz_ele = reinterpret_cast<MeshElemGizmo3D *>(gz);
   EDBM_preselect_elem_destroy(gz_ele->psel);
   gz_ele->psel = nullptr;
-  gz_ele->bases.~Vector();
 }
 
 static wmOperatorStatus gizmo_preselect_elem_invoke(bContext * /*C*/,
@@ -311,7 +309,7 @@ static void GIZMO_GT_mesh_preselect_elem_3d(wmGizmoType *gzt)
   gzt->setup = gizmo_preselect_elem_setup;
   gzt->free = gizmo_preselect_elem_free;
 
-  gzt->struct_size = sizeof(MeshElemGizmo3D);
+  gzt->set_struct_type<MeshElemGizmo3D>();
 
   rna::StructBuilder srna = gzt->srna;
   srna.add_int("object_index").label("Object Index").default_value(-1).range(-1, INT_MAX);
@@ -473,7 +471,6 @@ static void gizmo_preselect_edgering_setup(wmGizmo *gz)
     gz_ring->psel = EDBM_preselect_edgering_create();
   }
   gz_ring->base_index = -1;
-  new (&gz_ring->bases) Vector<Base *>();
 }
 
 static void gizmo_preselect_edgering_free(wmGizmo *gz)
@@ -481,7 +478,6 @@ static void gizmo_preselect_edgering_free(wmGizmo *gz)
   MeshEdgeRingGizmo3D *gz_ring = reinterpret_cast<MeshEdgeRingGizmo3D *>(gz);
   EDBM_preselect_edgering_destroy(gz_ring->psel);
   gz_ring->psel = nullptr;
-  gz_ring->bases.~Vector();
 }
 
 static wmOperatorStatus gizmo_preselect_edgering_invoke(bContext * /*C*/,
@@ -503,7 +499,7 @@ static void GIZMO_GT_mesh_preselect_edgering_3d(wmGizmoType *gzt)
   gzt->setup = gizmo_preselect_edgering_setup;
   gzt->free = gizmo_preselect_edgering_free;
 
-  gzt->struct_size = sizeof(MeshEdgeRingGizmo3D);
+  gzt->set_struct_type<MeshEdgeRingGizmo3D>();
 
   rna::StructBuilder srna = gzt->srna;
   srna.add_int("object_index").label("Object Index").default_value(-1).range(-1, INT_MAX);

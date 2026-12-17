@@ -263,7 +263,7 @@ static void GIZMO_GT_primitive_3d(wmGizmoType *gzt)
   gzt->setup = gizmo_primitive_setup;
   gzt->invoke = gizmo_primitive_invoke;
 
-  gzt->struct_size = sizeof(PrimitiveGizmo3D);
+  gzt->set_struct_type<PrimitiveGizmo3D>();
 
   static const EnumPropertyItem rna_enum_draw_style[] = {
       {ED_GIZMO_PRIMITIVE_STYLE_PLANE, "PLANE", 0, "Plane", ""},

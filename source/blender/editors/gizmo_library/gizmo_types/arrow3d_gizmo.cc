@@ -560,7 +560,7 @@ static void GIZMO_GT_arrow_3d(wmGizmoType *gzt)
   gzt->property_update = gizmo_arrow_property_update;
   gzt->exit = gizmo_arrow_exit;
 
-  gzt->struct_size = sizeof(ArrowGizmo3D);
+  gzt->set_struct_type<ArrowGizmo3D>();
 
   /* rna */
   static const EnumPropertyItem rna_enum_draw_style_items[] = {

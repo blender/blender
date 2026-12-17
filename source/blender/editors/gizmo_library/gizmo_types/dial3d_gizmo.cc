@@ -681,8 +681,6 @@ static void GIZMO_GT_dial_3d(wmGizmoType *gzt)
   gzt->modal = gizmo_dial_modal;
   gzt->exit = gizmo_dial_exit;
 
-  gzt->struct_size = sizeof(wmGizmo);
-
   /* rna */
   static const EnumPropertyItem rna_enum_draw_options[] = {
       {ED_GIZMO_DIAL_DRAW_FLAG_CLIP, "CLIP", 0, "Clipped", ""},

@@ -316,7 +316,7 @@ static void GIZMO_GT_snap_3d(wmGizmoType *gzt)
   gzt->invoke = snap_gizmo_invoke;
   gzt->free = snap_gizmo_free;
 
-  gzt->struct_size = sizeof(SnapGizmo3D);
+  gzt->set_struct_type<SnapGizmo3D>();
 
   Span<EnumPropertyItem> rna_enum_snap_element_items;
   {

@@ -159,8 +159,6 @@ void BPY_RNA_gizmo_wrapper(wmGizmoType *gzt, void *userdata)
   }
 #endif
 
-  gzt->struct_size = sizeof(wmGizmo);
-
   gizmo_properties_init(gzt);
 }
 

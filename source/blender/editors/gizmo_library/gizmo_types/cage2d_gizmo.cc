@@ -1430,8 +1430,6 @@ static void GIZMO_GT_cage_2d(wmGizmoType *gzt)
   gzt->exit = gizmo_cage2d_exit;
   gzt->cursor_get = gizmo_cage2d_get_cursor;
 
-  gzt->struct_size = sizeof(wmGizmo);
-
   /* rna */
   static const EnumPropertyItem rna_enum_draw_style[] = {
       {ED_GIZMO_CAGE2D_STYLE_BOX, "BOX", 0, "Box", ""},

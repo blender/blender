@@ -447,7 +447,7 @@ static void GIZMO_GT_move_3d(wmGizmoType *gzt)
   gzt->exit = gizmo_move_exit;
   gzt->cursor_get = gizmo_move_cursor_get;
 
-  gzt->struct_size = sizeof(MoveGizmo3D);
+  gzt->set_struct_type<MoveGizmo3D>();
 
   /* rna */
   static const EnumPropertyItem rna_enum_draw_style[] = {

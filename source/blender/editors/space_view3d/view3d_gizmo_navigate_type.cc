@@ -368,8 +368,6 @@ void VIEW3D_GT_navigate_rotate(wmGizmoType *gzt)
   gzt->test_select = gizmo_axis_test_select;
   gzt->cursor_get = gizmo_axis_cursor_get;
   gzt->screen_bounds_get = gizmo_axis_screen_bounds_get;
-
-  gzt->struct_size = sizeof(wmGizmo);
 }
 
 }  // namespace blender

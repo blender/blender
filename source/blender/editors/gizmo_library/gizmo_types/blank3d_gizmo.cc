@@ -49,8 +49,6 @@ static void GIZMO_GT_blank_3d(wmGizmoType *gzt)
   gzt->draw = gizmo_blank_draw;
   gzt->invoke = gizmo_blank_invoke;
   gzt->test_select = gizmo_blank_test_select;
-
-  gzt->struct_size = sizeof(wmGizmo);
 }
 
 void ED_gizmotypes_blank_3d()

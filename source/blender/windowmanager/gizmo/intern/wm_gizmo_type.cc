@@ -85,8 +85,6 @@ static wmGizmoType *wm_gizmotype_append__begin()
 }
 static void wm_gizmotype_append__end(wmGizmoType *gzt)
 {
-  BLI_assert(gzt->struct_size >= sizeof(wmGizmo));
-
   rna::StructBuilder(gzt->srna).identifier(RNA_blender_rna_get(), gzt->idname);
 
   get_gizmo_type_map().add(gzt);
