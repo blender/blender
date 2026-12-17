@@ -136,6 +136,10 @@ bool VKVertexBuffer::update_sub(Span<VertBufUpdateRange> ranges, const void *dat
   regions.reserve(ranges.size());
   size_t staging_offset = 0;
   for (const VertBufUpdateRange &range : ranges) {
+    /* Zero-size copy regions are invalid in Vulkan. */
+    if (range.size == 0) {
+      continue;
+    }
     host_buffer.update_sub_immediately(
         staging_offset, range.size, static_cast<const uint8_t *>(data) + range.source_start);
     regions.append(VkBufferCopy{
