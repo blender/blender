@@ -6989,16 +6989,6 @@ def km_generic_gizmo(_params):
     return keymap
 
 
-def km_generic_gizmo_drag(_params):
-    keymap = (
-        "Generic Gizmo Drag",
-        {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value_drag()},
-    )
-
-    return keymap
-
-
 def km_generic_gizmo_click_drag(_params):
     keymap = (
         "Generic Gizmo Click Drag",
@@ -9241,7 +9231,6 @@ def generate_keymaps(params=None):
 
         # Gizmos.
         km_generic_gizmo(params),
-        km_generic_gizmo_drag(params),
         km_generic_gizmo_maybe_drag(params),
         km_generic_gizmo_click_drag(params),
         km_generic_gizmo_select(params),

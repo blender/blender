@@ -780,12 +780,6 @@ wmKeyMap *WM_gizmogroup_setup_keymap_generic(const wmGizmoGroupType * /*gzgt*/, 
   return WM_gizmo_keymap_generic_with_keyconfig(kc);
 }
 
-wmKeyMap *WM_gizmogroup_setup_keymap_generic_drag(const wmGizmoGroupType * /*gzgt*/,
-                                                  wmKeyConfig *kc)
-{
-  return WM_gizmo_keymap_generic_drag_with_keyconfig(kc);
-}
-
 wmKeyMap *WM_gizmogroup_setup_keymap_generic_maybe_drag(const wmGizmoGroupType * /*gzgt*/,
                                                         wmKeyConfig *kc)
 {
@@ -902,16 +896,6 @@ wmKeyMap *WM_gizmo_keymap_generic_select_with_keyconfig(wmKeyConfig *kc)
 wmKeyMap *WM_gizmo_keymap_generic_select(wmWindowManager *wm)
 {
   return WM_gizmo_keymap_generic_select_with_keyconfig(wm->runtime->defaultconf);
-}
-
-wmKeyMap *WM_gizmo_keymap_generic_drag_with_keyconfig(wmKeyConfig *kc)
-{
-  const char *idname = "Generic Gizmo Drag";
-  return WM_keymap_ensure(kc, idname, SPACE_EMPTY, RGN_TYPE_WINDOW);
-}
-wmKeyMap *WM_gizmo_keymap_generic_drag(wmWindowManager *wm)
-{
-  return WM_gizmo_keymap_generic_drag_with_keyconfig(wm->runtime->defaultconf);
 }
 
 wmKeyMap *WM_gizmo_keymap_generic_press_drag_with_keyconfig(wmKeyConfig *kc)

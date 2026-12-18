@@ -254,7 +254,6 @@ _km_hierarchy = [
     ('Interpolate Tool Modal Map', 'EMPTY', 'WINDOW', []),
 
     ('Generic Gizmo', 'EMPTY', 'WINDOW', [
-        ('Generic Gizmo Drag', 'EMPTY', 'WINDOW', []),
         ('Generic Gizmo Click Drag', 'EMPTY', 'WINDOW', []),
         ('Generic Gizmo Maybe Drag', 'EMPTY', 'WINDOW', []),
         ('Generic Gizmo Select', 'EMPTY', 'WINDOW', []),

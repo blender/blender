@@ -304,7 +304,10 @@ void WM_gizmo_target_property_anim_autokey(bContext *C,
 /* Callbacks for #wmGizmoGroupType::setup_keymap. */
 wmKeyMap *WM_gizmogroup_setup_keymap_generic(const wmGizmoGroupType *gzgt, wmKeyConfig *kc);
 wmKeyMap *WM_gizmogroup_setup_keymap_generic_select(const wmGizmoGroupType *gzgt, wmKeyConfig *kc);
-wmKeyMap *WM_gizmogroup_setup_keymap_generic_drag(const wmGizmoGroupType *gzgt, wmKeyConfig *kc);
+/**
+ * \note `WM_gizmogroup_setup_keymap_generic_drag` could be restored if needed,
+ * but it is currently unused. See !166402.
+ */
 wmKeyMap *WM_gizmogroup_setup_keymap_generic_maybe_drag(const wmGizmoGroupType *gzgt,
                                                         wmKeyConfig *kc);
 
@@ -315,9 +318,6 @@ wmKeyMap *WM_gizmo_keymap_generic(wmWindowManager *wm);
 
 wmKeyMap *WM_gizmo_keymap_generic_select_with_keyconfig(wmKeyConfig *kc);
 wmKeyMap *WM_gizmo_keymap_generic_select(wmWindowManager *wm);
-
-wmKeyMap *WM_gizmo_keymap_generic_drag_with_keyconfig(wmKeyConfig *kc);
-wmKeyMap *WM_gizmo_keymap_generic_drag(wmWindowManager *wm);
 
 wmKeyMap *WM_gizmo_keymap_generic_press_drag_with_keyconfig(wmKeyConfig *kc);
 wmKeyMap *WM_gizmo_keymap_generic_press_drag(wmWindowManager *wm);
