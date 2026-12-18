@@ -58,7 +58,10 @@ void USDPointInstancerWriter::do_write(HierarchyContext &context)
 
   const pxr::UsdStageRefPtr stage = usd_export_context_.stage;
   const Object *object_eval = context.object;
-  bke::GeometrySet instance_geometry_set = bke::object_get_evaluated_geometry_set(*object_eval);
+  /* Only instances are checked, avoid computing lazy subdivision of the mesh. */
+  const bool apply_subdiv = false;
+  bke::GeometrySet instance_geometry_set = bke::object_get_evaluated_geometry_set(*object_eval,
+                                                                                  apply_subdiv);
 
   const bke::GeometryComponent *component = instance_geometry_set.get_component(
       bke::GeometryComponent::Type::Instance);

@@ -168,7 +168,10 @@ bool HierarchyContext::is_point_instancer() const
     return false;
   }
 
-  const bke::GeometrySet geometry_set = bke::object_get_evaluated_geometry_set(*object);
+  /* Only instances are checked, avoid computing lazy subdivision of the mesh. */
+  const bool apply_subdiv = false;
+  const bke::GeometrySet geometry_set = bke::object_get_evaluated_geometry_set(*object,
+                                                                               apply_subdiv);
   return geometry_set.has_instances();
 }
 
