@@ -5307,6 +5307,7 @@ static ImBuf *image_load_image_file(
         tot_viewfiles == 1 && totviews >= 2)
     {
       IMB_ImBufFromStereo3d(ima->stereo3d_format, ibuf_arr[0], ibuf_arr.data(), &ibuf_arr[1]);
+      cache_ibuf_arr[1] = cache_ibuf_arr[0];
     }
 
     /* return the original requested ImBuf */
