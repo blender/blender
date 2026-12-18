@@ -1211,6 +1211,7 @@ if(TEST_SRC_DIR_EXISTS)
 
     pixel_nodes
     multiple_node_setups
+    zones
   )
 
   if(WITH_LIBMV)
@@ -1249,6 +1250,7 @@ if(WITH_GPU_COMPOSITOR_TESTS AND TEST_SRC_DIR_EXISTS)
 
     pixel_nodes
     multiple_node_setups
+    zones
   )
 
   if(WITH_LIBMV)
