@@ -282,28 +282,19 @@ static void store_layer(const eCustomDataType type,
 
 #  ifdef USE_ARRAY_STORE_RLE
   const bool use_rle = um_customdata_layer_use_rle(type);
-  uint8_t *data_enc = nullptr;
+  Array<uint8_t> data_enc;
   if (use_rle) {
     /* Store the size in the encoded data (for convenience). */
-    size_t data_enc_extra_size = sizeof(size_t);
-    size_t data_enc_len;
-    data_enc = BLI_array_store_rle_encode(reinterpret_cast<const uint8_t *>(data_final),
-                                          data_final_size,
-                                          data_enc_extra_size,
-                                          &data_enc_len);
-    memcpy(data_enc, &data_final_size, data_enc_extra_size);
-    data_final = data_enc;
-    data_final_size = data_enc_extra_size + data_enc_len;
+    const size_t data_enc_extra_size = sizeof(size_t);
+    data_enc = BLI_array_store_rle_encode(
+        reinterpret_cast<const uint8_t *>(data_final), data_final_size, data_enc_extra_size);
+    memcpy(data_enc.data(), &data_final_size, data_enc_extra_size);
+    data_final = data_enc.data();
+    data_final_size = size_t(data_enc.size());
   }
 #  endif
 
   states.append(BLI_array_store_state_add(bs, data_final, data_final_size, state_reference));
-
-#  ifdef USE_ARRAY_STORE_RLE
-  if (use_rle) {
-    MEM_delete(data_enc);
-  }
-#  endif
 }
 
 static BArrayCustomData *um_arraystore_cd_create(CustomData *cdata,
@@ -387,32 +378,31 @@ static uint8_t *get_arraystore_data(const BArrayState *state,
                                     const size_t data_len,
                                     const eCustomDataType type)
 {
-  size_t state_len;
-  uint8_t *data = static_cast<uint8_t *>(BLI_array_store_state_data_get_alloc(state, &state_len));
-
   const int stride = CustomData_sizeof(type);
+  UNUSED_VARS_NDEBUG(stride, data_len);
 
 #  ifdef USE_ARRAY_STORE_RLE
   const bool use_rle = um_customdata_layer_use_rle(type);
   if (use_rle) {
-    /* Store the size in the encoded data (for convenience). */
-    size_t data_enc_extra_size = sizeof(size_t);
-    const uint8_t *data_enc = data;
+    /* The size is stored in the encoded data (for convenience). */
+    const size_t data_enc_extra_size = sizeof(size_t);
+    const Array<uint8_t> data_enc = BLI_array_store_state_data_get(state);
     size_t data_dec_len;
-    memcpy(&data_dec_len, data_enc, sizeof(size_t));
+    memcpy(&data_dec_len, data_enc.data(), data_enc_extra_size);
+    BLI_assert(stride * data_len == data_dec_len);
     uint8_t *data_dec = MEM_new_array_uninitialized<uint8_t>(data_dec_len, __func__);
-    BLI_array_store_rle_decode(
-        data_enc + data_enc_extra_size, state_len - data_enc_extra_size, data_dec, data_dec_len);
-    MEM_delete(data);
-    data = data_dec;
-    /* Just for the assert to succeed. */
-    state_len = data_dec_len;
+    BLI_array_store_rle_decode(data_enc.data() + data_enc_extra_size,
+                               size_t(data_enc.size()) - data_enc_extra_size,
+                               data_dec,
+                               data_dec_len);
+    return data_dec;
   }
 #  endif
 
+  const size_t state_len = BLI_array_store_state_size_get(state);
   BLI_assert(stride * data_len == state_len);
-  UNUSED_VARS_NDEBUG(stride, data_len);
-
+  uint8_t *data = MEM_new_array_uninitialized<uint8_t>(state_len, __func__);
+  BLI_array_store_state_data_get(state, data);
   return data;
 }
 
@@ -770,36 +760,31 @@ static void um_arraystore_expand(UndoMesh *um)
                           mesh->faces_num);
 
   if (um->store.keyblocks) {
-    const size_t stride = mesh->key->elemsize;
+    BLI_assert(mesh->key->elemsize == sizeof(float3));
     KeyBlock *keyblock = mesh->key->block.first();
     for (int i = 0; i < mesh->key->totkey; i++, keyblock = keyblock->next) {
       const BArrayState *state = um->store.keyblocks[i];
-      size_t state_len;
-      keyblock->data = BLI_array_store_state_data_get_alloc(state, &state_len);
-      BLI_assert(keyblock->totelem == (state_len / stride));
-      UNUSED_VARS_NDEBUG(stride);
+      BLI_assert(size_t(keyblock->totelem) * sizeof(float3) ==
+                 BLI_array_store_state_size_get(state));
+      keyblock->data = MEM_new_array_uninitialized<float3>(size_t(keyblock->totelem), __func__);
+      BLI_array_store_state_data_get(state, keyblock->data);
     }
   }
 
   if (um->store.face_offset_indices) {
-    const size_t stride = sizeof(*mesh->face_offset_indices);
     const BArrayState *state = um->store.face_offset_indices;
-    size_t state_len;
-    mesh->face_offset_indices = static_cast<int *>(
-        BLI_array_store_state_data_get_alloc(state, &state_len));
+    BLI_assert(size_t(mesh->faces_num + 1) * sizeof(int) == BLI_array_store_state_size_get(state));
+    mesh->face_offset_indices = MEM_new_array_uninitialized<int>(size_t(mesh->faces_num) + 1,
+                                                                 __func__);
+    BLI_array_store_state_data_get(state, mesh->face_offset_indices);
     mesh->runtime->face_offsets_sharing_info = implicit_sharing::info_for_mem_free(
         mesh->face_offset_indices);
-    BLI_assert((mesh->faces_num + 1) == (state_len / stride));
-    UNUSED_VARS_NDEBUG(stride);
   }
   if (um->store.mselect) {
-    const size_t stride = sizeof(*mesh->mselect);
     const BArrayState *state = um->store.mselect;
-    size_t state_len;
-    mesh->mselect = static_cast<MSelect *>(
-        BLI_array_store_state_data_get_alloc(state, &state_len));
-    BLI_assert(mesh->totselect == (state_len / stride));
-    UNUSED_VARS_NDEBUG(stride);
+    BLI_assert(size_t(mesh->totselect) * sizeof(MSelect) == BLI_array_store_state_size_get(state));
+    mesh->mselect = MEM_new_array_uninitialized<MSelect>(size_t(mesh->totselect), __func__);
+    BLI_array_store_state_data_get(state, mesh->mselect);
   }
 }
 

@@ -9,6 +9,7 @@
  * \brief Efficient in-memory storage of multiple similar arrays.
  */
 
+#include "BLI_array.hh"
 #include "BLI_sys_types.hh"
 
 namespace blender {
@@ -90,9 +91,9 @@ size_t BLI_array_store_state_size_get(const BArrayState *state);
  */
 void BLI_array_store_state_data_get(const BArrayState *state, void *data);
 /**
- * Allocate an array for \a state and return it.
+ * Return a new array with the contents of \a state.
  */
-void *BLI_array_store_state_data_get_alloc(const BArrayState *state, size_t *r_data_len);
+Array<uint8_t> BLI_array_store_state_data_get(const BArrayState *state);
 
 /**
  * \note Only for tests.
@@ -107,14 +108,12 @@ bool BLI_array_store_is_valid(BArrayStore *bs);
  * \param data_dec: The data to encode.
  * \param data_dec_len: The size of the data to encode.
  * \param data_enc_extra_size: Allocate extra memory at the beginning of the array.
- * - This doesn't impact the value of `r_data_enc_len`.
- * - This must be skipped when decoding.
- * \param r_data_enc_len: The size of the resulting RLE encoded data.
+ * This must be skipped when decoding.
+ * \return The RLE encoded data, including the extra memory at the beginning.
  */
-uint8_t *BLI_array_store_rle_encode(const uint8_t *data_dec,
-                                    size_t data_dec_len,
-                                    size_t data_enc_extra_size,
-                                    size_t *r_data_enc_len);
+Array<uint8_t> BLI_array_store_rle_encode(const uint8_t *data_dec,
+                                          size_t data_dec_len,
+                                          size_t data_enc_extra_size);
 /**
  *  Decode a run-length encoded array, writing the result into `data_dec_v`.
  *

@@ -171,12 +171,10 @@ static void uf_arraystore_expand(UndoFont *uf)
 {
 #  define STATE_EXPAND(uf, id, len) \
     if ((uf)->store.id) { \
-      const size_t stride = sizeof(*(uf)->id); \
       const BArrayState *state = (uf)->store.id; \
-      size_t state_len; \
-      *(void **)&(uf)->id = BLI_array_store_state_data_get_alloc(state, &state_len); \
-      BLI_assert((len) == (state_len / stride)); \
-      UNUSED_VARS_NDEBUG(stride); \
+      BLI_assert(size_t(len) * sizeof(*(uf)->id) == BLI_array_store_state_size_get(state)); \
+      (uf)->id = MEM_new_array<std::remove_pointer_t<decltype((uf)->id)>>(size_t(len), __func__); \
+      BLI_array_store_state_data_get(state, (uf)->id); \
     } \
     ((void)0)
 

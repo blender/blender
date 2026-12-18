@@ -360,10 +360,9 @@ static RLE_Elem *rle_link_chunk_elem_new(RLE_ElemChunk **link_block_p)
 /** \name Public API
  * \{ */
 
-uint8_t *BLI_array_store_rle_encode(const uint8_t *data_dec,
-                                    const size_t data_dec_len,
-                                    const size_t data_enc_extra_size,
-                                    size_t *r_data_enc_len)
+Array<uint8_t> BLI_array_store_rle_encode(const uint8_t *data_dec,
+                                          const size_t data_dec_len,
+                                          const size_t data_enc_extra_size)
 {
   size_t data_enc_alloc_size = data_enc_extra_size +
                                sizeof(RLE_Literal); /* A single null terminator. */
@@ -423,8 +422,8 @@ uint8_t *BLI_array_store_rle_encode(const uint8_t *data_dec,
   }
 
   /* Encode RLE and literal data into this flat buffer. */
-  uint8_t *data_enc = MEM_new_array_uninitialized<uint8_t>(data_enc_alloc_size, __func__);
-  data_enc += data_enc_extra_size;
+  Array<uint8_t> data_enc_array(int64_t(data_enc_alloc_size), NoInitialization{});
+  uint8_t *data_enc = data_enc_array.data() + data_enc_extra_size;
 
   size_t ofs_enc = 0;
   size_t ofs_dec = 0;
@@ -456,10 +455,7 @@ uint8_t *BLI_array_store_rle_encode(const uint8_t *data_dec,
   /* Set the `RLE_Literal` span & value to 0 to terminate. */
   memset(data_enc + ofs_enc, 0x0, sizeof(RLE_Literal));
 
-  *r_data_enc_len = data_enc_alloc_size - data_enc_extra_size;
-
-  data_enc -= data_enc_extra_size;
-  return data_enc;
+  return data_enc_array;
 }
 
 void BLI_array_store_rle_decode(const uint8_t *data_enc,

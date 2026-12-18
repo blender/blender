@@ -218,17 +218,11 @@ static void testbuffer_list_state_from_data__stride_expand(ListBaseT<TestBuffer>
 
 static bool testbuffer_item_validate(TestBuffer *tb)
 {
-  size_t data_state_len;
-  bool ok = true;
-  void *data_state = BLI_array_store_state_data_get_alloc(tb->state, &data_state_len);
-  if (tb->data_len != data_state_len) {
-    ok = false;
+  const Array<uint8_t> data_state = BLI_array_store_state_data_get(tb->state);
+  if (tb->data_len != size_t(data_state.size())) {
+    return false;
   }
-  else if (memcmp(data_state, tb->data, data_state_len) != 0) {
-    ok = false;
-  }
-  MEM_delete_void(data_state);
-  return ok;
+  return memcmp(data_state.data(), tb->data, tb->data_len) == 0;
 }
 
 static bool testbuffer_list_validate(const ListBaseT<TestBuffer> *lb)
@@ -331,21 +325,17 @@ TEST(array_store, Single)
 {
   BArrayStore *bs = BLI_array_store_create(1, 32);
   const char data_src[] = "test";
-  const char *data_dst;
   BArrayState *state = BLI_array_store_state_add(bs, data_src, sizeof(data_src), nullptr);
-  size_t data_dst_len;
-  data_dst = static_cast<char *>(BLI_array_store_state_data_get_alloc(state, &data_dst_len));
-  EXPECT_STREQ(data_src, data_dst);
-  EXPECT_EQ(data_dst_len, sizeof(data_src));
+  const Array<uint8_t> data_dst = BLI_array_store_state_data_get(state);
+  EXPECT_STREQ(data_src, reinterpret_cast<const char *>(data_dst.data()));
+  EXPECT_EQ(data_dst.size(), int64_t(sizeof(data_src)));
   BLI_array_store_destroy(bs);
-  MEM_delete(data_dst);
 }
 
 TEST(array_store, DoubleNop)
 {
   BArrayStore *bs = BLI_array_store_create(1, 32);
   const char data_src[] = "test";
-  const char *data_dst;
 
   BArrayState *state_a = BLI_array_store_state_add(bs, data_src, sizeof(data_src), nullptr);
   BArrayState *state_b = BLI_array_store_state_add(bs, data_src, sizeof(data_src), state_a);
@@ -353,17 +343,13 @@ TEST(array_store, DoubleNop)
   EXPECT_EQ(BLI_array_store_calc_size_compacted_get(bs), sizeof(data_src));
   EXPECT_EQ(BLI_array_store_calc_size_expanded_get(bs), sizeof(data_src) * 2);
 
-  size_t data_dst_len;
+  const Array<uint8_t> data_dst_a = BLI_array_store_state_data_get(state_a);
+  EXPECT_STREQ(data_src, reinterpret_cast<const char *>(data_dst_a.data()));
 
-  data_dst = static_cast<char *>(BLI_array_store_state_data_get_alloc(state_a, &data_dst_len));
-  EXPECT_STREQ(data_src, data_dst);
-  MEM_delete(data_dst);
+  const Array<uint8_t> data_dst_b = BLI_array_store_state_data_get(state_b);
+  EXPECT_STREQ(data_src, reinterpret_cast<const char *>(data_dst_b.data()));
 
-  data_dst = static_cast<char *>(BLI_array_store_state_data_get_alloc(state_b, &data_dst_len));
-  EXPECT_STREQ(data_src, data_dst);
-  MEM_delete(data_dst);
-
-  EXPECT_EQ(data_dst_len, sizeof(data_src));
+  EXPECT_EQ(data_dst_b.size(), int64_t(sizeof(data_src)));
   BLI_array_store_destroy(bs);
 }
 
@@ -372,22 +358,18 @@ TEST(array_store, DoubleDiff)
   BArrayStore *bs = BLI_array_store_create(1, 32);
   const char data_src_a[] = "test";
   const char data_src_b[] = "####";
-  const char *data_dst;
 
   BArrayState *state_a = BLI_array_store_state_add(bs, data_src_a, sizeof(data_src_a), nullptr);
   BArrayState *state_b = BLI_array_store_state_add(bs, data_src_b, sizeof(data_src_b), state_a);
-  size_t data_dst_len;
 
   EXPECT_EQ(BLI_array_store_calc_size_compacted_get(bs), sizeof(data_src_a) * 2);
   EXPECT_EQ(BLI_array_store_calc_size_expanded_get(bs), sizeof(data_src_a) * 2);
 
-  data_dst = static_cast<char *>(BLI_array_store_state_data_get_alloc(state_a, &data_dst_len));
-  EXPECT_STREQ(data_src_a, data_dst);
-  MEM_delete(data_dst);
+  const Array<uint8_t> data_dst_a = BLI_array_store_state_data_get(state_a);
+  EXPECT_STREQ(data_src_a, reinterpret_cast<const char *>(data_dst_a.data()));
 
-  data_dst = static_cast<char *>(BLI_array_store_state_data_get_alloc(state_b, &data_dst_len));
-  EXPECT_STREQ(data_src_b, data_dst);
-  MEM_delete(data_dst);
+  const Array<uint8_t> data_dst_b = BLI_array_store_state_data_get(state_b);
+  EXPECT_STREQ(data_src_b, reinterpret_cast<const char *>(data_dst_b.data()));
 
   BLI_array_store_destroy(bs);
 }
@@ -819,32 +801,28 @@ static bool rle_encode_decode_test(const uint8_t *data_dec,
                                    size_t data_dec_len,
                                    size_t *r_data_enc_len)
 {
-  size_t data_enc_len;
-  uint8_t *data_enc;
-
 #ifdef DEBUG_TIME
   TIMEIT_START(encode);
 #endif
-  data_enc = BLI_array_store_rle_encode(data_dec, data_dec_len, 0, &data_enc_len);
+  const Array<uint8_t> data_enc = BLI_array_store_rle_encode(data_dec, data_dec_len, 0);
 #ifdef DEBUG_TIME
   TIMEIT_END(encode);
 #endif
 
-  uint8_t *data_dec_copy = MEM_new_array_uninitialized<uint8_t>(data_dec_len, __func__);
+  Array<uint8_t> data_dec_copy(int64_t(data_dec_len), NoInitialization{});
 
 #ifdef DEBUG_TIME
   TIMEIT_START(decode);
 #endif
-  BLI_array_store_rle_decode(data_enc, data_enc_len, data_dec_copy, data_dec_len);
+  BLI_array_store_rle_decode(
+      data_enc.data(), size_t(data_enc.size()), data_dec_copy.data(), data_dec_len);
 #ifdef DEBUG_TIME
   TIMEIT_END(decode);
 #endif
 
-  MEM_delete(data_enc);
-  const bool eq = memcmp(data_dec, data_dec_copy, data_dec_len) == 0;
-  MEM_delete(data_dec_copy);
+  const bool eq = memcmp(data_dec, data_dec_copy.data(), data_dec_len) == 0;
   if (r_data_enc_len) {
-    *r_data_enc_len = data_enc_len;
+    *r_data_enc_len = size_t(data_enc.size());
   }
   return eq;
 }

@@ -72,12 +72,9 @@ static void text_state_encode(TextState *state, Text *text, BArrayStore *buffer_
 
 static void text_state_decode(TextState *state, Text *text)
 {
-  size_t buf_len;
   {
-    const uchar *buf = static_cast<const uchar *>(
-        BLI_array_store_state_data_get_alloc(state->buf_array_state, &buf_len));
-    txt_from_buf_for_undo(text, reinterpret_cast<const char *>(buf), buf_len);
-    MEM_delete(buf);
+    const Array<uint8_t> buf = BLI_array_store_state_data_get(state->buf_array_state);
+    txt_from_buf_for_undo(text, reinterpret_cast<const char *>(buf.data()), size_t(buf.size()));
   }
 
   const bool has_select = ((state->cursor_line != state->cursor_line_select) ||

@@ -1874,11 +1874,9 @@ BArrayState *BLI_array_store_state_add(BArrayStore *bs,
 
 #ifdef USE_PARANOID_CHECKS
   {
-    size_t data_test_len;
-    void *data_test = BLI_array_store_state_data_get_alloc(state, &data_test_len);
-    BLI_assert(data_test_len == data_len);
-    BLI_assert(memcmp(data_test, data, data_len) == 0);
-    MEM_delete(data_test);
+    const Array<uint8_t> data_test = BLI_array_store_state_data_get(state);
+    BLI_assert(size_t(data_test.size()) == data_len);
+    BLI_assert(memcmp(data_test.data(), data, data_len) == 0);
   }
 #endif
 
@@ -1920,11 +1918,10 @@ void BLI_array_store_state_data_get(const BArrayState *state, void *data)
   }
 }
 
-void *BLI_array_store_state_data_get_alloc(const BArrayState *state, size_t *r_data_len)
+Array<uint8_t> BLI_array_store_state_data_get(const BArrayState *state)
 {
-  void *data = MEM_new_uninitialized(state->chunk_list->total_expanded_size, __func__);
-  BLI_array_store_state_data_get(state, data);
-  *r_data_len = state->chunk_list->total_expanded_size;
+  Array<uint8_t> data(int64_t(state->chunk_list->total_expanded_size), NoInitialization{});
+  BLI_array_store_state_data_get(state, data.data());
   return data;
 }
 
