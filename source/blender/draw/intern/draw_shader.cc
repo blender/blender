@@ -35,8 +35,8 @@ static StringRefNull get_subdiv_shader_info_name(SubdivShaderType shader_type)
     case SubdivShaderType::BUFFER_TRIS_MULTIPLE_MATERIALS:
       return "subdiv_tris_multiple_materials";
 
-    case SubdivShaderType::BUFFER_EDGE_FAC:
-      return "subdiv_edge_fac";
+    case SubdivShaderType::BUFFER_LINES_THRESHOLD:
+      return "subdiv_lines_threshold";
 
     case SubdivShaderType::BUFFER_SCULPT_DATA:
       return "subdiv_sculpt_data";

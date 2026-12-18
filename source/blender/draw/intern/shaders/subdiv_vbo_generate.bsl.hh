@@ -135,83 +135,6 @@ void normals_accumulate_main([[resource_table]] const SubdivResources &srt,
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Edge data for object mode wireframe
- * \{ */
-
-/* From extract_mesh_vbo_edge_fac.cc, keep in sync! */
-float loop_edge_factor_get(float3 fa_no, float3 fb_no)
-{
-  float cosine = dot(fa_no, fb_no);
-  /* Re-scale to the slider range. */
-  float fac = (200 * (cosine - 1.0f)) + 1.0f;
-  /* The maximum value (255) is unreachable through the UI. */
-  return clamp(fac, 0.0f, 1.0f) * (254.0f / 255.0f);
-}
-
-struct EdgeFac {
-  [[storage(EDGE_FAC_POS_BUF_SLOT, read)]] StoredFloat3 (&positions)[];
-  [[storage(EDGE_FAC_EDGE_DRAW_FLAG_BUF_SLOT, read)]] uint (&input_edge_draw_flag)[];
-  [[storage(EDGE_FAC_POLY_OTHER_MAP_BUF_SLOT, read)]] int (&input_poly_other_map)[];
-  [[storage(EDGE_FAC_EDGE_FAC_BUF_SLOT, write)]] float (&output_edge_fac)[];
-
-  float compute_line_factor(uint corner_index, float3 face_normal)
-  {
-    if (input_edge_draw_flag[corner_index] == 0) {
-      return 1.0f;
-    }
-
-    int quad_other = input_poly_other_map[corner_index];
-    if (quad_other == -1) {
-      /* Boundary edge or non-manifold. */
-      return 0.0f;
-    }
-
-    const uint start_corner_index_other = uint(quad_other * 4);
-    const StoredFloat3 f0 = positions[start_corner_index_other + 0];
-    const StoredFloat3 f1 = positions[start_corner_index_other + 1];
-    const StoredFloat3 f2 = positions[start_corner_index_other + 2];
-    const float3 v0 = load_data(f0);
-    const float3 v1 = load_data(f1);
-    const float3 v2 = load_data(f2);
-    const float3 face_normal_other = normalize(cross(v1 - v0, v2 - v0));
-
-    return loop_edge_factor_get(face_normal, face_normal_other);
-  }
-};
-
-[[compute, local_size(SUBDIV_GROUP_SIZE)]]
-void edge_fac_main([[resource_table]] const SubdivResources &srt,
-                   [[resource_table]] EdgeFac &edges,
-                   [[global_invocation_id]] const uint3 global_id,
-                   [[num_work_groups]] const uint3 num_work_groups)
-{
-  /* We execute for each quad. */
-  const uint quad_index = srt.get_global_invocation_index(global_id, num_work_groups);
-  if (quad_index >= srt.shader_data.total_dispatch_size) {
-    return;
-  }
-
-  /* The start index of the loop is quad_index * 4. */
-  const uint start_loop_index = quad_index * 4;
-
-  /* First compute the face normal, we need it to compute the bihedral edge angle. */
-  StoredFloat3 f0 = edges.positions[start_loop_index + 0];
-  StoredFloat3 f1 = edges.positions[start_loop_index + 1];
-  StoredFloat3 f2 = edges.positions[start_loop_index + 2];
-  float3 v0 = load_data(f0);
-  float3 v1 = load_data(f1);
-  float3 v2 = load_data(f2);
-  float3 face_normal = normalize(cross(v1 - v0, v2 - v0));
-
-  for (uint i = 0; i < 4; i++) {
-    edges.output_edge_fac[start_loop_index + i] = edges.compute_line_factor(start_loop_index + i,
-                                                                            face_normal);
-  }
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Edit UV stretch
  * \{ */
 
@@ -496,7 +419,6 @@ void sculpt_data_main([[resource_table]] const SubdivResources &srt,
 
 /** \} */
 
-PipelineCompute edge_fac(edge_fac_main);
 PipelineCompute edituv_stretch_angle(edituv_stretch_angle_main);
 PipelineCompute edituv_stretch_area(edituv_stretch_area_main);
 PipelineCompute normals_accumulate(normals_accumulate_main);

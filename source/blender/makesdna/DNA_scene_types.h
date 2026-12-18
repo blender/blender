@@ -2622,10 +2622,13 @@ struct SceneDisplay {
   float matcap_ssao_attenuation = 1.0f;
   int matcap_ssao_samples = 16;
 
+  /** Edge angle threshold for the wireframe overlay (1.0 displays all edges). */
+  float wireframe_threshold = 1.0f;
+
   /** Method of AA for viewport rendering and image rendering. */
   eSceneDisplay_AA viewport_aa = SCE_DISPLAY_AA_FXAA;
   eSceneDisplay_AA render_aa = SCE_DISPLAY_AA_SAMPLES_8;
-  char _pad[6] = {};
+  char _pad[2] = {};
 
   /** OpenGL render engine settings. */
   View3DShading shading;

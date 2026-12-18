@@ -259,9 +259,6 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
     return lnor;
   }
 
-  gpu::VertBufPtr subdiv_corner_verts = gpu::VertBufPtr(draw_subdiv_build_origindex_buffer(
-      subdiv_cache.subdiv_loop_subdiv_vert_index, subdiv_cache.num_subdiv_loops));
-
   /* Calculate vertex normals (stored here per subdivided vertex rather than per subdivided face
    * corner). The values are used for smooth shaded faces later. */
   gpu::VertBufPtr vert_normals = gpu::VertBufPtr(
@@ -270,7 +267,7 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
                                  &pos,
                                  subdiv_cache.subdiv_vert_face_adjacency_offsets,
                                  subdiv_cache.subdiv_vert_face_adjacency,
-                                 subdiv_corner_verts.get(),
+                                 subdiv_cache.subdiv_corner_verts,
                                  vert_normals.get());
 
   /* Compute final normals for face corners, either using the vertex normal corresponding to the
@@ -278,7 +275,7 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
    *
    * TODO: Avoid using face normals or vertex normals if possible, using `mr.normals_domain`. */
   draw_subdiv_build_lnor_buffer(
-      subdiv_cache, &pos, vert_normals.get(), subdiv_corner_verts.get(), lnor.get(), false);
+      subdiv_cache, &pos, vert_normals.get(), subdiv_cache.subdiv_corner_verts, lnor.get(), false);
 
   update_loose_normals(mr, subdiv_cache, *lnor);
 

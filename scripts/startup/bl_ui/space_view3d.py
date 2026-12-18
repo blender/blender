@@ -7394,7 +7394,7 @@ class VIEW3D_PT_overlay_geometry(Panel):
             row.prop(overlay, "show_wireframes", text="")
         sub = row.row()
         sub.active = overlay.show_wireframes or is_wireframes
-        sub.prop(overlay, "wireframe_threshold", text="Wireframe")
+        sub.prop(context.scene.display, "wireframe_threshold", text="Wireframe")
         sub.prop(overlay, "wireframe_opacity", text="Opacity")
 
         row = col.row(align=True)

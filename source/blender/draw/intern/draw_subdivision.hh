@@ -104,6 +104,8 @@ struct DRWSubdivCache {
   /* Maps subdivision loop to original coarse face index. */
   int *subdiv_loop_face_index;
 
+  /* Maps subdivision loop to subdivided vertex index on GPU. */
+  gpu::VertBuf *subdiv_corner_verts;
   /* Indices of faces adjacent to the vertices, ordered by vertex index, with no particular
    * winding. */
   gpu::VertBuf *subdiv_vert_face_adjacency;
@@ -164,6 +166,7 @@ void DRW_create_subdivision(Object &ob,
                             MeshBufferCache &mbc,
                             Span<IBOType> ibo_requests,
                             Span<VBOType> vbo_requests,
+                            Span<WireframeThreshold> lines_threshold_requests,
                             bool is_editmode,
                             bool is_paint_mode,
                             bool do_final,
@@ -216,11 +219,10 @@ void draw_subdiv_extract_uvs(const DRWSubdivCache &cache,
                              int face_varying_channel,
                              int dst_offset);
 
-void draw_subdiv_build_edge_fac_buffer(const DRWSubdivCache &cache,
-                                       gpu::VertBuf *pos,
-                                       gpu::VertBuf *edge_draw_flag,
-                                       gpu::VertBuf *poly_other_map,
-                                       gpu::VertBuf *edge_fac);
+void draw_subdiv_build_lines_threshold_buffer(const DRWSubdivCache &cache,
+                                              gpu::VertBuf *pos,
+                                              float cos_threshold,
+                                              gpu::IndexBuf *lines_indices);
 
 void draw_subdiv_build_tris_buffer(const DRWSubdivCache &cache,
                                    gpu::IndexBuf *subdiv_tris,

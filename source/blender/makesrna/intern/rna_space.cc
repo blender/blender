@@ -767,6 +767,7 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "BKE_key.hh"
 #  include "BKE_layer.hh"
 #  include "BKE_lib_id.hh"
+#  include "BKE_library.hh"
 #  include "BKE_main.hh"
 #  include "BKE_nla.hh"
 #  include "BKE_node.hh"
@@ -1307,6 +1308,61 @@ static void rna_SpaceView3D_use_local_camera_set(PointerRNA *ptr, bool value)
     if (scene != nullptr) {
       v3d->camera = scene->camera;
     }
+  }
+}
+
+/** The scene displayed in a window with the overlay's screen, if any. */
+static Scene *rna_View3DOverlay_scene_find(const PointerRNA *ptr)
+{
+  const bScreen *screen = id_cast<const bScreen *>(ptr->owner_id);
+  const Main *bmain = screen->id.owner_bmain();
+  if (!bmain) {
+    return nullptr;
+  }
+  return ED_screen_scene_find(screen, bmain->wm.first());
+}
+
+static float rna_View3DOverlay_wireframe_threshold_get(PointerRNA *ptr)
+{
+  const Scene *scene = rna_View3DOverlay_scene_find(ptr);
+  return scene ? scene->display.wireframe_threshold : 1.0f;
+}
+
+static void rna_View3DOverlay_wireframe_threshold_set(PointerRNA *ptr, const float value)
+{
+  if (Scene *scene = rna_View3DOverlay_scene_find(ptr)) {
+    if (ID_IS_EDITABLE(&scene->id)) {
+      scene->display.wireframe_threshold = value;
+    }
+  }
+}
+
+static int rna_View3DOverlay_wireframe_threshold_editable(const PointerRNA *ptr,
+                                                          const char **r_info)
+{
+  const Scene *scene = rna_View3DOverlay_scene_find(ptr);
+  if (!scene) {
+    if (r_info) {
+      *r_info = N_("Scene not found");
+    }
+    return 0;
+  }
+  if (!ID_IS_EDITABLE(&scene->id)) {
+    if (r_info) {
+      *r_info = N_("The scene is linked from a library");
+    }
+    return 0;
+  }
+  return PROP_EDITABLE;
+}
+
+static void rna_View3DOverlay_wireframe_threshold_update(Main * /*bmain*/,
+                                                         Scene * /*scene*/,
+                                                         PointerRNA *ptr)
+{
+  if (Scene *scene = rna_View3DOverlay_scene_find(ptr)) {
+    DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
+    WM_main_add_notifier(NC_SCENE | ND_RENDER_OPTIONS, scene);
   }
 }
 
@@ -5594,14 +5650,21 @@ static void rna_def_space_view3d_overlay(BlenderRNA *brna)
       .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   srna.add_float("wireframe_threshold", PROP_FACTOR)
-      .sdna("overlay.wireframe_threshold")
       .label("Wireframe Threshold")
       .description(
           "Adjust the angle threshold for displaying edges "
           "(1.0 for all)")
       .range(0.0f, 1.0f)
       .animatable(false)
-      .update(NC_SPACE | ND_SPACE_VIEW3D);
+      .funcs("rna_View3DOverlay_wireframe_threshold_get",
+             "rna_View3DOverlay_wireframe_threshold_set")
+      .editable_func("rna_View3DOverlay_wireframe_threshold_editable")
+      .update("rna_View3DOverlay_wireframe_threshold_update")
+      .deprecated(
+          "Accesses the value of the scene displayed with the viewport, "
+          "use scene.display.wireframe_threshold instead",
+          504,
+          600);
 
   srna.add_float("wireframe_opacity", PROP_FACTOR)
       .sdna("overlay.wireframe_opacity")

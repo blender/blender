@@ -17,9 +17,12 @@
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
+#include "DNA_view3d_types.h"
+#include "DNA_windowmanager_types.h"
 #include "DNA_workspace_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_set.hh"
 #include "BLI_string.hh"
 #include "BLI_sys_types.hh"
 #include "BLI_vector.hh"
@@ -33,6 +36,7 @@
 #include "BKE_node_runtime.hh"
 #include "BKE_paint.hh"
 #include "BKE_screen.hh"
+#include "BKE_workspace.hh"
 
 #include "readfile.hh"
 
@@ -127,11 +131,48 @@ static void version_remove_viewer_images(Main &bmain)
   bmain.is_locked_for_linking = true;
 }
 
+/**
+ * The wireframe threshold moved from the 3D viewport overlay settings to the scene. Use the value
+ * from the first 3D viewport displaying each scene in a window, if any.
+ */
+static void version_wireframe_threshold_to_scene(Main &bmain)
+{
+  for (Scene &scene : bmain.scenes) {
+    scene.display.wireframe_threshold = 1.0f;
+  }
+  Set<const Scene *> scenes_done;
+  for (wmWindowManager &wm : bmain.wm) {
+    for (wmWindow &win : wm.windows) {
+      Scene *scene = win.scene;
+      if (!scene || scenes_done.contains(scene)) {
+        continue;
+      }
+      const bScreen *screen = BKE_workspace_active_screen_get(win.workspace_hook);
+      if (!screen) {
+        continue;
+      }
+      for (const ScrArea &area : screen->areabase) {
+        const SpaceLink *space = area.spacedata.first();
+        if (space && space->spacetype == SPACE_VIEW3D) {
+          const View3D &v3d = *reinterpret_cast<const View3D *>(space);
+          scene->display.wireframe_threshold = v3d.overlay.wireframe_threshold_legacy;
+          scenes_done.add(scene);
+          break;
+        }
+      }
+    }
+  }
+}
+
 void do_versions_after_linking_504(FileData * /*fd*/, Main *bmain)
 {
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 16)) {
     version_image_editor_render_viewer(*bmain);
     version_remove_viewer_images(*bmain);
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 17)) {
+    version_wireframe_threshold_to_scene(*bmain);
   }
 
   /**

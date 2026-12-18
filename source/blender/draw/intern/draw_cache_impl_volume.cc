@@ -187,10 +187,6 @@ static void drw_volume_wireframe_cb(
     GPU_vertbuf_attr_fill_stride(cache->face_wire.pos_nor_in_order, nor_id, 0, &packed_normal);
   }
 
-  /* Create wiredata. */
-  gpu::VertBuf *vbo_wiredata = GPU_vertbuf_calloc();
-  DRW_vertbuf_create_wiredata(vbo_wiredata, totvert);
-
   if (volume->display.wireframe_type == VOLUME_WIREFRAME_POINTS) {
     /* Create batch. */
     cache->face_wire.batch = MEM_new<Batch>(
@@ -211,8 +207,6 @@ static void drw_volume_wireframe_cb(
         GPU_batch_create_ex(
             GPU_PRIM_LINES, cache->face_wire.pos_nor_in_order, ibo, GPU_BATCH_OWNS_INDEX));
   }
-
-  GPU_batch_vertbuf_add(cache->face_wire.batch->gpu_batch(), vbo_wiredata, true);
 }
 
 Batch *DRW_volume_batch_cache_get_wireframes_face(Volume *volume)

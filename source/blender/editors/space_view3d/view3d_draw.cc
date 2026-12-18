@@ -1907,7 +1907,6 @@ static void view3d_draw_offscreen_set_overlay_defaults(View3D &v3d)
   v3d.overlay.gpencil_vertex_paint_opacity = 1.0f;
   /* Initialize wire-frame properties to the default so it renders properly. */
   v3d.overlay.wireframe_opacity = 1.0f;
-  v3d.overlay.wireframe_threshold = 0.5f;
 }
 
 void ED_view3d_draw_offscreen_simple(Depsgraph *depsgraph,

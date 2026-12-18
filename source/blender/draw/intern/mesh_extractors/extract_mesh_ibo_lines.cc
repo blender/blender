@@ -6,7 +6,11 @@
  * \ingroup draw
  */
 
+#include <atomic>
+#include <optional>
+
 #include "BLI_array_utils.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_ranked_bit_span.hh"
 
 #include "GPU_index_buffer.hh"
@@ -82,9 +86,87 @@ static IndexMask calc_visible_loose_edge_indices(const MeshRenderData &mr, Index
   return visible;
 }
 
+static float edge_cos_threshold_calc(const float threshold)
+{
+  /* Use `sqrt` since the cosine varies quadratically with small angles, making the slider
+   * response more proportional to angle. */
+  const float factor = math::sqrt(math::clamp(threshold, 0.0f, 1.0f));
+  return 1.0f - (1.0f - factor) / 200.0f;
+}
+
+static IndexMask filter_mesh_edges_by_threshold(const MeshRenderData &mr,
+                                                const IndexMask &mask,
+                                                const float threshold,
+                                                IndexMaskMemory &memory)
+{
+  if (mask.is_empty()) {
+    return {};
+  }
+
+  const float cos_threshold = edge_cos_threshold_calc(threshold);
+  const OffsetIndices faces = mr.faces;
+  const Span<int> corner_edges = mr.corner_edges;
+  const Span<float3> face_normals = mr.face_normals;
+
+  const auto store = [](auto &dst, const auto value) {
+    std::atomic_ref(dst).store(value, std::memory_order_relaxed);
+  };
+  const auto load = [](auto &src) { return std::atomic_ref(src).load(std::memory_order_relaxed); };
+
+  Array<int> edge_first_face(mr.edges_num, NoInitialization());
+  Array<int> edge_second_face(mr.edges_num, NoInitialization());
+  Array<bool> edge_hidden(mr.edges_num, false);
+
+  /* Choose an arbitrary face of each edge as its first face. */
+  threading::parallel_for(faces.index_range(), 2048, [&](const IndexRange range) {
+    for (const int face : range) {
+      for (const int corner : faces[face]) {
+        store(edge_first_face[corner_edges[corner]], face);
+      }
+    }
+  });
+
+  /* Every other face of the edge compares its normal with the first face, and also stores itself
+   * as the edge's second face. When there are multiple other faces, only one of them is kept. */
+  threading::parallel_for(faces.index_range(), 2048, [&](const IndexRange range) {
+    for (const int face : range) {
+      for (const int corner : faces[face]) {
+        const int edge = corner_edges[corner];
+        const int first_face = load(edge_first_face[edge]);
+        if (first_face == face) {
+          continue;
+        }
+        store(edge_second_face[edge], face);
+        const float cosine = math::dot(face_normals[first_face], face_normals[face]);
+        store(edge_hidden[edge], cosine > cos_threshold);
+      }
+    }
+  });
+
+  /* For a manifold edge, the only other face finds itself stored as the second face. If one of
+   * the other faces finds a different face there, the edge has at least three faces. Such
+   * non-manifold edges are always visible. */
+  threading::parallel_for(faces.index_range(), 2048, [&](const IndexRange range) {
+    for (const int face : range) {
+      for (const int corner : faces[face]) {
+        const int edge = corner_edges[corner];
+        if (load(edge_first_face[edge]) == face) {
+          continue;
+        }
+        if (load(edge_second_face[edge]) != face) {
+          store(edge_hidden[edge], false);
+        }
+      }
+    }
+  });
+
+  return IndexMask::from_bools_inverse(mask, edge_hidden, memory);
+}
+
 static void extract_lines_mesh(const MeshRenderData &mr,
                                gpu::IndexBufPtr *lines,
                                gpu::IndexBufPtr *lines_loose,
+                               const std::optional<float> threshold,
                                bool &no_loose_wire)
 {
   IndexMaskMemory memory;
@@ -103,7 +185,11 @@ static void extract_lines_mesh(const MeshRenderData &mr,
   }
 
   const IndexMask non_loose_edges = mr.loose_edges.complement(IndexRange(mr.edges_num), memory);
-  const IndexMask visible_non_loose_edges = calc_mesh_edge_visibility(mr, non_loose_edges, memory);
+  IndexMask visible_non_loose_edges = calc_mesh_edge_visibility(mr, non_loose_edges, memory);
+  if (threshold.has_value()) {
+    visible_non_loose_edges = filter_mesh_edges_by_threshold(
+        mr, visible_non_loose_edges, *threshold, memory);
+  }
 
   GPUIndexBufBuilder builder;
   GPU_indexbuf_init(&builder,
@@ -163,6 +249,7 @@ static void extract_lines_mesh(const MeshRenderData &mr,
 static void extract_lines_bmesh(const MeshRenderData &mr,
                                 gpu::IndexBufPtr *lines,
                                 gpu::IndexBufPtr *lines_loose,
+                                const std::optional<float> threshold,
                                 bool &no_loose_wire)
 {
   const BMesh &bm = *mr.bm;
@@ -189,11 +276,29 @@ static void extract_lines_bmesh(const MeshRenderData &mr,
   }
 
   const IndexMask non_loose_edges = mr.loose_edges.complement(IndexRange(bm.totedge), memory);
-  const IndexMask visible_non_loose_edges = IndexMask::from_predicate(
-      non_loose_edges, memory, [&](const int i) {
+  const IndexMask visible_non_loose_edges = [&]() {
+    if (threshold.has_value()) {
+      const float cos_threshold = edge_cos_threshold_calc(*threshold);
+      return IndexMask::from_predicate(non_loose_edges, memory, [&](const int i) {
         const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), i);
-        return !BM_elem_flag_test_bool(&edge, BM_ELEM_HIDDEN);
+        if (BM_elem_flag_test_bool(&edge, BM_ELEM_HIDDEN)) {
+          return false;
+        }
+        if (BM_edge_is_manifold(&edge)) {
+          const float3 no_a = float3(bm_face_no_get(mr, edge.l->f));
+          const float3 no_b = float3(bm_face_no_get(mr, edge.l->radial_next->f));
+          if (math::dot(no_a, no_b) > cos_threshold) {
+            return false;
+          }
+        }
+        return true;
       });
+    }
+    return IndexMask::from_predicate(non_loose_edges, memory, [&](const int i) {
+      const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), i);
+      return !BM_elem_flag_test_bool(&edge, BM_ELEM_HIDDEN);
+    });
+  }();
 
   GPUIndexBufBuilder builder;
   GPU_indexbuf_init(&builder,
@@ -226,11 +331,25 @@ void extract_lines(const MeshRenderData &mr,
                    bool &no_loose_wire)
 {
   if (mr.extract_type == MeshExtractType::Mesh) {
-    extract_lines_mesh(mr, lines, lines_loose, no_loose_wire);
+    extract_lines_mesh(mr, lines, lines_loose, std::nullopt, no_loose_wire);
   }
   else {
-    extract_lines_bmesh(mr, lines, lines_loose, no_loose_wire);
+    extract_lines_bmesh(mr, lines, lines_loose, std::nullopt, no_loose_wire);
   }
+}
+
+gpu::IndexBufPtr extract_lines_with_threshold(const MeshRenderData &mr,
+                                              const float threshold,
+                                              bool &no_loose_wire)
+{
+  gpu::IndexBufPtr lines;
+  if (mr.extract_type == MeshExtractType::Mesh) {
+    extract_lines_mesh(mr, &lines, nullptr, threshold, no_loose_wire);
+  }
+  else {
+    extract_lines_bmesh(mr, &lines, nullptr, threshold, no_loose_wire);
+  }
+  return lines;
 }
 
 static void fill_loose_edge_hide_flags_subdiv_bmesh(const MeshRenderData &mr,
@@ -366,6 +485,29 @@ void extract_lines_subdiv(const DRWSubdivCache &subdiv_cache,
     /* Multiply by 2 because these are edges indices. */
     *lines_loose = gpu::IndexBufPtr(
         GPU_indexbuf_create_subrange(lines->get(), non_loose_ibo_size, loose_ibo_size));
+  }
+}
+
+void extract_lines_with_threshold_subdiv(const DRWSubdivCache &subdiv_cache,
+                                         const MeshRenderData &mr,
+                                         gpu::VertBuf &pos,
+                                         const Span<WireframeThreshold> thresholds,
+                                         MutableSpan<gpu::IndexBufPtr> r_ibos,
+                                         bool &no_loose_wire)
+{
+  const int loose_ibo_size = subdiv_loose_edges_num(mr, subdiv_cache) * 2;
+  no_loose_wire = loose_ibo_size == 0;
+
+  const int non_loose_ibo_size = subdiv_cache.num_subdiv_loops * 2;
+
+  for (const int i : thresholds.index_range()) {
+    const float cos_threshold = edge_cos_threshold_calc(thresholds[i]);
+    r_ibos[i] = gpu::IndexBufPtr(
+        GPU_indexbuf_build_on_device(non_loose_ibo_size + loose_ibo_size));
+    if (non_loose_ibo_size > 0) {
+      draw_subdiv_build_lines_threshold_buffer(subdiv_cache, &pos, cos_threshold, r_ibos[i].get());
+    }
+    extract_lines_loose_geom_subdiv(subdiv_cache, mr, non_loose_ibo_size, r_ibos[i].get());
   }
 }
 

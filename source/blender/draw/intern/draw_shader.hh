@@ -41,7 +41,7 @@ gpu::Shader *DRW_shader_mesh_compress_normals_get(bool use_hq);
 enum class SubdivShaderType {
   BUFFER_LINES = 0,
   BUFFER_LINES_LOOSE = 1,
-  BUFFER_EDGE_FAC = 2,
+  BUFFER_LINES_THRESHOLD = 2,
   BUFFER_LNOR = 3,
   BUFFER_TRIS = 4,
   BUFFER_TRIS_MULTIPLE_MATERIALS = 5,

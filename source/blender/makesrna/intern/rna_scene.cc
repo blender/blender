@@ -8505,6 +8505,14 @@ static void rna_def_scene_display(BlenderRNA *brna)
       .description("Number of samples")
       .range(1, 500);
 
+  srna.add_float("wireframe_threshold", PROP_FACTOR)
+      .label("Wireframe Threshold")
+      .description("Adjust the angle threshold for displaying edges (1.0 for all)")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .deg_sync_only()
+      .update(NC_SCENE | ND_RENDER_OPTIONS);
+
   srna.add_enum("render_aa")
       .items(rna_enum_scene_display_aa_methods)
       .label("Render Anti-Aliasing")
