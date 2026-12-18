@@ -177,6 +177,7 @@ static void rna_Image_unpack(Image *image, Main *bmain, ReportList *reports, int
 static void rna_Image_reload(Image *image, Main *bmain)
 {
   BKE_image_signal(bmain, image, nullptr, IMA_SIGNAL_RELOAD);
+  DEG_id_tag_update(&image->id, ID_RECALC_EDITORS | ID_RECALC_SOURCE);
   WM_main_add_notifier(NC_IMAGE | NA_EDITED, image);
 }
 
