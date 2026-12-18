@@ -955,9 +955,15 @@ Globally enable in-shader asserts.
   OFF
 )
 
+option(WITH_GPU_SHADER_SOURCE_MINIFICATION "\
+Reduce amount of whitespaces and mangle identifiers to reduce shader size."
+  ON
+)
+
 mark_as_advanced(
   WITH_RENDERDOC
   WITH_GPU_SHADER_ASSERT
+  WITH_GPU_SHADER_SOURCE_MINIFICATION
 )
 
 option(WITH_GPU_SHADER_CPP_COMPILATION "\

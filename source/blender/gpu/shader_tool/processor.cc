@@ -349,6 +349,9 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
 
     /* Cleanup to make output more human readable and smaller for runtime. */
     cleanup_whitespace(parser, true);
+    if (use_source_minification_) {
+      cleanup_trailing_spaces(parser);
+    }
     cleanup_empty_lines(parser);
     cleanup_line_directives(parser);
 
@@ -666,6 +669,29 @@ void SourceProcessor::cleanup_whitespace(ParserT &parser, bool do_leading)
       first_not_whitespace = 0;
     }
     parser.replace(first_not_whitespace + 1, last_whitespace, "");
+  }
+  parser.apply_mutations();
+}
+
+/* Successive mutations can introduce a lot of unneeded trailing spaces.
+ * Reduce all space sequences after a token to a single space.
+ * Whitespaces are parsed as part of the previous token. */
+void SourceProcessor::cleanup_trailing_spaces(Parser &parser)
+{
+  for (Token tok : parser) {
+    const string_view with_ws = tok.str_with_whitespace();
+    /* Select either the last non-whitespace character or the last newline character. */
+    const size_t anchor = with_ws.find_last_not_of(" ");
+    if (anchor == string::npos) {
+      continue;
+    }
+    /* Only trim sequences made purely of spaces. */
+    if (with_ws.size() - anchor - 1 > 1 &&
+        with_ws.find_first_not_of(' ', anchor + 1) == string::npos)
+    {
+      /* Keep the first space and remove the excess until the end of the token. */
+      parser.replace(tok.str_index_start() + anchor + 2, tok.str_index_last(), "");
+    }
   }
   parser.apply_mutations();
 }

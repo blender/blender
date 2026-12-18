@@ -61,6 +61,8 @@ class SourceProcessor {
   metadata::Source metadata_;
   /* List of file that can be used in include directives. */
   const std::vector<std::string> file_list_;
+  /* Reduce whitespace sequences to make the shader source smaller for runtime. */
+  const bool use_source_minification_;
 
   Language language_;
 
@@ -105,11 +107,13 @@ class SourceProcessor {
   SourceProcessor(const std::string &source,
                   const std::string &filepath,
                   Language language,
-                  const std::vector<std::string> &file_list)
+                  const std::vector<std::string> &file_list,
+                  bool use_source_minification = false)
       : source_(source),
         filepath_(filepath),
         filename(filepath_.substr(filepath_.find_last_of('/') + 1)),
         file_list_(file_list),
+        use_source_minification_(use_source_minification),
         language_(language)
   {
   }
@@ -172,6 +176,9 @@ class SourceProcessor {
   void cleanup_line_directives(Parser &parser);
   /* Successive mutations can introduce a lot of unneeded blank lines. */
   void cleanup_empty_lines(Parser &parser);
+  /* Successive mutations can introduce a lot of unneeded trailing spaces.
+   * Reduce all space sequences after a token to a single space. */
+  void cleanup_trailing_spaces(Parser &parser);
 
   /* --- Parsing --- */
 

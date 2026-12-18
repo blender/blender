@@ -201,7 +201,15 @@ int main(int argc, char **argv)
     external_symbols = scan_external_symbols(file_list, visited_files, buffer.str(), filename);
   }
 
-  SourceProcessor processor(buffer.str(), input_file_name, language, file_list);
+  /* The shader source minification is a build-time option of the tool only. */
+#ifdef WITH_GPU_SHADER_SOURCE_MINIFICATION
+  const bool use_source_minification = true;
+#else
+  const bool use_source_minification = false;
+#endif
+
+  SourceProcessor processor(
+      buffer.str(), input_file_name, language, file_list, use_source_minification);
 
   auto [result, metadata, error] = processor.convert(external_symbols);
 

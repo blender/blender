@@ -86,6 +86,10 @@ if(WITH_GPU_SHADER_ASSERT)
   add_definitions(-DWITH_GPU_SHADER_ASSERT)
 endif()
 
+if(WITH_GPU_SHADER_SOURCE_MINIFICATION)
+  add_definitions(-DWITH_GPU_SHADER_SOURCE_MINIFICATION)
+endif()
+
 add_executable(shader_tool shader_tool.cc ${SRC})
 blender_target_include_dirs(shader_tool ${INC})
 
