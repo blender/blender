@@ -285,6 +285,50 @@ def view3d_object_snap_skips_child():
                  "Parent object snapped to its child")
 
 
+def view3d_mesh_edit_snap_to_curve_mesh():
+    """Snap a mesh vertex onto a curve object that has a mesh data via Geometry Nodes."""
+    import bpy
+    from mathutils import Vector
+    e, t, window = ui.test_window()
+
+    yield e.shift.f5()                  # 3D Viewport.
+    yield e.ctrl.alt.space()            # Full-screen.
+    yield e.a()                         # Select all.
+    yield e.delete().ret()              # Delete all.
+
+    with _view3d_context_override(window):
+        bpy.ops.curve.primitive_bezier_circle_add(radius=2.0, location=(0.0, 0.0, 0.0))
+        ob_curve = window.view_layer.objects.active
+        node_group = bpy.data.node_groups.new("FillCurve", 'GeometryNodeTree')
+        node_group.interface.new_socket("Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
+        node_group.interface.new_socket("Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+        group_input = node_group.nodes.new('NodeGroupInput')
+        group_output = node_group.nodes.new('NodeGroupOutput')
+        fill_curve = node_group.nodes.new('GeometryNodeFillCurve')
+        node_group.links.new(group_input.outputs["Geometry"], fill_curve.inputs["Curve"])
+        node_group.links.new(fill_curve.outputs["Mesh"], group_output.inputs["Geometry"])
+        ob_curve.modifiers.new("GeometryNodes", 'NODES').node_group = node_group
+
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
+
+    tool_settings = bpy.context.scene.tool_settings
+    tool_settings.use_snap = True
+    tool_settings.snap_elements = {'VERTEX'}
+    tool_settings.snap_target = 'CLOSEST'
+    yield
+
+    yield e.tab()
+    yield
+
+    target_co = Vector((-1.414094, 1.414094, 0.0))
+    yield from _snap_vert_onto_location(e, window, 0, target_co)
+
+    _ob, bm = _mesh_edit_verts(window)
+    moved = bm.verts[0].co.copy()
+    t.assertLess((moved - target_co).length, 1e-4,
+                 "Cube vertex did not snap onto the curve vertex")
+
+
 def _curves_edit_setup(window):
     """
     Three curves: one partially selected, one unselected and one fully selected.
