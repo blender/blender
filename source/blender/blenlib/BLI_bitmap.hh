@@ -35,7 +35,7 @@ using BLI_bitmap = unsigned int;
  * Allocate memory for a bitmap with '_num' bits; free with MEM_delete().
  */
 #define BLI_BITMAP_NEW(_num, _alloc_string) \
-  ((BLI_bitmap *)MEM_new_zeroed(BLI_BITMAP_SIZE(_num), _alloc_string))
+  (MEM_new_array_zeroed<BLI_bitmap>(_BITMAP_NUM_BLOCKS(_num), _alloc_string))
 
 /**
  * Get the value of a single bit at '_index'.
