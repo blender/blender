@@ -10,6 +10,8 @@
 
 #include <cstdint>
 
+#include "BLI_map.hh"
+
 namespace slim {
 struct MatrixTransfer;
 }
@@ -20,13 +22,13 @@ namespace geometry {
 class UVPackIsland_Params;
 }
 
-struct GHash;
 struct Heap;
 struct MemArena;
 struct RNG;
 
 namespace geometry {
 
+struct GeoUVPinIndex;
 struct PChart;
 struct PHash;
 
@@ -55,7 +57,10 @@ class ParamHandle {
   PHash *hash_edges = nullptr;
   PHash *hash_faces = nullptr;
 
-  GHash *pin_hash = nullptr;
+  /**
+   * Maps a vertex index to a linked list of pinned UV coordinates.
+   */
+  Map<int, GeoUVPinIndex *> pin_hash;
   int unique_pin_count = 0;
 
   PChart **charts = nullptr;

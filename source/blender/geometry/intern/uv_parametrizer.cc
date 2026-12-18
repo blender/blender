@@ -14,7 +14,6 @@
 #include "BLI_array.hh"
 #include "BLI_bounds.hh"
 #include "BLI_convexhull_2d.hh"
-#include "BLI_ghash.hh"
 #include "BLI_math_base_safe.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
@@ -3821,11 +3820,6 @@ ParamHandle::~ParamHandle()
   phash_safe_delete(&hash_edges);
   phash_safe_delete(&hash_faces);
 
-  if (pin_hash) {
-    BLI_ghash_free(pin_hash, nullptr, nullptr);
-    pin_hash = nullptr;
-  }
-
   for (int i = 0; i < ncharts; i++) {
     MEM_SAFE_DELETE(charts[i]->orig_bounds);
     MEM_SAFE_DELETE(charts[i]);
@@ -3852,12 +3846,11 @@ struct GeoUVPinIndex {
 
 ParamKey uv_find_pin_index(ParamHandle *handle, const int bmvertindex, const float uv[2])
 {
-  if (!handle->pin_hash) {
+  if (handle->pin_hash.is_empty()) {
     return bmvertindex; /* No verts pinned. */
   }
 
-  const GeoUVPinIndex *pinuvlist = static_cast<const GeoUVPinIndex *>(
-      BLI_ghash_lookup(handle->pin_hash, POINTER_FROM_INT(bmvertindex)));
+  const GeoUVPinIndex *pinuvlist = handle->pin_hash.lookup_default(bmvertindex, nullptr);
   if (!pinuvlist) {
     return bmvertindex; /* Vert not pinned. */
   }
@@ -3889,15 +3882,9 @@ static GeoUVPinIndex *new_geo_uv_pinindex(ParamHandle *handle, const float uv[2]
 
 void uv_prepare_pin_index(ParamHandle *handle, const int bmvertindex, const float uv[2])
 {
-  if (!handle->pin_hash) {
-    handle->pin_hash = BLI_ghash_int_new("uv pin reindex");
-  }
-
-  GeoUVPinIndex *pinuvlist = static_cast<GeoUVPinIndex *>(
-      BLI_ghash_lookup(handle->pin_hash, POINTER_FROM_INT(bmvertindex)));
+  GeoUVPinIndex *pinuvlist = handle->pin_hash.lookup_default(bmvertindex, nullptr);
   if (!pinuvlist) {
-    BLI_ghash_insert(
-        handle->pin_hash, POINTER_FROM_INT(bmvertindex), new_geo_uv_pinindex(handle, uv));
+    handle->pin_hash.add_new(bmvertindex, new_geo_uv_pinindex(handle, uv));
     return;
   }
 
