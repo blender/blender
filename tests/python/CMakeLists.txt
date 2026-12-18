@@ -1875,6 +1875,7 @@ if(WITH_UI_TESTS)
     test_transform.view3d_mesh_edit_snap_skips_selection
     test_transform.view3d_object_snap_skips_child
     test_transform.view3d_mesh_edit_snap_to_curve_mesh
+    test_transform.view3d_mesh_edit_extrude_rotate_snap_active
     test_transform.view3d_curves_edit_transform_per_curve
     test_undo.compositor_make_group
     test_undo.text_editor_edit_mode_mix

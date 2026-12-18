@@ -69,6 +69,7 @@ def _mesh_edit_select_single_vert(window, index):
     for vert in bm.verts:
         vert.select = False
     bm.verts[index].select = True
+    bm.select_history.add(bm.verts[index])
     bm.select_flush(False)
     bmesh.update_edit_mesh(ob.data)
     return ob.matrix_world @ bm.verts[index].co
@@ -327,6 +328,92 @@ def view3d_mesh_edit_snap_to_curve_mesh():
     moved = bm.verts[0].co.copy()
     t.assertLess((moved - target_co).length, 1e-4,
                  "Cube vertex did not snap onto the curve vertex")
+
+
+def view3d_mesh_edit_extrude_rotate_snap_active():
+    """
+    Test that switching transform modes with the snap target set to active aligns
+    the rotated vertex with the target vertex when snapping around the 3D cursor
+    See #152542.
+    """
+    import bpy
+    e, t, window = ui.test_window()
+
+    yield e.shift.f5()                  # 3D Viewport.
+    yield e.ctrl.alt.space()            # Full-screen.
+    yield e.a()                         # Select all.
+    yield e.delete().ret()              # Delete all.
+
+    bpy.ops.mesh.primitive_circle_add(vertices=24, radius=1.0, location=(0.0, 0.0, 0.0))
+
+    tool_settings = bpy.context.scene.tool_settings
+    tool_settings.use_snap = False
+    tool_settings.snap_elements = {'VERTEX'}
+    tool_settings.snap_target = 'ACTIVE'
+    tool_settings.transform_pivot_point = 'CURSOR'
+
+    tool_settings.use_snap_rotate = True
+
+    yield e.tab()                       # Edit mode.
+    yield
+
+    _mesh_edit_select_single_vert(window, 12)  # Select the 12th vertex
+    yield
+
+    # Duplicate the bottom vertex and move it inward toward the center.
+    yield e.shift.d()
+    yield e.y()
+    yield e.text("0.5")
+    yield e.ret()
+    yield
+
+    _ob, bm = _mesh_edit_verts(window)
+    active_vert_index = len(bm.verts) - 1
+    src_co = _view3d_calc_screen_space_location(window, bm.verts[active_vert_index].co)
+
+    target_co = bm.verts[0].co.copy()
+    dst_co = _view3d_calc_screen_space_location(window, target_co)
+
+    # Start the mouse at the duplicated vertex, extrude it, and switch to Z rotation.
+    e.cursor_position_set(*src_co, move=True)
+    yield
+
+    yield e.e()
+    yield e.r()
+    yield e.z()
+
+    # Drag the cursor toward the target vertex at the top of the circle,
+    # while holding Ctrl to temporarily enable snapping.
+    steps = 8
+    for i in range(1, steps + 1):
+        factor = i / steps
+
+        if i == steps // 2:
+            e.ctrl.press()
+            yield
+
+        e.cursor_position_set(
+            int(src_co[0] + (dst_co[0] - src_co[0]) * factor),
+            int(src_co[1] + (dst_co[1] - src_co[1]) * factor),
+            move=True,
+        )
+        yield
+
+    # Confirm the rotation and release Ctrl.
+    yield e.ret()
+    e.ctrl.release()
+    yield
+
+    # Verify the extruded vertex aligns with the target vertex direction around the cursor.
+    _ob, bm = _mesh_edit_verts(window)
+    selected_vert = [v for v in bm.verts if v.select]
+    moved = selected_vert[0].co.copy()
+
+    moved_dir = moved.normalized()
+    target_dir = target_co.normalized()
+
+    t.assertLess((moved_dir - target_dir).length, 1e-4,
+                 "Extruded vertex did not align with the target vertex")
 
 
 def _curves_edit_setup(window):
