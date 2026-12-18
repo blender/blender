@@ -687,6 +687,7 @@ struct SymbolParser : NodeErrorHandler {
       cls.builtin_class = underlying_type.builtin_class;
       cls.is_std140_compatible = cls.size == 4;
       cls.is_std430_compatible = cls.size == 4;
+      cls.identifier = underlying_type.identifier;
 
       /* Create scalar constructor. */
       SymbolFunction &ctor = table.fun_arena.alloc(
@@ -694,7 +695,7 @@ struct SymbolParser : NodeErrorHandler {
       ctor.add_argument(true, cls);
       ctor.allow_vector_promotion = true;
       scope.function_emplace(&ctor, true);
-      ctor.identifier = prefix + ctor.identifier;
+      ctor.identifier = underlying_type.identifier;
     }
     else {
       cls.ensure_size_and_align();

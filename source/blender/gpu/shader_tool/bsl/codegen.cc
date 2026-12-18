@@ -1406,44 +1406,9 @@ struct CodegenContext : NodeErrorHandler {
     local_scope(ns.body(), *sym);
   }
 
-  void enum_decl(ClassDecl decl, SymbolScope &scope)
+  void enum_decl(ClassDecl /*decl*/, SymbolScope & /*scope*/)
   {
-    /* Default to parent scope for anonymous enums. */
-    SymbolScope *body_scope = &scope;
-    const IdQualified id = decl.identifier();
-    if (id.is_valid()) {
-      auto it = scope.scopes.find(string(id.str()));
-      if (it == scope.scopes.end()) {
-        error(decl, Diag::CompilerErrorChildScopeNotFound);
-        return;
-      }
-      body_scope = it->second;
-    }
-    SymbolClass *enum_cls = id.is_valid() ? body_scope->as_class() : nullptr;
-    LocalScope body = decl.body();
-
-    IdQualified type = decl.parent_class();
-
-    if (enum_cls && id.is_valid()) {
-      /* TODO(fclem): Remove. Compatibility with previous BSL version. */
-      builder.ss << "\n#define " << enum_cls->identifier << " " << type.str() << "\n";
-    }
-
-    jump_to(decl.front());
-
-    /* Treat enum values as static variables. */
-    for (EnumValue val : body.children_of_type<EnumValue>()) {
-      line(val.front());
-      string type_str = string("static constexpr ") + string(type.str());
-      builder << type_str;
-      /* Pretty align. */
-      builder.ss << string(
-          max(int64_t(1), int64_t(val.front().char_number()) - int64_t(type_str.size())), ' ');
-
-      const SymbolVariable &var = id_var_decl_resolved(val.identifier(), *body_scope);
-      builder << " = " + var.value_str();
-      builder << string(";");
-    }
+    /* Nothing to do. All values are constexpr and will be expanded as such. */
   }
 
   SymbolClass &lookup_class(IdQualified id, const SymbolScope &scope, int nested_id)
@@ -3117,6 +3082,12 @@ struct CodegenContext : NodeErrorHandler {
       }
     }
 
+    if (decl.type().is_constexpr()) {
+      /* Skip constexpr declaration since they are already lowered. */
+      skip_node(decl);
+      return false;
+    }
+
     if (jump) {
       jump_to(decl.front());
     }
@@ -3134,9 +3105,7 @@ struct CodegenContext : NodeErrorHandler {
        * cannot write to a 'const' variable. Mutate the variable to a mutable one by dropping the
        * keyword. Single declarators only, to match the check in 'assignment'. */
       bool const_to_mutable = false;
-      if (!skip_value && decl.has_single_declarator() && decl.type().is_const() &&
-          !decl.type().is_constexpr())
-      {
+      if (!skip_value && decl.has_single_declarator() && decl.type().is_const()) {
         Declarator d = decl.child_first(NodeType::Declarator);
         AssignStmt init = d.initial_value();
         const_to_mutable = init.is_valid() &&

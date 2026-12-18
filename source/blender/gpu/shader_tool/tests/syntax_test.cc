@@ -470,17 +470,11 @@ static constexpr int e = {{4}};
 static constexpr int f = (a + b / 2) * d - e;
 static constexpr int g = floatBitsToInt(24);
 static constexpr float h = intBitsToFloat(floatBitsToInt(24));
-int func() { return f; })";
-    string expect = R"(
-static constexpr int a= 1;
-static constexpr int b = 3;
-static constexpr int c = 3;
-static constexpr int d = 4;
-static constexpr int e = 4;
-static constexpr int f = 4;
-static constexpr int g = 1103101952;
-static constexpr float h = 24.0f;
-int func() { return 4; })";
+int func() { h; return g + f + e + d + c + b + a; })";
+    string expect = R"(#line 10
+int func() { 24.0f; return 1103101952 + 4 + 4 + 4 + 3 + 3 + 1;
+#line 10
+                                                  })";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
@@ -494,11 +488,12 @@ TEST(shader_tool, ConstexprVector)
 static constexpr float3 i = float3(0, 1.5f, 2u);
 static constexpr int3 j = int3(i + int3(0, 1, 2)) + 1;
 static constexpr float3 k = i + int3(0, 1, 2);
+float3 func() { return i + j + k; }
 )";
-    string expect = R"(
-static constexpr float3 i = float3(0.0f, 1.5f, 2.0f);
-static constexpr int3 j = int3(1, 3, 5);
-static constexpr float3 k = float3(0.0f, 2.5f, 4.0f);
+    string expect = R"(#line 5
+float3 func() { return float3(0.0f, 1.5f, 2.0f) + int3(1, 3, 5) + float3(0.0f, 2.5f, 4.0f);
+#line 5
+                                  }
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);
@@ -539,10 +534,12 @@ static constexpr int3 j = int2(0);
     string input = R"(
 static constexpr float3 a = float3(2.5f);
 static constexpr int4 b = int4(-1);
+const float3 aa = a;
+const int4 bb = b;
 )";
-    string expect = R"(
-static constexpr float3 a = float3(2.5f, 2.5f, 2.5f);
-static constexpr int4 b = int4(-1, -1, -1, -1);
+    string expect = R"(#line 4
+const float3 aa = float3(2.5f, 2.5f, 2.5f);
+const int4 bb = int4(-1, -1, -1, -1);
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);
@@ -556,13 +553,18 @@ static constexpr float3 mul_right = v * 2.0f;
 static constexpr float3 mul_left = 2.0f * v;
 static constexpr float3 sub_scalar = 10.0f - v;
 static constexpr float3 div_scalar = v / 2.0f;
+const float3 v_ = v;
+const float3 mul_right_ = mul_right;
+const float3 mul_left_ = mul_left;
+const float3 sub_scalar_ = sub_scalar;
+const float3 div_scalar_ = div_scalar;
 )";
-    string expect = R"(
-static constexpr float3 v = float3(1.0f, 2.0f, 3.0f);
-static constexpr float3 mul_right = float3(2.0f, 4.0f, 6.0f);
-static constexpr float3 mul_left = float3(2.0f, 4.0f, 6.0f);
-static constexpr float3 sub_scalar = float3(9.0f, 8.0f, 7.0f);
-static constexpr float3 div_scalar = float3(0.5f, 1.0f, 1.5f);
+    string expect = R"(#line 7
+const float3 v_ = float3(1.0f, 2.0f, 3.0f);
+const float3 mul_right_ = float3(2.0f, 4.0f, 6.0f);
+const float3 mul_left_ = float3(2.0f, 4.0f, 6.0f);
+const float3 sub_scalar_ = float3(9.0f, 8.0f, 7.0f);
+const float3 div_scalar_ = float3(0.5f, 1.0f, 1.5f);
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);
@@ -576,13 +578,18 @@ static constexpr int3 neg = -a;
 static constexpr int3 bit_and = int3(7, 3, 1) & int3(3, 2, 1);
 static constexpr int3 bit_or = int3(4, 2, 0) | int3(1, 1, 0);
 static constexpr int3 shift = int3(1, 2, 4) << int3(1, 2, 0);
+const int3 a_ = a;
+const int3 neg_ = neg;
+const int3 bit_and_ = bit_and;
+const int3 bit_or_ = bit_or;
+const int3 shift_ = shift;
 )";
-    string expect = R"(
-static constexpr int3 a = int3(1, -2, 3);
-static constexpr int3 neg = int3(-1, 2, -3);
-static constexpr int3 bit_and = int3(3, 2, 1);
-static constexpr int3 bit_or = int3(5, 3, 0);
-static constexpr int3 shift = int3(2, 8, 4);
+    string expect = R"(#line 7
+const int3 a_ = int3(1, -2, 3);
+const int3 neg_ = int3(-1, 2, -3);
+const int3 bit_and_ = int3(3, 2, 1);
+const int3 bit_or_ = int3(5, 3, 0);
+const int3 shift_ = int3(2, 8, 4);
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);
@@ -596,13 +603,18 @@ static constexpr float3 v2 = float3(2.0f, 2.0f, 1.0f);
 static constexpr bool3 eq = equal(v1, v2);
 static constexpr bool3 lt = lessThan(v1, v2);
 static constexpr bool3 gte = greaterThanEqual(v1, v2);
+const float3 v1_ = v1;
+const float3 v2_ = v2;
+const bool3 eq_ = eq;
+const bool3 lt_ = lt;
+const bool3 gte_ = gte;
 )";
-    string expect = R"(
-static constexpr float3 v1 = float3(1.0f, 2.0f, 3.0f);
-static constexpr float3 v2 = float3(2.0f, 2.0f, 1.0f);
-static constexpr bool3 eq = bool3(false, true, false);
-static constexpr bool3 lt = bool3(true, false, false);
-static constexpr bool3 gte = bool3(false, true, true);
+    string expect = R"(#line 7
+const float3 v1_ = float3(1.0f, 2.0f, 3.0f);
+const float3 v2_ = float3(2.0f, 2.0f, 1.0f);
+const bool3 eq_ = bool3(false, true, false);
+const bool3 lt_ = bool3(true, false, false);
+const bool3 gte_ = bool3(false, true, true);
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);

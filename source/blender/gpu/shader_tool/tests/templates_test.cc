@@ -246,18 +246,13 @@ int bar()
 )";
     string expect = R"(
 
-#define E char
-#line 2
-static constexpr char A = 0;
-#line 2
-static constexpr char B  = 1;
                                int fooT17T2T_3() {
 #line 3
                                            return int(17 + 2 + -3);
 #line 3
                                                                   }
 
-                           E fT1T2() {
+                           char fT1T2() {
 #line 5
                                    return 1; }
 

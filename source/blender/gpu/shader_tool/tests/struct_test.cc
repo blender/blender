@@ -886,9 +886,11 @@ U U_ctor_() {U r;r._pad=0;return r;}
   {
     string input = R"(
 enum : int { VALUE = 0 };
+const int v = VALUE;
 )";
     string expect = R"(
-static constexpr int VALUE  = 0;
+
+const int v = 0;
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);

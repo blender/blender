@@ -28,6 +28,7 @@
 #  define SRT_CONSTANT_is_hole_fill 0
 #endif
 
+/* TODO(fclem): Refactor this to avoid defines. */
 /* Quality options */
 #if SRT_CONSTANT_is_hole_fill
 /* No need for very high density for hole_fill. */
@@ -36,7 +37,7 @@
 #  define gather_max_density_change int(0)
 #  define gather_density_change_ring int(1)
 #else
-#  define gather_ring_count int(DOF_GATHER_RING_COUNT)
+#  define gather_ring_count int(5) /* DOF_GATHER_RING_COUNT*/
 #  define gather_ring_density int(3)
 #  define gather_max_density_change int(50) /* Dictates the maximum good quality blur. */
 #  define gather_density_change_ring int(1)
