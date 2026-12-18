@@ -24,25 +24,6 @@
 /** \name Options.
  * \{ */
 
-#ifndef SRT_CONSTANT_is_hole_fill
-#  define SRT_CONSTANT_is_hole_fill 0
-#endif
-
-/* TODO(fclem): Refactor this to avoid defines. */
-/* Quality options */
-#if SRT_CONSTANT_is_hole_fill
-/* No need for very high density for hole_fill. */
-#  define gather_ring_count int(3)
-#  define gather_ring_density int(3)
-#  define gather_max_density_change int(0)
-#  define gather_density_change_ring int(1)
-#else
-#  define gather_ring_count int(5) /* DOF_GATHER_RING_COUNT*/
-#  define gather_ring_density int(3)
-#  define gather_max_density_change int(50) /* Dictates the maximum good quality blur. */
-#  define gather_density_change_ring int(1)
-#endif
-
 namespace eevee::dof {
 
 struct DofGatherData {
@@ -64,22 +45,65 @@ struct DofGatherData {
 /** \name Constants.
  * \{ */
 
-#define unit_ring_radius float(1.0f / float(gather_ring_count))
-#define unit_sample_radius float(1.0f / float(gather_ring_count + 0.5f))
-#define large_kernel_radius float(0.5f + float(gather_ring_count))
-#define smaller_kernel_radius float(0.5f + float(gather_ring_count - gather_density_change_ring))
-/* NOTE(fclem) the bias is reducing issues with density change visible transition. */
-#define radius_downscale_factor float(smaller_kernel_radius / large_kernel_radius)
-#define change_density_at_ring int((gather_ring_count - gather_density_change_ring + 1))
-static constexpr float coc_radius_error = 2.0f;
-
 /** \} */
+
+static constexpr int gather_ring_density = 3;
+static constexpr int gather_density_change_ring = 1;
+static constexpr float coc_radius_error = 2.0f;
 
 struct AccumulatorConstants {
   [[compilation_constant]] const bool is_hole_fill;
   [[compilation_constant]] const bool is_resolve;
   [[compilation_constant]] const bool is_foreground;
   [[compilation_constant]] const bool use_lut;
+
+  int gather_ring_count() const
+  {
+    if (is_hole_fill) [[static_branch]] {
+      /* No need for very high density for hole_fill. */
+      return 3;
+    }
+    else {
+      return DOF_GATHER_RING_COUNT;
+    }
+  }
+
+  /* Dictates the maximum good quality blur. */
+  int gather_max_density_change() const
+  {
+    if (is_hole_fill) [[static_branch]] {
+      return 0;
+    }
+    else {
+      return 50;
+    }
+  }
+
+  float unit_ring_radius() const
+  {
+    return 1.0f / float(gather_ring_count());
+  }
+  float unit_sample_radius() const
+  {
+    return 1.0f / float(gather_ring_count() + 0.5f);
+  }
+  float large_kernel_radius() const
+  {
+    return 0.5f + float(gather_ring_count());
+  }
+  float smaller_kernel_radius() const
+  {
+    return 0.5f + float(gather_ring_count() - gather_density_change_ring);
+  }
+  /* NOTE(fclem) the bias is reducing issues with density change visible transition. */
+  float radius_downscale_factor() const
+  {
+    return smaller_kernel_radius() / large_kernel_radius();
+  }
+  int change_density_at_ring() const
+  {
+    return gather_ring_count() - gather_density_change_ring + 1;
+  }
 };
 
 struct Accumulator {
@@ -402,9 +426,9 @@ struct Accumulator {
     /* Reduce artifact for very large blur. */
     min_intersectable_radius *= 0.1f;
 
-    bool need_new_density = (base_radius * unit_ring_radius > min_intersectable_radius);
-    bool larger_than_min_density = (base_radius * radius_downscale_factor >
-                                    float(gather_ring_count));
+    bool need_new_density = (base_radius * consts.unit_ring_radius() > min_intersectable_radius);
+    bool larger_than_min_density = (base_radius * consts.radius_downscale_factor() >
+                                    float(consts.gather_ring_count()));
 
     return need_new_density && larger_than_min_density;
   }
@@ -421,12 +445,12 @@ struct Accumulator {
     if (consts.use_lut) {
       jitter_ofs *= dof_buf.bokeh_anisotropic_scale;
     }
-    center_co = frag_coord + jitter_ofs * base_radius * unit_sample_radius;
+    center_co = frag_coord + jitter_ofs * base_radius * consts.unit_sample_radius();
 
     /* TODO(fclem) Seems like the default lod selection is too big. Bias to avoid blocky moving out
      * of focus shapes. */
     constexpr float lod_bias = -2.0f;
-    lod = max(floor(log2(base_radius * unit_sample_radius) + 0.5f) + lod_bias, 0.0f);
+    lod = max(floor(log2(base_radius * consts.unit_sample_radius()) + 0.5f) + lod_bias, 0.0f);
 
     if (no_gather_mipmaps) {
       lod = 0.0f;
@@ -455,12 +479,12 @@ struct Accumulator {
 
     if (!do_fast_gather) {
       /* Jitter the radius to reduce noticeable density changes. */
-      base_radius += noise.x * unit_ring_radius * base_radius;
+      base_radius += noise.x * consts.unit_ring_radius() * base_radius;
     }
     else {
       /* Jittering the radius more than we need means we are going to feather the bokeh shape half
        * a ring. So we need to compensate for fast gather that does not check CoC intersection. */
-      base_radius += (0.5f - noise.x) * 1.5f * unit_ring_radius * base_radius;
+      base_radius += (0.5f - noise.x) * 1.5f * consts.unit_ring_radius() * base_radius;
     }
     /* TODO(@fclem): another seed? For now Cranley-Patterson rotation with golden ratio. */
     noise.x = fract(noise.x * 6.1803398875f);
@@ -474,7 +498,7 @@ struct Accumulator {
     DofGatherData accum_data = {};
 
     int density_change = 0;
-    for (int ring = gather_ring_count; ring > 0; ring--) {
+    for (int ring = consts.gather_ring_count(); ring > 0; ring--) {
       int sample_pair_count = gather_ring_density * ring;
 
       float step_rot = M_PI / float(sample_pair_count);
@@ -483,11 +507,11 @@ struct Accumulator {
       float angle_offset = noise.y * step_rot;
       float2 offset = float2(cos(angle_offset), sin(angle_offset));
 
-      float ring_radius = float(ring) * unit_sample_radius * base_radius;
+      float ring_radius = float(ring) * consts.unit_sample_radius() * base_radius;
 
       /* Slide 38. */
-      float bordering_radius = ring_radius +
-                               (0.5f + coc_radius_error) * base_radius * unit_sample_radius;
+      float bordering_radius = ring_radius + (0.5f + coc_radius_error) * base_radius *
+                                                 consts.unit_sample_radius();
       DofGatherData ring_data = {};
       for (int sample_pair = 0; sample_pair < sample_pair_count; sample_pair++) {
         offset = step_rot_mat * offset;
@@ -528,7 +552,7 @@ struct Accumulator {
         /* TODO(fclem) this seems to not be completely correct as the issue remains. */
         float ring_area = (square(float(ring) + 0.5f + coc_radius_error) -
                            square(float(ring) - 0.5f + coc_radius_error)) *
-                          square(base_radius * unit_sample_radius);
+                          square(base_radius * consts.unit_sample_radius());
         dof_gather_amend_weight(ring_data, ring_area);
       }
 
@@ -541,16 +565,15 @@ struct Accumulator {
 
       first_ring = false;
 
-      if (do_density_change && (ring == change_density_at_ring) &&
-          (density_change < gather_max_density_change))
+      if (do_density_change && (ring == consts.change_density_at_ring()) &&
+          (density_change < consts.gather_max_density_change()))
       {
         if (dof_do_density_change(base_radius, min_intersectable_radius)) {
-          base_radius *= radius_downscale_factor;
+          base_radius *= consts.radius_downscale_factor();
           ring += gather_density_change_ring;
           /* We need to account for the density change in the weights (slide 62).
            * For that multiply old kernel data by its area divided by the new kernel area. */
-          const float outer_rings_weight = 1.0f /
-                                           (radius_downscale_factor * radius_downscale_factor);
+          const float outer_rings_weight = 1.0f / square(consts.radius_downscale_factor());
           /* Samples are already weighted per ring in foreground pass. */
           if (!consts.is_foreground) {
             dof_gather_amend_weight(accum_data, outer_rings_weight);
@@ -576,7 +599,8 @@ struct Accumulator {
       center_data.dist = 0.0f;
 
       /* Slide 38. */
-      float bordering_radius = (0.5f + coc_radius_error) * base_radius * unit_sample_radius;
+      float bordering_radius = (0.5f + coc_radius_error) * base_radius *
+                               consts.unit_sample_radius();
 
       dof_gather_accumulate_center_sample(center_data,
                                           bordering_radius,
@@ -588,7 +612,7 @@ struct Accumulator {
     }
 
     int total_sample_count = dof_gather_total_sample_count_with_density_change(
-        gather_ring_count, gather_ring_density, density_change);
+        consts.gather_ring_count(), gather_ring_density, density_change);
     dof_gather_accumulate_resolve(
         total_sample_count, accum_data, out_color, out_weight, out_occlusion);
 
