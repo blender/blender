@@ -78,22 +78,103 @@ static std::ostream &operator<<(std::ostream &stream, const GPUOutput *output)
   return stream << (output->is_zone_io ? "zone" : "tmp") << output->id;
 }
 
-/* Print data constructor (i.e: vec2(1.0f, 1.0f)). */
+/* Format a float as a GLSL float literal (i.e: "1." or "0.25") into the given buffer. Only
+ * integers and the most common fractions are accepted, as printing other exact values would
+ * require `%f` whose decimal point is locale dependent. Return false otherwise, in which case
+ * the caller should fall back to the uint bit-pattern representation. */
+static bool gpu_float_format_as_literal(char (&buffer)[32],
+                                        const float value,
+                                        const uint bit_value)
+{
+  float abs_val = math::abs(value);
+  /* Denormals are detected by testing the exponent bits directly, rather than by comparing the
+   * value against the smallest normal float: every float operation below (the trunc equality
+   * tests and the abs/multiplication) flushes a denormal to zero in environments with
+   * flush-to-zero enabled (which at the time of writting, is default in the whole Blender), making
+   * denormals pass through the checks and be printed as "0.". */
+  const bool is_denormal = (bit_value & 0x7F800000u) == 0 && (bit_value & 0x007FFFFFu) != 0;
+  if (!std::isfinite(value) || is_denormal || abs_val >= float(1 << 24)) {
+    /* NaN and infinities have no float literal representation, denormals are rejected so that
+     * their bits are kept in the uint fallback, and very large values are more readable in
+     * their uint form. */
+    return false;
+  }
+
+  /* Multiplying a float by 100 is exact in double precision (a float mantissa is 24 bits, so
+   * m * 100 < 2^53), therefore this test cannot be fooled by rounding: the product is an
+   * integer when the exact decimal expansion of the value has at most 2 fractional digits.
+   * As floats are dyadic fractions, this restricts values reaching the switch to multiples
+   * of 0.25. */
+  const double scaled = double(value) * 100.f;
+  if (std::trunc(scaled) != scaled) {
+    return false;
+  }
+
+  /* Print the most common constants in their shortest form, matching on the absolute value
+   * times 100. The trailing '.' of the whole cases keeps the output a float literal. */
+  const char *str = nullptr;
+  switch (int(abs_val * 100.f)) {
+    case 0:
+      str = "0.";
+      break;
+    case 25:
+      str = "0.25";
+      break;
+    case 50:
+      str = "0.5";
+      break;
+    case 100:
+      str = "1.";
+      break;
+    case 200:
+      str = "2.";
+      break;
+    case 400:
+      str = "4.";
+      break;
+  }
+  if (str) {
+    /* The switch above matched on the absolute value, re-apply the sign here. */
+    SNPRINTF(buffer, "%s%s", std::signbit(value) ? "-" : "", str);
+    return true;
+  }
+
+  /* Remaining multiples of 0.25 (i.e: "0.75" or "1.25") are rejected to avoid `%f`, so only
+   * whole values are printed. */
+  if (std::trunc(value) != value) {
+    return false;
+  }
+
+  /* Printing as an integer is exact and locale independent, the cast cannot overflow as the
+   * absolute value is checked to be below 2^24. */
+  SNPRINTF(buffer, "%d.", int(value));
+  return true;
+}
+
+/* Print data constructor (i.e: vec2(1., 0.25)). */
 static std::ostream &operator<<(std::ostream &stream, const Span<float> &span)
 {
-  stream << gpu_float_type_from_element_count(span.size()) << "(";
-  /* Use uint representation to allow exact same bit pattern even if NaN. This is
+  const bool is_vec = span.size() > 1;
+  if (is_vec) {
+    stream << gpu_float_type_from_element_count(span.size()) << "(";
+  }
+  /* Prefer decimal literals when they yield the exact same value. Otherwise use uint
+   * representation to allow exact same bit pattern even if NaN. This is
    * because we can pass UINTs as floats for constants. */
   const Span<uint32_t> uint_span = span.cast<uint32_t>();
-  for (const uint32_t &element : uint_span) {
+  for (const int i : span.index_range()) {
     char formatted_float[32];
-    SNPRINTF(formatted_float, "uintBitsToFloat(%uu)", element);
+    if (!gpu_float_format_as_literal(formatted_float, span[i], uint_span[i])) {
+      SNPRINTF(formatted_float, "uintBitsToFloat(%uu)", uint_span[i]);
+    }
     stream << formatted_float;
-    if (&element != &uint_span.last()) {
+    if (i != span.size() - 1) {
       stream << ", ";
     }
   }
-  stream << ")";
+  if (is_vec) {
+    stream << ")";
+  }
   return stream;
 }
 
