@@ -44,7 +44,6 @@ set(SRC
   intern/bit_bool_conversion.cc
   intern/bit_ref.cc
   intern/bit_span.cc
-  intern/bitmap.cc
   intern/bitmap_draw_2d.cc
   intern/boxpack_2d.cc
   intern/cache_mutex.cc

@@ -122,24 +122,6 @@ void BLI_rng_shuffle_array(RNG *rng, void *data, uint elem_size_i, uint elem_num
   free(temp);
 }
 
-void BLI_rng_shuffle_bitmap(RNG *rng, BLI_bitmap *bitmap, uint bits_num)
-{
-  if (bits_num <= 1) {
-    return;
-  }
-
-  uint i = bits_num;
-  while (i--) {
-    const uint j = BLI_rng_get_uint(rng) % bits_num;
-    if (i != j) {
-      const bool i_bit = BLI_BITMAP_TEST(bitmap, i);
-      const bool j_bit = BLI_BITMAP_TEST(bitmap, j);
-      BLI_BITMAP_SET(bitmap, i, j_bit);
-      BLI_BITMAP_SET(bitmap, j, i_bit);
-    }
-  }
-}
-
 void BLI_rng_skip(RNG *rng, int n)
 {
   rng->rng.skip(uint(n));
@@ -161,14 +143,6 @@ void BLI_array_randomize(void *data, uint elem_size, uint elem_num, uint seed)
 
   BLI_rng_seed(&rng, seed);
   BLI_rng_shuffle_array(&rng, data, elem_size, elem_num);
-}
-
-void BLI_bitmap_randomize(BLI_bitmap *bitmap, uint bits_num, uint seed)
-{
-  RNG rng;
-
-  BLI_rng_seed(&rng, seed);
-  BLI_rng_shuffle_bitmap(&rng, bitmap, bits_num);
 }
 
 /* ********* for threaded random ************** */

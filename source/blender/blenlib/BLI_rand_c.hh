@@ -59,9 +59,6 @@ void BLI_rng_shuffle_array(struct RNG *rng,
                            unsigned int elem_size_i,
                            unsigned int elem_num) ATTR_NONNULL(1, 2);
 
-void BLI_rng_shuffle_bitmap(struct RNG *rng, unsigned int *bitmap, unsigned int bits_num)
-    ATTR_NONNULL(1, 2);
-
 /** Note that skipping is as slow as generating n numbers! */
 /**
  * Simulate getting \a n random values.
@@ -81,9 +78,6 @@ void BLI_array_randomize(void *data,
                          unsigned int elem_size,
                          unsigned int elem_num,
                          unsigned int seed);
-
-void BLI_bitmap_randomize(unsigned int *bitmap, unsigned int bits_num, unsigned int seed)
-    ATTR_NONNULL(1);
 
 /** array versions for thread safe random generation */
 RNG_THREAD_ARRAY *BLI_rng_threaded_new();

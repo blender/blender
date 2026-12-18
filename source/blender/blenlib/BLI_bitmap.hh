@@ -8,13 +8,9 @@
  * \ingroup bli
  */
 
-#include <atomic>
-
-#include "BLI_utildefines.hh"
-
 namespace blender {
 
-typedef unsigned int BLI_bitmap;
+using BLI_bitmap = unsigned int;
 
 /* WARNING: the bitmap does not keep track of its own size or check
  * for out-of-bounds access */
@@ -42,28 +38,11 @@ typedef unsigned int BLI_bitmap;
   ((BLI_bitmap *)MEM_new_zeroed(BLI_BITMAP_SIZE(_num), _alloc_string))
 
 /**
- * Allocate using given MemArena.
- */
-#define BLI_BITMAP_NEW_MEMARENA(_mem, _num) \
-  (CHECK_TYPE_INLINE(_mem, MemArena *), \
-   ((BLI_bitmap *)BLI_memarena_calloc(_mem, BLI_BITMAP_SIZE(_num))))
-
-/**
  * Get the value of a single bit at '_index'.
  */
 #define BLI_BITMAP_TEST(_bitmap, _index) \
   (CHECK_TYPE_ANY(_bitmap, BLI_bitmap *, const BLI_bitmap *), \
    ((_bitmap)[(_index) >> _BITMAP_POWER] & (1u << ((_index) & _BITMAP_MASK))))
-
-#define BLI_BITMAP_TEST_AND_SET_ATOMIC(_bitmap, _index) \
-  (CHECK_TYPE_ANY(_bitmap, BLI_bitmap *, const BLI_bitmap *), \
-   (std::atomic_ref(*(BLI_bitmap *)&(_bitmap)[(_index) >> _BITMAP_POWER]) \
-        .fetch_or(1u << ((_index) & _BITMAP_MASK)) & \
-    (1u << ((_index) & _BITMAP_MASK))))
-
-#define BLI_BITMAP_TEST_BOOL(_bitmap, _index) \
-  (CHECK_TYPE_ANY(_bitmap, BLI_bitmap *, const BLI_bitmap *), \
-   (BLI_BITMAP_TEST(_bitmap, _index) != 0))
 
 /**
  * Set the value of a single bit at '_index'.
@@ -93,14 +72,5 @@ typedef unsigned int BLI_bitmap;
     } \
   } \
   (void)0
-
-/**
- * Set or clear all bits in the bitmap.
- */
-void BLI_bitmap_set_all(BLI_bitmap *bitmap, bool set, size_t bits);
-/**
- * Copy all bits from one bitmap to another.
- */
-void BLI_bitmap_copy_all(BLI_bitmap *dst, const BLI_bitmap *src, size_t bits);
 
 }  // namespace blender
