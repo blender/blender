@@ -339,25 +339,30 @@ static array<int> image_udim_tiles(const string &filename)
   return tiles;
 }
 
-ImageHandle ImageManager::add_image(const string &filename, const ImageParams &params)
+ImageHandle ImageManager::add_image(const string &filename,
+                                    const ImageParams &params,
+                                    const string &subimage_name)
 {
   if (path_filename(filename).find("<UDIM>") != string::npos) {
     const array<int> tiles = image_udim_tiles(filename);
     if (!tiles.empty()) {
-      return add_image(filename, params, tiles);
+      return add_image(filename, params, tiles, subimage_name);
     }
   }
-  ImageSingle *image = add_image_texture(make_unique<OIIOImageLoader>(filename), params, false);
+  ImageSingle *image = add_image_texture(
+      make_unique<OIIOImageLoader>(filename, subimage_name), params, false);
   return ImageHandle(image, this);
 }
 
 ImageHandle ImageManager::add_image(const string &filename,
                                     const ImageParams &params,
-                                    const array<int> &tiles)
+                                    const array<int> &tiles,
+                                    const string &subimage_name)
 {
   if (tiles.empty()) {
     /* Don't do tile auto detection if explicitly provided with an empty array. */
-    ImageSingle *image = add_image_texture(make_unique<OIIOImageLoader>(filename), params, false);
+    ImageSingle *image = add_image_texture(
+        make_unique<OIIOImageLoader>(filename, subimage_name), params, false);
     return ImageHandle(image, this);
   }
 
@@ -374,7 +379,7 @@ ImageHandle ImageManager::add_image(const string &filename,
     string_replace(tile_filename, "<UVTILE>", string_printf("u%d_v%d", u + 1, v + 1));
 
     ImageSingle *image = add_image_texture(
-        make_unique<OIIOImageLoader>(tile_filename), params, false);
+        make_unique<OIIOImageLoader>(tile_filename, subimage_name), params, false);
     udim_tiles.emplace_back(tile, ImageHandle(image, this));
   }
 

@@ -463,6 +463,13 @@ ImagePass *BKE_image_user_pass(const Image *ima, const ImageUser *iuser);
 ImageView *BKE_image_user_view(const Image *ima, const ImageUser *iuser);
 
 /**
+ * Name of the multi-part EXR part with the layer and pass selected by \a iuser, e.g.
+ * "ViewLayer.Combined". Multi-view files add a view suffix to this. Empty if the
+ * image is not a multi-layer file.
+ */
+std::string BKE_image_user_exr_part_name(Image *ima, const ImageUser *iuser);
+
+/**
  * Select a layer by name, keeping the selected pass if the layer has a pass with the same name.
  */
 void BKE_image_user_layer_set(const Image *ima, ImageUser *iuser, StringRefNull layer_name);

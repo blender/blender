@@ -24,7 +24,10 @@ CCL_NAMESPACE_BEGIN
  * need careful testing as other parts of the software uses file handles too. */
 static CacheLimiter<ImageInput> cache_limiter_image_input(128);
 
-OIIOImageLoader::OIIOImageLoader(const string &filepath) : original_filepath_(filepath) {}
+OIIOImageLoader::OIIOImageLoader(const string &filepath, const string &subimage_name)
+    : original_filepath_(filepath), subimage_name_(subimage_name)
+{
+}
 
 OIIOImageLoader::~OIIOImageLoader() = default;
 
@@ -46,6 +49,7 @@ bool OIIOImageLoader::load_metadata(ImageMetaData &metadata,
                                   params.colorspace,
                                   params.alpha_type,
                                   IMAGE_FORMAT_PLAIN,
+                                  subimage_name_,
                                   texture_cache_filepath_,
                                   metadata);
 
@@ -68,6 +72,7 @@ bool OIIOImageLoader::load_metadata(ImageMetaData &metadata,
                    params.colorspace,
                    params.alpha_type,
                    IMAGE_FORMAT_PLAIN,
+                   subimage_name_,
                    cancel))
       {
         texture_cache_filepath_.clear();
@@ -84,7 +89,9 @@ bool OIIOImageLoader::load_metadata(ImageMetaData &metadata,
     }
   }
 
-  if (!metadata.oiio_load_metadata(get_filepath())) {
+  if (!metadata.oiio_load_metadata(get_filepath(),
+                                   texture_cache_filepath_.empty() ? subimage_name_ : ""))
+  {
     params.load_failure_num++;
     return false;
   }
@@ -105,6 +112,7 @@ bool OIIOImageLoader::load_pixels(const ImageMetaData &metadata, void *pixels)
 template<typename StorageType>
 static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
                                   const ImageMetaData &metadata,
+                                  const int subimage,
                                   const int miplevel,
                                   const int64_t x,
                                   const int64_t y,
@@ -130,7 +138,7 @@ static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
     read_y_stride = w * channels * sizeof(StorageType);
   }
 
-  if (!in->read_tiles(0,
+  if (!in->read_tiles(subimage,
                       miplevel,
                       x,
                       x + w,
@@ -138,8 +146,8 @@ static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
                       y + h,
                       0,
                       1,
-                      0,
-                      channels,
+                      metadata.channel_begin,
+                      metadata.channel_begin + channels,
                       typedesc,
                       readpixels,
                       read_x_stride,
@@ -178,6 +186,7 @@ static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
 static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
                                   const ImageMetaData &metadata,
                                   const int64_t /*height*/,
+                                  const int subimage,
                                   const int miplevel,
                                   const int64_t x,
                                   const int64_t y,
@@ -190,12 +199,23 @@ static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
   switch (metadata.type) {
     case IMAGE_DATA_TYPE_BYTE:
     case IMAGE_DATA_TYPE_BYTE4:
-      return oiio_load_pixels_tile<uint8_t>(
-          in, metadata, miplevel, x, y, w, h, TypeDesc::UINT8, x_stride, y_stride, pixels);
+      return oiio_load_pixels_tile<uint8_t>(in,
+                                            metadata,
+                                            subimage,
+                                            miplevel,
+                                            x,
+                                            y,
+                                            w,
+                                            h,
+                                            TypeDesc::UINT8,
+                                            x_stride,
+                                            y_stride,
+                                            pixels);
     case IMAGE_DATA_TYPE_USHORT:
     case IMAGE_DATA_TYPE_USHORT4:
       return oiio_load_pixels_tile<uint16_t>(in,
                                              metadata,
+                                             subimage,
                                              miplevel,
                                              x,
                                              y,
@@ -210,6 +230,7 @@ static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
     case IMAGE_DATA_TYPE_HALF4:
       return oiio_load_pixels_tile<half>(in,
                                          metadata,
+                                         subimage,
                                          miplevel,
                                          x,
                                          y,
@@ -223,6 +244,7 @@ static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
     case IMAGE_DATA_TYPE_FLOAT4:
       return oiio_load_pixels_tile<float>(in,
                                           metadata,
+                                          subimage,
                                           miplevel,
                                           x,
                                           y,
@@ -249,6 +271,7 @@ static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
                                            const ImageMetaData &metadata,
                                            const int64_t width,
                                            const int64_t height,
+                                           const int subimage,
                                            const int miplevel,
                                            const int64_t x,
                                            const int64_t y,
@@ -358,6 +381,7 @@ static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
   if (!oiio_load_pixels_tile(in,
                              metadata,
                              height,
+                             subimage,
                              miplevel,
                              x_new,
                              y_new,
@@ -418,6 +442,7 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
   }
 
   /* Create cached file handle if it was not created yet or it was deleted by the cache limiter. */
+  const int subimage = texture_cache_filepath_.empty() ? metadata.subimage : 0;
   CacheHandleGuard<ImageInput> file_handle_user = texture_cache_file_handle.acquire(
       cache_limiter_image_input, [&]() {
         const string &filepath = get_filepath();
@@ -436,6 +461,11 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
           return std::unique_ptr<ImageInput>();
         }
 
+        if (subimage != 0 && !in->seek_subimage(subimage, 0)) {
+          texture_cache_file_handle_failed = true;
+          return std::unique_ptr<ImageInput>();
+        }
+
         return in;
       });
 
@@ -450,6 +480,7 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
   bool ok = oiio_load_pixels_tile(file_handle_user.get(),
                                   metadata,
                                   height,
+                                  subimage,
                                   miplevel,
                                   x,
                                   y,
@@ -470,6 +501,7 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
                                              metadata,
                                              width,
                                              height,
+                                             subimage,
                                              miplevel,
                                              x,
                                              y,
@@ -503,7 +535,8 @@ const string &OIIOImageLoader::get_filepath() const
 bool OIIOImageLoader::equals(const ImageLoader &other) const
 {
   const OIIOImageLoader &other_loader = (const OIIOImageLoader &)other;
-  return original_filepath_ == other_loader.original_filepath_;
+  return original_filepath_ == other_loader.original_filepath_ &&
+         subimage_name_ == other_loader.subimage_name_;
 }
 
 CCL_NAMESPACE_END

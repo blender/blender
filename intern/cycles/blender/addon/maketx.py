@@ -54,6 +54,24 @@ def argparse_create():
         help="Output directory for tx files, relative to source image or absolute.",
     )
 
+    parser.add_argument(
+        "--layer",
+        dest="layer",
+        type=str,
+        default="",
+        help="Layer name of the pass to extract from a multi-layer EXR, requires --pass. "
+        "Only used with a file path.",
+    )
+
+    parser.add_argument(
+        "--pass",
+        dest="pass_",
+        type=str,
+        default="",
+        help="Pass name to extract from a multi-layer EXR, without --layer for an unnamed layer. "
+        "Only used with a file path.",
+    )
+
     return parser
 
 
@@ -62,15 +80,20 @@ def maketx_command(argv):
     args = parser.parse_args(argv)
 
     if args.filepath is not None:
-        return maketx_file(args)
+        return maketx_file(args, parser)
     else:
         return maketx_blend(args, parser)
 
 
-def maketx_file(args):
+def maketx_file(args, parser):
     import _cycles
 
     filepath = str(pathlib.Path(args.filepath).absolute())
+
+    # Multi-layer EXR pass name, "<layer>.<pass>", or "<pass>" for an unnamed layer.
+    if args.layer and not args.pass_:
+        parser.error("--layer requires --pass.")
+    subimage = (args.layer + "." + args.pass_) if args.layer else args.pass_
 
     try:
         out_filepath = _cycles.maketx(
@@ -78,6 +101,7 @@ def maketx_file(args):
             colorspace=args.colorspace,
             alpha_type=args.alpha_type,
             cache_dir=args.cache_dir,
+            subimage=subimage,
         )
     except RuntimeError as ex:
         sys.stderr.write("Error: {:s}\n".format(str(ex)))
@@ -98,6 +122,11 @@ def maketx_blend(args, parser):
 
     if args.alpha_type != "auto":
         parser.error("--alpha-type is only used with an image file path argument.")
+
+    if args.layer:
+        parser.error("--layer is only used with an image file path argument.")
+    if args.pass_:
+        parser.error("--pass is only used with an image file path argument.")
 
     if args.cache_dir:
         bpy.context.preferences.filepaths.texture_cache_directory = args.cache_dir

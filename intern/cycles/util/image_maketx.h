@@ -26,6 +26,7 @@ bool resolve_tx(const string &filepath,
                 ustring colorspace,
                 const ImageAlphaType alpha_type,
                 const ImageFormatType format_type,
+                const string &subimage_name,
                 std::string &out_filepath,
                 ImageMetaData &out_metadata);
 
@@ -34,6 +35,7 @@ bool make_tx(const string &filepath,
              ustring colorspace,
              const ImageAlphaType alpha_type,
              const ImageFormatType format_type,
+             const string &subimage_name,
              const std::function<bool()> &cancel = nullptr);
 
 ustring make_tx_get_file_colorspace(const ImageMetaData &metadata);

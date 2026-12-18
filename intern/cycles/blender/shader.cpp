@@ -25,6 +25,7 @@
 #include "BLI_listbase.hh"
 
 #include "BKE_duplilist.hh"
+#include "BKE_image.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
 
@@ -930,6 +931,8 @@ static ShaderNode *add_node(Scene *scene,
       image->set_colorspace(ustring(b_image->colorspace_settings.name));
       image->set_animated(is_image_animated(b_image_source, b_image_user));
       image->set_alpha_type(get_image_alpha_type(*b_image));
+      image->set_subimage_name(
+          ustring(blender::BKE_image_user_exr_part_name(b_image, &b_image_user)));
 
       if (b_image_source == blender::IMA_SRC_TILED) {
         array<int> tiles;
@@ -1003,6 +1006,8 @@ static ShaderNode *add_node(Scene *scene,
       env->set_colorspace(ustring(b_image->colorspace_settings.name));
       env->set_animated(is_image_animated(b_image_source, b_image_user));
       env->set_alpha_type(get_image_alpha_type(*b_image));
+      env->set_subimage_name(
+          ustring(blender::BKE_image_user_exr_part_name(b_image, &b_image_user)));
 
       const bool is_builtin = image_is_builtin(*b_image, b_engine);
 

@@ -28,6 +28,14 @@ class ImageMetaData {
   int64_t width = 0, height = 0;
   ImageDataType type = IMAGE_DATA_NUM_TYPES;
 
+  /* Subimage and first channel to read, e.g. a multi-layer EXR part or the
+   * channels of a pass in a single-part multi-layer EXR. */
+  int subimage = 0;
+  int channel_begin = 0;
+
+  /* Channel shuffling needed for EXR channels. */
+  int channel_shuffle[4] = {0, 1, 2, 3};
+
   /* Input colorspace hints. */
   string colorspace_file_hint;
   const char *colorspace_file_format = "";
@@ -71,8 +79,11 @@ class ImageMetaData {
   size_t memory_size() const;
   size_t pixel_memory_size() const;
 
-  /* OpenImageIO metadata and pixel loading. */
-  bool oiio_load_metadata(OIIO::string_view filepath, OIIO::ImageSpec *r_spec = nullptr);
+  /* OpenImageIO metadata and pixel loading. subimage_name selects a multi-layer EXR
+   * pass like "Layer.Pass", falling back to the first subimage if not found. */
+  bool oiio_load_metadata(OIIO::string_view filepath,
+                          OIIO::string_view subimage_name = "",
+                          OIIO::ImageSpec *r_spec = nullptr);
   bool oiio_load_pixels(OIIO::string_view filepath, void *pixels, const bool flip_y = true) const;
 
   /* Change data type to float. */

@@ -4325,6 +4325,31 @@ ImageView *BKE_image_user_view(const Image *ima, const ImageUser *iuser)
   return static_cast<ImageView *>(BLI_findlink(&ima->views, image_user_view_index(ima, iuser)));
 }
 
+std::string BKE_image_user_exr_part_name(Image *ima, const ImageUser *iuser)
+{
+  if (ima->type != IMA_TYPE_MULTILAYER ||
+      !ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED))
+  {
+    return "";
+  }
+
+  /* Match part names from #IMB_exr_write_pass. */
+  const auto part_name = [](const char *layer_name, const char *pass_name) {
+    return (layer_name[0] == '\0') ? std::string(pass_name) :
+                                     layer_name + ("." + std::string(pass_name));
+  };
+
+  /* Look up the layer and pass in the file, for the same fallback to the first layer and
+   * default pass as other image users when the selected names are not found. */
+  BKE_image_ensure_layers(ima, iuser);
+  const ImageLayer *layer = BKE_image_user_layer(ima, iuser);
+  const ImagePass *pass = BKE_image_user_pass(ima, iuser);
+  if (layer == nullptr || pass == nullptr) {
+    return "";
+  }
+  return part_name(layer->name, pass->name);
+}
+
 void BKE_image_user_layer_set(const Image *ima, ImageUser *iuser, const StringRefNull layer_name)
 {
   /* Convert first, to keep a legacy pass selection if the new layer has the same pass. */

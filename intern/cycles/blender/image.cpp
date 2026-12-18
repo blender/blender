@@ -236,6 +236,10 @@ bool BlenderImageLoader::equals(const ImageLoader &other) const
   const BlenderImageLoader &other_loader = (const BlenderImageLoader &)other;
   return b_image == other_loader.b_image && b_iuser.framenr == other_loader.b_iuser.framenr &&
          b_iuser.tile == other_loader.b_iuser.tile &&
+         STREQ(b_iuser.layer_name, other_loader.b_iuser.layer_name) &&
+         STREQ(b_iuser.pass_name, other_loader.b_iuser.pass_name) &&
+         b_iuser.layer == other_loader.b_iuser.layer &&
+         b_iuser.pass == other_loader.b_iuser.pass && b_iuser.view == other_loader.b_iuser.view &&
          cached_update_count == other_loader.cached_update_count;
 }
 

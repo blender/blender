@@ -137,6 +137,7 @@ class ImageTextureNode : public ImageSlotTextureNode {
   NODE_SOCKET_API(float3, missing)
   NODE_SOCKET_API(float, missing_alpha)
   NODE_SOCKET_API_ARRAY(array<int>, tiles)
+  NODE_SOCKET_API(ustring, subimage_name)
 
  protected:
   void cull_tiles(Scene *scene, ShaderGraph *graph);
@@ -177,6 +178,7 @@ class EnvironmentTextureNode : public ImageSlotTextureNode {
   NODE_SOCKET_API(float3, vector)
   NODE_SOCKET_API(float3, missing)
   NODE_SOCKET_API(float, missing_alpha)
+  NODE_SOCKET_API(ustring, subimage_name)
 };
 
 class SkyTextureNode : public TextureNode {

@@ -16,7 +16,7 @@ CCL_NAMESPACE_BEGIN
 
 class OIIOImageLoader : public ImageLoader {
  public:
-  OIIOImageLoader(const string &filepath);
+  OIIOImageLoader(const string &filepath, const string &subimage_name = "");
   ~OIIOImageLoader() override;
 
   bool load_metadata(ImageMetaData &metadata,
@@ -46,6 +46,7 @@ class OIIOImageLoader : public ImageLoader {
   const string &get_filepath() const;
 
   string original_filepath_;
+  string subimage_name_;
   string texture_cache_filepath_;
   CacheHandle<ImageInput> texture_cache_file_handle;
   bool texture_cache_file_handle_failed = false;
