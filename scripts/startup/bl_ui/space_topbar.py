@@ -816,6 +816,7 @@ class TOPBAR_PT_name(Panel):
     bl_space_type = 'TOPBAR'  # dummy
     bl_region_type = 'HEADER'
     bl_label = "Rename Active Item"
+    bl_description = "Rename the active item"
     bl_ui_units_x = 14
 
     def draw(self, context):
@@ -886,6 +887,7 @@ class TOPBAR_PT_name_marker(Panel):
     bl_space_type = 'TOPBAR'  # dummy
     bl_region_type = 'HEADER'
     bl_label = "Rename Marker"
+    bl_description = "Rename the selected marker"
     bl_ui_units_x = 14
 
     @staticmethod
