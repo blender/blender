@@ -1615,22 +1615,37 @@ struct CodegenContext : NodeErrorHandler {
       return;
     }
 
-    if (!body.child_first(NodeType::FuncDecl).is_valid() &&
-        !body.child_first(NodeType::FuncForwardDecl).is_valid())
-    {
+    vector<SymbolFunction *> prototypes;
+    for (SymbolFunction *fn : cls.functions_in_declaration_order()) {
+      /* Filter inherited functions. */
+      if (fn->parent_class() != &cls || fn->template_data != nullptr) {
+        continue;
+      }
+      /* Filter functions that aren't used before their definition. See
+       * 'check_function_prototypes'. Template specializations are kept unconditionally with their
+       * first declaration. */
+      if (fn->needs_prototype) {
+        prototypes.push_back(fn);
+      }
+      for (SymbolFunction *overload = fn->overload_next; overload != nullptr;
+           overload = overload->overload_next)
+      {
+        if (overload->needs_prototype || overload->template_data != nullptr) {
+          prototypes.push_back(overload);
+        }
+      }
+    }
+
+    if (prototypes.empty()) {
+      /* Do not emit preprocessor directives for classes without any prototype. */
       return;
     }
+
     /* Emit function prototypes. */
     /* Prototypes are not needed with MSL wrapper class. */
     builder.ss << "\n#ifndef GPU_METAL\n";
-    for (SymbolFunction *fn : cls.functions_in_declaration_order()) {
-      /* Filter inherited functions. */
-      if (fn->parent_class() == &cls && fn->template_data == nullptr) {
-        func_forward_decl(*fn, false, false);
-        while ((fn = fn->overload_next)) {
-          func_forward_decl(*fn, false, false);
-        }
-      }
+    for (SymbolFunction *fn : prototypes) {
+      func_forward_decl(*fn, false, false);
     }
     builder.ss << "#endif\n";
   }

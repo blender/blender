@@ -105,6 +105,9 @@ struct SymbolFunction : SymbolScope {
   bool is_pure_virtual = false;
   /* True for methods with const qualifier. */
   bool is_const = false;
+  /* Set during parsing when a use of the function is emitted before its definition, making a
+   * prototype necessary. See 'check_function_prototypes'. */
+  bool needs_prototype = false;
 
   /* Identifier of the temporary return variable.
    * The real identifier is then specialized per instantiation. */

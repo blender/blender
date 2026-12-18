@@ -288,8 +288,6 @@ struct A {
 A A_ctor_() {A r;r._pad=0;return r;}
 
 #ifndef GPU_METAL
-        void _baz(A this_);
-void _buz(A this_);
 #endif
 #line 4
           void _baz(A this_) {
@@ -307,10 +305,7 @@ struct B {
 };
 #line 9
 B B_ctor_() {B r;r._pad=0;return r;}
-
-#ifndef GPU_METAL
-        void _test(B this_)      ;
-#endif
+#line 14
           void _test(B this_)       {
 #line 14
                              }
@@ -322,13 +317,6 @@ struct C {
 };
 #line 17
 C C_ctor_() {C r;r._pad=0;return r;}
-
-#ifndef GPU_METAL
-int _foo(C this_);
-void _bzz(C this_)      ;
-void _buz(C this_);
-#endif
-#line 18
   int _foo(C this_)
   {
     return 0;
@@ -832,7 +820,6 @@ A A_ctor_() {A r;r._pad=0;return r;}
 
 #ifndef GPU_METAL
 void _f(A this_, int _0);
-void _f(A this_, float _0);
 #endif
 #line 4
   void _f(A this_, float _0) {

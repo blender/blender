@@ -719,7 +719,91 @@ struct SymbolParser : NodeErrorHandler {
         }
       }
     }
+
+    check_function_prototypes(cls, decl.body());
+
     return cls;
+  }
+
+  /**
+   * Second pass over a class declaration marking the member functions that require a
+   * prototype to be emitted before their definition by the code generation (see
+   * 'class_functions_prototypes').
+   *
+   * Prototypes are emitted right after the class declaration while the member function
+   * definitions are emitted afterwards, in source order. A prototype is therefore only
+   * required when a call may be emitted before the function definition, i.e. when the
+   * call is located before the definition in the source.
+   *
+   * Functions that are only declared are marked unconditionally as their definition is
+   * emitted outside of the class, after all prototypes.
+   *
+   * Note: calls are matched by unqualified name only (without overload resolution), which
+   * is conservative: any use of a name keeps the prototypes of all the functions that
+   * share it.
+   */
+  void check_function_prototypes(SymbolClass &cls, LocalScope body)
+  {
+    vector<pair<string_view, SourceLocation>> uses;
+    collect_function_uses(body, {}, uses);
+
+    for (const auto &[_, function] : cls.functions) {
+      for (SymbolFunction *fn = function.second; fn != nullptr; fn = fn->overload_next) {
+        if (fn->parent_class() != &cls || fn->is_builtin || fn->is_error ||
+            fn->template_data != nullptr)
+        {
+          /* Not part of the prototypes emitted for this class. */
+          continue;
+        }
+        if (!fn->is_defined) {
+          /* The definition is emitted after all prototypes, if at all. */
+          fn->needs_prototype = true;
+          continue;
+        }
+        if (fn->decl.is_valid()) {
+          const SourceLocation def_loc(fn->decl.front());
+          for (const auto &[id, loc] : uses) {
+            if (id == fn->original && loc < def_loc) {
+              fn->needs_prototype = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  void collect_function_uses(Node node,
+                             const optional<SourceLocation> &use_loc,
+                             vector<pair<string_view, SourceLocation>> &uses)
+  {
+    for (Node child : node.children_range()) {
+      switch (child.type()) {
+        case NodeType::FuncCall: {
+          FuncCall call = child;
+          if (Id last = call.identifier().child_last(NodeType::Id); last.is_valid()) {
+            uses.emplace_back(last.str(), use_loc.value_or(SourceLocation(call.front())));
+          }
+          collect_function_uses(child, use_loc, uses);
+          break;
+        }
+        case NodeType::FuncDecl: {
+          FuncDecl decl = child;
+          /* Inline and template function bodies are not emitted at their declaration, but
+           * at the call site or the point of instantiation. Use the declaration location
+           * as a conservative approximation of the earliest possible emission. */
+          const optional<SourceLocation> body_use_loc =
+              (decl.attributes().contains_attr("force_inline") || decl.is_template()) ?
+                  optional<SourceLocation>(SourceLocation(decl.front())) :
+                  use_loc;
+          collect_function_uses(child, body_use_loc, uses);
+          break;
+        }
+        default:
+          collect_function_uses(child, use_loc, uses);
+          break;
+      }
+    }
   }
 
   void parse_inheritance(SymbolScope &scope, SymbolClass &cls, IdQualified parent_id)

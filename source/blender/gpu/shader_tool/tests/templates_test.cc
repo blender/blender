@@ -114,11 +114,6 @@ struct U {
 };
 #line 9
 U U_ctor_() {U r;r._pad=0;return r;}
-
-#ifndef GPU_METAL
-void _f(U this_);
-#endif
-#line 10
   void _f(U this_) {
 #line 10
             }
@@ -129,11 +124,6 @@ void _f(U this_);
 };
 #line 2
 ATU ATU_ctor_() {ATU r;r._pad=0;return r;}
-
-#ifndef GPU_METAL
-void _f(ATU this_, U t);
-#endif
-#line 3
   void _f(ATU this_, U t)
   {
     _f(t);
@@ -631,10 +621,6 @@ template struct A<float>;
 #line 2
 ATfloat ATfloat_ctor_() {ATfloat r;r.a=0.0f;return r;}
 
-#ifndef GPU_METAL
-ATfloat _method(ATfloat this_, float b);
-#endif
-#line 4
   ATfloat _method(ATfloat this_, float b)
   {
     ATfloat a;
