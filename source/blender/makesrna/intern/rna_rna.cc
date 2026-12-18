@@ -821,6 +821,9 @@ static bool rna_Property_is_skip_save_get(PointerRNA *ptr)
 static bool rna_Property_is_skip_preset_get(PointerRNA *ptr)
 {
   PropertyRNA *prop = static_cast<PropertyRNA *>(ptr->data);
+  if (RNA_property_deprecated(prop)) {
+    return true;
+  }
   return (prop->flag & (PROP_SKIP_SAVE | PROP_HIDDEN | PROP_SKIP_PRESET)) != 0;
 }
 
