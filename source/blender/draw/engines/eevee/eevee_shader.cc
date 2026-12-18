@@ -307,9 +307,9 @@ bool ShaderModule::request_specializations(bool block_until_ready,
             set_value("use_transmission", use_transmission);
             set_value("shadow_ray_count", shadow_ray_count);
             set_value("shadow_ray_step_count", shadow_ray_step_count);
-          }
 
-          handles.append(GPU_shader_async_specialization(specialization));
+            handles.append(GPU_shader_async_specialization(specialization));
+          }
         }
 
         return handles;
