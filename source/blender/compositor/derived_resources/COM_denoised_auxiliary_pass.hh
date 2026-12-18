@@ -55,8 +55,6 @@ class DenoisedAuxiliaryPass {
                         const Result &pass,
                         const DenoisedAuxiliaryPassType type,
                         const oidn::Quality quality);
-
-  ~DenoisedAuxiliaryPass();
 };
 
 /* ------------------------------------------------------------------------------------------------

@@ -528,7 +528,6 @@ class VectorBlurOperation : public NodeOperation {
     Result max_tile_velocity = this->compute_max_tile_velocity_gpu();
     gpu::StorageBuf *tile_indirection_buffer = this->dilate_max_velocity_gpu(max_tile_velocity);
     this->compute_motion_blur(max_tile_velocity, tile_indirection_buffer);
-    max_tile_velocity.reset();
     GPU_storagebuf_free(tile_indirection_buffer);
   }
 
@@ -674,7 +673,6 @@ class VectorBlurOperation : public NodeOperation {
                     output,
                     samples_count,
                     shutter_speed);
-    max_velocity.reset();
   }
 
   int get_samples_count()

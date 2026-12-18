@@ -131,8 +131,6 @@ class CornerPinOperation : public NodeOperation {
         Result &output_mask = this->get_result("Plane"_ustr);
         output_mask.share_data(anti_aliased_plane_mask);
       }
-
-      anti_aliased_plane_mask.reset();
     }
     else {
       if (this->is_result_needed("Image"_ustr)) {

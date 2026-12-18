@@ -61,8 +61,6 @@ class DistortionGrid : public CachedResource {
                  Domain domain,
                  DistortionType type,
                  int2 calibration_size);
-
-  ~DistortionGrid();
 };
 
 /* ------------------------------------------------------------------------------------------------

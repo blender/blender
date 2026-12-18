@@ -243,8 +243,6 @@ class ZCombineOperation : public NodeOperation {
     else {
       this->execute_anti_aliased_cpu(anti_aliased_mask);
     }
-
-    anti_aliased_mask.reset();
   }
 
   void execute_anti_aliased_gpu(const Result &mask)

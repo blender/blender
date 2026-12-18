@@ -70,8 +70,6 @@ class InpaintOperation : public NodeOperation {
     smoothing_radius.reset();
 
     compute_inpainting_region(smoothed_region, distance_to_boundary);
-    distance_to_boundary.reset();
-    smoothed_region.reset();
   }
 
   /* Compute an image that marks the boundary pixels of the inpainting region as seed pixels for

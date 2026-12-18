@@ -54,8 +54,6 @@ class BokehKernel : public CachedResource {
               float catadioptric,
               float lens_shift);
 
-  ~BokehKernel();
-
  private:
   void compute_gpu(Context &context,
                    const int sides,

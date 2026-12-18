@@ -67,8 +67,6 @@ class MaskToSDFOperation : public NodeOperation {
     if (this->is_result_needed("Nearest Pixel"_ustr)) {
       nearest_pixel_output.share_data(flooded_boundary);
     }
-
-    flooded_boundary.reset();
   }
 
   /* Compute an image that marks the boundary pixels of the mask region as seed pixels for

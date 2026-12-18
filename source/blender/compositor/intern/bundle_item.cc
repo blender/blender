@@ -65,7 +65,6 @@ StringRefNull BundleItem::type_name() const
 
 void BundleItem::delete_self()
 {
-  result_.reset();
   delete this;
 }
 

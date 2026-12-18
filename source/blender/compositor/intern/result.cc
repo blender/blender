@@ -691,41 +691,38 @@ Result Result::upload_to_gpu(const bool from_pool) const
     case ResultType::Int3: {
       /* Int3 is stored as an Int4 on GPU due to hardware limitations, so copy to an Int4 result
        * before uploading. */
-      Result temporary_result = Result(*context_, ResultType::Int4, this->precision());
-      temporary_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
+      Result int4_result = Result(*context_, ResultType::Int4, this->precision());
+      int4_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
       parallel_for(this->domain().data_size, [&](const int2 texel) {
-        temporary_result.store_pixel(texel, int4(this->load_pixel<int3>(texel), 0));
+        int4_result.store_pixel(texel, int4(this->load_pixel<int3>(texel), 0));
       });
-      GPU_texture_update(result, this->get_gpu_data_format(), temporary_result.cpu_data().data());
-      temporary_result.reset();
+      GPU_texture_update(result, this->get_gpu_data_format(), int4_result.cpu_data().data());
       break;
     }
     case ResultType::Float3: {
       /* Float3 is stored as a Float4 on GPU due to hardware limitations, so copy to a Float4
        * result before uploading. */
-      Result temporary_result = Result(*context_, ResultType::Float4, this->precision());
-      temporary_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
+      Result float4_result = Result(*context_, ResultType::Float4, this->precision());
+      float4_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
       parallel_for(this->domain().data_size, [&](const int2 texel) {
-        temporary_result.store_pixel(texel, float4(this->load_pixel<float3>(texel), 0.0f));
+        float4_result.store_pixel(texel, float4(this->load_pixel<float3>(texel), 0.0f));
       });
-      GPU_texture_update(result, this->get_gpu_data_format(), temporary_result.cpu_data().data());
-      temporary_result.reset();
+      GPU_texture_update(result, this->get_gpu_data_format(), float4_result.cpu_data().data());
       break;
     }
     case ResultType::Float4x4: {
       const int2 size = this->domain().data_size;
-      Result temporary_result = Result(*context_, ResultType::Float4, this->precision());
+      Result columns_result = Result(*context_, ResultType::Float4, this->precision());
       /* Float4x4 is stored in a 4-layer array texture, with each layer storing a column, so copy
        * to a result with 4 times the height, each slice storing a column. */
-      temporary_result.allocate_texture(size * int2(1, 4), false, ResultStorageType::CPUImage);
+      columns_result.allocate_texture(size * int2(1, 4), false, ResultStorageType::CPUImage);
       for (int i = 0; i < 4; i++) {
         parallel_for(this->domain().data_size, [&](const int2 texel) {
-          temporary_result.store_pixel(texel + int2(0, size.y * i),
-                                       this->load_pixel<float4x4>(texel)[i]);
+          columns_result.store_pixel(texel + int2(0, size.y * i),
+                                     this->load_pixel<float4x4>(texel)[i]);
         });
       }
-      GPU_texture_update(result, this->get_gpu_data_format(), temporary_result.cpu_data().data());
-      temporary_result.reset();
+      GPU_texture_update(result, this->get_gpu_data_format(), columns_result.cpu_data().data());
       break;
     }
     case ResultType::String:
@@ -774,14 +771,13 @@ Result Result::download_to_cpu() const
       }
       /* Int3 is stored as an Int4 on GPU due to hardware limitations, so read to an Int4 result
        * before copying to result. */
-      Result temporary_result = Result(*context_, ResultType::Int4, this->precision());
-      temporary_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
+      Result int4_result = Result(*context_, ResultType::Int4, this->precision());
+      int4_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
       GPU_texture_read(
-          *this, this->get_gpu_data_format(), 0, temporary_result.cpu_data_for_write().data());
+          *this, this->get_gpu_data_format(), 0, int4_result.cpu_data_for_write().data());
       parallel_for(this->domain().data_size, [&](const int2 texel) {
-        result.store_pixel(texel, temporary_result.load_pixel<int4>(texel).xyz());
+        result.store_pixel(texel, int4_result.load_pixel<int4>(texel).xyz());
       });
-      temporary_result.reset();
       break;
     }
     case ResultType::Float3: {
@@ -792,14 +788,13 @@ Result Result::download_to_cpu() const
       }
       /* Float3 is stored as a Float4 on GPU due to hardware limitations, so read to a Float4
        * result before copying to result. */
-      Result temporary_result = Result(*context_, ResultType::Float4, this->precision());
-      temporary_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
+      Result float4_result = Result(*context_, ResultType::Float4, this->precision());
+      float4_result.allocate_texture(this->domain(), false, ResultStorageType::CPUImage);
       GPU_texture_read(
-          *this, this->get_gpu_data_format(), 0, temporary_result.cpu_data_for_write().data());
+          *this, this->get_gpu_data_format(), 0, float4_result.cpu_data_for_write().data());
       parallel_for(this->domain().data_size, [&](const int2 texel) {
-        result.store_pixel(texel, temporary_result.load_pixel<float4>(texel).xyz());
+        result.store_pixel(texel, float4_result.load_pixel<float4>(texel).xyz());
       });
-      temporary_result.reset();
       break;
     }
     case ResultType::Float4x4: {
@@ -807,19 +802,18 @@ Result Result::download_to_cpu() const
        * to a result with 4 times the height, each slice storing a column, before finally copying
        * and constructing the float4x4 in the result. */
       const int2 size = this->domain().data_size;
-      Result temporary_result = Result(*context_, ResultType::Float4, this->precision());
-      temporary_result.allocate_texture(size * int2(1, 4), false, ResultStorageType::CPUImage);
+      Result columns_result = Result(*context_, ResultType::Float4, this->precision());
+      columns_result.allocate_texture(size * int2(1, 4), false, ResultStorageType::CPUImage);
       GPU_texture_read(
-          *this, this->get_gpu_data_format(), 0, temporary_result.cpu_data_for_write().data());
+          *this, this->get_gpu_data_format(), 0, columns_result.cpu_data_for_write().data());
       parallel_for(this->domain().data_size, [&](const int2 texel) {
         result.store_pixel(
             texel,
-            float4x4(temporary_result.load_pixel<float4>(texel + int2(0, size.y * 0)),
-                     temporary_result.load_pixel<float4>(texel + int2(0, size.y * 1)),
-                     temporary_result.load_pixel<float4>(texel + int2(0, size.y * 2)),
-                     temporary_result.load_pixel<float4>(texel + int2(0, size.y * 3))));
+            float4x4(columns_result.load_pixel<float4>(texel + int2(0, size.y * 0)),
+                     columns_result.load_pixel<float4>(texel + int2(0, size.y * 1)),
+                     columns_result.load_pixel<float4>(texel + int2(0, size.y * 2)),
+                     columns_result.load_pixel<float4>(texel + int2(0, size.y * 3))));
       });
-      temporary_result.reset();
       break;
     }
     case ResultType::String:

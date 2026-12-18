@@ -45,8 +45,6 @@ class SymmetricBlurWeights : public CachedResource {
   Result weights;
 
   SymmetricBlurWeights(Context &context, math::FilterKernel type, float2 radius);
-
-  ~SymmetricBlurWeights();
 };
 
 /* ------------------------------------------------------------------------------------------------

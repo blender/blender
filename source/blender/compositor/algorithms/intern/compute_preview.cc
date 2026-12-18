@@ -60,8 +60,6 @@ static void compute_preview_cpu(Context &context, const Result &input, ImBuf *ou
       }
     }
   });
-
-  input_as_color.reset();
 }
 
 static void compute_preview_gpu(Context &context, const Result &input_result, ImBuf *output)
@@ -95,7 +93,6 @@ static void compute_preview_gpu(Context &context, const Result &input_result, Im
   GPU_memory_barrier(GPU_BARRIER_TEXTURE_FETCH);
   float *preview_pixels = static_cast<float *>(
       GPU_texture_read(preview_result, GPU_DATA_FLOAT, 0));
-  preview_result.reset();
 
   ColormanageProcessor color_processor = ColormanageProcessor::display_processor_new(
       &context.get_scene().view_settings, &context.get_scene().display_settings);

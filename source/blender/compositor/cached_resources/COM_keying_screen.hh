@@ -52,8 +52,6 @@ class KeyingScreen : public CachedResource {
                const float smoothness,
                float2 pixel_size);
 
-  ~KeyingScreen();
-
  private:
   void compute_gpu(Context &context,
                    const float smoothness,

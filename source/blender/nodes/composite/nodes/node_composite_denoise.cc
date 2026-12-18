@@ -167,7 +167,6 @@ class DenoiseOperation : public NodeOperation {
     if (this->context().use_gpu()) {
       Result input_image_cpu = input_image.download_to_cpu();
       denoise_input.share_data(input_image_cpu);
-      input_image_cpu.reset();
 
       denoise_output = &denoise_input;
     }
@@ -210,7 +209,6 @@ class DenoiseOperation : public NodeOperation {
         if (this->context().use_gpu()) {
           Result input_albedo_cpu = input_albedo.download_to_cpu();
           denoise_albedo.share_data(input_albedo_cpu);
-          input_albedo_cpu.reset();
         }
         else {
           denoise_albedo.share_data(input_albedo);
@@ -242,7 +240,6 @@ class DenoiseOperation : public NodeOperation {
         if (this->context().use_gpu()) {
           Result input_normal_cpu = input_normal.download_to_cpu();
           denoise_normal.share_data(input_normal_cpu);
-          input_normal_cpu.reset();
         }
         else {
           denoise_normal.share_data(input_normal);
@@ -266,7 +263,6 @@ class DenoiseOperation : public NodeOperation {
     if (this->context().use_gpu()) {
       Result output_gpu = denoise_output->upload_to_gpu(true);
       output_image.share_data(output_gpu);
-      output_gpu.reset();
     }
     else {
       /* OIDN already wrote to the output directly, however, OIDN skips the alpha channel, so we
@@ -277,10 +273,6 @@ class DenoiseOperation : public NodeOperation {
             texel, Color(float4(float4(output_image.load_pixel<Color>(texel)).xyz(), alpha)));
       });
     }
-
-    denoise_input.reset();
-    denoise_albedo.reset();
-    denoise_normal.reset();
 #endif
   }
 

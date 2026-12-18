@@ -254,8 +254,6 @@ static void blur_pass(Context &context, const Result &input, Result &output, con
   }
 
   sum_causal_and_non_causal_results(context, causal_result, non_causal_result, output);
-  causal_result.reset();
-  non_causal_result.reset();
 }
 
 /* Computes the inverse of compute_sigma_from_radius in recursive_gaussian_blur.cc, see that
@@ -296,13 +294,11 @@ void deriche_gaussian_blur(Context &context,
     horizontal_pass_result.reset();
 
     blur_pass(context, padded_horizontal_pass_result, output, sigma.y);
-    padded_horizontal_pass_result.reset();
   }
   else {
     Result horizontal_pass_result = context.create_result(input.type());
     blur_pass(context, input, horizontal_pass_result, sigma.x);
     blur_pass(context, horizontal_pass_result, output, sigma.y);
-    horizontal_pass_result.reset();
   }
 }
 

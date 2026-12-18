@@ -115,7 +115,6 @@ class DilateErodeOperation : public NodeOperation {
   {
     Result horizontal_pass_result = execute_step_horizontal_pass();
     execute_step_vertical_pass(horizontal_pass_result);
-    horizontal_pass_result.reset();
   }
 
   Result execute_step_horizontal_pass()
@@ -355,8 +354,6 @@ class DilateErodeOperation : public NodeOperation {
     unmasked_pixels.reset();
 
     this->compute_distance_threshold(flooded_masked_pixels, flooded_unmasked_pixels);
-    flooded_masked_pixels.reset();
-    flooded_unmasked_pixels.reset();
   }
 
   /* Compute an image that marks both masked and unmasked pixels as seed pixels for the jump

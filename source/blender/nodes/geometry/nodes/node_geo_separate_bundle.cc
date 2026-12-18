@@ -233,7 +233,6 @@ class SeparateBundleOperation : public NodeOperation {
       }
 
       Result bundle_result = BundleItem::get_result(this->context(), *item_value);
-      BLI_SCOPED_DEFER([&]() { bundle_result.reset(); });
       if (result.type() == bundle_result.type()) {
         result.share_data(bundle_result);
         continue;

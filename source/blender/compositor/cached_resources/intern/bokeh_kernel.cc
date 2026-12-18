@@ -70,11 +70,6 @@ BokehKernel::BokehKernel(Context &context,
   }
 }
 
-BokehKernel::~BokehKernel()
-{
-  this->result.reset();
-}
-
 /* The exterior angle is the angle between each two consecutive vertices of the regular polygon
  * from its center. */
 static float compute_exterior_angle(int sides)

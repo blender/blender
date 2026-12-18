@@ -186,8 +186,6 @@ class PlaneTrackDeformOperation : public NodeOperation {
       Result &output_mask = get_result("Plane"_ustr);
       output_mask.share_data(anti_aliased_plane_mask);
     }
-
-    anti_aliased_plane_mask.reset();
   }
 
   void compute_plane_gpu(const Array<float4x4> &homography_matrices,
@@ -266,8 +264,6 @@ class PlaneTrackDeformOperation : public NodeOperation {
       Result &output_mask = get_result("Plane"_ustr);
       output_mask.share_data(anti_aliased_plane_mask);
     }
-
-    anti_aliased_plane_mask.reset();
   }
 
   void compute_plane_cpu(const Array<float4x4> &homography_matrices, Result &plane_mask)

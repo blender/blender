@@ -223,8 +223,6 @@ static void summed_area_table_gpu(Context &context,
 
   compute_complete_blocks(
       context, input, complete_x_prologues, complete_y_prologues, operation, output);
-  complete_x_prologues.reset();
-  complete_y_prologues.reset();
 }
 
 /* Computes the summed area table as a cascade of a horizontal summing pass followed by a vertical

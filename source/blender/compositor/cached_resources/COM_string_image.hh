@@ -74,8 +74,6 @@ class StringImage : public CachedResource {
               const HorizontalAlignment horizontal_alignment,
               const VerticalAlignment vertical_alignment,
               const std::optional<int> wrap_width);
-
-  ~StringImage();
 };
 
 /* ------------------------------------------------------------------------------------------------

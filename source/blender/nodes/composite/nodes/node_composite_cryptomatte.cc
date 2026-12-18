@@ -260,8 +260,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
   /* Should return the input image result. */
   virtual Result &get_input_image() = 0;
 
-  /* Should return all the Cryptomatte layers in order. The caller should release the returned
-   * layers. */
+  /* Should return all the Cryptomatte layers in order. */
   virtual Vector<Result> get_layers() = 0;
 
   void execute() override
@@ -271,12 +270,6 @@ class BaseCryptoMatteOperation : public NodeOperation {
       this->allocate_default_remaining_outputs();
       return;
     }
-
-    BLI_SCOPED_DEFER([&]() {
-      for (Result &layer : layers) {
-        layer.reset();
-      }
-    });
 
     if (this->is_result_needed("Pick"_ustr)) {
       compute_pick(layers);
@@ -296,8 +289,6 @@ class BaseCryptoMatteOperation : public NodeOperation {
       Result &matte_output = get_result("Matte"_ustr);
       matte_output.share_data(matte);
     }
-
-    matte.reset();
   }
 
   /* Computes the pick result, which is a special human-viewable image that the user can pick
@@ -714,7 +705,6 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
         /* If this Cryptomatte layer wasn't found, then all later Cryptomatte layers can't be used
          * even if they were found. */
         if (pass_result.is_single_value()) {
-          pass_result.reset();
           return layers;
         }
         layers.append(this->realize_layer_transformation(pass_result));

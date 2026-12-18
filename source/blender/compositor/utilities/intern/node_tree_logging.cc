@@ -38,7 +38,6 @@ static destruct_ptr<nodes::eval_log::BundleValueLog> get_bundle_info_log(
   Vector<nodes::eval_log::BundleValueLog::Item> items;
   for (const auto &item : result.get_single_value<nodes::BundlePtr>()->items()) {
     Result bundle_result = BundleItem::get_result(context, item.value);
-    BLI_SCOPED_DEFER([&]() { bundle_result.reset(); });
     items.append({item.key.ustr(), {Result::type_name(bundle_result.type())}});
   }
   return allocator->construct<nodes::eval_log::BundleValueLog>(std::move(items));

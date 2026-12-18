@@ -215,11 +215,6 @@ class KeyingOperation : public NodeOperation {
         Result &output_matte = this->get_result("Matte"_ustr);
         output_matte.share_data(feathered_matte);
       }
-
-      feathered_matte.reset();
-    }
-    else {
-      tweaked_matte.reset();
     }
   }
 
@@ -242,10 +237,7 @@ class KeyingOperation : public NodeOperation {
         context(), chroma, blurred_chroma, float2(blur_size) / 2, math::FilterKernel::Box);
     chroma.reset();
 
-    Result blurred_input = replace_input_chroma(blurred_chroma);
-    blurred_chroma.reset();
-
-    return blurred_input;
+    return replace_input_chroma(blurred_chroma);
   }
 
   int get_preprocess_blur_size()

@@ -50,8 +50,6 @@ class SymmetricSeparableBlurWeights : public CachedResource {
   Result weights;
 
   SymmetricSeparableBlurWeights(Context &context, math::FilterKernel type, float radius);
-
-  ~SymmetricSeparableBlurWeights();
 };
 
 /** \} */

@@ -72,9 +72,6 @@ class BokehBlurOperation : public NodeOperation {
       pad(this->context(), mask, padded_mask, padding_size, PaddingMethod::Extend);
 
       this->execute_blur(padded_input, padded_size, padded_mask);
-      padded_input.reset();
-      padded_size.reset();
-      padded_mask.reset();
     }
     else {
       this->execute_blur(input, size, mask);
@@ -179,8 +176,6 @@ class BokehBlurOperation : public NodeOperation {
 
       output.store_pixel(texel, Color(math::safe_divide(accumulated_color, accumulated_weight)));
     });
-
-    blur_kernel.reset();
   }
 
   void execute_variable_size(const Result &input, const Result &size, const Result &mask)

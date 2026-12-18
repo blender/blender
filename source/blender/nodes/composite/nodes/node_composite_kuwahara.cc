@@ -216,9 +216,6 @@ class ConvertKuwaharaOperation : public NodeOperation {
     else {
       this->execute_classic_summed_area_table_cpu(table, squared_table);
     }
-
-    table.reset();
-    squared_table.reset();
   }
 
   void execute_classic_summed_area_table_gpu(const Result &table, const Result &squared_table)
@@ -363,8 +360,6 @@ class ConvertKuwaharaOperation : public NodeOperation {
     else {
       this->execute_anisotropic_cpu(smoothed_structure_tensor);
     }
-
-    smoothed_structure_tensor.reset();
   }
 
   void execute_anisotropic_gpu(const Result &structure_tensor)

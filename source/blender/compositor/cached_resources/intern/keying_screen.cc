@@ -234,11 +234,6 @@ void KeyingScreen::compute_cpu(const float smoothness,
   });
 }
 
-KeyingScreen::~KeyingScreen()
-{
-  this->result.reset();
-}
-
 /* --------------------------------------------------------------------
  * Keying Screen Container.
  */

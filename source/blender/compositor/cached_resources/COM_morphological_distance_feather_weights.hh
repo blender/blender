@@ -47,8 +47,6 @@ class MorphologicalDistanceFeatherWeights : public CachedResource {
 
   MorphologicalDistanceFeatherWeights(Context &context, int type, int radius);
 
-  ~MorphologicalDistanceFeatherWeights();
-
  private:
   Result compute_weights(Context &context, int radius);
 

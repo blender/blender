@@ -245,7 +245,6 @@ void symmetric_separable_blur_variable_size(Context &context,
       context, input, radius, weights_resolution, filter_type);
   vertical_pass(
       context, input, horizontal_pass_result, radius, output, weights_resolution, filter_type);
-  horizontal_pass_result.reset();
 }
 
 }  // namespace blender::compositor

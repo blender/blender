@@ -82,7 +82,6 @@ ClosurePtr Closure::create_builtin_from_properties(PointerRNA &input_ptr,
 void Closure::delete_self()
 {
   for (Result *result : captured_values.values()) {
-    result->reset();
     MEM_delete(result);
   }
   if (this->owned_tree) {

@@ -65,8 +65,6 @@ class CachedMask : public CachedResource {
              int motion_blur_samples,
              float motion_blur_shutter,
              bool srgb_to_linear);
-
-  ~CachedMask();
 };
 
 /* ------------------------------------------------------------------------------------------------

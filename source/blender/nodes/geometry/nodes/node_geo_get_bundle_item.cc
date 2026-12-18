@@ -185,7 +185,6 @@ class GetBundleItemOperation : public NodeOperation {
     }
 
     Result bundle_result = BundleItem::get_result(this->context(), *item_value);
-    BLI_SCOPED_DEFER([&]() { bundle_result.reset(); });
 
     if (this->is_result_needed("Item"_ustr)) {
       Result &item_output = this->get_result("Item"_ustr);

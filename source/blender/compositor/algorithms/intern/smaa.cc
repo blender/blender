@@ -1706,7 +1706,6 @@ void smaa(Context &context,
   Result weights = calculate_blending_weights(context, edges, corner_rounding);
   edges.reset();
   blend_neighborhood(context, input, weights, output);
-  weights.reset();
 }
 
 }  // namespace blender::compositor

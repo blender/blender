@@ -140,11 +140,9 @@ void convolve(Context &context,
   if (context.use_gpu()) {
     Result input_cpu = input.download_to_cpu();
     convolve_input.share_data(input_cpu);
-    input_cpu.reset();
 
     Result kernel_cpu = kernel.download_to_cpu();
     convolve_kernel.share_data(kernel_cpu);
-    kernel_cpu.reset();
   }
   else {
     convolve_input.share_data(input);
@@ -264,12 +262,10 @@ void convolve(Context &context,
   if (context.use_gpu()) {
     Result output_gpu = output_cpu.upload_to_gpu(true);
     output.share_data(output_gpu);
-    output_gpu.reset();
   }
   else {
     output.share_data(output_cpu);
   }
-  output_cpu.reset();
 #else
   UNUSED_VARS(kernel, normalize_kernel);
   output.allocate_texture(input.domain());
