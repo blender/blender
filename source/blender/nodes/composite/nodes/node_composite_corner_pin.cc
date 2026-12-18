@@ -121,7 +121,7 @@ class CornerPinOperation : public NodeOperation {
       Result plane_mask = compute_plane_mask(homography_matrix);
       Result anti_aliased_plane_mask = context().create_result(ResultType::Float);
       smaa(context(), plane_mask, anti_aliased_plane_mask);
-      plane_mask.release();
+      plane_mask.reset();
 
       if (this->is_result_needed("Image"_ustr)) {
         this->compute_plane(homography_matrix, &anti_aliased_plane_mask);
@@ -132,7 +132,7 @@ class CornerPinOperation : public NodeOperation {
         output_mask.share_data(anti_aliased_plane_mask);
       }
 
-      anti_aliased_plane_mask.release();
+      anti_aliased_plane_mask.reset();
     }
     else {
       if (this->is_result_needed("Image"_ustr)) {

@@ -210,8 +210,8 @@ void SceneCompositorEffectsOperation::execute()
                                          (needs_viewer_output && has_viewer_output &&
                                           !is_active_effect);
 
-    /* Set the reference count for the outputs, only the first color output is actually needed,
-     * while the rest are ignored. */
+    /* Set the needed status for the outputs, only the first color output is actually needed, while
+     * the rest are ignored. */
     bool effect_has_output = false;
     node_group.ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *output_socket : node_group.interface_outputs()) {
@@ -262,11 +262,7 @@ void SceneCompositorEffectsOperation::execute()
       }
 
       /* Otherwise, we link the input of the operation. */
-      Result &base_input = this->get_input();
-      Result *operation_input = new Result(this->context().create_result(base_input.type()));
-      operation_input->share_data(base_input);
-      effect_operation->map_input_to_result(identifier, operation_input);
-      temporary_inputs.append(std::unique_ptr<Result>(operation_input));
+      effect_operation->map_input_to_result(identifier, &this->get_input());
     }
 
     effect_operation->evaluate();
@@ -287,9 +283,8 @@ void SceneCompositorEffectsOperation::execute()
     return;
   }
 
-  /* Execution was canceled, so there is nothing to do, but we make sure to free any results. */
+  /* Execution was canceled, so there is nothing to do. */
   if (this->context().is_canceled()) {
-    last_operation->free_results();
     this->allocate_default_remaining_outputs();
     return;
   }
@@ -303,9 +298,7 @@ void SceneCompositorEffectsOperation::execute()
   }
 
   /* Share the first output of the last operation with the operation result. */
-  Result &output_result = last_operation->get_result(output_identifier);
-  this->get_result().share_data(output_result);
-  output_result.release();
+  this->get_result().share_data(last_operation->get_result(output_identifier));
   has_output_ = true;
 }
 

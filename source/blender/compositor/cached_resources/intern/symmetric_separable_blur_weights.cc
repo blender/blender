@@ -79,18 +79,18 @@ SymmetricSeparableBlurWeights::SymmetricSeparableBlurWeights(Context &context,
   if (context.use_gpu()) {
     Result weights_gpu = weights_cpu.upload_to_gpu(false);
     this->weights.share_data(weights_gpu);
-    weights_gpu.release();
+    weights_gpu.reset();
   }
   else {
     this->weights.share_data(weights_cpu);
   }
 
-  weights_cpu.release();
+  weights_cpu.reset();
 }
 
 SymmetricSeparableBlurWeights::~SymmetricSeparableBlurWeights()
 {
-  this->weights.release();
+  this->weights.reset();
 }
 
 /* --------------------------------------------------------------------

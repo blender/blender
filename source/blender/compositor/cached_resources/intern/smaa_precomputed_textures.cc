@@ -36,8 +36,8 @@ SMAAPrecomputedTextures::~SMAAPrecomputedTextures()
 {
   GPU_TEXTURE_FREE_SAFE(search_texture_);
   GPU_TEXTURE_FREE_SAFE(area_texture_);
-  this->search_texture.release();
-  this->area_texture.release();
+  this->search_texture.reset();
+  this->area_texture.reset();
 }
 
 void SMAAPrecomputedTextures::bind_search_texture(gpu::Shader *shader,

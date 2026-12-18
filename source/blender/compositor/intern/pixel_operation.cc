@@ -78,9 +78,6 @@ void PixelOperation::log_data()
       Result &result = this->get_result(
           this->get_output_sockets_to_output_identifiers_map().lookup(output_socket));
       tree_logger.log_value(output_socket->owner_node(), *output_socket, result.single_value());
-
-      /* Logged results gets as an extra reference count, so release it after logging. */
-      result.release();
     }
 
     return;
@@ -177,9 +174,6 @@ void PixelOperation::log_data()
     ImBuf *preview = compositor::compute_preview(context(), result);
     tree_logger.node_image_previews.append(*tree_logger.allocator,
                                            {output->owner_node().identifier, preview});
-
-    /* Preview results gets as an extra reference count, so release it after logging. */
-    result.release();
   }
 }
 
@@ -272,6 +266,11 @@ const Map<const bNodeSocket *, UString> &PixelOperation::
 const Map<UString, const bNodeSocket *> &PixelOperation::get_inputs_to_linked_outputs_map() const
 {
   return inputs_to_linked_outputs_map_;
+}
+
+const Vector<const bNodeSocket *> &PixelOperation::get_single_value_source_outputs() const
+{
+  return single_value_source_outputs_;
 }
 
 const Map<ImplicitInputType, UString> &PixelOperation::

@@ -185,7 +185,7 @@ class GetBundleItemOperation : public NodeOperation {
     }
 
     Result bundle_result = BundleItem::get_result(this->context(), *item_value);
-    BLI_SCOPED_DEFER([&]() { bundle_result.release(); });
+    BLI_SCOPED_DEFER([&]() { bundle_result.reset(); });
 
     if (this->is_result_needed("Item"_ustr)) {
       Result &item_output = this->get_result("Item"_ustr);
@@ -197,13 +197,9 @@ class GetBundleItemOperation : public NodeOperation {
         if (conversions.is_convertible(bundle_result.get_cpp_type(), item_output.get_cpp_type())) {
           ConversionOperation conversion_operation(
               this->context(), bundle_result.type(), item_output.type());
-          Result conversion_input = this->context().create_result(bundle_result.type(),
-                                                                  bundle_result.precision());
-          conversion_input.share_data(bundle_result);
-          conversion_operation.map_input_to_result(&conversion_input);
+          conversion_operation.map_input_to_result(&bundle_result);
           conversion_operation.evaluate();
           item_output.share_data(conversion_operation.get_result());
-          conversion_operation.get_result().release();
         }
         else {
           item_output.allocate_invalid();

@@ -327,7 +327,7 @@ class GlareOperation : public NodeOperation {
         highlights_output.share_data(highlights);
       }
     }
-    highlights.release();
+    highlights.reset();
 
     /* Combine the original input and the generated glare. */
     execute_mix(glare);
@@ -335,7 +335,7 @@ class GlareOperation : public NodeOperation {
     if (this->is_result_needed("Glare"_ustr)) {
       this->write_glare_output(glare);
     }
-    glare.release();
+    glare.reset();
   }
 
   /* -----------------
@@ -671,7 +671,7 @@ class GlareOperation : public NodeOperation {
     Result horizontal_pass_result = execute_simple_star_horizontal_pass(highlights);
     Result vertical_pass_result = this->execute_simple_star_vertical_pass(highlights,
                                                                           horizontal_pass_result);
-    horizontal_pass_result.release();
+    horizontal_pass_result.reset();
     return vertical_pass_result;
   }
 
@@ -889,7 +889,7 @@ class GlareOperation : public NodeOperation {
     Result diagonal_pass_result = execute_simple_star_diagonal_pass(highlights);
     Result anti_diagonal_pass_result = this->execute_simple_star_anti_diagonal_pass(
         highlights, diagonal_pass_result);
-    diagonal_pass_result.release();
+    diagonal_pass_result.reset();
     return anti_diagonal_pass_result;
   }
 
@@ -1140,7 +1140,7 @@ class GlareOperation : public NodeOperation {
       const float2 streak_direction = compute_streak_direction(streak_index);
       Result streak_result = apply_streak_filter(highlights, streak_direction);
       this->accumulate_streak(streak_result, accumulated_streaks_result);
-      streak_result.release();
+      streak_result.reset();
     }
 
     return accumulated_streaks_result;
@@ -1203,11 +1203,11 @@ class GlareOperation : public NodeOperation {
     /* The last iteration writes to the second buffer for odd iteration counts and to the first
      * buffer for even iteration counts. Release the other buffer and return the final result. */
     if (iterations_range.size() % 2 == 1) {
-      input_streak_result.release();
+      input_streak_result.reset();
       return output_streak_result;
     }
 
-    output_streak_result.release();
+    output_streak_result.reset();
     return input_streak_result;
   }
 
@@ -1279,11 +1279,11 @@ class GlareOperation : public NodeOperation {
     /* The last iteration writes to the second buffer for odd iteration counts and to the first
      * buffer for even iteration counts. Release the other buffer and return the final result. */
     if (iterations_range.size() % 2 == 1) {
-      input.release();
+      input.reset();
       return output;
     }
 
-    output.release();
+    output.reset();
     return input;
   }
 
@@ -1418,7 +1418,7 @@ class GlareOperation : public NodeOperation {
       this->accumulate_ghosts_cpu(base_ghost_result, accumulated_ghosts_result);
     }
 
-    base_ghost_result.release();
+    base_ghost_result.reset();
     return accumulated_ghosts_result;
   }
 
@@ -1473,7 +1473,7 @@ class GlareOperation : public NodeOperation {
     }
 
     GPU_shader_unbind();
-    input_ghost_result.release();
+    input_ghost_result.reset();
   }
 
   void accumulate_ghosts_cpu(const Result &base_ghost, Result &accumulated_ghosts_result)
@@ -1549,7 +1549,7 @@ class GlareOperation : public NodeOperation {
       }
     }
 
-    input.release();
+    input.reset();
   }
 
   /* Computes two ghosts by blurring the highlights with two different radii, then adds them into a
@@ -1579,8 +1579,8 @@ class GlareOperation : public NodeOperation {
       this->compute_base_ghost_cpu(small_ghost_result, big_ghost_result, base_ghost_result);
     }
 
-    small_ghost_result.release();
-    big_ghost_result.release();
+    small_ghost_result.reset();
+    big_ghost_result.reset();
 
     return base_ghost_result;
   }
@@ -1800,12 +1800,12 @@ class GlareOperation : public NodeOperation {
       else {
         this->compute_bloom_upsample_cpu(input, output);
       }
-      input.release();
+      input.reset();
     }
 
     Result bloom_output = this->context().create_result(ResultType::Color);
     bloom_output.share_data(downsample_chain[0]);
-    downsample_chain[0].release();
+    downsample_chain[0].reset();
     return bloom_output;
   }
 
@@ -2465,7 +2465,7 @@ class GlareOperation : public NodeOperation {
     else {
       Result downsampled_kernel = this->downsample_kernel(kernel);
       convolve(this->context(), highlights, downsampled_kernel, kernel_result, true);
-      downsampled_kernel.release();
+      downsampled_kernel.reset();
     }
 
     return kernel_result;

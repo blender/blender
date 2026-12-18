@@ -65,13 +65,13 @@ class DoubleEdgeMaskOperation : public NodeOperation {
                                                             ResultPrecision::Half);
     jump_flooding(context(), inner_boundary, flooded_inner_boundary);
     jump_flooding(context(), outer_boundary, flooded_outer_boundary);
-    inner_boundary.release();
-    outer_boundary.release();
+    inner_boundary.reset();
+    outer_boundary.reset();
 
     /* Compute the gradient based on the jump flooding table. */
     compute_gradient(flooded_inner_boundary, flooded_outer_boundary);
-    flooded_inner_boundary.release();
-    flooded_outer_boundary.release();
+    flooded_inner_boundary.reset();
+    flooded_outer_boundary.reset();
   }
 
   void compute_boundary(Result &inner_boundary, Result &outer_boundary)

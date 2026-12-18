@@ -236,7 +236,7 @@ void KeyingScreen::compute_cpu(const float smoothness,
 
 KeyingScreen::~KeyingScreen()
 {
-  this->result.release();
+  this->result.reset();
 }
 
 /* --------------------------------------------------------------------

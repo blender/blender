@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "BLI_map.hh"
+#include "BLI_multi_value_map.hh"
 #include "BLI_vector.hh"
 
 #include "COM_context.hh"
@@ -24,6 +25,7 @@ namespace blender::compositor {
 
 struct Schedule;
 class ZoneOperation;
+class InputOperation;
 
 /* ------------------------------------------------------------------------------------------------
  * Node Tree Evaluator
@@ -93,8 +95,7 @@ class ZoneOperation;
  * nested zones recursively. The only complication is external inputs that go into a zone from the
  * outside. Each of those inputs has a corresponding operation input with an identifier derived
  * from the origin output as returned by ZoneTreeOperation::get_external_input_identifier, and
- * those are linked appropriately when needed, additionally, their reference count is incremented
- * by the number of references inside the zone as in compute_zone_external_input_reference_counts.
+ * those are linked appropriately when needed.
  *
  * During compilation, the class tracks two important pieces of information, each of which is
  * described in one of the following sections.
@@ -194,6 +195,17 @@ class NodeTreeEvaluator {
   Map<const bNode *, NodeOperation *> node_operations_;
   Map<const bNode *, PixelOperation *> pixel_operations_;
   Map<const bNode *, ZoneOperation *> zone_operations_;
+  /* A map that associates unlinked node inputs to input operations that provide their value. */
+  Map<const bNodeSocket *, InputOperation *> unlinked_inputs_operations_;
+  /* A map that associates pixel operations to input operations that provide their value. */
+  MultiValueMap<PixelOperation *, InputOperation *> pixel_operations_input_operations_;
+  /* A map that associates each output with its current reference count. The reference counts are
+   * initialized once the operation for those outputs is constructed and they are decremented as
+   * dependent operations finish evaluation until they reach zero, in which case, the results
+   * associated with them are freed. External outputs like the sources of zone border links are not
+   * tracked by this as freeing them is not the responsibility of the zone evaluator, so check if
+   * an output exist in the map first. */
+  Map<const bNodeSocket *, int> outputs_reference_counts_;
   /* A contiguous subset of the node execution schedule that contains the group of nodes that will
    * be compiled together into a pixel operation. See the description of the class for more
    * information. */
@@ -227,13 +239,14 @@ class NodeTreeEvaluator {
   const Schedule &schedule();
 
  private:
-  /* Computes and sets the reference count for the inputs representing links that cross the border
-   * of the zone and are connected to outputs outside of the zone. Does nothing if the evaluator
-   * is not evaluating a zone. */
-  void compute_zone_external_input_reference_counts();
-
   /* Constructs and returns a node operation that represents the given node. */
   NodeOperation *create_node_operation(const bNode &node);
+
+  /* Computes and sets the reference counts of all the outputs of the given node operation. */
+  void compute_node_operation_outputs_reference_counts(NodeOperation &operation);
+
+  /* Release the inputs of the given node operation. */
+  void release_node_operation_inputs(NodeOperation &operation);
 
   /* Compile the given node into a node operation, map each input to the result of the output
    * linked to it, add the newly created operation to the operations stream, and evaluate the
@@ -252,6 +265,12 @@ class NodeTreeEvaluator {
    * active pixel compile unit. Deleting the operation is the caller's responsibility. */
   PixelOperation *create_pixel_operation();
 
+  /* Computes and sets the reference counts of all the outputs of the given pixel operation. */
+  void compute_pixel_operation_outputs_reference_counts(PixelOperation &operation);
+
+  /* Release the inputs of the given pixel operation. */
+  void release_pixel_operation_inputs(PixelOperation &operation);
+
   /* Compile the pixel compile unit into a pixel operation, map each input of the operation to
    * the result of the output linked to it, add the newly created operation to the operations
    * stream, evaluate the operation, and finally reset the pixel compile unit. */
@@ -265,12 +284,24 @@ class NodeTreeEvaluator {
    * the operation is the caller's responsibility. */
   ZoneOperation *create_zone_operation(const bke::bNodeTreeZone &zone);
 
+  /* Computes and sets the reference counts of all the outputs of the given zone operation. */
+  void compute_zone_operation_outputs_reference_counts(ZoneOperation &operation);
+
+  /* Release the inputs of the given zone operation. */
+  void release_zone_operation_inputs(ZoneOperation &operation);
+
   /* Compile the zone into a zone operation, map each input of the operation to the result of the
    * output linked to it, and evaluate the operation. */
   void evaluate_zone(const bke::bNodeTreeZone &zone);
 
   /* Map each input of the zone operation to the result of the output linked to it. */
   void map_zone_operation_inputs_to_their_results(ZoneOperation *operation);
+
+  /* Decrement the reference count of the value associated with the given output and free the value
+   * if the reference count reached zero. External outputs like the sources of zone border links
+   * are not released and are ignored by this method. See the outputs_reference_counts_ member for
+   * more information. */
+  void release_output_value(const bNodeSocket &output);
 
   /* Add the given node to the compile unit. And if the domain of the compile unit is not yet
    * determined or was determined to be an identity domain, update it to the computed domain for
@@ -307,12 +338,6 @@ class NodeTreeEvaluator {
    * essentially the number of inputs that will be added for the nodes in the pixel compile unit in
    * ShaderOperation::link_node_inputs. */
   bool pixel_compile_unit_has_too_many_inputs();
-
-  /* Cancels the evaluation by freeing the results of the operations that were already evaluated,
-   * that's because later operations that use the already allocated results will not be evaluated,
-   * so they consequently will not release the results that they use and we need to free them
-   * manually. */
-  void cancel_evaluation();
 
   /* Get a reference to the compositor context. */
   Context &context();

@@ -353,7 +353,7 @@ CachedImage::CachedImage(Context &context,
         this->result.store_pixel(texel,
                                  Color(float4(buffer_result.load_pixel<float3>(texel), 1.0f)));
       });
-      buffer_result.release();
+      buffer_result.reset();
     }
     else {
       this->result.share_data(linear_image_buffer->float_buffer.data,
@@ -449,7 +449,7 @@ void CachedImage::populate_meta_data(const ImBuf *image_buffer)
 
 CachedImage::~CachedImage()
 {
-  this->result.release();
+  this->result.reset();
   GPU_TEXTURE_FREE_SAFE(texture_);
 }
 

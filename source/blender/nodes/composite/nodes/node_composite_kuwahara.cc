@@ -217,8 +217,8 @@ class ConvertKuwaharaOperation : public NodeOperation {
       this->execute_classic_summed_area_table_cpu(table, squared_table);
     }
 
-    table.release();
-    squared_table.release();
+    table.reset();
+    squared_table.reset();
   }
 
   void execute_classic_summed_area_table_gpu(const Result &table, const Result &squared_table)
@@ -355,7 +355,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     Result smoothed_structure_tensor = context().create_result(ResultType::Float4);
     symmetric_separable_blur(
         context(), structure_tensor, smoothed_structure_tensor, float2(this->get_uniformity()));
-    structure_tensor.release();
+    structure_tensor.reset();
 
     if (this->context().use_gpu()) {
       this->execute_anisotropic_gpu(smoothed_structure_tensor);
@@ -364,7 +364,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
       this->execute_anisotropic_cpu(smoothed_structure_tensor);
     }
 
-    smoothed_structure_tensor.release();
+    smoothed_structure_tensor.reset();
   }
 
   void execute_anisotropic_gpu(const Result &structure_tensor)

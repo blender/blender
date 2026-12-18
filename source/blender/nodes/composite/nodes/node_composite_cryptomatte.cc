@@ -274,7 +274,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
 
     BLI_SCOPED_DEFER([&]() {
       for (Result &layer : layers) {
-        layer.release();
+        layer.reset();
       }
     });
 
@@ -297,7 +297,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
       matte_output.share_data(matte);
     }
 
-    matte.release();
+    matte.reset();
   }
 
   /* Computes the pick result, which is a special human-viewable image that the user can pick
@@ -714,7 +714,7 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
         /* If this Cryptomatte layer wasn't found, then all later Cryptomatte layers can't be used
          * even if they were found. */
         if (pass_result.is_single_value()) {
-          pass_result.release();
+          pass_result.reset();
           return layers;
         }
         layers.append(this->realize_layer_transformation(pass_result));
@@ -824,10 +824,8 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
     realization_operation->map_input_to_result(&layer);
     realization_operation->evaluate();
 
-    Result &realized_result = realization_operation->get_result();
     Result realized_layer = this->context().create_result(layer.type(), layer.precision());
-    realized_layer.share_data(realized_result);
-    realized_result.release();
+    realized_layer.share_data(realization_operation->get_result());
 
     return realized_layer;
   }

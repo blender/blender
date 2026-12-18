@@ -697,7 +697,7 @@ Result Result::upload_to_gpu(const bool from_pool) const
         temporary_result.store_pixel(texel, int4(this->load_pixel<int3>(texel), 0));
       });
       GPU_texture_update(result, this->get_gpu_data_format(), temporary_result.cpu_data().data());
-      temporary_result.release();
+      temporary_result.reset();
       break;
     }
     case ResultType::Float3: {
@@ -709,7 +709,7 @@ Result Result::upload_to_gpu(const bool from_pool) const
         temporary_result.store_pixel(texel, float4(this->load_pixel<float3>(texel), 0.0f));
       });
       GPU_texture_update(result, this->get_gpu_data_format(), temporary_result.cpu_data().data());
-      temporary_result.release();
+      temporary_result.reset();
       break;
     }
     case ResultType::Float4x4: {
@@ -725,7 +725,7 @@ Result Result::upload_to_gpu(const bool from_pool) const
         });
       }
       GPU_texture_update(result, this->get_gpu_data_format(), temporary_result.cpu_data().data());
-      temporary_result.release();
+      temporary_result.reset();
       break;
     }
     case ResultType::String:
@@ -781,7 +781,7 @@ Result Result::download_to_cpu() const
       parallel_for(this->domain().data_size, [&](const int2 texel) {
         result.store_pixel(texel, temporary_result.load_pixel<int4>(texel).xyz());
       });
-      temporary_result.release();
+      temporary_result.reset();
       break;
     }
     case ResultType::Float3: {
@@ -799,7 +799,7 @@ Result Result::download_to_cpu() const
       parallel_for(this->domain().data_size, [&](const int2 texel) {
         result.store_pixel(texel, temporary_result.load_pixel<float4>(texel).xyz());
       });
-      temporary_result.release();
+      temporary_result.reset();
       break;
     }
     case ResultType::Float4x4: {
@@ -819,7 +819,7 @@ Result Result::download_to_cpu() const
                      temporary_result.load_pixel<float4>(texel + int2(0, size.y * 2)),
                      temporary_result.load_pixel<float4>(texel + int2(0, size.y * 3))));
       });
-      temporary_result.release();
+      temporary_result.reset();
       break;
     }
     case ResultType::String:
@@ -997,10 +997,7 @@ void Result::share_data(const Result &source)
   BLI_assert(type_ == source.type_);
   BLI_assert(!this->is_allocated() && source.is_allocated());
 
-  /* Overwrite everything except reference count. */
-  const int reference_count = reference_count_;
   *this = source;
-  reference_count_ = reference_count;
 }
 
 /* Returns true if the given GPU texture is compatible with the type of the given result. */
@@ -1074,44 +1071,9 @@ const RealizationOptions &Result::get_realization_options() const
   return domain_.realization_options;
 }
 
-void Result::set_reference_count(int count)
+void Result::reset()
 {
-  reference_count_ = count;
-}
-
-void Result::release()
-{
-  /* Decrement the reference count, and if it is not yet zero, return and do not free. */
-  reference_count_--;
-  BLI_assert(reference_count_ >= 0);
-  if (reference_count_ != 0) {
-    return;
-  }
-
-  this->free();
-}
-
-void Result::free()
-{
-  if (!this->is_allocated()) {
-    return;
-  }
-
-  derived_resources_.reset();
-  meta_data_ = nullptr;
-
-  sharing_info_ = {};
-  switch (storage_type_) {
-    case ResultStorageType::SingleValue:
-      single_value_ = std::monostate{};
-      break;
-    case ResultStorageType::GPUImage:
-      gpu_texture_ = nullptr;
-      break;
-    case ResultStorageType::CPUImage:
-      cpu_data_ = GSpan();
-      break;
-  }
+  *this = Result(*context_, this->type(), this->precision());
 }
 
 DerivedResources &Result::derived_resources()
@@ -1175,11 +1137,6 @@ bool Result::is_allocated() const
   }
 
   return false;
-}
-
-int Result::reference_count() const
-{
-  return reference_count_;
 }
 
 int64_t Result::channels_count() const

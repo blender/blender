@@ -237,14 +237,10 @@ class Context : public compositor::Context {
       return;
     }
 
-    Result realize_input = this->create_result(result.type(), result.precision());
-    realize_input.share_data(result);
-    realization_operation->map_input_to_result(&realize_input);
+    realization_operation->map_input_to_result(&result);
     realization_operation->evaluate();
 
-    Result &realized_result = realization_operation->get_result();
-    this->write_output(realized_result);
-    realized_result.release();
+    this->write_output(realization_operation->get_result());
     delete realization_operation;
   }
 
@@ -382,17 +378,13 @@ class Context : public compositor::Context {
     operation.evaluate();
 
     if (!operation.has_output()) {
-      operation.free_results();
       return;
     }
 
     /* If the no viewer output exist, write the output as a viewer. */
-    compositor::Result &output_result = operation.get_result();
     if (!this->viewer_compute_context()) {
-      this->write_viewer(output_result);
+      this->write_viewer(operation.get_result());
     }
-
-    output_result.release();
   }
 };
 

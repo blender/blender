@@ -80,7 +80,7 @@ DenoisedAuxiliaryPass::DenoisedAuxiliaryPass(Context &context,
   if (context.use_gpu()) {
     Result input_pass_cpu = pass.download_to_cpu();
     denoise_input.share_data(input_pass_cpu);
-    input_pass_cpu.release();
+    input_pass_cpu.reset();
 
     denoise_output = &denoise_input;
     is_denoising_in_place = true;
@@ -117,12 +117,12 @@ DenoisedAuxiliaryPass::DenoisedAuxiliaryPass(Context &context,
   if (is_denoising_in_place) {
     this->result.share_data(denoise_input);
   }
-  denoise_input.release();
+  denoise_input.reset();
 }
 
 DenoisedAuxiliaryPass::~DenoisedAuxiliaryPass()
 {
-  this->result.release();
+  this->result.reset();
 }
 
 /* --------------------------------------------------------------------

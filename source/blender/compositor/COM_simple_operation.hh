@@ -15,9 +15,8 @@ namespace blender::compositor {
  * Simple Operation
  *
  * A simple operation is an operation that takes exactly one input and computes exactly one output.
- * Moreover, the output is guaranteed to only have a single user, that is, its reference count will
- * be one. Such operations can be attached to the inputs of operations to pre-process the inputs to
- * prepare them before the operation is executed. */
+ * Such operations can be attached to the inputs of operations to pre-process the inputs to prepare
+ * them before the operation is executed. */
 class SimpleOperation : public Operation {
  private:
   /* The identifier of the output. This is constant for all operations. */
@@ -45,8 +44,7 @@ class SimpleOperation : public Operation {
   Result &get_input();
 
   /* Populate the result of the operation, this essentially calls the super populate_result method
-   * with the output identifier of the operation and sets the initial reference count of the result
-   * to 1, since the result of an operation is guaranteed to have a single user. */
+   * with the output identifier of the operation. */
   void populate_result(ResultType type);
 
   /* Declare the descriptor of the input of the operation to be the given descriptor, this

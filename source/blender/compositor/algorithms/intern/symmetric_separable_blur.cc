@@ -163,7 +163,7 @@ void symmetric_separable_blur(Context &context,
 
     Result horizontal_pass_result = context.create_result(input.type());
     blur_pass(context, padded_input, horizontal_pass_result, radius.x, filter_type);
-    padded_input.release();
+    padded_input.reset();
 
     Result padded_horizontal_pass_result = context.create_result(input.type());
     pad(context,
@@ -171,16 +171,16 @@ void symmetric_separable_blur(Context &context,
         padded_horizontal_pass_result,
         int2(padding_size.y, 0),
         PaddingMethod::Zero);
-    horizontal_pass_result.release();
+    horizontal_pass_result.reset();
 
     blur_pass(context, padded_horizontal_pass_result, output, radius.y, filter_type);
-    padded_horizontal_pass_result.release();
+    padded_horizontal_pass_result.reset();
   }
   else {
     Result horizontal_pass_result = context.create_result(input.type());
     blur_pass(context, input, horizontal_pass_result, radius.x, filter_type);
     blur_pass(context, horizontal_pass_result, output, radius.y, filter_type);
-    horizontal_pass_result.release();
+    horizontal_pass_result.reset();
   }
 }
 

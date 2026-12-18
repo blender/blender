@@ -371,10 +371,10 @@ static void blur_pass(Context &context, const Result &input, Result &output, con
                                     second_causal_result,
                                     second_non_causal_result,
                                     output);
-  first_causal_result.release();
-  first_non_causal_result.release();
-  second_causal_result.release();
-  second_non_causal_result.release();
+  first_causal_result.reset();
+  first_non_causal_result.reset();
+  second_causal_result.reset();
+  second_non_causal_result.reset();
 }
 
 /* Computes the inverse of compute_sigma_from_radius in recursive_gaussian_blur.cc, see that
@@ -401,7 +401,7 @@ void van_vliet_gaussian_blur(Context &context,
 
     Result horizontal_pass_result = context.create_result(input.type());
     blur_pass(context, padded_input, horizontal_pass_result, sigma.x);
-    padded_input.release();
+    padded_input.reset();
 
     Result padded_horizontal_pass_result = context.create_result(input.type());
     pad(context,
@@ -409,16 +409,16 @@ void van_vliet_gaussian_blur(Context &context,
         padded_horizontal_pass_result,
         int2(padding_size.y, 0),
         PaddingMethod::Zero);
-    horizontal_pass_result.release();
+    horizontal_pass_result.reset();
 
     blur_pass(context, padded_horizontal_pass_result, output, sigma.y);
-    padded_horizontal_pass_result.release();
+    padded_horizontal_pass_result.reset();
   }
   else {
     Result horizontal_pass_result = context.create_result(input.type());
     blur_pass(context, input, horizontal_pass_result, sigma.x);
     blur_pass(context, horizontal_pass_result, output, sigma.y);
-    horizontal_pass_result.release();
+    horizontal_pass_result.reset();
   }
 }
 

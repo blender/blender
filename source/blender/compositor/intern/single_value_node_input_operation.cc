@@ -15,19 +15,17 @@
 
 #include "NOD_geometry_nodes_bundle.hh"
 
-#include "COM_operation.hh"
+#include "COM_input_operation.hh"
 #include "COM_result.hh"
 #include "COM_single_value_node_input_operation.hh"
 #include "COM_utilities.hh"
 
 namespace blender::compositor {
 
-const UString SingleValueNodeInputOperation::output_identifier_ = "Output"_ustr;
-
 SingleValueNodeInputOperation::SingleValueNodeInputOperation(Context &context,
                                                              const bNodeSocket &input_socket,
                                                              const ComputeContext &compute_context)
-    : Operation(context), input_socket_(input_socket), compute_context_(compute_context)
+    : InputOperation(context), input_socket_(input_socket), compute_context_(compute_context)
 {
   this->populate_result(get_node_socket_result_type(&input_socket));
 }
@@ -167,16 +165,6 @@ void SingleValueNodeInputOperation::execute()
     default:
       break;
   }
-}
-
-Result &SingleValueNodeInputOperation::get_result()
-{
-  return Operation::get_result(output_identifier_);
-}
-
-void SingleValueNodeInputOperation::populate_result(const ResultType type)
-{
-  Operation::populate_result(output_identifier_, type);
 }
 
 }  // namespace blender::compositor

@@ -72,7 +72,7 @@ BokehKernel::BokehKernel(Context &context,
 
 BokehKernel::~BokehKernel()
 {
-  this->result.release();
+  this->result.reset();
 }
 
 /* The exterior angle is the angle between each two consecutive vertices of the regular polygon

@@ -54,24 +54,24 @@ class InpaintOperation : public NodeOperation {
     /* Compute a jump flooding table to get the closest boundary pixel to each pixel. */
     Result flooded_boundary = context().create_result(ResultType::Int2, ResultPrecision::Half);
     jump_flooding(context(), inpainting_boundary, flooded_boundary);
-    inpainting_boundary.release();
+    inpainting_boundary.reset();
 
     Result filled_region = context().create_result(ResultType::Color);
     Result distance_to_boundary = context().create_result(ResultType::Float);
     Result smoothing_radius = context().create_result(ResultType::Float);
     fill_inpainting_region(
         flooded_boundary, filled_region, distance_to_boundary, smoothing_radius);
-    flooded_boundary.release();
+    flooded_boundary.reset();
 
     Result smoothed_region = context().create_result(ResultType::Color);
     symmetric_separable_blur_variable_size(
         context(), filled_region, smoothing_radius, smoothed_region, get_max_distance());
-    filled_region.release();
-    smoothing_radius.release();
+    filled_region.reset();
+    smoothing_radius.reset();
 
     compute_inpainting_region(smoothed_region, distance_to_boundary);
-    distance_to_boundary.release();
-    smoothed_region.release();
+    distance_to_boundary.reset();
+    smoothed_region.reset();
   }
 
   /* Compute an image that marks the boundary pixels of the inpainting region as seed pixels for

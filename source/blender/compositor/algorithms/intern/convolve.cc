@@ -140,11 +140,11 @@ void convolve(Context &context,
   if (context.use_gpu()) {
     Result input_cpu = input.download_to_cpu();
     convolve_input.share_data(input_cpu);
-    input_cpu.release();
+    input_cpu.reset();
 
     Result kernel_cpu = kernel.download_to_cpu();
     convolve_kernel.share_data(kernel_cpu);
-    kernel_cpu.release();
+    kernel_cpu.reset();
   }
   else {
     convolve_input.share_data(input);
@@ -164,7 +164,7 @@ void convolve(Context &context,
     });
   });
 
-  convolve_input.release();
+  convolve_input.reset();
 
   /* Use doubles to sum the kernel since floats are not stable with threaded summation. We always
    * use a double4 even for float kernels for generality, in that case, only the first component
@@ -191,7 +191,7 @@ void convolve(Context &context,
     sum_by_thread.local() += double4(kernel_value);
   });
 
-  convolve_kernel.release();
+  convolve_kernel.reset();
 
   /* The computed kernel is not normalized and should be normalized, but instead of normalizing the
    * kernel during computation, we normalize it in the frequency domain when convolving the kernel
@@ -264,12 +264,12 @@ void convolve(Context &context,
   if (context.use_gpu()) {
     Result output_gpu = output_cpu.upload_to_gpu(true);
     output.share_data(output_gpu);
-    output_gpu.release();
+    output_gpu.reset();
   }
   else {
     output.share_data(output_cpu);
   }
-  output_cpu.release();
+  output_cpu.reset();
 #else
   UNUSED_VARS(kernel, normalize_kernel);
   output.allocate_texture(input.domain());

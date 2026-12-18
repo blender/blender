@@ -303,7 +303,7 @@ void morphological_distance_feather(Context &context,
 {
   Result horizontal_pass_result = horizontal_pass(context, input, distance, falloff_type);
   vertical_pass(context, input, horizontal_pass_result, output, distance, falloff_type);
-  horizontal_pass_result.release();
+  horizontal_pass_result.reset();
 }
 
 }  // namespace blender::compositor

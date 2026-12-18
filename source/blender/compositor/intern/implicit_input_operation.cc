@@ -9,12 +9,10 @@
 #include "COM_domain.hh"
 #include "COM_implicit_input_operation.hh"
 #include "COM_input_descriptor.hh"
-#include "COM_operation.hh"
+#include "COM_input_operation.hh"
 #include "COM_result.hh"
 
 namespace blender::compositor {
-
-const UString ImplicitInputOperation::output_identifier_ = "Output"_ustr;
 
 static ResultType get_implicit_input_result_type(const ImplicitInputType implicit_input)
 {
@@ -31,9 +29,9 @@ static ResultType get_implicit_input_result_type(const ImplicitInputType implici
 
 ImplicitInputOperation::ImplicitInputOperation(Context &context,
                                                const ImplicitInputType implicit_input)
-    : Operation(context), implicit_input_(implicit_input)
+    : InputOperation(context), implicit_input_(implicit_input)
 {
-  this->populate_result(output_identifier_, get_implicit_input_result_type(implicit_input));
+  this->populate_result(get_implicit_input_result_type(implicit_input));
 }
 
 void ImplicitInputOperation::execute()
@@ -55,11 +53,6 @@ void ImplicitInputOperation::execute()
       result.set_single_value(this->context().get_frame_number());
       break;
   }
-}
-
-Result &ImplicitInputOperation::get_result()
-{
-  return Operation::get_result(output_identifier_);
 }
 
 std::optional<Domain> ImplicitInputOperation::get_domain(const Context &context,

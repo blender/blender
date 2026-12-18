@@ -8,6 +8,7 @@
 
 #include "BLI_map.hh"
 #include "BLI_ustring.hh"
+#include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
 #include "COM_context.hh"
@@ -78,6 +79,11 @@ class PixelOperation : public Operation {
   /* A map that associates the identifier of each input of the operation with the output socket it
    * is linked to. This is needed to help the compiler establish links between operations. */
   Map<UString, const bNodeSocket *> inputs_to_linked_outputs_map_;
+  /* The list of output sockets outside of the pixel operation that provide a single value as an
+   * input to a node inside the pixel operation. No inputs are declared for single values, they are
+   * folded into the pixel operation by value, so we track them to free their values after
+   * evaluation. */
+  Vector<const bNodeSocket *> single_value_source_outputs_;
   /* A map that associates the output socket of a node that is not part of the pixel operation to
    * the identifier of the input of the operation that was declared for it. */
   Map<const bNodeSocket *, UString> outputs_to_declared_inputs_map_;
@@ -86,12 +92,12 @@ class PixelOperation : public Operation {
   Map<ImplicitInputType, UString> implicit_inputs_to_input_identifiers_map_;
   /* A map that associates the identifier of each input of the operation with the number of node
    * inputs that use it, that is, its reference count. This is needed to correct the reference
-   * counts of results linked to the inputs of the operation, since the results that provide the
+   * counts of outputs linked to the inputs of the operation, since the outputs that provide the
    * inputs aren't aware that multiple of their outgoing links are now part of a single pixel
    * operation. For instance, if an output is linked to both inputs of a Math node, its computed
    * reference count would be 2, but the pixel operation of the Math node would only create a
    * single shared input for it, so from the point of view of the evaluator, the reference count
-   * should actually be 1. So the result's reference count should be corrected by decrementing it
+   * should actually be 1. So the output's reference count should be corrected by decrementing it
    * by the internal reference count computed in this map minus 1. */
   Map<UString, int> inputs_to_reference_counts_map_;
   /* A map that associates the output socket that provides the result of an output of the operation
@@ -136,6 +142,9 @@ class PixelOperation : public Operation {
 
   /* Get a reference to inputs_to_linked_outputs_map_. */
   const Map<UString, const bNodeSocket *> &get_inputs_to_linked_outputs_map() const;
+
+  /* Get a reference to single_value_source_outputs_. */
+  const Vector<const bNodeSocket *> &get_single_value_source_outputs() const;
 
   /* Get a reference to implicit_inputs_to_input_identifiers_map_. */
   const Map<ImplicitInputType, UString> &get_implicit_inputs_to_input_identifiers_map() const;

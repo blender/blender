@@ -34,6 +34,7 @@ set(SRC
   COM_implicit_input_operation.hh
   COM_init.hh
   COM_input_descriptor.hh
+  COM_input_operation.hh
   COM_meta_data.hh
   COM_multi_function_procedure_operation.hh
   COM_node_group_operation.hh
@@ -68,6 +69,7 @@ set(SRC
   intern/group_node_operation.cc
   intern/implicit_input_operation.cc
   intern/init.cc
+  intern/input_operation.cc
   intern/meta_data.cc
   intern/multi_function_procedure_operation.cc
   intern/node_group_operation.cc

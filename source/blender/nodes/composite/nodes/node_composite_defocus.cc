@@ -117,7 +117,7 @@ class DefocusOperation : public NodeOperation {
       this->execute_cpu(input, radius, bokeh_kernel, output, maximum_defocus_radius);
     }
 
-    radius.release();
+    radius.reset();
   }
 
   void execute_gpu(const Result &input,
@@ -312,7 +312,7 @@ class DefocusOperation : public NodeOperation {
     const float morphological_radius = compute_maximum_defocus_radius();
     Result eroded_radius = context().create_result(ResultType::Float);
     morphological_blur(context(), output_radius, eroded_radius, float2(morphological_radius));
-    output_radius.release();
+    output_radius.reset();
 
     return eroded_radius;
   }

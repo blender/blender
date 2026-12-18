@@ -319,14 +319,10 @@ void CompositorContext::write_viewer_impl(const compositor::Result &result, ImBu
     return;
   }
 
-  Result realize_input = this->create_result(ResultType::Color, result.precision());
-  realize_input.share_data(result);
-  realization_operation->map_input_to_result(&realize_input);
+  realization_operation->map_input_to_result(const_cast<compositor::Result *>(&result));
   realization_operation->evaluate();
 
-  Result &realized_result = realization_operation->get_result();
-  this->write_output(realized_result, image);
-  realized_result.release();
+  this->write_output(realization_operation->get_result(), image);
   delete realization_operation;
 }
 
@@ -387,7 +383,6 @@ void CompositorContext::write_outputs(const bNodeTree &node_group,
 
     Result &output_result = node_group_operation.get_result(identifier);
     this->write_viewer_impl(output_result, output_image);
-    output_result.release();
   }
 }
 

@@ -2,10 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include <memory>
-
 #include "BLI_assert.hh"
-#include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
 
@@ -51,7 +48,8 @@ class GroupNodeOperation : public NodeOperation {
 
   void execute() override
   {
-    const bNodeTree *node_group = this->get_node_group();
+    BLI_assert(this->node().is_group());
+    const bNodeTree *node_group = reinterpret_cast<const bNodeTree *>(this->node().id);
     const bNodeTree *original_node_group = DEG_get_original(node_group);
     if (!original_node_group || ID_MISSING(original_node_group)) {
       this->allocate_default_remaining_outputs();
@@ -70,64 +68,25 @@ class GroupNodeOperation : public NodeOperation {
             &this->get_compute_context(), this->node().identifier, &this->node().owner_tree());
     NodeGroupOperation operation(this->context(), *node_group, compute_context);
 
-    this->set_needed_outputs(operation);
-    Vector<std::unique_ptr<Result>> temporary_inputs = this->map_inputs(operation);
-    operation.evaluate();
-    this->write_outputs(operation);
-  }
-
-  /* Sets the needed status of the node group operation outputs according to the needed status of
-   * the outputs of the group node. */
-  void set_needed_outputs(Operation &operation)
-  {
-    const bNodeTree *node_group = this->get_node_group();
     node_group->ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *output_socket : node_group->interface_outputs()) {
       const UString identifier = UString(output_socket->identifier);
       operation.set_is_result_needed(identifier, this->is_result_needed(identifier));
     }
-  }
 
-  /* Maps the input results of the node group operation to this group node's inputs through
-   * temporary results that share the data of the this group's inputs. */
-  Vector<std::unique_ptr<Result>> map_inputs(Operation &operation)
-  {
-    const bNodeTree *node_group = this->get_node_group();
-    Vector<std::unique_ptr<Result>> temporary_inputs;
-    node_group->ensure_interface_cache();
     for (const bNodeTreeInterfaceSocket *input_socket : node_group->interface_inputs()) {
       const UString identifier = UString(input_socket->identifier);
-      const Result &input_result = this->get_input(identifier);
-      std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
-          this->context().create_result(input_result.type(), input_result.precision()));
-      temporary_input->share_data(input_result);
-      temporary_inputs.append(std::move(temporary_input));
-      operation.map_input_to_result(identifier, temporary_inputs.last().get());
+      operation.map_input_to_result(identifier, &this->get_input(identifier));
     }
-    return temporary_inputs;
-  }
 
-  /* Writes the output results of the node group operation to this group node operation by sharing
-   * its data and freeing the results. */
-  void write_outputs(Operation &operation)
-  {
-    const bNodeTree *node_group = this->get_node_group();
-    node_group->ensure_interface_cache();
+    operation.evaluate();
+
     for (const bNodeTreeInterfaceSocket *output_socket : node_group->interface_outputs()) {
       const UString identifier = UString(output_socket->identifier);
-      Result &node_group_result = operation.get_result(identifier);
       if (this->is_result_needed(identifier)) {
-        Result &group_node_result = this->get_result(identifier);
-        group_node_result.share_data(node_group_result);
-        node_group_result.release();
+        this->get_result(identifier).share_data(operation.get_result(identifier));
       }
     }
-  }
-
-  const bNodeTree *get_node_group()
-  {
-    BLI_assert(this->node().is_group());
-    return reinterpret_cast<const bNodeTree *>(this->node().id);
   }
 };
 

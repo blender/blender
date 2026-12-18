@@ -173,7 +173,7 @@ class PlaneTrackDeformOperation : public NodeOperation {
                                                      homography_matrices_buffer);
     Result anti_aliased_plane_mask = this->context().create_result(ResultType::Float);
     smaa(context(), plane_mask, anti_aliased_plane_mask);
-    plane_mask.release();
+    plane_mask.reset();
 
     if (this->is_result_needed("Image"_ustr)) {
       this->compute_plane_gpu(
@@ -187,7 +187,7 @@ class PlaneTrackDeformOperation : public NodeOperation {
       output_mask.share_data(anti_aliased_plane_mask);
     }
 
-    anti_aliased_plane_mask.release();
+    anti_aliased_plane_mask.reset();
   }
 
   void compute_plane_gpu(const Array<float4x4> &homography_matrices,
@@ -256,7 +256,7 @@ class PlaneTrackDeformOperation : public NodeOperation {
     Result plane_mask = this->compute_plane_mask_cpu(homography_matrices);
     Result anti_aliased_plane_mask = this->context().create_result(ResultType::Float);
     smaa(context(), plane_mask, anti_aliased_plane_mask);
-    plane_mask.release();
+    plane_mask.reset();
 
     if (this->is_result_needed("Image"_ustr)) {
       this->compute_plane_cpu(homography_matrices, anti_aliased_plane_mask);
@@ -267,7 +267,7 @@ class PlaneTrackDeformOperation : public NodeOperation {
       output_mask.share_data(anti_aliased_plane_mask);
     }
 
-    anti_aliased_plane_mask.release();
+    anti_aliased_plane_mask.reset();
   }
 
   void compute_plane_cpu(const Array<float4x4> &homography_matrices, Result &plane_mask)

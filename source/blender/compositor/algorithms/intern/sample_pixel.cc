@@ -68,7 +68,7 @@ static Color sample_pixel_gpu(Context &context,
 
   GPU_memory_barrier(GPU_BARRIER_TEXTURE_UPDATE);
   float *pixel = static_cast<float *>(GPU_texture_read(output, GPU_DATA_FLOAT, 0));
-  output.release();
+  output.reset();
 
   Color sampled_color = Color(pixel);
   MEM_delete(pixel);

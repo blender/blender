@@ -53,25 +53,25 @@ MorphologicalDistanceFeatherWeights::MorphologicalDistanceFeatherWeights(Context
   if (context.use_gpu()) {
     Result weights_gpu = weights_cpu.upload_to_gpu(false);
     this->weights.share_data(weights_gpu);
-    weights_gpu.release();
+    weights_gpu.reset();
 
     Result falloffs_gpu = falloffs_cpu.upload_to_gpu(false);
     this->falloffs.share_data(falloffs_gpu);
-    falloffs_gpu.release();
+    falloffs_gpu.reset();
   }
   else {
     this->weights.share_data(weights_cpu);
     this->falloffs.share_data(falloffs_cpu);
   }
 
-  weights_cpu.release();
-  falloffs_cpu.release();
+  weights_cpu.reset();
+  falloffs_cpu.reset();
 }
 
 MorphologicalDistanceFeatherWeights::~MorphologicalDistanceFeatherWeights()
 {
-  weights.release();
-  falloffs.release();
+  weights.reset();
+  falloffs.reset();
 }
 
 Result MorphologicalDistanceFeatherWeights::compute_weights(Context &context, int radius)

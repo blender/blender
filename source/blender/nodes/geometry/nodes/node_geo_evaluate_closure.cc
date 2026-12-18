@@ -321,8 +321,7 @@ class EvaluateClosureOperation : public NodeOperation {
         this->context(), closure->zone, evaluate_closure_context);
     this->set_needed_outputs(zone_tree_operation, closure);
     Vector<std::unique_ptr<Result>> inputs = this->map_inputs(zone_tree_operation, closure);
-    Vector<std::unique_ptr<Result>> captured_values = this->map_captured_values(
-        zone_tree_operation, closure);
+    this->map_captured_values(zone_tree_operation, closure);
     zone_tree_operation.evaluate();
     this->write_outputs(zone_tree_operation, closure);
     this->add_missing_inputs_outputs_warnings(closure);
@@ -362,12 +361,9 @@ class EvaluateClosureOperation : public NodeOperation {
       }
 
       ConversionOperation conversion_operation(this->context(), input.type(), result.type());
-      Result conversion_input = this->context().create_result(input.type(), input.precision());
-      conversion_input.share_data(input);
-      conversion_operation.map_input_to_result(&conversion_input);
+      conversion_operation.map_input_to_result(const_cast<Result *>(&input));
       conversion_operation.evaluate();
       result.share_data(conversion_operation.get_result());
-      conversion_operation.get_result().release();
     }
 
     this->allocate_default_remaining_outputs();
@@ -424,36 +420,26 @@ class EvaluateClosureOperation : public NodeOperation {
       }
 
       const Result &input_result = this->get_input(evaluate_node_input->identifier_ustr());
-      std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
-          this->context().create_result(input_result.type(), input_result.precision()));
-      temporary_input->share_data(input_result);
-      temporary_inputs.append(std::move(temporary_input));
       zone_tree_operation.map_input_to_result(zone_input->identifier_ustr(),
-                                              temporary_inputs.last().get());
+                                              const_cast<Result *>(&input_result));
     }
     return temporary_inputs;
   }
 
   /* Map each captured value from the closure to its corresponding input of the zone tree
-   * operation. The mapped captured inputs are returned. */
-  Vector<std::unique_ptr<Result>> map_captured_values(ZoneTreeOperation &zone_tree_operation,
-                                                      const compositor::ClosurePtr &closure)
+   * operation. */
+  void map_captured_values(ZoneTreeOperation &zone_tree_operation,
+                           const compositor::ClosurePtr &closure)
   {
-    Vector<std::unique_ptr<Result>> temporary_inputs;
     for (const auto &item : closure->captured_values.items()) {
       const UString identifier = item.key;
       const Result *value = item.value;
-      std::unique_ptr<Result> temporary_input = std::make_unique<Result>(
-          this->context().create_result(value->type(), value->precision()));
-      temporary_input->share_data(*value);
-      temporary_inputs.append(std::move(temporary_input));
-      zone_tree_operation.map_input_to_result(identifier, temporary_inputs.last().get());
+      zone_tree_operation.map_input_to_result(identifier, const_cast<Result *>(value));
     }
-    return temporary_inputs;
   }
 
   /* Writes the output results of the zone tree operation to this evaluate node operation outputs
-   * by sharing its data and freeing the results. */
+   * by sharing its data. */
   void write_outputs(ZoneTreeOperation &zone_tree_operation, const compositor::ClosurePtr &closure)
   {
     for (const bNodeSocket *zone_output : closure->zone.output_node()->input_sockets()) {
@@ -479,7 +465,6 @@ class EvaluateClosureOperation : public NodeOperation {
         if (!conversions.is_convertible(zone_tree_result.get_cpp_type(),
                                         evaluate_node_result.get_cpp_type()))
         {
-          zone_tree_result.release();
           this->add_warning(
               NodeWarningType::Error,
               fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
@@ -496,7 +481,6 @@ class EvaluateClosureOperation : public NodeOperation {
         conversion_operation.map_input_to_result(&zone_tree_result);
         conversion_operation.evaluate();
         evaluate_node_result.share_data(conversion_operation.get_result());
-        conversion_operation.get_result().release();
         this->add_warning(
             NodeWarningType::Info,
             fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
@@ -510,7 +494,6 @@ class EvaluateClosureOperation : public NodeOperation {
       }
 
       evaluate_node_result.share_data(zone_tree_result);
-      zone_tree_result.release();
     }
 
     this->allocate_default_remaining_outputs();

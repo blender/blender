@@ -308,7 +308,7 @@ class RenderLayerOperation : public NodeOperation {
       if (StringRef(output->identifier) == "Alpha") {
         Result combined_pass = this->context().get_pass(scene, view_layer, RE_PASSNAME_COMBINED);
         extract_alpha(this->context(), combined_pass, result);
-        combined_pass.release();
+        combined_pass.reset();
         continue;
       }
 
@@ -316,7 +316,7 @@ class RenderLayerOperation : public NodeOperation {
       result.set_type(pass.type());
       result.set_precision(pass.precision());
       result.share_data(pass);
-      pass.release();
+      pass.reset();
     }
   }
 

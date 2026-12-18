@@ -213,18 +213,18 @@ static void summed_area_table_gpu(Context &context,
                                                           ResultPrecision::Full);
   compute_complete_x_prologues(
       context, input, incomplete_x_prologues, complete_x_prologues, complete_x_prologues_sum);
-  incomplete_x_prologues.release();
+  incomplete_x_prologues.reset();
 
   Result complete_y_prologues = context.create_result(ResultType::Color, ResultPrecision::Full);
   compute_complete_y_prologues(
       context, input, incomplete_y_prologues, complete_x_prologues_sum, complete_y_prologues);
-  incomplete_y_prologues.release();
-  complete_x_prologues_sum.release();
+  incomplete_y_prologues.reset();
+  complete_x_prologues_sum.reset();
 
   compute_complete_blocks(
       context, input, complete_x_prologues, complete_y_prologues, operation, output);
-  complete_x_prologues.release();
-  complete_y_prologues.release();
+  complete_x_prologues.reset();
+  complete_y_prologues.reset();
 }
 
 /* Computes the summed area table as a cascade of a horizontal summing pass followed by a vertical

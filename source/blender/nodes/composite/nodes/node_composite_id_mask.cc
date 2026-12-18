@@ -58,7 +58,7 @@ class IDMaskOperation : public NodeOperation {
 
     if (this->use_anti_aliasing()) {
       smaa(context(), non_anti_aliased_mask, get_result("Alpha"_ustr));
-      non_anti_aliased_mask.release();
+      non_anti_aliased_mask.reset();
     }
   }
 

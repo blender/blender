@@ -604,7 +604,7 @@ class FileOutputOperation : public NodeOperation {
     else if (this->context().use_gpu()) {
       Result result_cpu = result.download_to_cpu();
       data.share_data(result_cpu);
-      result_cpu.release();
+      result_cpu.reset();
     }
     else {
       data.share_data(result);
@@ -656,7 +656,7 @@ class FileOutputOperation : public NodeOperation {
         break;
     }
 
-    data.release();
+    data.reset();
   }
 
   /* Read the data stored the given result and add a view of the given name and read buffer. */
@@ -666,7 +666,7 @@ class FileOutputOperation : public NodeOperation {
     if (this->context().use_gpu()) {
       Result result_cpu = result.download_to_cpu();
       data.share_data(result_cpu);
-      result_cpu.release();
+      result_cpu.reset();
     }
     else {
       data.share_data(result);
@@ -708,7 +708,7 @@ class FileOutputOperation : public NodeOperation {
         break;
     }
 
-    data.release();
+    data.reset();
   }
 
   /* Add Cryptomatte meta data to the file if they exist for the given result of the given layer

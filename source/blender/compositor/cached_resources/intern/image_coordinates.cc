@@ -67,7 +67,7 @@ ImageCoordinates::ImageCoordinates(Context &context,
 
 ImageCoordinates::~ImageCoordinates()
 {
-  this->result.release();
+  this->result.reset();
 }
 
 static const char *get_shader_name(const CoordinatesType type)

@@ -191,21 +191,21 @@ class KeyingOperation : public NodeOperation {
     Result blurred_input = compute_blurred_input();
 
     Result matte = compute_matte(blurred_input);
-    blurred_input.release();
+    blurred_input.reset();
 
     /* This also computes the edges output if needed. */
     Result tweaked_matte = compute_tweaked_matte(matte);
-    matte.release();
+    matte.reset();
 
     if (this->is_result_needed("Image"_ustr) || this->is_result_needed("Matte"_ustr)) {
       Result blurred_matte = compute_blurred_matte(tweaked_matte);
-      tweaked_matte.release();
+      tweaked_matte.reset();
 
       Result morphed_matte = compute_morphed_matte(blurred_matte);
-      blurred_matte.release();
+      blurred_matte.reset();
 
       Result feathered_matte = compute_feathered_matte(morphed_matte);
-      morphed_matte.release();
+      morphed_matte.reset();
 
       if (this->is_result_needed("Image"_ustr)) {
         compute_image(feathered_matte);
@@ -216,10 +216,10 @@ class KeyingOperation : public NodeOperation {
         output_matte.share_data(feathered_matte);
       }
 
-      feathered_matte.release();
+      feathered_matte.reset();
     }
     else {
-      tweaked_matte.release();
+      tweaked_matte.reset();
     }
   }
 
@@ -240,10 +240,10 @@ class KeyingOperation : public NodeOperation {
     Result blurred_chroma = context().create_result(ResultType::Color);
     symmetric_separable_blur(
         context(), chroma, blurred_chroma, float2(blur_size) / 2, math::FilterKernel::Box);
-    chroma.release();
+    chroma.reset();
 
     Result blurred_input = replace_input_chroma(blurred_chroma);
-    blurred_chroma.release();
+    blurred_chroma.reset();
 
     return blurred_input;
   }

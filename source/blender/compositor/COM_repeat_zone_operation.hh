@@ -35,24 +35,19 @@ class RepeatZoneOperation : public ZoneOperation {
    * other iterations supply their outputs back to the inputs of the next iteration. */
   void set_needed_outputs(ZoneTreeOperation &zone_tree_operation);
 
-  /* Maps the input results of the zone tree operation to the inputs of the repeat zone operation
-   * through temporary results that share their data. The given last_zone_tree_operation is the
-   * zone tree operation of the last iteration, which will be nullptr for the first iteration. For
-   * any iteration other than the first one, the inputs will be taken from the outputs of the last
-   * zone tree operation instead. */
-  Vector<std::unique_ptr<Result>> map_inputs(ZoneTreeOperation &zone_tree_operation,
-                                             ZoneTreeOperation *last_zone_tree_operation);
+  /* Maps the input results of the zone tree operation to the inputs of the repeat zone operation.
+   * The given last_zone_tree_operation is the zone tree operation of the last iteration, which
+   * will be nullptr for the first iteration. For any iteration other than the first one, the
+   * inputs will be taken from the outputs of the last zone tree operation instead. */
+  void map_inputs(ZoneTreeOperation &zone_tree_operation,
+                  ZoneTreeOperation *last_zone_tree_operation);
 
   /* Maps the inputs that cross the border of the zone. */
-  Vector<std::unique_ptr<Result>> map_external_inputs(ZoneTreeOperation &zone_tree_operation);
+  void map_external_inputs(ZoneTreeOperation &zone_tree_operation);
 
   /* Writes the output results of the zone tree operation of the last iteration to this repeat zone
-   * operation by sharing its data and freeing the results. */
+   * operation by sharing its data. */
   void write_outputs(ZoneTreeOperation &zone_tree_operation);
-
-  /* Cancel evaluation by allocating default values for the outputs and freeing the results of the
-   * last zone tree operation. */
-  void cancel_evaluation(ZoneTreeOperation &last_zone_tree_operation);
 };
 
 }  // namespace blender::compositor

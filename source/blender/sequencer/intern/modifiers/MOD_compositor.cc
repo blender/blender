@@ -116,7 +116,7 @@ class CompositorModifierContext : public CompositorContext {
     this->mask_buffer_ = nullptr;
 
     if (this->owns_mask_) {
-      this->mask_.release();
+      this->mask_.reset();
       this->owns_mask_ = false;
     }
   }
