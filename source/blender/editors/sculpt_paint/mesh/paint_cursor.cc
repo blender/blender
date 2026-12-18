@@ -9,6 +9,7 @@
 #include "editors/sculpt_paint/paint_cursor.hh"
 
 #include "DNA_mesh_types.h"
+#include "DNA_userdef_types.h"
 
 #include "BKE_brush.hh"
 #include "BKE_object.hh"
@@ -24,6 +25,7 @@
 #include "ED_view3d.hh"
 
 #include "GPU_immediate.hh"
+#include "GPU_immediate_util.hh"
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
@@ -858,6 +860,76 @@ void mesh_cursor_inactive_draw(PaintCursorOverlayContext &pcontext)
   /* Reset drawing. */
   GPU_matrix_pop_projection();
   wmWindowViewport(pcontext.win);
+}
+
+/**
+ * Draw a cross and a dashed circle with the brush radius at the clone source.
+ * Expects the 3D cursor drawing state of the caller, which is restored afterwards.
+ */
+static void clone_source_cursor_draw(const PaintCursorOverlayContext &pcontext,
+                                     const float2 &region_coord)
+{
+  const rcti &winrct = pcontext.region->winrct;
+  const float2 center = region_coord + float2(winrct.xmin, winrct.ymin);
+  const float radius = pcontext.final_radius;
+  const float cross_size = 5.0f * UI_SCALE_FAC;
+  const float4 color(pcontext.brush->sub_col);
+
+  immUniformColor4fv(color);
+  immBegin(GPU_PRIM_LINES, 4);
+  immVertex3f(pcontext.pos, center.x - cross_size, center.y, 0.0f);
+  immVertex3f(pcontext.pos, center.x + cross_size, center.y, 0.0f);
+  immVertex3f(pcontext.pos, center.x, center.y - cross_size, 0.0f);
+  immVertex3f(pcontext.pos, center.x, center.y + cross_size, 0.0f);
+  immEnd();
+
+  immUnbindProgram();
+  immBindBuiltinProgram(GPU_SHADER_3D_LINE_DASHED_UNIFORM_COLOR);
+
+  float viewport_size[4];
+  GPU_viewport_size_get_f(viewport_size);
+  immUniform2f("viewport_size", viewport_size[2], viewport_size[3]);
+
+  immUniformColor4fv(color);
+  immUniform1i("colors_len", 0); /* "simple" mode */
+  immUniform1f("dash_width", 12.0f);
+  immUniform1f("udash_factor", 0.5f);
+
+  /* XXX Dashed shader gives bad results with sets of small segments
+   * currently, temp hack around the issue. :( */
+  const int nsegments = max_ii(8, radius / 2);
+  imm_draw_circle_wire_3d(pcontext.pos, center.x, center.y, radius, nsegments);
+
+  immUnbindProgram();
+  immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
+}
+
+void mesh_cursor_clone_source_draw(PaintCursorOverlayContext &pcontext)
+{
+  if (pcontext.mode != PaintMode::Texture3D ||
+      pcontext.brush->image_brush_type != IMAGE_PAINT_BRUSH_TYPE_CLONE ||
+      !USER_EXPERIMENTAL_TEST(&U, use_3d_texture_paint))
+  {
+    return;
+  }
+  BLI_assert(pcontext.ss != nullptr);
+  const TexturePaintSession &texture_paint = pcontext.ss->texture_paint;
+
+  if (texture_paint.paint_clone_source_offset) {
+    const rcti &winrct = pcontext.region->winrct;
+    const float2 mouse(pcontext.mval - int2(winrct.xmin, winrct.ymin));
+    clone_source_cursor_draw(pcontext, mouse + *texture_paint.paint_clone_source_offset);
+  }
+  else if (texture_paint.paint_clone_source_location) {
+    const float3 location = math::transform_point(pcontext.vc.obact->object_to_world(),
+                                                  *texture_paint.paint_clone_source_location);
+    float2 region_coord;
+    if (ED_view3d_project_float_global(
+            pcontext.region, location, region_coord, V3D_PROJ_TEST_CLIP_NEAR) == V3D_PROJ_RET_OK)
+    {
+      clone_source_cursor_draw(pcontext, region_coord);
+    }
+  }
 }
 
 }  // namespace blender::ed::sculpt_paint

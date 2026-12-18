@@ -604,6 +604,7 @@ void ED_operatortypes_paint()
   WM_operatortype_append(PAINT_OT_image_paint);
   WM_operatortype_append(PAINT_OT_sample_color);
   WM_operatortype_append(PAINT_OT_grab_clone);
+  WM_operatortype_append(PAINT_OT_clone_source_set);
   WM_operatortype_append(PAINT_OT_project_image);
   WM_operatortype_append(PAINT_OT_image_from_view);
   WM_operatortype_append(PAINT_OT_brush_colors_flip);

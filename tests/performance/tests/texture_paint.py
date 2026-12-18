@@ -8,6 +8,7 @@ import pathlib
 
 
 class BrushType(enum.Enum):
+    CLONE = "Clone"
     PAINT_HARD = "Paint Hard"
     SMEAR = "Smear"
 

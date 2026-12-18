@@ -5120,6 +5120,7 @@ def km_image_paint(params):
          {"properties": [("brush_toggle", 'SMOOTH')]}),
         ("paint.brush_colors_flip", {"type": 'X', "value": 'PRESS'}, None),
         ("paint.grab_clone", {"type": 'RIGHTMOUSE', "value": 'PRESS'}, None),
+        ("paint.clone_source_set", {"type": 'X', "value": 'PRESS', "shift": True}, None),
         ("paint.sample_color",
          {"type": 'X', "value": 'PRESS', "shift": True},
          {"properties": [("merged", False)]}),

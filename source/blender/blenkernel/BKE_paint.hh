@@ -8,6 +8,7 @@
  * \ingroup bke
  */
 
+#include <optional>
 #include <variant>
 
 #include "BKE_paint_types.hh"
@@ -367,6 +368,16 @@ struct PersistentMultiresData {
   MutableSpan<float> displacements;
 };
 
+struct TexturePaintSession {
+  /** Object space location of the clone source, usually on the mesh surface. */
+  std::optional<float3> paint_clone_source_location;
+  /**
+   * Region space offset from the mouse to the #paint_clone_source_location (projected in 2d region
+   * space). Set when a stroke starts, from then on the source follows the mouse movement.
+   */
+  std::optional<float2> paint_clone_source_offset;
+};
+
 struct SculptSession : NonCopyable, NonMovable {
   /* The current active shapekey for the mesh. Only non-null for Type::Mesh */
   KeyBlock *shapekey_active = nullptr;
@@ -480,6 +491,8 @@ struct SculptSession : NonCopyable, NonMovable {
   float3 prev_pivot_pos = {};
   float4 prev_pivot_rot = float4(1.0f, 0.0f, 0.0f, 0.0f);
   float3 prev_pivot_scale = {};
+
+  TexturePaintSession texture_paint;
 
   eObjectMode mode_type = OB_MODE_OBJECT;
 
@@ -637,7 +650,12 @@ bool BKE_object_sculpt_use_dyntopo(const Object *object);
 /* paint_canvas.cc */
 
 using CanvasImageUser = std::variant<ImageUser, ImageUser *>;
-using CanvasImageData = std::pair<Image *, CanvasImageUser>;
+
+struct CanvasImageData {
+  Image *image;
+  CanvasImageUser image_user;
+  eImagePaint_Interpolation interp;
+};
 
 /**
  * Create a key that can be used to compare with previous ones to identify changes.

@@ -39,7 +39,7 @@ class ExperimentalBrushTests(unittest.TestCase):
     Test that none of the included brushes create NaN or inf valued pixels
     """
 
-    def _initialize(self, data_type: DataType):
+    def _initialize(self, data_type: DataType, generated_type='BLANK'):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.preferences.experimental.use_3d_texture_paint = True
         bpy.ops.ed.undo_push()
@@ -58,7 +58,7 @@ class ExperimentalBrushTests(unittest.TestCase):
             width=512,
             height=512,
             alpha=True,
-            generated_type='BLANK',
+            generated_type=generated_type,
             float=data_type == DataType.FLOAT)
 
     def _activate_brush(self, brush):
@@ -112,6 +112,14 @@ class ExperimentalBrushTests(unittest.TestCase):
                 bpy.context.scene.tool_settings.image_paint.stencil_image = mask_image
                 self._activate_brush("Mask")
                 self._check_paint_stroke(image_name="Mask")
+
+    @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
+    def test_clone_brush_creates_valid_data(self):
+        for data_type in DataType:
+            with self.subTest(data_type):
+                self._initialize(data_type, generated_type='COLOR_GRID')
+                self._activate_brush("Clone")
+                self._check_paint_stroke()
 
 
 # TODO: Rename this once the 3d texture paint project goes out of experimental.

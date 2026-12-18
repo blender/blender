@@ -490,6 +490,7 @@ void paint_brush_init_tex(Brush *brush);
 void paint_brush_exit_tex(Brush *brush);
 
 void PAINT_OT_grab_clone(wmOperatorType *ot);
+void PAINT_OT_clone_source_set(wmOperatorType *ot);
 namespace ed::sculpt_paint {
 void PAINT_OT_sample_color(wmOperatorType *ot);
 }

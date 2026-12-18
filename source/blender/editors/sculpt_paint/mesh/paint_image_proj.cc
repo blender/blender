@@ -6634,7 +6634,7 @@ static wmOperatorStatus texture_paint_image_from_view_exec(bContext *C, wmOperat
   if (paint_ob != nullptr) {
     canvas = BKE_paint_canvas_image_get(settings->imapaint, *paint_ob);
   }
-  const bool is_float = canvas.has_value() ? BKE_image_is_float(canvas->first) : false;
+  const bool is_float = canvas.has_value() ? BKE_image_is_float(canvas->image) : false;
 
   ibuf = ED_view3d_draw_offscreen_imbuf(depsgraph,
                                         scene,

@@ -1129,6 +1129,7 @@ static void paint_cursor_draw_3D_view_brush_cursor(PaintCursorOverlayContext &pc
   BLI_assert(pcontext.ss);
 
   mesh_cursor_update_and_init(pcontext);
+  mesh_cursor_clone_source_draw(pcontext);
 
   if (pcontext.is_stroke_active) {
     mesh_cursor_active_draw(pcontext);

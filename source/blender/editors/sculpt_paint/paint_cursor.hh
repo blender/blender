@@ -92,4 +92,5 @@ void grease_pencil_cursor_draw(PaintCursorOverlayContext &pcontext);
 void mesh_cursor_update_and_init(PaintCursorOverlayContext &pcontext);
 void mesh_cursor_active_draw(PaintCursorOverlayContext &pcontext);
 void mesh_cursor_inactive_draw(PaintCursorOverlayContext &pcontext);
+void mesh_cursor_clone_source_draw(PaintCursorOverlayContext &pcontext);
 }  // namespace blender::ed::sculpt_paint
