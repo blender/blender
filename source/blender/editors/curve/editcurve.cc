@@ -734,8 +734,7 @@ static void calc_shapeKeys(Object *obedit, ListBaseT<Nurb> *newnurbs)
   for (const auto [currkey_i, currkey] : cu->key->block.enumerate()) {
     const bool apply_offset = (ofs && (&currkey != actkey) && (*dependent)[currkey_i]);
 
-    float *fp = newkey = static_cast<float *>(
-        MEM_new_zeroed(cu->key->elemsize * totvert, "currkey->data"));
+    float *fp = newkey = MEM_new_array_zeroed<float>(KEYELEM_ELEM_SIZE_CURVE * totvert, __func__);
     ofp = oldkey = static_cast<float *>(currkey.data);
 
     Nurb *nu = editnurb->nurbs.first();

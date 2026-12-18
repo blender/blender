@@ -985,7 +985,7 @@ static void bm_to_mesh_shape(BMesh *bm,
 
   for (const auto [currkey_i, currkey] : key->block.enumerate()) {
     int keyi;
-    float (*currkey_data)[3];
+    float3 *currkey_data;
 
     const int currkey_uuid = bm_to_mesh_shape_layer_index_from_kb(bm, &currkey);
     const int cd_shape_offset = (currkey_uuid == -1) ?
@@ -1007,7 +1007,7 @@ static void bm_to_mesh_shape(BMesh *bm,
         currkey.data = MEM_new_array_uninitialized<float3>(bm->totvert, __func__);
         currkey.totelem = bm->totvert;
       }
-      currkey_data = static_cast<float (*)[3]>(currkey.data);
+      currkey_data = static_cast<float3 *>(currkey.data);
 
       int i;
       BM_ITER_MESH_INDEX (eve, &iter, bm, BM_VERTS_OF_MESH, i) {
@@ -1055,8 +1055,7 @@ static void bm_to_mesh_shape(BMesh *bm,
                   "using basis shape-key data");
       }
 
-      currkey_data = static_cast<float (*)[3]>(
-          MEM_new_uninitialized(key->elemsize * bm->totvert, "currkey->data"));
+      currkey_data = MEM_new_array_uninitialized<float3>(bm->totvert, __func__);
 
       int i;
       BM_ITER_MESH_INDEX (eve, &iter, bm, BM_VERTS_OF_MESH, i) {
