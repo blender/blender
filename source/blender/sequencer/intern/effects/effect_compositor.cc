@@ -82,7 +82,7 @@ class CompositorEffectContext : public CompositorContext {
     return compositor::Domain(int2(this->output_->x, this->output_->y));
   }
 
-  void write_viewer(compositor::Result &viewer_result) override
+  void write_viewer(const compositor::Result &viewer_result) override
   {
     write_viewer_impl(viewer_result, *this->output_);
   }

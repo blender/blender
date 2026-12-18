@@ -319,7 +319,7 @@ void CompositorContext::write_viewer_impl(const compositor::Result &result, ImBu
     return;
   }
 
-  realization_operation->map_input_to_result(const_cast<compositor::Result *>(&result));
+  realization_operation->map_input_to_result(&result);
   realization_operation->evaluate();
 
   this->write_output(realization_operation->get_result(), image);

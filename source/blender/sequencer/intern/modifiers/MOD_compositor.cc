@@ -131,7 +131,7 @@ class CompositorModifierContext : public CompositorContext {
     return compositor::Domain(int2(image_buffer_->x, image_buffer_->y));
   }
 
-  void write_viewer(compositor::Result &viewer_result) override
+  void write_viewer(const compositor::Result &viewer_result) override
   {
     write_viewer_impl(viewer_result, *image_buffer_);
   }

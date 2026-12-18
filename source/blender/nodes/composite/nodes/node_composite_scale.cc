@@ -151,7 +151,7 @@ class ScaleOperation : public NodeOperation {
     gpu::Shader *shader = this->context().get_shader(this->get_shader_name());
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
     /* The texture sampler should use bilinear interpolation for both the bilinear and bicubic
      * cases, as the logic used by the bicubic realization shader expects textures to use bilinear
      * interpolation. */
@@ -166,10 +166,10 @@ class ScaleOperation : public NodeOperation {
     GPU_texture_extend_mode_y(input, map_extension_mode_to_extend_mode(extension_mode_y));
     input.bind_as_texture(shader, "input_tx");
 
-    Result &x_scale = get_input("X"_ustr);
+    const Result &x_scale = get_input("X"_ustr);
     gpu::Texture *x_scale_texture = x_scale.bind_as_texture_or_single_value(shader, "x_scale_tx");
 
-    Result &y_scale = get_input("Y"_ustr);
+    const Result &y_scale = get_input("Y"_ustr);
     gpu::Texture *y_scale_texture = y_scale.bind_as_texture_or_single_value(shader, "y_scale_tx");
 
     Result &output = get_result("Image"_ustr);

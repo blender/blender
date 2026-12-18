@@ -39,7 +39,7 @@ void Operation::evaluate()
   input_processors_.clear();
 }
 
-Result &Operation::get_input(const UString identifier) const
+const Result &Operation::get_input(const UString identifier) const
 {
   return *results_mapped_to_inputs_.lookup(identifier);
 }
@@ -64,7 +64,7 @@ void Operation::set_is_result_needed(const UString identifier, const bool is_nee
   are_results_needed_.lookup(identifier) = is_needed;
 }
 
-void Operation::map_input_to_result(const UString identifier, Result *result)
+void Operation::map_input_to_result(const UString identifier, const Result *result)
 {
   results_mapped_to_inputs_.add_new(identifier, result);
 }
@@ -176,8 +176,8 @@ void Operation::add_and_evaluate_input_processor(const UString identifier,
    * mapped to the input or the result of the last processor depending on whether this is the first
    * processor or not. */
   const bool processor_exist_already = !processors.is_empty();
-  Result &result = processor_exist_already ? processors.last()->get_result() :
-                                             this->get_input(identifier);
+  const Result &result = processor_exist_already ? processors.last()->get_result() :
+                                                   this->get_input(identifier);
 
   /* Map the input result of the processor and add it to the processors vector. */
   processor->map_input_to_result(&result);

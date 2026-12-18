@@ -471,7 +471,7 @@ void ShaderOperation::link_node_input_external(const bNodeSocket &input_socket,
 
   /* The output is a single value, so create an internal constant link instead of declaring an
    * input for it. */
-  Result &result = node_tree_evaluator_.get_result_from_output_socket(output_socket);
+  const Result &result = node_tree_evaluator_.get_result_from_output_socket(output_socket);
   if (result.is_single_value()) {
     single_value_source_outputs_.append(&output_socket);
 
@@ -514,7 +514,7 @@ ResultType ShaderOperation::get_source_output_type(const bNodeSocket &input,
   /* Otherwise, it is an external input and we know its result, so get the type from the result
    * directly. An exception is when the output is a single value only type, which is not supported
    * on GPU, so we assume the input type. */
-  Result &result = node_tree_evaluator_.get_result_from_output_socket(output);
+  const Result &result = node_tree_evaluator_.get_result_from_output_socket(output);
   if (Result::is_single_value_only_type(result.type())) {
     return get_node_socket_result_type(&input);
   }

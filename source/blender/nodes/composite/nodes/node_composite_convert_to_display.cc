@@ -152,7 +152,7 @@ class ConvertToDisplayOperation : public NodeOperation {
     ColormanageProcessor color_processor = ColormanageProcessor::display_processor_new(
         &nctd.view_settings, &nctd.display_settings, DISPLAY_SPACE_VIDEO_OUTPUT, do_inverse());
 
-    Result &input_image = get_input("Image"_ustr);
+    const Result &input_image = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
     Result &output_image = get_result("Image"_ustr);
@@ -175,7 +175,7 @@ class ConvertToDisplayOperation : public NodeOperation {
     ColormanageProcessor color_processor = ColormanageProcessor::display_processor_new(
         &nctd.view_settings, &nctd.display_settings, DISPLAY_SPACE_VIDEO_OUTPUT, do_inverse());
 
-    Result &input_image = get_input("Image"_ustr);
+    const Result &input_image = get_input("Image"_ustr);
     Color color = input_image.get_single_value<Color>();
 
     color_processor.apply_pixel(color, 3);

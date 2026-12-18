@@ -131,7 +131,7 @@ class StoreBundleItemOperation : public NodeOperation {
       return;
     }
 
-    Result &input_item = this->get_input("Item"_ustr);
+    const Result &input_item = this->get_input("Item"_ustr);
     bundle.add_path_override(*split_path,
                              BundleItem::new_bundle_item_value(this->context(), input_item));
     output_bundle.allocate_single_value();

@@ -184,7 +184,7 @@ bool NodeOperation::uses_asynchronous_execution() const
   return this->context().use_gpu();
 }
 
-Result *NodeOperation::get_preview_result()
+const Result *NodeOperation::get_preview_result() const
 {
   /* Find the first linked output. */
   for (const bNodeSocket *output : this->node().output_sockets()) {
@@ -208,7 +208,7 @@ Result *NodeOperation::get_preview_result()
       continue;
     }
 
-    Result &input_result = this->get_input(input->identifier_ustr());
+    const Result &input_result = this->get_input(input->identifier_ustr());
     if (input_result.is_allocated()) {
       return &input_result;
     }

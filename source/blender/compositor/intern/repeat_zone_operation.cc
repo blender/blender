@@ -104,7 +104,7 @@ void RepeatZoneOperation::map_inputs(ZoneTreeOperation &zone_tree_operation,
       continue;
     }
 
-    Result &input_result = this->get_input(output->identifier_ustr());
+    const Result &input_result = this->get_input(output->identifier_ustr());
     zone_tree_operation.map_input_to_result(output->identifier_ustr(), &input_result);
   }
 }
@@ -124,7 +124,7 @@ void RepeatZoneOperation::map_external_inputs(ZoneTreeOperation &zone_tree_opera
     outputs_already_considered.add_new(output);
 
     const UString input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
-    Result &input_result = this->get_input(input_identifier);
+    const Result &input_result = this->get_input(input_identifier);
     zone_tree_operation.map_input_to_result(input_identifier, &input_result);
   }
 }

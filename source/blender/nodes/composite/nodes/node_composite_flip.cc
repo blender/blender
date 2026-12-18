@@ -60,7 +60,7 @@ class FlipOperation : public NodeOperation {
     GPU_shader_uniform_1b(shader, "flip_x", this->get_flip_x());
     GPU_shader_uniform_1b(shader, "flip_y", this->get_flip_y());
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();
@@ -80,7 +80,7 @@ class FlipOperation : public NodeOperation {
     const bool flip_x = this->get_flip_x();
     const bool flip_y = this->get_flip_y();
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
     Result &output = get_result("Image"_ustr);

@@ -25,7 +25,7 @@ enum class SummedAreaTableOperation : uint8_t {
  * useful to accelerate filters that requires averaging large rectangular areas of the input, like
  * a box filter. */
 void summed_area_table(Context &context,
-                       Result &input,
+                       const Result &input,
                        Result &output,
                        SummedAreaTableOperation operation = SummedAreaTableOperation::Identity);
 

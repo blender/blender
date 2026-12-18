@@ -193,11 +193,12 @@ class DenoiseOperation : public NodeOperation {
 
     /* If the albedo input is not a single value input, set it to the albedo input of the filter,
      * denoising it if needed. */
-    Result &input_albedo = this->get_input("Albedo"_ustr);
+    const Result &input_albedo = this->get_input("Albedo"_ustr);
     Result denoise_albedo = this->context().create_result(input_albedo.type());
     if (!input_albedo.is_single_value()) {
       if (this->should_denoise_auxiliary_passes()) {
-        denoise_albedo.share_data(input_albedo.derived_resources()
+        denoise_albedo.share_data(const_cast<Result &>(input_albedo)
+                                      .derived_resources()
                                       .denoised_auxiliary_passes
                                       .get(this->context(),
                                            input_albedo,
@@ -224,11 +225,12 @@ class DenoiseOperation : public NodeOperation {
     /* If the albedo and normal inputs are not single value inputs, set the normal input to the
      * albedo input of the filter, denoising it if needed. Notice that we also consider the albedo
      * input because OIDN doesn't support denoising with only the normal auxiliary pass. */
-    Result &input_normal = this->get_input("Normal"_ustr);
+    const Result &input_normal = this->get_input("Normal"_ustr);
     Result denoise_normal = this->context().create_result(input_normal.type());
     if (!input_albedo.is_single_value() && !input_normal.is_single_value()) {
       if (should_denoise_auxiliary_passes()) {
-        denoise_normal.share_data(input_normal.derived_resources()
+        denoise_normal.share_data(const_cast<Result &>(input_normal)
+                                      .derived_resources()
                                       .denoised_auxiliary_passes
                                       .get(this->context(),
                                            input_normal,

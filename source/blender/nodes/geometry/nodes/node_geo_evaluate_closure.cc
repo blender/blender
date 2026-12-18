@@ -361,7 +361,7 @@ class EvaluateClosureOperation : public NodeOperation {
       }
 
       ConversionOperation conversion_operation(this->context(), input.type(), result.type());
-      conversion_operation.map_input_to_result(const_cast<Result *>(&input));
+      conversion_operation.map_input_to_result(&input);
       conversion_operation.evaluate();
       result.share_data(conversion_operation.get_result());
     }
@@ -420,8 +420,7 @@ class EvaluateClosureOperation : public NodeOperation {
       }
 
       const Result &input_result = this->get_input(evaluate_node_input->identifier_ustr());
-      zone_tree_operation.map_input_to_result(zone_input->identifier_ustr(),
-                                              const_cast<Result *>(&input_result));
+      zone_tree_operation.map_input_to_result(zone_input->identifier_ustr(), &input_result);
     }
     return temporary_inputs;
   }
@@ -434,7 +433,7 @@ class EvaluateClosureOperation : public NodeOperation {
     for (const auto &item : closure->captured_values.items()) {
       const UString identifier = item.key;
       const Result *value = item.value;
-      zone_tree_operation.map_input_to_result(identifier, const_cast<Result *>(value));
+      zone_tree_operation.map_input_to_result(identifier, value);
     }
   }
 

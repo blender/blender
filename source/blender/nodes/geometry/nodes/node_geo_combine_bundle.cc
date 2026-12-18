@@ -189,7 +189,7 @@ class CombineBundleOperation : public NodeOperation {
       if (!key) {
         continue;
       }
-      Result &input = this->get_input(this->node().input_socket(i).identifier_ustr());
+      const Result &input = this->get_input(this->node().input_socket(i).identifier_ustr());
       bundle.add(*key, BundleItem::new_bundle_item_value(this->context(), input));
     }
 

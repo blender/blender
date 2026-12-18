@@ -67,7 +67,7 @@ class NormalizeOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "minimum", minimum);
     GPU_shader_uniform_1f(shader, "scale", scale);
 
-    Result &input_image = this->get_input("Value"_ustr);
+    const Result &input_image = this->get_input("Value"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
     const Domain domain = this->compute_domain();
@@ -84,7 +84,7 @@ class NormalizeOperation : public NodeOperation {
 
   void execute_cpu(const float minimum, const float scale)
   {
-    Result &image = this->get_input("Value"_ustr);
+    const Result &image = this->get_input("Value"_ustr);
 
     const Domain domain = this->compute_domain();
     Result &output = this->get_result("Value"_ustr);

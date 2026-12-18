@@ -76,7 +76,7 @@ void NodeTreeEvaluator::evaluate()
   }
 }
 
-Result &NodeTreeEvaluator::get_result_from_output_socket(const bNodeSocket &output)
+const Result &NodeTreeEvaluator::get_result_from_output_socket(const bNodeSocket &output) const
 {
   const bNode &node = output.owner_node();
   /* The output belongs to a node that was compiled into a standard node operation. */
@@ -117,7 +117,7 @@ PixelCompileUnit &NodeTreeEvaluator::pixel_compile_unit()
   return pixel_compile_unit_;
 }
 
-const Schedule &NodeTreeEvaluator::schedule()
+const Schedule &NodeTreeEvaluator::schedule() const
 {
   return schedule_;
 }
@@ -238,7 +238,7 @@ void NodeTreeEvaluator::map_node_operation_inputs_to_their_results(const bNode &
       continue;
     }
 
-    Result &result = this->get_result_from_output_socket(*output);
+    const Result &result = this->get_result_from_output_socket(*output);
     operation->map_input_to_result(input->identifier_ustr(), &result);
   }
 }
@@ -359,7 +359,7 @@ void NodeTreeEvaluator::map_pixel_operation_inputs_to_their_results(PixelOperati
     const bNodeSocket &output = *item.value;
     const UString input_identifier = item.key;
 
-    Result *input_result = &this->get_result_from_output_socket(output);
+    const Result *input_result = &this->get_result_from_output_socket(output);
     operation->map_input_to_result(input_identifier, input_result);
 
     if (outputs_reference_counts_.contains(&output)) {
@@ -472,7 +472,7 @@ void NodeTreeEvaluator::map_zone_operation_inputs_to_their_results(ZoneOperation
       continue;
     }
 
-    Result &input_result = this->get_result_from_output_socket(*output);
+    const Result &input_result = this->get_result_from_output_socket(*output);
     operation->map_input_to_result(input->identifier_ustr(), &input_result);
   }
 
@@ -489,7 +489,7 @@ void NodeTreeEvaluator::map_zone_operation_inputs_to_their_results(ZoneOperation
     outputs_already_considered.add_new(output);
 
     const UString input_identifier = ZoneTreeOperation::get_external_input_identifier(*output);
-    Result *input_result = &this->get_result_from_output_socket(*output);
+    const Result *input_result = &this->get_result_from_output_socket(*output);
     operation->map_input_to_result(input_identifier, input_result);
   }
 }
@@ -506,7 +506,7 @@ void NodeTreeEvaluator::release_output_value(const bNodeSocket &output)
   reference_count--;
   BLI_assert(reference_count >= 0);
   if (reference_count == 0) {
-    this->get_result_from_output_socket(output).reset();
+    const_cast<Result &>(this->get_result_from_output_socket(output)).reset();
   }
 }
 
@@ -827,12 +827,12 @@ bool NodeTreeEvaluator::pixel_compile_unit_has_too_many_inputs()
   return false;
 }
 
-Context &NodeTreeEvaluator::context()
+Context &NodeTreeEvaluator::context() const
 {
   return context_;
 }
 
-Operation &NodeTreeEvaluator::operation()
+Operation &NodeTreeEvaluator::operation() const
 {
   return operation_;
 }

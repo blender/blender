@@ -221,7 +221,7 @@ class Context : public compositor::Context {
     GPU_shader_unbind();
   }
 
-  void write_viewer(compositor::Result &result) override
+  void write_viewer(const compositor::Result &result) override
   {
     using namespace compositor;
 

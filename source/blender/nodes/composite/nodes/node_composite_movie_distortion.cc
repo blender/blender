@@ -89,7 +89,7 @@ class MovieDistortionOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_movie_distortion");
     GPU_shader_bind(shader);
 
-    Result &input_image = get_input("Image"_ustr);
+    const Result &input_image = get_input("Image"_ustr);
     GPU_texture_extend_mode(input_image, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
     GPU_texture_filter_mode(input_image, true);
     input_image.bind_as_texture(shader, "input_tx");
@@ -110,7 +110,7 @@ class MovieDistortionOperation : public NodeOperation {
 
   void execute_cpu(const Result &distortion_grid)
   {
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
 
     Result &output = get_result("Image"_ustr);
     output.allocate_texture(distortion_grid.domain());

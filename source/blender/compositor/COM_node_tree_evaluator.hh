@@ -230,13 +230,13 @@ class NodeTreeEvaluator {
 
   /* Returns a reference to the result of the operation corresponding to the given output that the
    * given output's node was compiled to. */
-  Result &get_result_from_output_socket(const bNodeSocket &output);
+  const Result &get_result_from_output_socket(const bNodeSocket &output) const;
 
   /* Get a reference to the pixel compile unit. */
   PixelCompileUnit &pixel_compile_unit();
 
   /* Get a reference to the node execution schedule being compiled. */
-  const Schedule &schedule();
+  const Schedule &schedule() const;
 
  private:
   /* Constructs and returns a node operation that represents the given node. */
@@ -340,10 +340,10 @@ class NodeTreeEvaluator {
   bool pixel_compile_unit_has_too_many_inputs();
 
   /* Get a reference to the compositor context. */
-  Context &context();
+  Context &context() const;
 
   /* Get a reference to the operation that uses the evaluator. */
-  Operation &operation();
+  Operation &operation() const;
 };
 
 }  // namespace blender::compositor

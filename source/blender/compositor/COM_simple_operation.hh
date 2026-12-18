@@ -33,7 +33,7 @@ class SimpleOperation : public Operation {
 
   /* Map the input of the operation to the given result, this essentially calls the super
    * map_input_to_result method with the input identifier of the operation. */
-  void map_input_to_result(Result *result);
+  void map_input_to_result(const Result *result);
 
  protected:
   /* Simple operations don't need input processors, so override with an empty implementation. */
@@ -41,7 +41,7 @@ class SimpleOperation : public Operation {
 
   /* Get a reference to the input result of the operation, this essentially calls the super
    * get_result method with the input identifier of the operation. */
-  Result &get_input();
+  const Result &get_input();
 
   /* Populate the result of the operation, this essentially calls the super populate_result method
    * with the output identifier of the operation. */

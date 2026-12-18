@@ -413,7 +413,7 @@ class Context : public compositor::Context {
     viewer_was_written_ = true;
   }
 
-  void write_viewer(compositor::Result &viewer_result) override
+  void write_viewer(const compositor::Result &viewer_result) override
   {
     using namespace compositor;
 

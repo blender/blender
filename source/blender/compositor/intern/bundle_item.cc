@@ -13,13 +13,13 @@
 
 namespace blender::compositor {
 
-BundleItem::BundleItem(Context &context, Result &result)
+BundleItem::BundleItem(Context &context, const Result &result)
     : result_(context.create_result(result.type(), result.precision()))
 {
   result_.share_data(result);
 }
 
-nodes::BundleItemValue BundleItem::new_bundle_item_value(Context &context, Result &result)
+nodes::BundleItemValue BundleItem::new_bundle_item_value(Context &context, const Result &result)
 {
   /* Nested bundles are a special case and are stored in BundleItemSocketValue as opposed to
    * BundleItemInternalValue. This is because the internal bundle API uses that and the compositor

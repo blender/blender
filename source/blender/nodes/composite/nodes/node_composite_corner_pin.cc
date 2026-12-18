@@ -156,7 +156,7 @@ class CornerPinOperation : public NodeOperation {
 
     GPU_shader_uniform_mat3_as_mat4(shader, "homography_matrix", homography_matrix.ptr());
 
-    Result &input_image = get_input("Image"_ustr);
+    const Result &input_image = this->get_input("Image"_ustr);
     GPU_texture_mipmap_mode(input_image, true, true);
     /* The texture sampler should use bilinear interpolation for both the bilinear and bicubic
      * cases, as the logic used by the bicubic realization shader expects textures to use
@@ -194,7 +194,7 @@ class CornerPinOperation : public NodeOperation {
 
   void compute_plane_cpu(const float3x3 &homography_matrix, Result *plane_mask)
   {
-    Result &input = get_input("Image"_ustr);
+    const Result &input = this->get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
     Result &output = get_result("Image"_ustr);

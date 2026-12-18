@@ -377,7 +377,7 @@ mf::Variable *MultiFunctionProcedureOperation::get_multi_function_input_variable
 {
   /* The output is a single value, so create a constant variable instead of declaring an input for
    * it.*/
-  Result &result = node_tree_evaluator_.get_result_from_output_socket(output_socket);
+  const Result &result = node_tree_evaluator_.get_result_from_output_socket(output_socket);
   if (result.is_single_value()) {
     single_value_source_outputs_.append(&output_socket);
     const mf::MultiFunction &constant_function =

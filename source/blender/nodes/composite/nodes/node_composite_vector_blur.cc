@@ -535,7 +535,7 @@ class VectorBlurOperation : public NodeOperation {
    * Each of the previous and next velocities are reduces independently. */
   Result compute_max_tile_velocity_gpu()
   {
-    Result &velocity = get_input("Speed"_ustr);
+    const Result &velocity = get_input("Speed"_ustr);
     if (velocity.is_single_value()) {
       Result output = this->context().create_result(ResultType::Float4);
       output.allocate_single_value();
@@ -607,19 +607,19 @@ class VectorBlurOperation : public NodeOperation {
     GPU_shader_uniform_1i(shader, "samples_count", this->get_samples_count());
     GPU_shader_uniform_1f(shader, "shutter_speed", this->get_shutter());
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
     GPU_texture_extend_mode(input, GPU_SAMPLER_EXTEND_MODE_EXTEND);
     GPU_texture_filter_mode(input, true);
     input.bind_as_texture(shader, "input_tx");
 
-    Result &depth = get_input("Z"_ustr);
+    const Result &depth = get_input("Z"_ustr);
     if (!depth.is_single_value()) {
       GPU_texture_extend_mode(depth, GPU_SAMPLER_EXTEND_MODE_EXTEND);
       GPU_texture_filter_mode(depth, true);
     }
     gpu::Texture *depth_texture = depth.bind_as_texture_or_single_value(shader, "depth_tx");
 
-    Result &velocity = get_input("Speed"_ustr);
+    const Result &velocity = get_input("Speed"_ustr);
     if (!velocity.is_single_value()) {
       GPU_texture_extend_mode(velocity, GPU_SAMPLER_EXTEND_MODE_EXTEND);
       GPU_texture_filter_mode(velocity, true);

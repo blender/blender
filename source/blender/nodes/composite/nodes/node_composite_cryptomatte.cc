@@ -258,7 +258,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
   using NodeOperation::NodeOperation;
 
   /* Should return the input image result. */
-  virtual Result &get_input_image() = 0;
+  virtual const Result &get_input_image() = 0;
 
   /* Should return all the Cryptomatte layers in order. */
   virtual Vector<Result> get_layers() = 0;
@@ -518,7 +518,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_cryptomatte_image");
     GPU_shader_bind(shader);
 
-    Result &input_image = get_input_image();
+    const Result &input_image = get_input_image();
     gpu::Texture *input_texture = input_image.bind_as_texture_or_single_value(shader, "input_tx");
 
     matte.bind_as_texture(shader, "matte_tx");
@@ -538,7 +538,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
 
   void compute_image_cpu(const Result &matte)
   {
-    Result &input = get_input_image();
+    const Result &input = get_input_image();
 
     const Domain domain = compute_domain();
     Result &output = get_result("Image"_ustr);
@@ -643,9 +643,9 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
  public:
   using BaseCryptoMatteOperation::BaseCryptoMatteOperation;
 
-  Result &get_input_image() override
+  const Result &get_input_image() override
   {
-    return get_input("Image"_ustr);
+    return this->get_input("Image"_ustr);
   }
 
   /* Returns all the relevant Cryptomatte layers from the selected source. The caller should
@@ -1008,7 +1008,7 @@ class LegacyCryptoMatteOperation : public BaseCryptoMatteOperation {
  public:
   using BaseCryptoMatteOperation::BaseCryptoMatteOperation;
 
-  Result &get_input_image() override
+  const Result &get_input_image() override
   {
     return this->get_input("Image"_ustr);
   }

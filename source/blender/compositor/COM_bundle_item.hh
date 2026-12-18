@@ -21,11 +21,11 @@ class BundleItem : public nodes::BundleItemInternalValueMixin {
 
  public:
   /* Constructs the bundle item by shallow copying the given result to the result_ member. */
-  BundleItem(Context &context, Result &result);
+  BundleItem(Context &context, const Result &result);
 
   /* Constructs a new BundleItemValue to be inserted into a bundle, which is essentially a wrapper
    * around the constructor. */
-  static nodes::BundleItemValue new_bundle_item_value(Context &context, Result &result);
+  static nodes::BundleItemValue new_bundle_item_value(Context &context, const Result &result);
 
   /* Get a copy of the result stored inside the bundle item given a bundle item value. Releasing
    * the returned result is the caller's responsibility. */

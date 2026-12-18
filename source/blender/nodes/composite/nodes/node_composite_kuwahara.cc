@@ -125,7 +125,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     /* For high radii, we accelerate the filter using a summed area table, making the filter
      * execute in constant time as opposed to having quadratic complexity. Except if high precision
      * is enabled, since summed area tables are less precise. */
-    Result &size_input = get_input("Size"_ustr);
+    const Result &size_input = get_input("Size"_ustr);
     if (!this->get_high_precision() &&
         (!size_input.is_single_value() || size_input.get_single_value<float>() > 5.0f))
     {
@@ -157,7 +157,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     const float pixel_size = math::average(input_image.domain().pixel_size);
     GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
-    Result &size_input = get_input("Size"_ustr);
+    const Result &size_input = get_input("Size"_ustr);
     if (size_input.is_single_value()) {
       GPU_shader_uniform_1i(shader, "size", int(size_input.get_single_value<float>()));
     }
@@ -226,7 +226,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     const float pixel_size = math::average(this->get_input("Image"_ustr).domain().pixel_size);
     GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
-    Result &size_input = get_input("Size"_ustr);
+    const Result &size_input = get_input("Size"_ustr);
     if (size_input.is_single_value()) {
       GPU_shader_uniform_1i(shader, "size", int(size_input.get_single_value<float>()));
     }
@@ -367,7 +367,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(get_anisotropic_shader_name());
     GPU_shader_bind(shader);
 
-    Result &input = this->get_input("Image"_ustr);
+    const Result &input = this->get_input("Image"_ustr);
     const float pixel_size = math::average(input.domain().pixel_size);
     GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
@@ -376,7 +376,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
     input.bind_as_texture(shader, "input_tx");
 
-    Result &size_input = get_input("Size"_ustr);
+    const Result &size_input = get_input("Size"_ustr);
     if (size_input.is_single_value()) {
       GPU_shader_uniform_1f(shader, "size", size_input.get_single_value<float>());
     }
@@ -419,12 +419,12 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute_anisotropic_cpu(const Result &structure_tensor)
   {
-    Result &input = this->get_input("Image"_ustr);
+    const Result &input = this->get_input("Image"_ustr);
     const float pixel_size = math::average(input.domain().pixel_size);
     const float eccentricity = this->compute_eccentricity();
     const float sharpness = this->compute_sharpness();
 
-    Result &size = this->get_input("Size"_ustr);
+    const Result &size = this->get_input("Size"_ustr);
 
     const Domain domain = this->compute_domain();
     Result &output = this->get_result("Image"_ustr);
@@ -707,7 +707,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
         "compositor_kuwahara_anisotropic_compute_structure_tensor");
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();

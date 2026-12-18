@@ -44,8 +44,8 @@ class DoubleEdgeMaskOperation : public NodeOperation {
 
   void execute() override
   {
-    Result &inner_mask = get_input("Inner Mask"_ustr);
-    Result &outer_mask = get_input("Outer Mask"_ustr);
+    const Result &inner_mask = get_input("Inner Mask"_ustr);
+    const Result &outer_mask = get_input("Outer Mask"_ustr);
     if (inner_mask.is_single_value() || outer_mask.is_single_value()) {
       this->allocate_default_remaining_outputs();
       return;

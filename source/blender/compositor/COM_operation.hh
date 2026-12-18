@@ -73,7 +73,7 @@ class Operation {
    * another operation or one that was internally computed in the operation by the last input
    * processor for that input. It is the responsibility of the evaluator to map the inputs to their
    * linked results before evaluating the operation by calling the map_input_to_result method. */
-  Map<UString, Result *> results_mapped_to_inputs_;
+  Map<UString, const Result *> results_mapped_to_inputs_;
   /* A mapping between each input of the operation identified by its identifier and an ordered list
    * of simple operations to process that input. */
   Map<UString, ProcessorsVector> input_processors_;
@@ -86,7 +86,7 @@ class Operation {
   virtual void evaluate();
 
   /* Get a reference to the result connected to the input identified by the given identifier. */
-  Result &get_input(UString identifier) const;
+  const Result &get_input(UString identifier) const;
 
   /* Get a reference to the output result identified by the given identifier. */
   Result &get_result(UString identifier);
@@ -100,7 +100,7 @@ class Operation {
   /* Map the input identified by the given identifier to the result providing its data. See
    * results_mapped_to_inputs_ for more details. This should be called by the evaluator to
    * establish links between different operations. */
-  void map_input_to_result(UString identifier, Result *result);
+  void map_input_to_result(UString identifier, const Result *result);
 
   /* Returns a reference to the compositor context. */
   Context &context() const;

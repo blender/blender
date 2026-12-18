@@ -51,7 +51,7 @@ static const char *get_compute_incomplete_prologues_shader(SummedAreaTableOperat
  * stored along the vertical axis, so the X prologues are stored transposed for better cache
  * locality. */
 static void compute_incomplete_prologues(Context &context,
-                                         Result &input,
+                                         const Result &input,
                                          SummedAreaTableOperation operation,
                                          Result &incomplete_x_prologues,
                                          Result &incomplete_y_prologues)
@@ -88,7 +88,7 @@ static void compute_incomplete_prologues(Context &context,
  * the input incomplete X prologues and output complete X prologues are stored transposed for
  * better cache locality, but the output sum is stored straight, not transposed. */
 static void compute_complete_x_prologues(Context &context,
-                                         Result &input,
+                                         const Result &input,
                                          Result &incomplete_x_prologues,
                                          Result &complete_x_prologues,
                                          Result &complete_x_prologues_sum)
@@ -123,7 +123,7 @@ static void compute_complete_x_prologues(Context &context,
  * block, writing the sum to the complete prologue. The shader runs in parallel horizontally, but
  * serially vertically. */
 static void compute_complete_y_prologues(Context &context,
-                                         Result &input,
+                                         const Result &input,
                                          Result &incomplete_y_prologues,
                                          Result &complete_x_prologues_sum,
                                          Result &complete_y_prologues)
@@ -168,7 +168,7 @@ static const char *get_compute_complete_blocks_shader(SummedAreaTableOperation o
  * shared memory to cascade the accumulation of rows and then column in each block using the
  * prologues as initial values and writes each step of the latter accumulation to the output. */
 static void compute_complete_blocks(Context &context,
-                                    Result &input,
+                                    const Result &input,
                                     Result &complete_x_prologues,
                                     Result &complete_y_prologues,
                                     SummedAreaTableOperation operation,
@@ -199,7 +199,7 @@ static void compute_complete_blocks(Context &context,
 }
 
 static void summed_area_table_gpu(Context &context,
-                                  Result &input,
+                                  const Result &input,
                                   Result &output,
                                   SummedAreaTableOperation operation)
 {
@@ -227,7 +227,7 @@ static void summed_area_table_gpu(Context &context,
 
 /* Computes the summed area table as a cascade of a horizontal summing pass followed by a vertical
  * summing pass. */
-static void summed_area_table_cpu(Result &input,
+static void summed_area_table_cpu(const Result &input,
                                   Result &output,
                                   SummedAreaTableOperation operation)
 {
@@ -262,7 +262,7 @@ static void summed_area_table_cpu(Result &input,
 }
 
 void summed_area_table(Context &context,
-                       Result &input,
+                       const Result &input,
                        Result &output,
                        SummedAreaTableOperation operation)
 {

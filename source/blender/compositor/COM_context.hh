@@ -71,7 +71,7 @@ class Context {
   virtual Domain get_compositing_domain() const = 0;
 
   /* Write the result of the compositor viewer. */
-  virtual void write_viewer(Result &viewer_result) = 0;
+  virtual void write_viewer(const Result &viewer_result) = 0;
 
   /* True if the compositor should use GPU acceleration. */
   virtual bool use_gpu() const = 0;

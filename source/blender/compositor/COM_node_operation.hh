@@ -70,7 +70,7 @@ class NodeOperation : public Operation {
   /* Get the result which will be previewed in the node, this is chosen as the first linked output
    * of the node, if no outputs exist, then the first allocated input will be chosen. Returns
    * nullptr if no result is viewable. */
-  Result *get_preview_result();
+  const Result *get_preview_result() const;
 };
 
 }  // namespace blender::compositor

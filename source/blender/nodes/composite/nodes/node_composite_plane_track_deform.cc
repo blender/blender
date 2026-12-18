@@ -200,7 +200,7 @@ class PlaneTrackDeformOperation : public NodeOperation {
     const int ubo_location = GPU_shader_get_ubo_binding(shader, "homography_matrices");
     GPU_uniformbuf_bind(homography_matrices_buffer, ubo_location);
 
-    Result &input_image = get_input("Image"_ustr);
+    const Result &input_image = get_input("Image"_ustr);
     GPU_texture_mipmap_mode(input_image, true, true);
     GPU_texture_anisotropic_filter(input_image, true);
     /* We actually need zero boundary conditions, but we sampled using extended boundaries then
@@ -268,7 +268,7 @@ class PlaneTrackDeformOperation : public NodeOperation {
 
   void compute_plane_cpu(const Array<float4x4> &homography_matrices, Result &plane_mask)
   {
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
 
     const Domain domain = compute_domain();
     Result &output = get_result("Image"_ustr);
@@ -348,7 +348,7 @@ class PlaneTrackDeformOperation : public NodeOperation {
   {
     MovieTrackingPlaneTrack *plane_track = this->get_plane_track();
 
-    Result &input_image = this->get_input("Image"_ustr);
+    const Result &input_image = this->get_input("Image"_ustr);
     if (input_image.is_single_value() || !plane_track) {
       return input_image.domain();
     }

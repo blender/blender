@@ -126,7 +126,7 @@ std::optional<float2x2> RealizeOnDomainOperation::compute_jacobian(const float3x
 
 void RealizeOnDomainOperation::realize_on_domain_gpu(const float3x3 &transformation)
 {
-  Result &input = this->get_input();
+  const Result &input = this->get_input();
   gpu::Shader *shader = this->context().get_shader(
       this->get_realization_shader_name(transformation), input.precision());
   GPU_shader_bind(shader);
@@ -289,7 +289,7 @@ static void realize_on_domain(const Result &input,
 
 void RealizeOnDomainOperation::realize_on_domain_cpu(const float3x3 &transformation)
 {
-  Result &input = this->get_input();
+  const Result &input = this->get_input();
   Result &output = this->get_result();
 
   const Domain domain = this->compute_domain();

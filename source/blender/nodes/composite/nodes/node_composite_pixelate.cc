@@ -62,7 +62,7 @@ class PixelateOperation : public NodeOperation {
     const int pixel_size = get_pixel_size();
     GPU_shader_uniform_1i(shader, "pixel_size", pixel_size);
 
-    Result &input_image = get_input("Color"_ustr);
+    const Result &input_image = get_input("Color"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
 
     Result &output_image = get_result("Color"_ustr);
@@ -79,7 +79,7 @@ class PixelateOperation : public NodeOperation {
 
   void execute_cpu()
   {
-    Result &input = get_input("Color"_ustr);
+    const Result &input = get_input("Color"_ustr);
 
     Result &output = get_result("Color"_ustr);
     const Domain domain = compute_domain();

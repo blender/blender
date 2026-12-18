@@ -260,7 +260,7 @@ class KeyingOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_keying_extract_chroma");
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     Result output = context().create_result(ResultType::Color);
@@ -278,7 +278,7 @@ class KeyingOperation : public NodeOperation {
 
   Result extract_input_chroma_cpu()
   {
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
 
     Result output = context().create_result(ResultType::Color);
     output.allocate_texture(input.domain());
@@ -315,7 +315,7 @@ class KeyingOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader("compositor_keying_replace_chroma");
     GPU_shader_bind(shader);
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
     new_chroma.bind_as_texture(shader, "new_chroma_tx");
@@ -336,7 +336,7 @@ class KeyingOperation : public NodeOperation {
 
   Result replace_input_chroma_cpu(Result &new_chroma)
   {
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
 
     Result output = context().create_result(ResultType::Color);
     output.allocate_texture(input.domain());
@@ -389,7 +389,7 @@ class KeyingOperation : public NodeOperation {
 
     input.bind_as_texture(shader, "input_tx");
 
-    Result &key_color = get_input("Key Color"_ustr);
+    const Result &key_color = get_input("Key Color"_ustr);
     gpu::Texture *key_color_texture = key_color.bind_as_texture_or_single_value(shader, "key_tx");
 
     Result output = context().create_result(ResultType::Float);
@@ -410,7 +410,7 @@ class KeyingOperation : public NodeOperation {
   {
     const float key_balance = this->get_key_balance();
 
-    Result &key = get_input("Key Color"_ustr);
+    const Result &key = get_input("Key Color"_ustr);
 
     Result output = context().create_result(ResultType::Float);
     output.allocate_texture(input.domain());
@@ -507,11 +507,11 @@ class KeyingOperation : public NodeOperation {
 
     input_matte.bind_as_texture(shader, "input_matte_tx");
 
-    Result &garbage_matte = get_input("Garbage Matte"_ustr);
+    const Result &garbage_matte = get_input("Garbage Matte"_ustr);
     gpu::Texture *garbage_matte_texture = garbage_matte.bind_as_texture_or_single_value(
         shader, "garbage_matte_tx");
 
-    Result &core_matte = get_input("Core Matte"_ustr);
+    const Result &core_matte = get_input("Core Matte"_ustr);
     gpu::Texture *core_matte_texture = core_matte.bind_as_texture_or_single_value(shader,
                                                                                   "core_matte_tx");
 
@@ -553,8 +553,8 @@ class KeyingOperation : public NodeOperation {
     const float black_level = this->get_black_level();
     const float white_level = this->get_white_level();
 
-    Result &garbage_matte_image = get_input("Garbage Matte"_ustr);
-    Result &core_matte_image = get_input("Core Matte"_ustr);
+    const Result &garbage_matte_image = get_input("Garbage Matte"_ustr);
+    const Result &core_matte_image = get_input("Core Matte"_ustr);
 
     Result output_matte = context().create_result(ResultType::Float);
     output_matte.allocate_texture(input_matte.domain());
@@ -744,10 +744,10 @@ class KeyingOperation : public NodeOperation {
     GPU_shader_uniform_1f(shader, "despill_factor", this->get_despill_strength());
     GPU_shader_uniform_1f(shader, "despill_balance", this->get_despill_balance());
 
-    Result &input = get_input("Image"_ustr);
+    const Result &input = get_input("Image"_ustr);
     input.bind_as_texture(shader, "input_tx");
 
-    Result &key = get_input("Key Color"_ustr);
+    const Result &key = get_input("Key Color"_ustr);
     gpu::Texture *key_color_texture = key.bind_as_texture_or_single_value(shader, "key_tx");
 
     matte.bind_as_texture(shader, "matte_tx");
@@ -770,8 +770,8 @@ class KeyingOperation : public NodeOperation {
     const float despill_factor = this->get_despill_strength();
     const float despill_balance = this->get_despill_balance();
 
-    Result &input = get_input("Image"_ustr);
-    Result &key = get_input("Key Color"_ustr);
+    const Result &input = get_input("Image"_ustr);
+    const Result &key = get_input("Key Color"_ustr);
 
     Result &output = get_result("Image"_ustr);
     output.allocate_texture(matte_image.domain());

@@ -19,14 +19,14 @@ Result &SimpleOperation::get_result()
   return Operation::get_result(output_identifier_);
 }
 
-void SimpleOperation::map_input_to_result(Result *result)
+void SimpleOperation::map_input_to_result(const Result *result)
 {
   Operation::map_input_to_result(input_identifier_, result);
 }
 
 void SimpleOperation::evaluate_input_processors() {}
 
-Result &SimpleOperation::get_input()
+const Result &SimpleOperation::get_input()
 {
   return Operation::get_input(input_identifier_);
 }
