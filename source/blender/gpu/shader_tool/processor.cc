@@ -675,7 +675,9 @@ void SourceProcessor::cleanup_whitespace(ParserT &parser, bool do_leading)
 void SourceProcessor::parse_defines(Parser &parser)
 {
   /* Special case for this macro heavy file. The whole define parsing is EOL anyway. */
-  if (filename.ends_with("gpu_shader_smaa_lib.bsl.hh")) {
+  if (filename.ends_with("gpu_shader_smaa_lib.bsl.hh") ||
+      filename.ends_with("gpu_shader_material_radial_tiling_shared.bsl.hh"))
+  {
     return;
   }
 

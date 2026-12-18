@@ -6,7 +6,7 @@
  * radial_tiling_shared.hh
  * node_radial_tiling_shared.h
  * radial_tiling_shared.h
- * gpu_shader_material_radial_tiling_shared.glsl */
+ * gpu_shader_material_radial_tiling_shared.bsl.hh */
 
 /* The SVM implementation is used as the base shared version because multiple math function
  * identifiers are already used as macros in the SVM code, making a code adaption into an SVM
@@ -66,9 +66,16 @@
 #    ifdef ADAPT_TO_SVM
 /* No code adaption necessary for the SVM implementation as it is the base shared version. */
 #    else
-/* Adapt code to GLSL by default. */
+/* Adapt code to BSL by default. */
+#      pragma once
+#      pragma bsl preprocessor
+#      ifdef GPU_SHADER
+#        include "gpu_shader_math_base.bsl.hh"
+#        include "gpu_shader_math_constants.bsl.hh"
+#      endif
+
 #      define atanf atan
-#      define atan2f atan2
+#      define atan2f atan
 #      define ceilf ceil
 #      define cosf cos
 #      define fabsf abs
@@ -328,7 +335,7 @@ calculate_out_variables_irregular_circular(bool calculate_r_gon_parameter_field,
                                            float2 coord,
                                            float l_coord)
 {
-#ifdef ADAPT_TO_SVM
+#if defined(ADAPT_TO_SVM) || defined(GLSL_CPP_STUBS)
   /* Silence compiler warnings. */
   (void)calculate_r_gon_parameter_field;
   (void)calculate_max_unit_parameter;

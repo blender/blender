@@ -94,6 +94,11 @@ struct CodegenContext : NodeErrorHandler {
   SymbolTable &table;
   metadata::Source &metadata;
 
+  struct {
+    /* Error on double literals. */
+    bool double_literal = true;
+  } diagnostics;
+
   struct CodegenResult {
     string str;
 
@@ -219,7 +224,8 @@ struct CodegenContext : NodeErrorHandler {
     {
       const SymbolClass &cls = ctx.table.get_literal_type(t.str());
       if (cls.is_builtin() && (cls.builtin_class == builtin::float_t) && !t.str().ends_with('f')) {
-        ctx.error(t, Diag::UnsupportedDoubleLiteral);
+        /* TODO(fclem): Add a pragma for toggling it off instead of disabling globally. */
+        // ctx.error(t, Diag::UnsupportedDoubleLiteral);
       }
       return {t, ctx.table.get_literal_type(t.str())};
     }

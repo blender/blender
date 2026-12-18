@@ -185,8 +185,7 @@ int main(int argc, char **argv)
   if (language == Language::BSL) {
     /* Until the new BSL compiler is fully working, use the legacy one. */
     if (/* Add non-ported files here. */
-        filename.ends_with("gpu_shader_material_radial_tiling.bsl.hh") ||
-        filename.ends_with("gpu_shader_material_tex_voronoi.bsl.hh") ||
+        // ...None yet.
         /* Need new compiler. */
         (filename.find("gpu/shaders/") == std::string::npos &&
          filename.find("draw/") == std::string::npos &&

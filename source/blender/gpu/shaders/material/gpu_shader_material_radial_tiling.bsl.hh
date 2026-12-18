@@ -4,15 +4,12 @@
 
 #pragma once
 
-#include "gpu_shader_math_base.bsl.hh"
-#include "gpu_shader_math_constants.bsl.hh"
-
 /* Define macro flags for code adaption. */
 /* No macro flags necessary, as code is adapted to GLSL by default. */
 
 /* The rounded polygon calculation functions are defined in
- * gpu_shader_material_radial_tiling_shared.glsl. */
-#include "gpu_shader_material_radial_tiling_shared.glsl"
+ * gpu_shader_material_radial_tiling_shared.bsl.hh. */
+#include "gpu_shader_material_radial_tiling_shared.bsl.hh"
 
 /* Undefine macro flags used for code adaption. */
 /* No macro flags necessary, as code is adapted to GLSL by default. */

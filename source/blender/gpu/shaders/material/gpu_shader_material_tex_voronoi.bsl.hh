@@ -18,6 +18,7 @@
  */
 
 #pragma once
+#pragma bsl preprocessor
 
 #include "gpu_shader_material_fractal_voronoi.bsl.hh"
 

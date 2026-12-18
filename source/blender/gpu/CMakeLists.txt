@@ -689,7 +689,7 @@ set(GLSL_SRC
   shaders/material/gpu_shader_material_principled.bsl.hh
   shaders/material/gpu_shader_material_quaternion_to_rotation.bsl.hh
   shaders/material/gpu_shader_material_radial_tiling.bsl.hh
-  shaders/material/gpu_shader_material_radial_tiling_shared.glsl
+  shaders/material/gpu_shader_material_radial_tiling_shared.bsl.hh
   shaders/material/gpu_shader_material_random_value.bsl.hh
   shaders/material/gpu_shader_material_ray_portal.bsl.hh
   shaders/material/gpu_shader_material_raycast.bsl.hh
