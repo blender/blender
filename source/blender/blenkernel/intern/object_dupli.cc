@@ -21,6 +21,7 @@
 
 #include "BLI_array.hh"
 #include "BLI_hash_c.hh"
+#include "BLI_map.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -794,12 +795,9 @@ static const DupliGenerator gen_dupli_verts = {
  * \{ */
 
 static Object *find_family_object(
-    Main *bmain, const char *family, size_t family_len, uint ch, GHash *family_gh)
+    Main *bmain, const char *family, size_t family_len, uint ch, Map<uint, Object *> &family_map)
 {
-  void *ch_key = POINTER_FROM_UINT(ch);
-
-  Object **ob_pt = reinterpret_cast<Object **>(BLI_ghash_lookup_p(family_gh, ch_key));
-  if (ob_pt) {
+  if (Object **ob_pt = family_map.lookup_ptr(ch)) {
     return *ob_pt;
   }
 
@@ -813,8 +811,7 @@ static Object *find_family_object(
   for (Object &ob : bmain->objects) {
     if (STREQLEN(ob.id.name + 2 + family_len, ch_utf8, ch_utf8_len)) {
       if (STREQLEN(ob.id.name + 2, family, family_len)) {
-        /* Inserted value can be nullptr, just to save searches in future. */
-        BLI_ghash_insert(family_gh, ch_key, &ob);
+        family_map.add_new(ch, &ob);
         return &ob;
       }
     }
@@ -831,7 +828,6 @@ static void make_duplis_font(const DupliContext *ctx)
   }
 
   Object *par = ctx->object;
-  GHash *family_gh;
   Object *ob;
   Curve *cu = id_cast<Curve *>(par->data);
   CharTrans *ct, *chartransdata = nullptr;
@@ -859,7 +855,8 @@ static void make_duplis_font(const DupliContext *ctx)
 
   /* Cache result. */
   family_len = strlen(cu->family);
-  family_gh = BLI_ghash_int_new_ex(__func__, 256);
+  Map<uint, Object *> family_map;
+  family_map.reserve(256);
 
   /* Safety check even if it might fail badly when called for original object. */
   const bool is_eval_curve = DEG_is_evaluated(cu);
@@ -870,7 +867,7 @@ static void make_duplis_font(const DupliContext *ctx)
     /* XXX That G.main is *really* ugly, but not sure what to do here.
      * Definitively don't think it would be safe to put back `Main *bmain` pointer
      * in #DupliContext as done in 2.7x? */
-    ob = find_family_object(G.main, cu->family, family_len, uint(text[a]), family_gh);
+    ob = find_family_object(G.main, cu->family, family_len, uint(text[a]), family_map);
 
     if (is_eval_curve) {
       /* Workaround for the above hack. */
@@ -903,8 +900,6 @@ static void make_duplis_font(const DupliContext *ctx)
   if (text_free) {
     MEM_delete(text);
   }
-
-  BLI_ghash_free(family_gh, nullptr, nullptr);
 
   MEM_delete(chartransdata);
 }
