@@ -29,8 +29,8 @@ SIZE = 4
 TEST_DIR = None
 
 
-def exr_spec(name, channel_names, view=None, metadata=None):
-    spec = oiio.ImageSpec(SIZE, SIZE, len(channel_names), "float")
+def exr_spec(name, channel_names, view=None, metadata=None, pixel_format="float"):
+    spec = oiio.ImageSpec(SIZE, SIZE, len(channel_names), pixel_format)
     spec.channelnames = channel_names
     spec.attribute("compression", "zip")
     spec.attribute("oiio:subimagename", name)
@@ -42,7 +42,7 @@ def exr_spec(name, channel_names, view=None, metadata=None):
     return spec
 
 
-def write_exr(filepath, passes, single_part=False, metadata=None):
+def write_exr(filepath, passes, single_part=False, metadata=None, half_passes=()):
     """
     Write an EXR file with constant pixel values.
 
@@ -50,15 +50,17 @@ def write_exr(filepath, passes, single_part=False, metadata=None):
        (layer, pass, channel_ids, values, view), in file order.
     :arg single_part: Write all channels interleaved in one part, instead of a part for each pass.
     :arg metadata: String attributes to add to the header of every part.
+    :arg half_passes: Names like `A.Combined` of passes to write as half float.
     """
     specs = []
     pixels = []
     for layer, pass_name, channel_ids, values, *view in passes:
         name = (layer + "." + pass_name) if layer else pass_name
         channel_names = tuple(name + "." + channel_id for channel_id in channel_ids)
+        pixel_format = "half" if name in half_passes else "float"
         if view:
             name += "." + view[0]
-        specs.append(exr_spec(name, channel_names, *view, metadata=metadata))
+        specs.append(exr_spec(name, channel_names, *view, metadata=metadata, pixel_format=pixel_format))
         pixels.append(np.tile(np.array(values, dtype=np.float32), (SIZE, SIZE, 1)))
 
     if single_part:
@@ -100,6 +102,20 @@ def read_exr(filepath):
         pixels = image_input.read_image(subimage, 0, 0, spec.nchannels, "float")
         for channel, name in enumerate(spec.channelnames):
             result[(view + "/" + name) if view else name] = float(pixels[0, 0, channel])
+        subimage += 1
+    image_input.close()
+    return result
+
+
+def read_exr_formats(filepath):
+    """Map of channel name to its pixel format, like "half" or "float"."""
+    result = {}
+    image_input = oiio.ImageInput.open(filepath)
+    subimage = 0
+    while image_input.seek_subimage(subimage, 0):
+        spec = image_input.spec()
+        for channel, name in enumerate(spec.channelnames):
+            result[name] = str(spec.channelformat(channel))
         subimage += 1
     image_input.close()
     return result
@@ -550,6 +566,18 @@ class ImageSaveTest(MultilayerTest):
         saved = read_exr(saved_filepath)
         for name, value in read_exr(filepath).items():
             self.assertAlmostEqual(saved[name], value, places=5, msg=name)
+
+    def test_save_half_float(self):
+        # Full float color passes are not truncated to half because the default pass is half.
+        filepath = self.filepath("half.exr")
+        write_exr(filepath, TWO_LAYERS, half_passes=("A.Combined",))
+        image = bpy.data.images.load(filepath)
+
+        saved_filepath = self.filepath("half_saved.exr")
+        with bpy.context.temp_override(edit_image=image):
+            bpy.ops.image.save_as(filepath=saved_filepath, relative_path=False)
+
+        self.assertEqual(read_exr_formats(saved_filepath)["B.Combined.R"], "float")
 
     def test_save_render_png(self):
         # The default pass is saved with the view transform.

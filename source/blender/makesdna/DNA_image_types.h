@@ -116,6 +116,13 @@ enum eImage_GenFlag : char {
 };
 ENUM_OPERATORS(eImage_GenFlag)
 
+/** #ImagePass.flag */
+enum eImagePassFlag : int {
+  /** Stored as half float. When loading a file, set if all channels of all views are half. */
+  IMA_PASS_HALF_FLOAT = (1 << 0),
+};
+ENUM_OPERATORS(eImagePassFlag)
+
 /** #Image.alpha_mode */
 enum eImageAlphaMode : char {
   IMA_ALPHA_STRAIGHT = 0,
@@ -262,7 +269,7 @@ struct ImagePass {
   char chan_id[24] = "";
   /** Number of channels. */
   int channels_num = 0;
-  char _pad[4] = {};
+  eImagePassFlag flag = {};
 };
 
 struct ImageLayer {

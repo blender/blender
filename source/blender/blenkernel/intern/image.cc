@@ -884,7 +884,7 @@ static bool image_layers_equal(const ListBaseT<ImageLayer> &a, const ListBaseT<I
     const ImagePass *pass_b = layer_b->passes.first();
     for (; pass_a && pass_b; pass_a = pass_a->next, pass_b = pass_b->next) {
       if (!STREQ(pass_a->name, pass_b->name) || !STREQ(pass_a->chan_id, pass_b->chan_id) ||
-          pass_a->channels_num != pass_b->channels_num)
+          pass_a->channels_num != pass_b->channels_num || pass_a->flag != pass_b->flag)
       {
         return false;
       }
@@ -4710,13 +4710,20 @@ static void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<Ex
       BLI_addtail(&layers, layer);
     }
     const std::string pass_name(info.pass);
-    if (BLI_findstring(&layer->passes, pass_name.c_str(), offsetof(ImagePass, name)) != nullptr) {
+    ImagePass *pass = static_cast<ImagePass *>(
+        BLI_findstring(&layer->passes, pass_name.c_str(), offsetof(ImagePass, name)));
+    if (pass != nullptr) {
+      /* Another view of the same pass, half float only if all views are. */
+      if (!info.half_float) {
+        pass->flag &= ~IMA_PASS_HALF_FLOAT;
+      }
       continue;
     }
-    ImagePass *pass = MEM_new<ImagePass>(__func__);
+    pass = MEM_new<ImagePass>(__func__);
     STRNCPY(pass->name, pass_name.c_str());
     STRNCPY(pass->chan_id, std::string(info.chan_id).c_str());
     pass->channels_num = info.channels;
+    SET_FLAG_FROM_TEST(pass->flag, info.half_float, IMA_PASS_HALF_FLOAT);
     BLI_addtail(&layer->passes, pass);
   }
   image_layers_replace(ima, std::move(layers));

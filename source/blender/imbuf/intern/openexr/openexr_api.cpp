@@ -1409,6 +1409,14 @@ int2 IMB_exr_get_size(ExrReadHandle *handle)
 /* Stamp ppm + display window from the EXR file header onto the ImBuf. */
 static void imb_exr_set_ibuf_display_window(MultiPartInputFile &file, ImBuf *ibuf);
 
+/** Half only if all channels are half. */
+static bool exr_pass_is_half_float(const ExrPass &pass)
+{
+  return std::all_of(pass.chan, pass.chan + pass.totchan, [](const ExrChannel *echan) {
+    return echan->use_half_float;
+  });
+}
+
 Vector<ExrPassInfo> IMB_exr_get_passes(ExrReadHandle *handle)
 {
   imb_exr_multilayer_ensure_channels_parsed(handle);
@@ -1423,6 +1431,7 @@ Vector<ExrPassInfo> IMB_exr_get_passes(ExrReadHandle *handle)
                   .view = pass.view,
                   .chan_id = StringRefNull(pass.chan_id, strnlen(pass.chan_id, EXR_PASS_MAXCHAN)),
                   .channels = pass.totchan,
+                  .half_float = exr_pass_is_half_float(pass),
                   .part = pass.chan[0]->part_number});
     }
   }
@@ -1479,12 +1488,7 @@ void IMB_exr_read_passes(ExrReadHandle *handle,
             break;
           }
 
-          /* Set half only if all channels are half. */
-          const bool half_float = std::all_of(
-              pass.chan, pass.chan + pass.totchan, [](const ExrChannel *echan) {
-                return echan->use_half_float;
-              });
-          if (half_float) {
+          if (exr_pass_is_half_float(pass)) {
             entry.ibuf->foptions.flag |= OPENEXR_HALF;
           }
         }

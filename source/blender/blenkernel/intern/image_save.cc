@@ -48,6 +48,32 @@ namespace blender {
 
 static CLG_LogRef LOG_RENDER = {"render"};
 
+/**
+ * Half float is stored per pass, only save as half if no color pass loses precision.
+ * Data passes are always written as full float, so no need to take those into account.
+ */
+static void image_multilayer_format_verify_depth(const Image *ima, ImageFormatData &im_format)
+{
+  if (im_format.depth != R_IMF_CHAN_DEPTH_16) {
+    return;
+  }
+
+  for (const ImageLayer &layer : BKE_image_layers(ima)) {
+    for (const ImagePass &pass : layer.passes) {
+      if (!IMB_chan_id_is_color(pass.chan_id) || (pass.flag & IMA_PASS_HALF_FLOAT)) {
+        continue;
+      }
+
+      im_format.depth = R_IMF_CHAN_DEPTH_32;
+      /* B44 only supports half float. */
+      if (ELEM(im_format.exr_codec, R_IMF_EXR_CODEC_B44, R_IMF_EXR_CODEC_B44A)) {
+        im_format.exr_codec = R_IMF_EXR_CODEC_ZIP;
+      }
+      return;
+    }
+  }
+}
+
 bool BKE_image_save_options_init(ImageSaveOptions *opts,
                                  Main *bmain,
                                  Scene *scene,
@@ -108,6 +134,7 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
         if (first_view == nullptr || first_view->filepath[0] == '\0') {
           opts->im_format.views_format = R_IMF_VIEWS_MULTIVIEW;
         }
+        image_multilayer_format_verify_depth(ima, opts->im_format);
       }
 
       /* Render output: colorspace from render settings. */
