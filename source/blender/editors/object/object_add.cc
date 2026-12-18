@@ -1572,6 +1572,7 @@ static wmOperatorStatus object_image_add_invoke(bContext *C, wmOperator *op, con
   id_us_min(ob_cursor->data);
   ob_cursor->data = id_cast<ID *>(ima);
   id_us_plus(ob_cursor->data);
+  BKE_image_signal(CTX_data_main(C), ima, ob_cursor->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
   return OPERATOR_FINISHED;
 }
 
