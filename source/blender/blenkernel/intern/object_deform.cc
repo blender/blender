@@ -14,8 +14,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
+#include "BLI_map.hh"
+#include "BLI_string_ref.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
@@ -570,7 +571,6 @@ bool *BKE_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
   bDeformGroup *dg;
   ModifierData *md;
   bool *defgroup_validmap;
-  GHash *gh;
   int i, step1 = 1;
   const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
   VirtualModifierData virtual_modifier_data;
@@ -579,14 +579,15 @@ bool *BKE_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
     return nullptr;
   }
 
-  gh = BLI_ghash_str_new_ex(__func__, defbase_tot);
+  Map<StringRef, bool> defgroup_map;
+  defgroup_map.reserve(defbase_tot);
 
   /* add all names to a hash table */
   for (bDeformGroup &dg : *defbase) {
-    BLI_ghash_insert(gh, dg.name, nullptr);
+    defgroup_map.add_new(dg.name, false);
   }
 
-  BLI_assert(BLI_ghash_len(gh) == defbase_tot);
+  BLI_assert(defgroup_map.size() == defbase_tot);
 
   /* now loop through the armature modifiers and identify deform bones */
   for (md = ob->modifiers.first(); md; md = !md->next && step1 ? (step1 = 0),
@@ -606,14 +607,12 @@ bool *BKE_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
         bArmature *armature = id_cast<bArmature *>(object->data);
         BKE_pose_ensure_bone_indices(*object);
         for (bPoseChannel &chan : pose->chanbase) {
-          void **val_p;
           if (chan.bone_get(*armature)->flag & BONE_NO_DEFORM) {
             continue;
           }
 
-          val_p = BLI_ghash_lookup_p(gh, chan.name);
-          if (val_p) {
-            *val_p = POINTER_FROM_INT(1);
+          if (bool *val = defgroup_map.lookup_ptr(chan.name)) {
+            *val = true;
           }
         }
       }
@@ -624,12 +623,10 @@ bool *BKE_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
 
   /* add all names to a hash table */
   for (dg = defbase->first(), i = 0; dg; dg = dg->next, i++) {
-    defgroup_validmap[i] = (BLI_ghash_lookup(gh, dg->name) != nullptr);
+    defgroup_validmap[i] = defgroup_map.lookup(dg->name);
   }
 
-  BLI_assert(i == BLI_ghash_len(gh));
-
-  BLI_ghash_free(gh, nullptr, nullptr);
+  BLI_assert(i == defgroup_map.size());
 
   return defgroup_validmap;
 }
