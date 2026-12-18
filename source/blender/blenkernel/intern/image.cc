@@ -4675,6 +4675,10 @@ static Vector<StringRefNull> image_exr_view_names(ExrReadHandle *handle)
  */
 static void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<ExrPassInfo> passes)
 {
+  /* Views may have been freed while keeping the layers, for example
+   * when changing the multiview settings. So always restore them. */
+  image_init_multilayer_multiview(ima, image_exr_view_names(handle));
+
   if (image_has_layers(ima)) {
     return;
   }
@@ -4695,8 +4699,6 @@ static void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<Ex
         },
         &modified_ibufs);
   }
-
-  image_init_multilayer_multiview(ima, image_exr_view_names(handle));
 
   /* Build the view-independent layers from the EXR header (file order). */
   ListBaseT<ImageLayer> layers = {nullptr, nullptr};
