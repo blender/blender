@@ -160,6 +160,11 @@ class _defs_view3d_generic:
                 kmi_to_string_or_none(kmi_add),
                 kmi_to_string_or_none(kmi_remove),
             )
+
+        def draw_settings(context, layout, _tool):
+            tool_settings = context.tool_settings
+            layout.prop(tool_settings, "snap_elements_tool")
+
         return dict(
             idname="builtin.measure",
             label="Measure",
@@ -167,6 +172,7 @@ class _defs_view3d_generic:
             icon="ops.view3d.ruler",
             widget="VIEW3D_GGT_ruler",
             keymap="3D View Tool: Measure",
+            draw_settings=draw_settings,
         )
 
 
