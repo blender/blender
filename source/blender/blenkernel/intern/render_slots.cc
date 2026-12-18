@@ -314,10 +314,10 @@ static void cache_write_discard(CacheWritePtr &write)
 
 void BKE_render_slots_exit()
 {
+  cache_write_cancel = true;
   if (cache_write_pool == nullptr) {
     return;
   }
-  cache_write_cancel = true;
   BLI_task_pool_work_and_wait(cache_write_pool);
   BLI_task_pool_free(cache_write_pool);
   cache_write_pool = nullptr;
@@ -729,8 +729,8 @@ void BKE_render_slots_begin_render(Scene *scene)
 /* Write the last renders result asynchronously in the background. */
 static void renderer_cache_write_start(Scene *scene)
 {
-  /* Not while rendering, as the result is incomplete. */
-  if (G.is_rendering) {
+  /* Not while rendering, as the result is incomplete. Not on exit, as it would be discarded. */
+  if (G.is_rendering || cache_write_cancel) {
     return;
   }
 

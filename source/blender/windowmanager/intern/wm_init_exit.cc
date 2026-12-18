@@ -534,6 +534,10 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
     BKE_callback_exec_boolean(CTX_data_main(C), do_user_exit_actions, BKE_CB_EVT_EXIT_PRE);
   }
 
+  /* Before killing jobs, as otherwise a render slot would still cache
+   * an unnecessary frame to disk. */
+  BKE_render_slots_exit();
+
   /* First wrap up running stuff, we assume only the active WM is running. */
   /* Modal handlers are on window level freed, others too? */
   /* NOTE: same code copied in `wm_files.cc`. */
@@ -659,9 +663,6 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   wm_clipboard_free();
 
   bke::subdiv::exit();
-
-  /* Before #BKE_blender_free, as cache writes use color management. */
-  BKE_render_slots_exit();
 
   /* Frees the entire library (#G_MAIN) and space-types. */
   BKE_blender_free();
