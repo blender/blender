@@ -697,17 +697,8 @@ void SourceProcessor::parse_defines(Parser &parser)
 string SourceProcessor::get_create_info_placeholder(const string &name)
 {
   string placeholder;
-  placeholder += "#ifdef CREATE_INFO_RES_PASS_" + name + "\n";
-  placeholder += "CREATE_INFO_RES_PASS_" + name + "\n";
-  placeholder += "#endif\n";
-  placeholder += "#ifdef CREATE_INFO_RES_BATCH_" + name + "\n";
-  placeholder += "CREATE_INFO_RES_BATCH_" + name + "\n";
-  placeholder += "#endif\n";
-  placeholder += "#ifdef CREATE_INFO_RES_GEOMETRY_" + name + "\n";
-  placeholder += "CREATE_INFO_RES_GEOMETRY_" + name + "\n";
-  placeholder += "#endif\n";
-  placeholder += "#ifdef CREATE_INFO_RES_SHARED_VARS_" + name + "\n";
-  placeholder += "CREATE_INFO_RES_SHARED_VARS_" + name + "\n";
+  placeholder += "#ifdef CREATE_INFO_RES_" + name + "\n";
+  placeholder += "CREATE_INFO_RES_" + name + "\n";
   placeholder += "#endif\n";
   return placeholder;
 };

@@ -330,17 +330,8 @@ void func([[resource_table]] Resources &srt)
 )";
     string expect = R"(
 #define access_Resources_use_color_band() use_color_band
-#ifdef CREATE_INFO_RES_PASS_Resources
-CREATE_INFO_RES_PASS_Resources
-#endif
-#ifdef CREATE_INFO_RES_BATCH_Resources
-CREATE_INFO_RES_BATCH_Resources
-#endif
-#ifdef CREATE_INFO_RES_GEOMETRY_Resources
-CREATE_INFO_RES_GEOMETRY_Resources
-#endif
-#ifdef CREATE_INFO_RES_SHARED_VARS_Resources
-CREATE_INFO_RES_SHARED_VARS_Resources
+#ifdef CREATE_INFO_RES_Resources
+CREATE_INFO_RES_Resources
 #endif
 #line 2
 struct Resources {
@@ -728,17 +719,8 @@ static constexpr int ENUM  = 1;
 #define access_Res_i() i
 
 
-#ifdef CREATE_INFO_RES_PASS_Res
-CREATE_INFO_RES_PASS_Res
-#endif
-#ifdef CREATE_INFO_RES_BATCH_Res
-CREATE_INFO_RES_BATCH_Res
-#endif
-#ifdef CREATE_INFO_RES_GEOMETRY_Res
-CREATE_INFO_RES_GEOMETRY_Res
-#endif
-#ifdef CREATE_INFO_RES_SHARED_VARS_Res
-CREATE_INFO_RES_SHARED_VARS_Res
+#ifdef CREATE_INFO_RES_Res
+CREATE_INFO_RES_Res
 #endif
 #line 6
 struct Res {

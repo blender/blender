@@ -327,17 +327,8 @@ void f(const A &srt)
 #define access_A_nor() nor
 
 
-#ifdef CREATE_INFO_RES_PASS_A
-CREATE_INFO_RES_PASS_A
-#endif
-#ifdef CREATE_INFO_RES_BATCH_A
-CREATE_INFO_RES_BATCH_A
-#endif
-#ifdef CREATE_INFO_RES_GEOMETRY_A
-CREATE_INFO_RES_GEOMETRY_A
-#endif
-#ifdef CREATE_INFO_RES_SHARED_VARS_A
-CREATE_INFO_RES_SHARED_VARS_A
+#ifdef CREATE_INFO_RES_A
+CREATE_INFO_RES_A
 #endif
 #line 2
 struct A {                                              int _pad;

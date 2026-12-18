@@ -219,14 +219,8 @@ static std::string process_source(std::string source, gpu::shader::ShaderCreateI
 {
   std::string res_declarations;
   /* Insert resource declaration after types declaration. */
-  res_declarations += "#ifdef CREATE_INFO_RES_PASS_OCIO_Display\n";
-  res_declarations += "CREATE_INFO_RES_PASS_OCIO_Display\n";
-  res_declarations += "#endif\n";
-  res_declarations += "#ifdef CREATE_INFO_RES_BATCH_OCIO_Display\n";
-  res_declarations += "CREATE_INFO_RES_BATCH_OCIO_Display\n";
-  res_declarations += "#endif\n";
-  res_declarations += "#ifdef CREATE_INFO_RES_GEOMETRY_OCIO_Display\n";
-  res_declarations += "CREATE_INFO_RES_GEOMETRY_OCIO_Display\n";
+  res_declarations += "#ifdef CREATE_INFO_RES_OCIO_Display\n";
+  res_declarations += "CREATE_INFO_RES_OCIO_Display\n";
   res_declarations += "#endif\n";
   res_declarations += "\n";
 

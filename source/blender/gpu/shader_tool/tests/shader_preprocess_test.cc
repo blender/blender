@@ -1151,17 +1151,8 @@ struct SRT {
 )";
     string expect = R"(
 #define access_SRT_a() T_ctor_()
-#ifdef CREATE_INFO_RES_PASS_SRT
-CREATE_INFO_RES_PASS_SRT
-#endif
-#ifdef CREATE_INFO_RES_BATCH_SRT
-CREATE_INFO_RES_BATCH_SRT
-#endif
-#ifdef CREATE_INFO_RES_GEOMETRY_SRT
-CREATE_INFO_RES_GEOMETRY_SRT
-#endif
-#ifdef CREATE_INFO_RES_SHARED_VARS_SRT
-CREATE_INFO_RES_SHARED_VARS_SRT
+#ifdef CREATE_INFO_RES_SRT
+CREATE_INFO_RES_SRT
 #endif
 #line 2
 struct SRT {
@@ -1239,17 +1230,8 @@ struct SRT {
 )";
     string expect = R"(
 #define access_SRT_a() T_ctor_()
-#ifdef CREATE_INFO_RES_PASS_SRT
-CREATE_INFO_RES_PASS_SRT
-#endif
-#ifdef CREATE_INFO_RES_BATCH_SRT
-CREATE_INFO_RES_BATCH_SRT
-#endif
-#ifdef CREATE_INFO_RES_GEOMETRY_SRT
-CREATE_INFO_RES_GEOMETRY_SRT
-#endif
-#ifdef CREATE_INFO_RES_SHARED_VARS_SRT
-CREATE_INFO_RES_SHARED_VARS_SRT
+#ifdef CREATE_INFO_RES_SRT
+CREATE_INFO_RES_SRT
 #endif
 #line 2
 struct SRT {
@@ -1339,17 +1321,8 @@ void func([[resource_table]] Resources &srt)
 )";
     string expect = R"(
 #define access_Resources_use_color_band() use_color_band
-#ifdef CREATE_INFO_RES_PASS_Resources
-CREATE_INFO_RES_PASS_Resources
-#endif
-#ifdef CREATE_INFO_RES_BATCH_Resources
-CREATE_INFO_RES_BATCH_Resources
-#endif
-#ifdef CREATE_INFO_RES_GEOMETRY_Resources
-CREATE_INFO_RES_GEOMETRY_Resources
-#endif
-#ifdef CREATE_INFO_RES_SHARED_VARS_Resources
-CREATE_INFO_RES_SHARED_VARS_Resources
+#ifdef CREATE_INFO_RES_Resources
+CREATE_INFO_RES_Resources
 #endif
 #line 2
 struct Resources {

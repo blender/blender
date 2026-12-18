@@ -775,14 +775,8 @@ void ShaderOperation::generate_code(void *thunk,
 
   std::string generated_resource_header = shader_create_info.typedef_source_generated;
   /* Insert resource declaration after types declaration. */
-  generated_resource_header += "#ifdef CREATE_INFO_RES_PASS_compositor_nodetrees\n";
-  generated_resource_header += "CREATE_INFO_RES_PASS_compositor_nodetrees\n";
-  generated_resource_header += "#endif\n";
-  generated_resource_header += "#ifdef CREATE_INFO_RES_BATCH_compositor_nodetrees\n";
-  generated_resource_header += "CREATE_INFO_RES_BATCH_compositor_nodetrees\n";
-  generated_resource_header += "#endif\n";
-  generated_resource_header += "#ifdef CREATE_INFO_RES_GEOMETRY_compositor_nodetrees\n";
-  generated_resource_header += "CREATE_INFO_RES_GEOMETRY_compositor_nodetrees\n";
+  generated_resource_header += "#ifdef CREATE_INFO_RES_compositor_nodetrees\n";
+  generated_resource_header += "CREATE_INFO_RES_compositor_nodetrees\n";
   generated_resource_header += "#endif\n";
   generated_resource_header += "\n";
 
