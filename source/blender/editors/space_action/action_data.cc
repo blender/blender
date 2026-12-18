@@ -261,6 +261,30 @@ static wmOperatorStatus action_new_exec(bContext *C, wmOperator * /*op*/)
   return OPERATOR_FINISHED;
 }
 
+static std::string action_new_get_description(bContext *C,
+                                              wmOperatorType * /*ot*/,
+                                              PointerRNA * /*ptr*/)
+{
+  /* Same logic as #action_new_exec to find the action that gets copied. */
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  ui::context_active_but_prop_get_templateID(C, &ptr, &prop);
+
+  const bAction *oldact = nullptr;
+  if (prop) {
+    oldact = static_cast<const bAction *>(RNA_property_pointer_get(&ptr, prop).data);
+  }
+  else {
+    const AnimData *adt = ED_actedit_animdata_from_context(C, nullptr);
+    oldact = adt ? adt->action : nullptr;
+  }
+
+  if (oldact) {
+    return TIP_("Duplicate the current action");
+  }
+  return "";
+}
+
 void ACTION_OT_new(wmOperatorType *ot)
 {
   /* identifiers */
@@ -270,6 +294,7 @@ void ACTION_OT_new(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = action_new_exec;
+  ot->get_description = action_new_get_description;
   ot->poll = action_new_poll;
 
   /* flags */

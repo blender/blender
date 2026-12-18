@@ -860,6 +860,17 @@ static wmOperatorStatus new_material_exec(bContext *C, wmOperator * /*op*/)
   return OPERATOR_FINISHED;
 }
 
+static std::string new_material_get_description(bContext *C,
+                                                wmOperatorType * /*ot*/,
+                                                PointerRNA * /*ptr*/)
+{
+  /* Same check as #new_material_exec, which copies the material from context. */
+  if (CTX_data_pointer_get_type(C, "material", RNA_Material).data) {
+    return TIP_("Duplicate the current material");
+  }
+  return "";
+}
+
 void MATERIAL_OT_new(wmOperatorType *ot)
 {
   /* identifiers */
@@ -869,6 +880,7 @@ void MATERIAL_OT_new(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = new_material_exec;
+  ot->get_description = new_material_get_description;
   ot->poll = object_materials_supported_poll;
 
   /* flags */
