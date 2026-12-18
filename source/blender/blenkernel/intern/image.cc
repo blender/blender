@@ -904,6 +904,7 @@ static void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers)
 
   /* Set by the caller when read from a file. */
   ima->runtime->layers.filepath.clear();
+  ima->runtime->layers.file_has_no_layers = false;
 
   const ListBaseT<ImageLayer> replaced = ima->layers;
   Vector<ListBaseT<ImageLayer>> &old = ima->runtime->layers.old_layers;
@@ -3513,8 +3514,9 @@ static void image_ensure_layers_from_header(Image *ima, const ImageUser *iuser)
     return;
   }
 
-  /* Loaded buffers would be freed when the file turned into a multi-layer EXR on disk. */
-  if (ima->runtime->cache != nullptr) {
+  /* Loaded buffers would be freed when the file turned into a multi-layer EXR on disk.
+   * Don't read a header without layers again. */
+  if (ima->runtime->cache != nullptr || ima->runtime->layers.file_has_no_layers) {
     return;
   }
 
@@ -4346,9 +4348,14 @@ ImageView *BKE_image_user_view(const Image *ima, const ImageUser *iuser)
 
 std::string BKE_image_user_exr_part_name(Image *ima, const ImageUser *iuser)
 {
-  if (ima->type != IMA_TYPE_MULTILAYER ||
-      !ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED))
-  {
+  if (!ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
+    return "";
+  }
+
+  /* Look up the layer and pass in the file, which may find this is not a multi-layer file.
+   * This only reads the header, no pixels. */
+  BKE_image_ensure_layers(ima, iuser);
+  if (ima->type != IMA_TYPE_MULTILAYER) {
     return "";
   }
 
@@ -4358,9 +4365,6 @@ std::string BKE_image_user_exr_part_name(Image *ima, const ImageUser *iuser)
                                      layer_name + ("." + std::string(pass_name));
   };
 
-  /* Look up the layer and pass in the file, for the same fallback to the first layer and
-   * default pass as other image users when the selected names are not found. */
-  BKE_image_ensure_layers(ima, iuser);
   const ImageLayer *layer = BKE_image_user_layer(ima, iuser);
   const ImagePass *pass = BKE_image_user_pass(ima, iuser);
   if (layer == nullptr || pass == nullptr) {
@@ -5213,6 +5217,7 @@ static ImBuf *load_image_single(Image *ima,
     }
     else if (layers_only) {
       /* Not a multi-layer EXR file, only the header was read. */
+      ima->runtime->layers.file_has_no_layers = true;
       IMB_freeImBuf(ibuf);
       ibuf = nullptr;
       *r_cache_ibuf = false;

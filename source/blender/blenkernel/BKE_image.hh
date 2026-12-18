@@ -79,6 +79,9 @@ struct ImageLayersRuntime {
    * we still need to load passes on demand from this file.
    */
   std::string filepath;
+
+  /** The file header was read and has no layers, don't read it again until reload. */
+  bool file_has_no_layers = false;
 };
 
 struct ImageRuntime {
