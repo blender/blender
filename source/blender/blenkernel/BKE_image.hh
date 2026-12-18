@@ -75,7 +75,7 @@ struct ImageLayersRuntime {
   Vector<ListBaseT<ImageView>> old_views;
 
   /**
-   * #Image.filepath the layers were read from, in case it changed and
+   * Absolute #Image.filepath the layers were read from, in case it changed and
    * we still need to load passes on demand from this file.
    */
   std::string filepath;

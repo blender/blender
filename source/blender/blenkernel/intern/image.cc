@@ -4720,7 +4720,12 @@ static void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<Ex
     BLI_addtail(&layer->passes, pass);
   }
   image_layers_replace(ima, std::move(layers));
-  ima->runtime->layers.filepath = ima->filepath;
+
+  /* Store absolute file path, in case blend file gets saved elsewhere. */
+  char filepath[FILE_MAX];
+  STRNCPY(filepath, ima->filepath);
+  BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
+  ima->runtime->layers.filepath = filepath;
 
   /* Lookups now include the pass, use the default pass like #BKE_image_fill_tile. */
   const ImagePass *default_pass = image_user_find_pass(ima, nullptr);

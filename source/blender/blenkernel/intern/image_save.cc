@@ -237,9 +237,12 @@ void BKE_image_save_options_free(ImageSaveOptions *opts)
   BKE_image_format_free(&opts->im_format);
 }
 
+static bool image_save_multilayer_exr_is_complete(const Image *ima, const ImageSaveOptions *opts);
+
 static void image_save_update_filepath(Image *ima,
                                        const char *filepath,
-                                       const ImageSaveOptions *opts)
+                                       const ImageSaveOptions *opts,
+                                       const bool is_complete)
 {
   if (opts->do_newpath) {
     STRNCPY(ima->filepath, filepath);
@@ -248,6 +251,19 @@ static void image_save_update_filepath(Image *ima,
     if (opts->relative) {
       const char *relbase = ID_BLEND_PATH(opts->bmain, &ima->id);
       BLI_path_rel(ima->filepath, relbase); /* only after saving */
+    }
+  }
+
+  /* The image file now contains all passes, load passes from it from now on. */
+  if (ima->type == IMA_TYPE_MULTILAYER && is_complete &&
+      image_save_multilayer_exr_is_complete(ima, opts))
+  {
+    char image_filepath[FILE_MAX];
+    STRNCPY(image_filepath, ima->filepath);
+    BLI_path_abs(image_filepath, ID_BLEND_PATH(opts->bmain, &ima->id));
+    if (BLI_path_cmp_normalized(image_filepath, filepath) == 0) {
+      std::scoped_lock lock(ima->runtime->cache_mutex);
+      ima->runtime->layers.filepath = image_filepath;
     }
   }
 }
@@ -279,7 +295,7 @@ static void image_save_post(ReportList *reports,
 
   /* The tiled image code-path must call this on its own. */
   if (ima->source != IMA_SRC_TILED) {
-    image_save_update_filepath(ima, filepath, opts);
+    image_save_update_filepath(ima, filepath, opts, true);
   }
 
   if (ibuf) {
@@ -366,13 +382,19 @@ static bool image_save_multilayer_exr(ReportList *reports,
  * \note `ima->filepath` and `ibuf->filepath` will reference the same path
  * (although `ima->filepath` may be blend-file relative).
  * \note for multi-view the first `ibuf` is important to get the settings.
+ * \param r_complete: Optional, set to false if passes were skipped while writing.
  */
 static bool image_save_single(ReportList *reports,
                               Image *ima,
                               ImageUser *iuser,
                               const ImageSaveOptions *opts,
-                              bool *r_colorspace_changed)
+                              bool *r_colorspace_changed,
+                              bool *r_complete)
 {
+  if (r_complete) {
+    *r_complete = true;
+  }
+
   /* Render layer to write for single layer EXR, or null for compositor or sequencer output.
    * Before #BKE_image_acquire_ibuf since #BKE_image_user_layer locks the render result too. */
   const ImageLayer *exr_layer = (iuser && BKE_image_user_render_stage(ima, iuser) ==
@@ -401,6 +423,9 @@ static bool image_save_single(ReportList *reports,
      * \a ibuf may be null here. Passes are acquired individually for writing. */
     bool is_complete = false;
     ok = image_save_multilayer_exr(reports, ima, iuser, opts, save_copy, is_complete);
+    if (r_complete) {
+      *r_complete = is_complete;
+    }
     if (ok) {
       /* Only a file with the whole image replaces the image file. */
       image_save_post(reports,
@@ -727,20 +752,23 @@ bool BKE_image_save(
   /* Save images */
   bool ok = false;
   if (ima->source != IMA_SRC_TILED) {
-    ok = image_save_single(reports, ima, iuser, opts, &colorspace_changed);
+    ok = image_save_single(reports, ima, iuser, opts, &colorspace_changed, nullptr);
   }
   else {
     /* Save all the tiles. */
+    bool is_complete = true;
     for (ImageTile &tile : ima->tiles) {
       ImageSaveOptions tile_opts = *opts;
       BKE_image_set_filepath_from_tile_number(
           tile_opts.filepath, udim_pattern, tile_format, tile.tile_number);
 
       iuser->tile = tile.tile_number;
-      ok = image_save_single(reports, ima, iuser, &tile_opts, &colorspace_changed);
+      bool tile_complete;
+      ok = image_save_single(reports, ima, iuser, &tile_opts, &colorspace_changed, &tile_complete);
       if (!ok) {
         break;
       }
+      is_complete &= tile_complete;
     }
 
     /* Set the image path and clear the per-tile generated flag only if all tiles were ok. */
@@ -748,7 +776,7 @@ bool BKE_image_save(
       for (ImageTile &tile : ima->tiles) {
         tile.gen_flag &= ~IMA_GEN_TILE;
       }
-      image_save_update_filepath(ima, opts->filepath, opts);
+      image_save_update_filepath(ima, opts->filepath, opts, is_complete);
     }
     MEM_delete(udim_pattern);
   }
