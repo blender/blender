@@ -1917,7 +1917,7 @@ Keep at '0' to automatically compute optimal values for each build."
     #       allows for a more optimal usage of available RAM & CPU resources.
     set(_compile_mem 500)
     if(WITH_COMPILER_ASAN)
-     if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.2.0")
+      if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.2.0")
         set(_compile_mem 1000)
       else()
         set(_compile_mem 4000)
