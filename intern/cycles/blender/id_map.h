@@ -184,6 +184,16 @@ template<typename K, typename T, typename Flags = uint> class id_map {
     flags[data] |= (1 << val);
   }
 
+  void set_flag(T *data, Flags val, const bool value)
+  {
+    if (value) {
+      set_flag(data, val);
+    }
+    else {
+      clear_flag(data, val);
+    }
+  }
+
   void clear_flag(T *data, Flags val)
   {
     typename map<T *, uint>::iterator it = flags.find(data);

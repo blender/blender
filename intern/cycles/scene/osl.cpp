@@ -395,6 +395,8 @@ void OSLManager::device_free(Device *device, DeviceScene * /*dscene*/, Scene *sc
 
 void OSLManager::shading_system_init(const string &colorspace_interop_id)
 {
+  const std::scoped_lock manager_lock(mutex_);
+
   /* No need to do anything if we already have shading systems. */
   if (!ss_map.empty()) {
     return;
@@ -512,6 +514,8 @@ void OSLManager::shading_system_init(const string &colorspace_interop_id)
 
 void OSLManager::shading_system_free()
 {
+  const std::scoped_lock manager_lock(mutex_);
+
   ss_map.clear();
 
   /* if ss_shared is the only reference to the underlying shading system,
@@ -572,18 +576,23 @@ static string shader_filepath_hash(const string &filepath, const uint64_t modifi
 
 const char *OSLManager::shader_test_loaded(const string &hash)
 {
+  const std::scoped_lock lock(mutex_);
   const map<string, OSLShaderInfo>::iterator it = loaded_shaders.find(hash);
   return (it == loaded_shaders.end()) ? nullptr : it->first.c_str();
 }
 
 OSLShaderInfo *OSLManager::shader_loaded_info(const string &hash)
 {
+  const std::scoped_lock lock(mutex_);
   const map<string, OSLShaderInfo>::iterator it = loaded_shaders.find(hash);
   return (it == loaded_shaders.end()) ? nullptr : &it->second;
 }
 
 const char *OSLManager::shader_load_filepath(string filepath)
 {
+  /* Hold the lock while compiling, so the same file is not compiled multiple times. */
+  const std::scoped_lock lock(mutex_);
+
   const size_t len = filepath.size();
   const string extension = filepath.substr(len - 4);
   uint64_t modified_time = path_modified_time(filepath);
@@ -650,6 +659,13 @@ const char *OSLManager::shader_load_filepath(string filepath)
 
 const char *OSLManager::shader_load_bytecode(const string &hash, const string &bytecode)
 {
+  const std::scoped_lock lock(mutex_);
+
+  /* Another thread may have loaded it already. Don't replace its info, which may be in use. */
+  if (const char *loaded_hash = shader_test_loaded(hash)) {
+    return loaded_hash;
+  }
+
   foreach_shading_system(
       [hash, bytecode](OSL::ShadingSystem *ss) { ss->LoadMemoryCompiledShader(hash, bytecode); });
 

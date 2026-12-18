@@ -153,9 +153,7 @@ class BlenderSync {
   void sync_nodes(Shader *shader, blender::bNodeTree &b_ntree);
 
   bool scene_attr_needs_recalc(Shader *shader, blender::Depsgraph &b_depsgraph);
-  void resolve_view_layer_attributes(Shader *shader,
-                                     ShaderGraph *graph,
-                                     blender::Depsgraph &b_depsgraph);
+  bool resolve_view_layer_attributes(ShaderGraph *graph, blender::Depsgraph &b_depsgraph);
 
   /* Object */
   Object *sync_object(blender::ViewLayer &b_view_layer,
