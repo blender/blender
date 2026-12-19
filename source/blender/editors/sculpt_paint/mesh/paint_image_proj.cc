@@ -5446,7 +5446,7 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
   LinkNode *node;
   ProjPixel *projPixel;
   Brush *brush = ps->brush;
-  const MTex *mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture3D);
+  const MTex &mtex = BKE_brush_mask_texture_get(*brush, PaintMode::Texture3D);
 
   int last_index = -1;
   ProjPaintImage *last_projIma = nullptr;
@@ -5686,10 +5686,10 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Mask texture. */
             if (ps->is_maskbrush) {
-              BLI_assert(mtex->tex);
+              BLI_assert(mtex.tex);
               float texmask = BKE_brush_sample_masktex(*ps->paint,
                                                        *ps->brush,
-                                                       *mtex,
+                                                       mtex,
                                                        projPixel->projCoSS,
                                                        ps->pressure,
                                                        thread_index,
@@ -5700,13 +5700,13 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Color texture (alpha used as mask). */
             if (ps->is_texbrush) {
-              const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture3D);
+              const MTex &mtex = BKE_brush_color_texture_get(*brush, PaintMode::Texture3D);
               float3 samplecos;
               float4 texrgba;
 
               /* taking 3d copy to account for 3D mapping too.
                * It gets concatenated during sampling */
-              if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
+              if (mtex.brush_map_mode == MTEX_MAP_MODE_3D) {
                 copy_v3_v3(samplecos, projPixel->worldCoSS);
               }
               else {
@@ -5716,9 +5716,9 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
               /* NOTE: for clone and smear,
                * we only use the alpha, could be a special function */
-              BLI_assert(mtex->tex);
+              BLI_assert(mtex.tex);
               BKE_brush_sample_tex_3d(
-                  *ps->paint, *brush, *mtex, samplecos, thread_index, pool, texrgba);
+                  *ps->paint, *brush, mtex, samplecos, thread_index, pool, texrgba);
 
               copy_v3_v3(texrgb, texrgba);
               custom_mask *= texrgba[3];

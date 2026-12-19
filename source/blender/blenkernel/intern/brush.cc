@@ -1003,20 +1003,20 @@ void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset)
   BKE_brush_tag_unsaved_changes(b);
 }
 
-const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint_mode)
+const MTex &BKE_brush_mask_texture_get(const Brush &brush, const PaintMode paint_mode)
 {
   if (ELEM(paint_mode, PaintMode::Sculpt)) {
-    return &brush->mtex;
+    return brush.mtex;
   }
-  return &brush->mask_mtex;
+  return brush.mask_mtex;
 }
 
-const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode paint_mode)
+const MTex &BKE_brush_color_texture_get(const Brush &brush, const PaintMode paint_mode)
 {
   if (ELEM(paint_mode, PaintMode::Sculpt)) {
-    return &brush->mask_mtex;
+    return brush.mask_mtex;
   }
-  return &brush->mtex;
+  return brush.mtex;
 }
 
 struct TextureSampleResult {

@@ -968,7 +968,7 @@ static bool brush_uses_topology_rake(const SculptSession &ss, const Brush &brush
  */
 static int sculpt_brush_needs_normal(const SculptSession &ss, const Brush &brush)
 {
-  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
+  const MTex &mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
   return ((bke::brush::supports_normal_weight(brush) &&
            (bke::brush::normal_weight_get(brush, ss.cache->toggle_settings.invert) > 0.0f)) ||
           ELEM(brush.sculpt_brush_type,
@@ -987,7 +987,7 @@ static int sculpt_brush_needs_normal(const SculptSession &ss, const Brush &brush
                SCULPT_BRUSH_TYPE_THUMB) ||
           (brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_SCENE_PROJECT &&
            brush.project_ray_direction_type == BRUSH_PROJECT_RAY_DIRECTION_PLANE_NORMAL) ||
-          (mask_tex->tex && mask_tex->brush_map_mode == MTEX_MAP_MODE_AREA)) ||
+          (mask_tex.tex && mask_tex.brush_map_mode == MTEX_MAP_MODE_AREA)) ||
          brush_uses_topology_rake(ss, brush) || BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt);
 }
 
@@ -2261,7 +2261,7 @@ void apply_brush_texture(const PaintMode paint_mode,
 {
   apply_brush_texture(ss,
                       brush,
-                      *BKE_brush_mask_texture_get(&brush, paint_mode),
+                      BKE_brush_mask_texture_get(brush, paint_mode),
                       brush_point,
                       thread_id,
                       r_value,
@@ -3630,9 +3630,9 @@ static void sculpt_fix_noise_tear(const Sculpt &sd, Object &ob)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
+  const MTex &mtex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
 
-  if (ss.multires_modifier && mtex->tex && mtex->tex->type == TEX_NOISE) {
+  if (ss.multires_modifier && mtex.tex && mtex.tex->type == TEX_NOISE) {
     multires_stitch_grids(&ob);
   }
 }
@@ -4759,12 +4759,12 @@ std::optional<float3> SculptPaintStroke::get_location(const float2 mouse, bool f
 static void brush_init_tex(const Sculpt &sd, SculptSession &ss)
 {
   const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+  const MTex &mask_tex = BKE_brush_mask_texture_get(*brush, PaintMode::Sculpt);
 
   /* Init mtex nodes. */
-  if (mask_tex->tex && mask_tex->tex->nodetree) {
+  if (mask_tex.tex && mask_tex.tex->nodetree) {
     /* Has internal flag to detect it only does it once. */
-    ntreeTexBeginExecTree(mask_tex->tex->nodetree);
+    ntreeTexBeginExecTree(mask_tex.tex->nodetree);
   }
 
   if (ss.tex_pool == nullptr) {
@@ -5545,10 +5545,10 @@ void SculptPaintStroke::update_step(wmOperator * /*op*/, const StrokeStep &strok
 static void brush_exit_tex(Sculpt &sd)
 {
   Brush *brush = BKE_paint_brush(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+  const MTex &mask_tex = BKE_brush_mask_texture_get(*brush, PaintMode::Sculpt);
 
-  if (mask_tex->tex && mask_tex->tex->nodetree) {
-    ntreeTexEndExecTree(mask_tex->tex->nodetree->runtime->execdata);
+  if (mask_tex.tex && mask_tex.tex->nodetree) {
+    ntreeTexEndExecTree(mask_tex.tex->nodetree->runtime->execdata);
   }
 }
 
@@ -7502,8 +7502,8 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(verts.size() == factors.size());
 
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, paint_mode);
-  if (!mtex->tex) {
+  const MTex &mtex = BKE_brush_mask_texture_get(brush, paint_mode);
+  if (!mtex.tex) {
     return;
   }
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
@@ -7531,8 +7531,8 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == factors.size());
 
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, paint_mode);
-  if (!mtex->tex) {
+  const MTex &mtex = BKE_brush_mask_texture_get(brush, paint_mode);
+  if (!mtex.tex) {
     return;
   }
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
@@ -7562,8 +7562,8 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   BLI_assert(positions.size() == factors.size());
   BLI_assert(positions.size() == texture_alpha_values.size());
 
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, paint_mode);
-  if (!mtex->tex) {
+  const MTex &mtex = BKE_brush_mask_texture_get(brush, paint_mode);
+  if (!mtex.tex) {
     texture_alpha_values.fill(1.0f);
     return;
   }

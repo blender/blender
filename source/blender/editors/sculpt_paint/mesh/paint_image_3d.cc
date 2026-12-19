@@ -1158,8 +1158,8 @@ static void foreach_run(const PaintStepContext &ctx,
   const StrokeCache &cache = ctx.cache;
   const ImageData *mask_data = ctx.mask_data;
   const bool is_mask_inverted = ctx.is_mask_inverted;
-  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Texture3D);
-  const bool use_mask_texture = mask_tex->tex != nullptr;
+  const MTex &mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Texture3D);
+  const bool use_mask_texture = mask_tex.tex != nullptr;
 
   const eBrushFalloffShape falloff_shape = eBrushFalloffShape(brush.falloff_shape);
   const BrushBounds brush_bounds(
@@ -2516,8 +2516,8 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
 {
   const float4 brush_color = brush_paint_color_get(
       paint_settings.paint, brush, *ob.runtime->sculpt_session->cache);
-  const MTex *color_mtex = BKE_brush_color_texture_get(&brush, PaintMode::Texture3D);
-  if (color_mtex && color_mtex->tex) {
+  const MTex &color_mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture3D);
+  if (color_mtex.tex) {
     paint_source_texture_color(depsgraph,
                                paint_settings,
                                brush,
@@ -2525,7 +2525,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                                image_data,
                                mask_data,
                                brush_color,
-                               *color_mtex,
+                               color_mtex,
                                limit_stroke_opacity,
                                node_mask);
   }

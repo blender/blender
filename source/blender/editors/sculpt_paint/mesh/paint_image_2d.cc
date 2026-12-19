@@ -236,8 +236,8 @@ static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter,
                                            const float pressure)
 {
   Brush *brush = painter->brush;
-  const MTex *mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
-  BLI_assert(mtex->tex);
+  const MTex &mtex = BKE_brush_mask_texture_get(*brush, PaintMode::Texture2D);
+  BLI_assert(mtex.tex);
   rctf mask_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
 
@@ -252,8 +252,7 @@ static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter,
     for (x = 0; x < size; x++, m++) {
       float res;
       brush_imbuf_tex_co(&mask_mapping, x, y, texco);
-      res = BKE_brush_sample_masktex(
-          *painter->paint, *brush, *mtex, texco, pressure, thread, pool);
+      res = BKE_brush_sample_masktex(*painter->paint, *brush, mtex, texco, pressure, thread, pool);
       *m = ushort(65535.0f * res);
     }
   }
@@ -275,8 +274,8 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
                                             const float pressure)
 {
   Brush *brush = painter->brush;
-  const MTex *mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
-  BLI_assert(mtex->tex);
+  const MTex &mtex = BKE_brush_mask_texture_get(*brush, PaintMode::Texture2D);
+  BLI_assert(mtex.tex);
   BrushPainterCache *cache = &tile->cache;
   rctf tex_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
@@ -301,9 +300,8 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
 
       if (!use_texture_old) {
         brush_imbuf_tex_co(&tex_mapping, x, y, texco);
-        res = ushort(65535.0f *
-                     BKE_brush_sample_masktex(
-                         *painter->paint, *brush, *mtex, texco, pressure, thread, pool));
+        res = ushort(65535.0f * BKE_brush_sample_masktex(
+                                    *painter->paint, *brush, mtex, texco, pressure, thread, pool));
       }
 
       /* read from old texture buffer */
