@@ -1123,45 +1123,33 @@ static std::optional<TextureSampleResult> brush_sample_tex(const Paint *paint,
   return TextureSampleResult{intensity, rgba};
 }
 
-float BKE_brush_sample_tex_3d(const Paint *paint,
-                              const Brush *br,
-                              const MTex *mtex,
+float BKE_brush_sample_tex_3d(const Paint &paint,
+                              const Brush &br,
+                              const MTex &mtex,
                               const float3 &point,
                               const int thread,
                               ImagePool *pool,
                               float4 &r_rgba)
 {
-  const bke::PaintRuntime *paint_runtime = paint->runtime;
-  float intensity = 1.0f;
+  BLI_assert(mtex.tex);
+  const bke::PaintRuntime *paint_runtime = paint.runtime;
 
-  std::optional<TextureSampleResult> result;
-  if (mtex == nullptr || mtex->tex == nullptr) {
-    intensity = 1.0f;
-  }
-  else {
-    result = brush_sample_tex(paint,
-                              br,
-                              *mtex,
-                              point,
-                              br->stencil_pos,
-                              br->stencil_dimension,
-                              paint_runtime->tex_mouse,
-                              thread,
-                              pool);
-    if (!result) {
-      r_rgba = float4(0.0f);
-      return 0.0f;
-    }
-    intensity = result->intensity;
-  }
-
-  intensity += br->texture_sample_bias;
-
+  std::optional<TextureSampleResult> result = brush_sample_tex(&paint,
+                                                               &br,
+                                                               mtex,
+                                                               point,
+                                                               br.stencil_pos,
+                                                               br.stencil_dimension,
+                                                               paint_runtime->tex_mouse,
+                                                               thread,
+                                                               pool);
   if (!result) {
-    r_rgba = float4(intensity, intensity, intensity, 1.0f);
+    r_rgba = float4(0.0f);
+    return 0.0f;
   }
+  const float intensity = result->intensity + br.texture_sample_bias;
   /* For consistency, sampling always returns color in linear space */
-  else if (paint_runtime->do_linear_conversion) {
+  if (paint_runtime->do_linear_conversion) {
     r_rgba = result->rgba;
     IMB_colormanagement_colorspace_to_scene_linear_v3(r_rgba, paint_runtime->colorspace);
   }
@@ -1169,27 +1157,25 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
   return intensity;
 }
 
-float BKE_brush_sample_masktex(const Paint *paint,
-                               Brush *br,
-                               const MTex *mtex,
+float BKE_brush_sample_masktex(const Paint &paint,
+                               const Brush &br,
+                               const MTex &mtex,
                                const float2 &point,
                                const float pressure,
                                const int thread,
                                ImagePool *pool)
 {
-  if (!mtex || !mtex->tex) {
-    return 1.0f;
-  }
+  BLI_assert(mtex.tex);
 
-  const bke::PaintRuntime *paint_runtime = paint->runtime;
+  const bke::PaintRuntime *paint_runtime = paint.runtime;
   /* TODO: This method needs to take in a `float3` rather than a `float2` to support 3D mapping */
-  BLI_assert(mtex->brush_map_mode != MTEX_MAP_MODE_3D);
-  std::optional<TextureSampleResult> result = brush_sample_tex(paint,
-                                                               br,
-                                                               *mtex,
+  BLI_assert(mtex.brush_map_mode != MTEX_MAP_MODE_3D);
+  std::optional<TextureSampleResult> result = brush_sample_tex(&paint,
+                                                               &br,
+                                                               mtex,
                                                                float3(point.x, point.y, 0.0f),
-                                                               br->mask_stencil_pos,
-                                                               br->mask_stencil_dimension,
+                                                               br.mask_stencil_pos,
+                                                               br.mask_stencil_dimension,
                                                                paint_runtime->mask_tex_mouse,
                                                                thread,
                                                                pool);
@@ -1201,7 +1187,7 @@ float BKE_brush_sample_masktex(const Paint *paint,
   float intensity = result->intensity;
   CLAMP(intensity, 0.0f, 1.0f);
 
-  switch (br->mask_pressure) {
+  switch (br.mask_pressure) {
     case BRUSH_MASK_PRESSURE_CUTOFF:
       intensity = ((1.0f - intensity) < pressure) ? 1.0f : 0.0f;
       break;

@@ -138,16 +138,16 @@ float BKE_brush_curve_strength(const Brush *br, float p, float len);
  *
  * RGBA outputs straight alpha.
  */
-float BKE_brush_sample_tex_3d(const Paint *paint,
-                              const Brush *br,
-                              const MTex *mtex,
+float BKE_brush_sample_tex_3d(const Paint &paint,
+                              const Brush &br,
+                              const MTex &mtex,
                               const float3 &point,
                               int thread,
                               ImagePool *pool,
                               float4 &r_rgba);
-float BKE_brush_sample_masktex(const Paint *paint,
-                               Brush *br,
-                               const MTex *mtex,
+float BKE_brush_sample_masktex(const Paint &paint,
+                               const Brush &br,
+                               const MTex &mtex,
                                const float2 &point,
                                float pressure,
                                int thread,

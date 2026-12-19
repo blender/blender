@@ -5686,9 +5686,10 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Mask texture. */
             if (ps->is_maskbrush) {
-              float texmask = BKE_brush_sample_masktex(ps->paint,
-                                                       ps->brush,
-                                                       mtex,
+              BLI_assert(mtex->tex);
+              float texmask = BKE_brush_sample_masktex(*ps->paint,
+                                                       *ps->brush,
+                                                       *mtex,
                                                        projPixel->projCoSS,
                                                        ps->pressure,
                                                        thread_index,
@@ -5715,8 +5716,9 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
               /* NOTE: for clone and smear,
                * we only use the alpha, could be a special function */
+              BLI_assert(mtex->tex);
               BKE_brush_sample_tex_3d(
-                  ps->paint, brush, mtex, samplecos, thread_index, pool, texrgba);
+                  *ps->paint, *brush, *mtex, samplecos, thread_index, pool, texrgba);
 
               copy_v3_v3(texrgb, texrgba);
               custom_mask *= texrgba[3];
