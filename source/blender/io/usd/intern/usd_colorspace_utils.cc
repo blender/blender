@@ -97,8 +97,11 @@ static pxr::TfToken get_source_color_space(const pxr::UsdShadeShader &usd_shader
     return pxr::TfToken();
   }
 
+  const pxr::UsdShadeAttributeVector attrs = color_space_input.GetValueProducingAttributes();
   pxr::VtValue color_space_val;
-  if (color_space_input.Get(&color_space_val) && color_space_val.IsHolding<pxr::TfToken>()) {
+  if (!attrs.empty() && attrs[0].Get(&color_space_val) &&
+      color_space_val.IsHolding<pxr::TfToken>())
+  {
     return color_space_val.UncheckedGet<pxr::TfToken>();
   }
 
@@ -106,7 +109,7 @@ static pxr::TfToken get_source_color_space(const pxr::UsdShadeShader &usd_shader
 }
 
 void colorspace_to_image_texture(const pxr::UsdShadeShader &usd_shader,
-                                 const pxr::UsdShadeInput &file_input,
+                                 const pxr::UsdAttribute &file_attr,
                                  const bool is_data,
                                  Image *image)
 {
@@ -117,7 +120,7 @@ void colorspace_to_image_texture(const pxr::UsdShadeShader &usd_shader,
   pxr::TfToken color_space = get_source_color_space(usd_shader);
 
   if (color_space.IsEmpty()) {
-    color_space = file_input.GetAttr().GetColorSpace();
+    color_space = file_attr.GetColorSpace();
   }
 
   if (color_space.IsEmpty()) {

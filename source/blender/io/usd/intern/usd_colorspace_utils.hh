@@ -38,7 +38,7 @@ void colorspace_from_image_texture(const Image *image, pxr::UsdShadeShader &shad
 
 /** Set the Blender image colorspace from an imported USD texture shader. */
 void colorspace_to_image_texture(const pxr::UsdShadeShader &usd_shader,
-                                 const pxr::UsdShadeInput &file_input,
+                                 const pxr::UsdAttribute &file_attr,
                                  bool is_data,
                                  Image *image);
 

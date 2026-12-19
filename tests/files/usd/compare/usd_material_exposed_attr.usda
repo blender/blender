@@ -38,8 +38,10 @@ def Xform "root"
         {
             color3f inputs:MAT_diffuseColor = (0, 1, 0)
             float inputs:MAT_roughness = 0.222
+            float inputs:MAT_opacity = 0.75
             asset inputs:MAT_file = @./../textures/test_single.png@
             string inputs:MAT_uvmap = "st"
+            token inputs:MAT_colorSpace = "sRGB"
 
             token outputs:surface.connect = </root/_materials/Material/TestNodeGraph.outputs:surface>
 
@@ -47,8 +49,10 @@ def Xform "root"
             {
                 color3f inputs:NG_diffuseColor.connect = </root/_materials/Material.inputs:MAT_diffuseColor>
                 float inputs:NG_mat_roughness.connect = </root/_materials/Material.inputs:MAT_roughness>
+                float inputs:NG_opacity.connect = </root/_materials/Material.inputs:MAT_opacity>
                 asset inputs:NG_file.connect = </root/_materials/Material.inputs:MAT_file>
                 string inputs:NG_uvmap.connect = </root/_materials/Material.inputs:MAT_uvmap>
+                token inputs:NG_colorSpace.connect = </root/_materials/Material.inputs:MAT_colorSpace>
 
                 token outputs:surface.connect = </root/_materials/Material/TestNodeGraph/Principled_BSDF.outputs:surface>
 
@@ -65,6 +69,7 @@ def Xform "root"
                     float inputs:metallic = 0.666
                     float inputs:metallic.connect = </root/_materials/Material/TestNodeGraph/Image_Texture.outputs:r>
                     float inputs:opacity = 1
+                    float inputs:opacity.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_opacity>
 
                     float inputs:roughness = 0.666
                     float inputs:roughness.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_mat_roughness>
@@ -78,7 +83,8 @@ def Xform "root"
                     uniform token info:id = "UsdUVTexture"
                     asset inputs:file = @./textures/wrong.png@
                     asset inputs:file.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_file>
-                    token inputs:sourceColorSpace = "sRGB"
+                    token inputs:sourceColorSpace = "raw"
+                    token inputs:sourceColorSpace.connect = </root/_materials/Material/TestNodeGraph.inputs:NG_colorSpace>
                     float2 inputs:st.connect = </root/_materials/Material/TestNodeGraph/uvmap.outputs:result>
                     token inputs:wrapS = "repeat"
                     token inputs:wrapT = "repeat"

@@ -197,14 +197,23 @@ static void add_udim_tiles(Image *image, const Vector<int> &indices)
 
 /* Resolves the given input's value, following any connections (including NodeGraph
  * interface-attribute passthroughs) recursively to find the value-producing attribute. */
-static bool resolve_input_value(const pxr::UsdShadeInput &input, pxr::VtValue *val)
+static bool resolve_input_value(const pxr::UsdShadeInput &input,
+                                pxr::VtValue *val,
+                                pxr::UsdAttribute *r_attr = nullptr)
 {
   if (!input) {
     return false;
   }
 
   const pxr::UsdShadeAttributeVector attrs = input.GetValueProducingAttributes();
-  return !attrs.empty() && attrs[0].Get(val);
+  if (attrs.empty() || !attrs[0].Get(val)) {
+    return false;
+  }
+
+  if (r_attr) {
+    *r_attr = attrs[0];
+  }
+  return true;
 }
 
 /* Returns true if the given shader may have opacity < 1.0, based
@@ -215,23 +224,25 @@ static bool needs_blend(const pxr::UsdShadeShader &usd_shader)
     return false;
   }
 
-  bool needs_blend = false;
+  const pxr::UsdShadeInput opacity_input = usd_shader.GetInput(usdtokens::opacity);
+  if (!opacity_input) {
+    return false;
+  }
 
-  if (pxr::UsdShadeInput opacity_input = usd_shader.GetInput(usdtokens::opacity)) {
-
-    if (opacity_input.HasConnectedSource()) {
-      needs_blend = true;
+  /* Check if there's an opacity value that would indicate that blending is required. */
+  for (const pxr::UsdAttribute &attr : opacity_input.GetValueProducingAttributes()) {
+    /* If it's connected to a shader output then assume opacity is most likely < 1.0. */
+    if (pxr::UsdShadeUtils::GetType(attr.GetName()) == pxr::UsdShadeAttributeType::Output) {
+      return true;
     }
-    else {
-      pxr::VtValue val;
-      if (opacity_input.GetAttr().HasAuthoredValue() && opacity_input.GetAttr().Get(&val)) {
-        float opacity = val.Get<float>();
-        needs_blend = opacity < 1.0f;
-      }
+
+    pxr::VtValue val;
+    if (attr.Get(&val) && val.IsHolding<float>() && val.UncheckedGet<float>() < 1.0f) {
+      return true;
     }
   }
 
-  return needs_blend;
+  return false;
 }
 
 /* Returns the given shader's opacityThreshold input value, if this input has an
@@ -245,17 +256,10 @@ static float get_opacity_threshold(const pxr::UsdShadeShader &usd_shader,
 
   pxr::UsdShadeInput opacity_threshold_input = usd_shader.GetInput(usdtokens::opacityThreshold);
 
-  if (!opacity_threshold_input) {
-    return default_value;
-  }
-
   pxr::VtValue val;
-  if (opacity_threshold_input.GetAttr().HasAuthoredValue() &&
-      opacity_threshold_input.GetAttr().Get(&val))
-  {
-    return val.Get<float>();
+  if (resolve_input_value(opacity_threshold_input, &val) && val.IsHolding<float>()) {
+    return val.UncheckedGet<float>();
   }
-
   return default_value;
 }
 
@@ -265,10 +269,6 @@ static int get_image_extension(const pxr::UsdShadeShader &usd_shader, const int 
 
   if (!wrap_input) {
     wrap_input = usd_shader.GetInput(usdtokens::wrapT);
-  }
-
-  if (!wrap_input) {
-    return default_value;
   }
 
   pxr::VtValue val;
@@ -328,18 +328,16 @@ static void set_viewport_material_props(Material *mtl, const pxr::UsdShadeShader
   }
 
   if (pxr::UsdShadeInput diffuse_color_input = usd_preview.GetInput(usdtokens::diffuseColor)) {
-    const pxr::UsdShadeAttributeVector attrs = diffuse_color_input.GetValueProducingAttributes();
-    if (!attrs.empty()) {
-      pxr::VtValue val;
-      if (attrs[0].Get(&val) && val.IsHolding<pxr::GfVec3f>()) {
-        pxr::GfVec3f color = val.UncheckedGet<pxr::GfVec3f>();
-        io::usd::colorspace_attr_to_scene_linear(attrs[0], color);
-        /* Note: The material is expected to be rendered by the Workbench render engine (Viewport
-         * Display), so no need to define a material node tree. */
-        mtl->r = color[0];
-        mtl->g = color[1];
-        mtl->b = color[2];
-      }
+    pxr::VtValue val;
+    pxr::UsdAttribute attr;
+    if (resolve_input_value(diffuse_color_input, &val, &attr) && val.IsHolding<pxr::GfVec3f>()) {
+      pxr::GfVec3f color = val.UncheckedGet<pxr::GfVec3f>();
+      io::usd::colorspace_attr_to_scene_linear(attr, color);
+      /* Note: The material is expected to be rendered by the Workbench render engine (Viewport
+       * Display), so no need to define a material node tree. */
+      mtl->r = color[0];
+      mtl->g = color[1];
+      mtl->b = color[2];
     }
   }
 
@@ -678,8 +676,8 @@ bool USDMaterialReader::set_node_input(const pxr::UsdShadeInput &usd_input,
   }
 
   pxr::VtValue val;
-  const pxr::UsdShadeAttributeVector attrs = usd_input.GetValueProducingAttributes();
-  if (attrs.empty() || !attrs[0].Get(&val)) {
+  pxr::UsdAttribute attr;
+  if (!resolve_input_value(usd_input, &val, &attr)) {
     CLOG_ERROR(&LOG,
                "Couldn't get value for usd shader input %s",
                usd_input.GetPrim().GetPath().GetAsString().c_str());
@@ -706,7 +704,7 @@ bool USDMaterialReader::set_node_input(const pxr::UsdShadeInput &usd_input,
     case SOCK_RGBA:
       if (val.IsHolding<pxr::GfVec3f>()) {
         pxr::GfVec3f v3f = val.UncheckedGet<pxr::GfVec3f>();
-        colorspace_attr_to_scene_linear(attrs[0], v3f);
+        colorspace_attr_to_scene_linear(attr, v3f);
         copy_v3_v3(sock->default_value_typed<bNodeSocketValueRGBA>()->value, v3f.data());
         return true;
       }
@@ -1286,8 +1284,9 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
     return;
   }
 
+  pxr::UsdAttribute file_attr;
   pxr::VtValue file_val;
-  if (!resolve_input_value(file_input, &file_val)) {
+  if (!resolve_input_value(file_input, &file_val, &file_attr)) {
     CLOG_WARN(&LOG,
               "Couldn't get value for file input %s (%s)",
               file_input.GetPrim().GetPath().GetText(),
@@ -1311,7 +1310,7 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
 
     if (!file_path.empty() && is_udim_path(file_path)) {
       /* Texture paths are frequently relative to the USD, so get the absolute path. */
-      if (pxr::SdfLayerHandle layer_handle = get_layer_handle(file_input.GetAttr())) {
+      if (pxr::SdfLayerHandle layer_handle = get_layer_handle(file_attr)) {
         /* Look for the tiles through the resolver first: a path without a leading `./` is only
          * anchored to the layer if the file exists, which is never the case with the token. */
         const std::string udim_path = pxr::UsdShadeUdimUtils::ResolveUdimPath(file_path,
@@ -1381,7 +1380,7 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
                    &static_cast<NodeTexImage *>(tex_image->storage)->iuser,
                    IMA_SIGNAL_USER_NEW_IMAGE);
 
-  colorspace_to_image_texture(usd_shader, file_input, !extra.is_color_corrected, image);
+  colorspace_to_image_texture(usd_shader, file_attr, !extra.is_color_corrected, image);
 
   NodeTexImage *storage = static_cast<NodeTexImage *>(tex_image->storage);
   storage->extension = get_image_extension(usd_shader, storage->extension);

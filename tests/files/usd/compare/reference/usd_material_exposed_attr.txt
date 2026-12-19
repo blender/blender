@@ -46,6 +46,8 @@
   - roughness 0.222
   - metallic 0.000
   - ior 1.500
+  - transmission 0.250
+  - surface_render_method BLENDED
   - viewport diffuse (0.000, 1.000, 0.000, 1.000)
   - viewport specular (1.000, 1.000, 1.000), intensity 0.500
   - viewport metallic 0.000, roughness 0.222
