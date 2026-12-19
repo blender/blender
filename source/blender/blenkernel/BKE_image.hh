@@ -518,16 +518,6 @@ void BKE_image_release_renderresult(Image *ima, RenderResult *render_result);
 void BKE_image_free_old_render_layers(Image *ima);
 
 /**
- * For multi-layer images as well as for single-layer.
- */
-bool BKE_image_is_openexr(Image *ima);
-
-/**
- * Goes over all textures that use images.
- */
-void BKE_image_free_all_textures(Main *bmain);
-
-/**
  * Free cached frame buffers of all images with type MOVIE or SEQUENCE.
  * \param except_frame: This is weak, only works for sequences without offset.
  */
@@ -566,11 +556,6 @@ void BKE_image_populate_cache_from_autosave(Image *ima);
  * \see BKE_image_memorypack
  */
 bool BKE_image_autosave_memorypack(Image *ima);
-
-/**
- * Prints memory statistics for images.
- */
-void BKE_image_print_memlist(Main *bmain);
 
 /**
  * Scale the image.
@@ -666,8 +651,6 @@ void BKE_image_get_tile_uv(const Image *ima, const int tile_number, float r_uv[2
 int BKE_image_find_nearest_tile_with_offset(const Image *image,
                                             const float co[2],
                                             float r_uv_offset[2]) ATTR_NONNULL(2, 3);
-int BKE_image_find_nearest_tile(const Image *image, const float co[2])
-    ATTR_NONNULL(2) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * Iterate over Cycles texture cache associated with #source_filepath_abs, in
@@ -692,15 +675,6 @@ void BKE_image_buf_fill_checker_color(unsigned char *rect,
                                       int width,
                                       int height);
 
-/* Cycles hookup */
-
-[[nodiscard]] unsigned char *BKE_image_get_pixels_for_frame(Image *image,
-                                                            int frame,
-                                                            int tile) ATTR_MALLOC;
-[[nodiscard]] float *BKE_image_get_float_pixels_for_frame(Image *image,
-                                                          int frame,
-                                                          int tile) ATTR_MALLOC;
-
 /* Image modifications */
 
 bool BKE_image_is_dirty(Image *image);
@@ -723,26 +697,7 @@ bool BKE_image_source_is_file(const Image *ima);
  * Checks the image buffer changes with time (not keyframed values).
  */
 bool BKE_image_is_animated(Image *image);
-/**
- * Checks whether the image consists of multiple buffers.
- */
-bool BKE_image_has_multiple_ibufs(Image *image);
 void BKE_image_file_format_set(Image *image, eImbFileType ftype, const ImbFormatOptions *options);
 bool BKE_image_has_loaded_ibuf(Image *image);
-/**
- * References the result, #BKE_image_release_ibuf is to be called to de-reference.
- * Use lock=NULL when calling #BKE_image_release_ibuf().
- */
-ImBuf *BKE_image_get_ibuf_with_name(Image *image, const char *filepath);
-/**
- * References the result, #BKE_image_release_ibuf is to be called to de-reference.
- * Use lock=NULL when calling #BKE_image_release_ibuf().
- *
- * TODO(sergey): This is actually "get first item from the cache", which is
- *               not so much predictable. But using first loaded image buffer
- *               was also malicious logic and all the areas which uses this
- *               function are to be re-considered.
- */
-ImBuf *BKE_image_get_first_ibuf(Image *image);
 
 }  // namespace blender

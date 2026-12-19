@@ -1200,12 +1200,6 @@ int BKE_image_find_nearest_tile_with_offset(const Image *image,
   return tile_number_best;
 }
 
-int BKE_image_find_nearest_tile(const Image *image, const float co[2])
-{
-  float uv_offset_dummy[2];
-  return BKE_image_find_nearest_tile_with_offset(image, co, uv_offset_dummy);
-}
-
 static void image_init_color_management(Image *ima)
 {
   ImBuf *ibuf;
@@ -1914,103 +1908,6 @@ void BKE_image_packfile_ensure(
     BKE_image_free_packedfiles(image);
     BKE_image_packfiles(reports, image, ID_BLEND_PATH(bmain, &image->id));
   }
-}
-
-static uintptr_t image_mem_size(Image *image)
-{
-  uintptr_t size = 0;
-
-  /* viewers have memory depending on other rules, has no valid rect pointer */
-  if (image->source == IMA_SRC_VIEWER) {
-    return 0;
-  }
-
-  std::scoped_lock lock(image->runtime->cache_mutex);
-
-  if (image->runtime->cache != nullptr) {
-    ImBufCacheIter *iter = IMB_cacheIter_new(image->runtime->cache);
-
-    while (!IMB_cacheIter_done(iter)) {
-      ImBuf *ibuf = IMB_cacheIter_getImBuf(iter);
-      const ImageCacheKey *key = static_cast<const ImageCacheKey *>(
-          IMB_cacheIter_getUserKey(iter));
-      IMB_cacheIter_step(iter);
-      if (ibuf == nullptr || key->udim_type != ImageUDIMTexture::None) {
-        continue;
-      }
-
-      size += IMB_get_size_in_memory(ibuf);
-    }
-    IMB_cacheIter_free(iter);
-  }
-
-  return size;
-}
-
-void BKE_image_print_memlist(Main *bmain)
-{
-  Image *ima;
-  uintptr_t size, totsize = 0;
-
-  for (ima = bmain->images.first(); ima; ima = static_cast<Image *>(ima->id.next)) {
-    totsize += image_mem_size(ima);
-  }
-
-  printf("\ntotal image memory len: %.3f MB\n", double(totsize) / double(1024 * 1024));
-
-  for (ima = bmain->images.first(); ima; ima = static_cast<Image *>(ima->id.next)) {
-    size = image_mem_size(ima);
-
-    if (size) {
-      printf("%s len: %.3f MB\n", ima->id.name + 2, double(size) / double(1024 * 1024));
-    }
-  }
-}
-
-static bool imagecache_check_dirty(ImBuf *ibuf, void * /*userkey*/, void * /*userdata*/)
-{
-  if (ibuf == nullptr) {
-    return false;
-  }
-  return (ibuf->userflags & IB_BITMAPDIRTY) == 0;
-}
-
-void BKE_image_free_all_textures(Main *bmain)
-{
-#undef CHECK_FREED_SIZE
-
-  Tex *tex;
-  Image *ima;
-#ifdef CHECK_FREED_SIZE
-  uintptr_t tot_freed_size = 0;
-#endif
-
-  for (ima = bmain->images.first(); ima; ima = static_cast<Image *>(ima->id.next)) {
-    ima->id.tag &= ~ID_TAG_DOIT;
-  }
-
-  for (tex = bmain->textures.first(); tex; tex = static_cast<Tex *>(tex->id.next)) {
-    if (tex->ima) {
-      tex->ima->id.tag |= ID_TAG_DOIT;
-    }
-  }
-
-  for (ima = bmain->images.first(); ima; ima = static_cast<Image *>(ima->id.next)) {
-    if (ima->runtime->cache && (ima->id.tag & ID_TAG_DOIT)) {
-#ifdef CHECK_FREED_SIZE
-      uintptr_t old_size = image_mem_size(ima);
-#endif
-
-      IMB_cache_cleanup(ima->runtime->cache, imagecache_check_dirty, nullptr);
-
-#ifdef CHECK_FREED_SIZE
-      tot_freed_size += old_size - image_mem_size(ima);
-#endif
-    }
-  }
-#ifdef CHECK_FREED_SIZE
-  printf("%s: freed total %lu MB\n", __func__, tot_freed_size / (1024 * 1024));
-#endif
 }
 
 static bool imagecache_check_free_anim(ImBuf *ibuf, void *userkey, void *userdata)
@@ -4602,14 +4499,6 @@ void BKE_image_free_old_render_layers(Image *ima)
   image_free_old_layers(ima);
 }
 
-bool BKE_image_is_openexr(Image *ima)
-{
-  if (ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
-    return BLI_path_extension_check(ima->filepath, ".exr");
-  }
-  return false;
-}
-
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -6398,66 +6287,6 @@ void BKE_image_get_aspect(Image *image, float *r_aspx, float *r_aspy)
   }
 }
 
-uchar *BKE_image_get_pixels_for_frame(Image *image, int frame, int tile)
-{
-  ImageUser iuser;
-  BKE_imageuser_default(&iuser);
-  void *lock;
-  ImBuf *ibuf;
-  uchar *pixels = nullptr;
-
-  iuser.framenr = frame;
-  iuser.tile = tile;
-
-  ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);
-
-  if (ibuf) {
-    pixels = ibuf->byte_data_for_write();
-
-    if (pixels) {
-      pixels = MEM_dupalloc(pixels);
-    }
-
-    BKE_image_release_ibuf(image, ibuf, lock);
-  }
-
-  if (!pixels) {
-    return nullptr;
-  }
-
-  return pixels;
-}
-
-float *BKE_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
-{
-  ImageUser iuser;
-  BKE_imageuser_default(&iuser);
-  void *lock;
-  ImBuf *ibuf;
-  float *pixels = nullptr;
-
-  iuser.framenr = frame;
-  iuser.tile = tile;
-
-  ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);
-
-  if (ibuf) {
-    pixels = ibuf->float_data_for_write();
-
-    if (pixels) {
-      pixels = MEM_dupalloc(pixels);
-    }
-
-    BKE_image_release_ibuf(image, ibuf, lock);
-  }
-
-  if (!pixels) {
-    return nullptr;
-  }
-
-  return pixels;
-}
-
 int BKE_image_sequence_guess_offset(Image *image)
 {
   return BLI_path_sequence_decode(image->filepath, std::nullopt, std::nullopt, nullptr);
@@ -6488,11 +6317,6 @@ bool BKE_image_source_is_file(const Image *ima)
 bool BKE_image_is_animated(Image *image)
 {
   return ELEM(image->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE);
-}
-
-bool BKE_image_has_multiple_ibufs(Image *image)
-{
-  return ELEM(image->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE, IMA_SRC_TILED);
 }
 
 bool BKE_image_is_dirty_writable(Image *image, bool *r_is_writable)
@@ -6576,54 +6400,6 @@ bool BKE_image_has_loaded_ibuf(Image *image)
   }
 
   return has_loaded_ibuf;
-}
-
-ImBuf *BKE_image_get_ibuf_with_name(Image *image, const char *filepath)
-{
-  BLI_assert(!BLI_path_is_rel(filepath));
-  ImBuf *ibuf = nullptr;
-
-  std::scoped_lock lock(image->runtime->cache_mutex);
-  if (image->runtime->cache != nullptr) {
-    ImBufCacheIter *iter = IMB_cacheIter_new(image->runtime->cache);
-
-    while (!IMB_cacheIter_done(iter)) {
-      ImBuf *current_ibuf = IMB_cacheIter_getImBuf(iter);
-      if (current_ibuf != nullptr && current_ibuf->filepath == filepath) {
-        ibuf = current_ibuf;
-        IMB_refImBuf(ibuf);
-        break;
-      }
-      IMB_cacheIter_step(iter);
-    }
-    IMB_cacheIter_free(iter);
-  }
-
-  return ibuf;
-}
-
-ImBuf *BKE_image_get_first_ibuf(Image *image)
-{
-  ImBuf *ibuf = nullptr;
-
-  std::scoped_lock lock(image->runtime->cache_mutex);
-  if (image->runtime->cache != nullptr) {
-    ImBufCacheIter *iter = IMB_cacheIter_new(image->runtime->cache);
-
-    while (!IMB_cacheIter_done(iter)) {
-      ibuf = IMB_cacheIter_getImBuf(iter);
-      const ImageCacheKey *key = static_cast<const ImageCacheKey *>(
-          IMB_cacheIter_getUserKey(iter));
-      if (ibuf != nullptr && key->udim_type == ImageUDIMTexture::None) {
-        IMB_refImBuf(ibuf);
-        break;
-      }
-      IMB_cacheIter_step(iter);
-    }
-    IMB_cacheIter_free(iter);
-  }
-
-  return ibuf;
 }
 
 /**

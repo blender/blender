@@ -92,7 +92,6 @@ Vector<bke::path_templates::Error> BKE_image_path_from_imtype(
  */
 int BKE_image_path_ext_from_imformat(const ImageFormatData *im_format,
                                      const char *r_ext[BKE_IMAGE_PATH_EXT_MAX]);
-int BKE_image_path_ext_from_imtype(const char imtype, const char *r_ext[BKE_IMAGE_PATH_EXT_MAX]);
 
 int BKE_image_path_ext_from_imformat_ensure(MutableCStr filepath,
                                             const ImageFormatData *im_format);
@@ -137,7 +136,6 @@ bool BKE_image_format_is_byte(const ImageFormatData *imf);
 
 /* Color Management */
 
-void BKE_image_format_color_management_copy(ImageFormatData *imf, const ImageFormatData *imf_src);
 void BKE_image_format_color_management_copy_from_scene(ImageFormatData *imf, const Scene *scene);
 
 /* Image Output

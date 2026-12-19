@@ -92,27 +92,6 @@ static void image_udim_gpu_ibuf_remove(Image *ima, const ImageUDIMTexture udim_t
 /** \name Query State
  * \{ */
 
-bool BKE_image_has_gpu_texture(Image *ima)
-{
-  if (ima->runtime->cache == nullptr) {
-    return false;
-  }
-
-  std::scoped_lock lock(ima->runtime->cache_mutex);
-  ImBufCacheIter *iter = IMB_cacheIter_new(ima->runtime->cache);
-  bool found = false;
-  while (!IMB_cacheIter_done(iter)) {
-    ImBuf *ibuf = IMB_cacheIter_getImBuf(iter);
-    if (ibuf != nullptr && ibuf->gpu.texture != nullptr) {
-      found = true;
-      break;
-    }
-    IMB_cacheIter_step(iter);
-  }
-  IMB_cacheIter_free(iter);
-  return found;
-}
-
 bool BKE_image_has_gpu_texture_premultiplied_alpha(Image *image, ImBuf *ibuf)
 {
   if (image) {
@@ -772,42 +751,6 @@ ImageGPUTextures BKE_image_acquire_gpu_material_texture(Image *image,
                                                         const bool try_only)
 {
   return image_get_gpu_texture(image, iuser, false, false, use_tile_mapping, try_only);
-}
-
-bool BKE_image_has_gpu_material_texture(Image *image,
-                                        ImageUser *iuser,
-                                        const bool use_tile_mapping)
-{
-  const bool try_only = true;
-  ImageGPUTextures result = image_get_gpu_texture(
-      image, iuser, false, false, use_tile_mapping, try_only);
-  const bool has_texture = result.texture != nullptr;
-
-  /* Release reference, stays owned by the image buffer. */
-  if (result.texture) {
-    GPU_texture_free(result.texture);
-  }
-  if (result.tile_mapping) {
-    GPU_texture_free(result.tile_mapping);
-  }
-
-  return has_texture;
-}
-
-void BKE_image_ensure_gpu_material_texture(Image *image,
-                                           ImageUser *iuser,
-                                           const bool use_tile_mapping)
-{
-  ImageGPUTextures result = image_get_gpu_texture(
-      image, iuser, false, false, use_tile_mapping, false);
-
-  /* Release reference, stays owned by the image buffer. */
-  if (result.texture) {
-    GPU_texture_free(result.texture);
-  }
-  if (result.tile_mapping) {
-    GPU_texture_free(result.tile_mapping);
-  }
 }
 
 /** \} */

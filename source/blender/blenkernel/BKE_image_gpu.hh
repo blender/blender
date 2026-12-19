@@ -59,16 +59,6 @@ ImageGPUTextures BKE_image_acquire_gpu_material_texture(Image *image,
                                                         const bool use_tile_mapping,
                                                         const bool try_only);
 
-/* Return whether the material GPU texture of an image is already loaded, without creating it. */
-bool BKE_image_has_gpu_material_texture(Image *image,
-                                        ImageUser *iuser,
-                                        const bool use_tile_mapping);
-
-/* Ensure the material GPU texture of an image is created, without returning it. */
-void BKE_image_ensure_gpu_material_texture(Image *image,
-                                           ImageUser *iuser,
-                                           const bool use_tile_mapping);
-
 /**
  * Is the alpha of the `gpu::Texture` for a given image/ibuf premultiplied.
  */
@@ -85,11 +75,6 @@ void BKE_image_assign_gpu_texture(Image *image, gpu::Texture *texture);
  * Free the process global fallback image buffer.
  */
 void BKE_image_free_gpu_fallback();
-
-/**
- * Check if image has an associated GPU texture.
- */
-bool BKE_image_has_gpu_texture(Image *ima);
 
 /**
  * Free GPU textures to recreate them from CPU buffers or reduce memory usage.
