@@ -94,7 +94,7 @@ void FFMPEGWriter::encode()
 		AUD_THROW(FileException, "File couldn't be written, couldn't copy audio channel layout.");
 #endif
 
-	if(avcodec_fill_audio_frame(m_frame, m_specs.channels, m_codecCtx->sample_fmt, reinterpret_cast<data_t*>(data), m_input_buffer.getSize(), 0) < 0)
+	if(avcodec_fill_audio_frame(m_frame, m_specs.channels, m_codecCtx->sample_fmt, reinterpret_cast<data_t*>(data), m_input_buffer.getSize(), 1) < 0)
 		AUD_THROW(FileException, "File couldn't be written, filling the audio frame failed with ffmpeg.");
 
 	AVRational sample_time = { 1, static_cast<int>(m_specs.rate) };
@@ -649,6 +649,8 @@ void FFMPEGWriter::write(unsigned int length, sample_t* buffer)
 		m_position += length;
 
 		encode();
+
+		m_input_samples = 0;
 	}
 }
 
