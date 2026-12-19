@@ -466,7 +466,7 @@ bool TexturePaintStroke::test_start(wmOperator *op, const float2 mouse)
 struct TexturePaintData : public PaintModeData {
   std::unique_ptr<ImageData> image_data;
   std::unique_ptr<ImageData> mask_data;
-  std::optional<CloneSourceTexture> clone_source;
+  std::optional<SourceTexture> clone_source;
   /**
    * Limit the opacity painted over the whole stroke, for brushes that don't accumulate. Set once
    * at the start of the stroke, see #brush_use_accumulate.
