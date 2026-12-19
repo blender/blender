@@ -5702,7 +5702,6 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
             if (ps->is_texbrush) {
               const MTex &mtex = BKE_brush_color_texture_get(*brush, PaintMode::Texture3D);
               float3 samplecos;
-              float4 texrgba;
 
               /* taking 3d copy to account for 3D mapping too.
                * It gets concatenated during sampling */
@@ -5717,11 +5716,11 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
               /* NOTE: for clone and smear,
                * we only use the alpha, could be a special function */
               BLI_assert(mtex.tex);
-              BKE_brush_sample_tex_3d(
-                  *ps->paint, *brush, mtex, samplecos, thread_index, pool, texrgba);
+              TextureSampleResult result = BKE_brush_sample_tex_3d(
+                  *ps->paint, *brush, mtex, samplecos, thread_index, pool);
 
-              copy_v3_v3(texrgb, texrgba);
-              custom_mask *= texrgba[3];
+              copy_v3_v3(texrgb, result.rgba);
+              custom_mask *= result.rgba[3];
             }
             else {
               zero_v3(texrgb);

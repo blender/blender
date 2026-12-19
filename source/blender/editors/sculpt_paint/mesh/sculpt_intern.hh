@@ -787,20 +787,16 @@ const float *brush_frontface_normal_from_falloff_shape(const SculptSession &ss,
 float4x4 cube_tip_init(const Object &ob, const Brush &brush);
 
 /** Sample the brush's texture value. */
-void apply_brush_texture(PaintMode paint_mode,
-                         const SculptSession &ss,
-                         const Brush &brush,
-                         const float brush_point[3],
-                         int thread_id,
-                         float *r_value,
-                         float4 &r_rgba);
-void apply_brush_texture(const SculptSession &ss,
-                         const Brush &brush,
-                         const MTex &mtex,
-                         const float brush_point[3],
-                         int thread_id,
-                         float *r_value,
-                         float4 &r_rgba);
+TextureSampleResult apply_brush_texture(PaintMode paint_mode,
+                                        const SculptSession &ss,
+                                        const Brush &brush,
+                                        const float brush_point[3],
+                                        int thread_id);
+TextureSampleResult apply_brush_texture(const SculptSession &ss,
+                                        const Brush &brush,
+                                        const MTex &mtex,
+                                        const float brush_point[3],
+                                        int thread_id);
 
 /**
  * Tilts a normal by the x and y tilt values using the view axis.

@@ -201,11 +201,10 @@ static float falloff_value_vertex_get(const SculptSession &ss,
     return expand_cache.vert_falloff[vert];
   }
 
-  float4 rgba;
-  const float avg = BKE_brush_sample_tex_3d(
-      *expand_cache.paint, *brush, mtex, position, 0, ss.tex_pool, rgba);
+  const TextureSampleResult result = BKE_brush_sample_tex_3d(
+      *expand_cache.paint, *brush, mtex, position, 0, ss.tex_pool);
 
-  const float distortion = (avg - 0.5f) * expand_cache.texture_distortion_strength *
+  const float distortion = (result.intensity - 0.5f) * expand_cache.texture_distortion_strength *
                            expand_cache.max_vert_falloff;
   return expand_cache.vert_falloff[vert] + distortion;
 }

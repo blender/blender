@@ -130,6 +130,10 @@ float BKE_brush_curve_strength(eBrushCurvePreset preset,
 float BKE_brush_curve_strength(const Brush *br, float p, float len);
 
 /* Sampling. */
+struct TextureSampleResult {
+  float intensity;
+  float4 rgba;
+};
 
 /**
  * Generic texture sampler for 3D painting systems.
@@ -138,13 +142,12 @@ float BKE_brush_curve_strength(const Brush *br, float p, float len);
  *
  * RGBA outputs straight alpha.
  */
-float BKE_brush_sample_tex_3d(const Paint &paint,
-                              const Brush &br,
-                              const MTex &mtex,
-                              const float3 &point,
-                              int thread,
-                              ImagePool *pool,
-                              float4 &r_rgba);
+TextureSampleResult BKE_brush_sample_tex_3d(const Paint &paint,
+                                            const Brush &br,
+                                            const MTex &mtex,
+                                            const float3 &point,
+                                            int thread,
+                                            ImagePool *pool);
 float BKE_brush_sample_masktex(const Paint &paint,
                                const Brush &br,
                                const MTex &mtex,

@@ -1019,11 +1019,6 @@ const MTex &BKE_brush_color_texture_get(const Brush &brush, const PaintMode pain
   return brush.mtex;
 }
 
-struct TextureSampleResult {
-  float intensity;
-  float4 rgba;
-};
-
 /**
  * @return Returns optional when the requested sample position is outside of the stencil,
  * indicating that no further post-processing should happen.
@@ -1123,38 +1118,36 @@ static std::optional<TextureSampleResult> brush_sample_tex(const Paint *paint,
   return TextureSampleResult{intensity, rgba};
 }
 
-float BKE_brush_sample_tex_3d(const Paint &paint,
-                              const Brush &br,
-                              const MTex &mtex,
-                              const float3 &point,
-                              const int thread,
-                              ImagePool *pool,
-                              float4 &r_rgba)
+TextureSampleResult BKE_brush_sample_tex_3d(const Paint &paint,
+                                            const Brush &br,
+                                            const MTex &mtex,
+                                            const float3 &point,
+                                            const int thread,
+                                            ImagePool *pool)
 {
   BLI_assert(mtex.tex);
   const bke::PaintRuntime *paint_runtime = paint.runtime;
 
-  std::optional<TextureSampleResult> result = brush_sample_tex(&paint,
-                                                               &br,
-                                                               mtex,
-                                                               point,
-                                                               br.stencil_pos,
-                                                               br.stencil_dimension,
-                                                               paint_runtime->tex_mouse,
-                                                               thread,
-                                                               pool);
+  const std::optional<TextureSampleResult> result = brush_sample_tex(&paint,
+                                                                     &br,
+                                                                     mtex,
+                                                                     point,
+                                                                     br.stencil_pos,
+                                                                     br.stencil_dimension,
+                                                                     paint_runtime->tex_mouse,
+                                                                     thread,
+                                                                     pool);
   if (!result) {
-    r_rgba = float4(0.0f);
-    return 0.0f;
+    return {0.0f, float4(0.0f)};
   }
   const float intensity = result->intensity + br.texture_sample_bias;
+  float4 linear = result->rgba;
   /* For consistency, sampling always returns color in linear space */
   if (paint_runtime->do_linear_conversion) {
-    r_rgba = result->rgba;
-    IMB_colormanagement_colorspace_to_scene_linear_v3(r_rgba, paint_runtime->colorspace);
+    IMB_colormanagement_colorspace_to_scene_linear_v3(linear, paint_runtime->colorspace);
   }
 
-  return intensity;
+  return {intensity, linear};
 }
 
 float BKE_brush_sample_masktex(const Paint &paint,

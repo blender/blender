@@ -2251,37 +2251,26 @@ static float brush_strength(const Sculpt &sd, const StrokeCache &cache)
   return 0.0f;
 }
 
-void apply_brush_texture(const PaintMode paint_mode,
-                         const SculptSession &ss,
-                         const Brush &brush,
-                         const float brush_point[3],
-                         const int thread_id,
-                         float *r_value,
-                         float4 &r_rgba)
+TextureSampleResult apply_brush_texture(const PaintMode paint_mode,
+                                        const SculptSession &ss,
+                                        const Brush &brush,
+                                        const float brush_point[3],
+                                        const int thread_id)
 {
-  apply_brush_texture(ss,
-                      brush,
-                      BKE_brush_mask_texture_get(brush, paint_mode),
-                      brush_point,
-                      thread_id,
-                      r_value,
-                      r_rgba);
+  return apply_brush_texture(
+      ss, brush, BKE_brush_mask_texture_get(brush, paint_mode), brush_point, thread_id);
 }
 
-void apply_brush_texture(const SculptSession &ss,
-                         const Brush &brush,
-                         const MTex &mtex,
-                         const float brush_point[3],
-                         const int thread_id,
-                         float *r_value,
-                         float4 &r_rgba)
+TextureSampleResult apply_brush_texture(const SculptSession &ss,
+                                        const Brush &brush,
+                                        const MTex &mtex,
+                                        const float brush_point[3],
+                                        const int thread_id)
 {
   const StrokeCache &cache = *ss.cache;
 
   if (!mtex.tex) {
-    *r_value = 1.0f;
-    copy_v4_fl(r_rgba, 1.0f);
-    return;
+    return {1.0f, float4(1.0f)};
   }
 
   float point[3];
@@ -2289,49 +2278,50 @@ void apply_brush_texture(const SculptSession &ss,
 
   if (mtex.brush_map_mode == MTEX_MAP_MODE_3D) {
     /* Get strength by feeding the vertex location directly into a texture. */
-    *r_value = BKE_brush_sample_tex_3d(
-        *cache.paint, brush, mtex, point, thread_id, ss.tex_pool, r_rgba);
+    return BKE_brush_sample_tex_3d(*cache.paint, brush, mtex, point, thread_id, ss.tex_pool);
   }
-  else {
-    /* If the active area is being applied for symmetry, flip it
-     * across the symmetry axis and rotate it back to the original
-     * position in order to project it. This insures that the
-     * brush texture will be oriented correctly. */
-    if (cache.radial_symmetry_pass) {
-      mul_m4_v3(cache.symm_rot_mat_inv.ptr(), point);
-    }
-    float3 symm_point = symmetry_flip(point, cache.mirror_symmetry_pass);
-
-    /* Still no symmetry supported for other paint modes.
-     * Sculpt does it DIY. */
-    if (mtex.brush_map_mode == MTEX_MAP_MODE_AREA) {
-      /* Similar to fixed mode, but projects from brush angle
-       * rather than view direction. */
-
-      mul_m4_v3(cache.brush_local_mat.ptr(), symm_point);
-
-      float x = symm_point[0];
-      float y = symm_point[1];
-
-      x *= mtex.size[0];
-      y *= mtex.size[1];
-
-      x += mtex.ofs[0];
-      y += mtex.ofs[1];
-
-      paint_get_tex_pixel(&mtex, x, y, ss.tex_pool, thread_id, r_value, r_rgba);
-
-      add_v3_fl(r_rgba, brush.texture_sample_bias);  // v3 -> Ignore alpha
-      *r_value -= brush.texture_sample_bias;
-    }
-    else {
-      const float2 point_2d = ED_view3d_project_float_v2_m4(
-          cache.vc->region, symm_point, cache.projection_mat);
-      const float point_3d[3] = {point_2d[0], point_2d[1], 0.0f};
-      *r_value = BKE_brush_sample_tex_3d(
-          *cache.paint, brush, mtex, point_3d, thread_id, ss.tex_pool, r_rgba);
-    }
+  /* If the active area is being applied for symmetry, flip it
+   * across the symmetry axis and rotate it back to the original
+   * position in order to project it. This insures that the
+   * brush texture will be oriented correctly. */
+  if (cache.radial_symmetry_pass) {
+    mul_m4_v3(cache.symm_rot_mat_inv.ptr(), point);
   }
+  float3 symm_point = symmetry_flip(point, cache.mirror_symmetry_pass);
+
+  /* Still no symmetry supported for other paint modes.
+   * Sculpt does it DIY. */
+  if (mtex.brush_map_mode == MTEX_MAP_MODE_AREA) {
+    /* Similar to fixed mode, but projects from brush angle
+     * rather than view direction. */
+
+    mul_m4_v3(cache.brush_local_mat.ptr(), symm_point);
+
+    float x = symm_point[0];
+    float y = symm_point[1];
+
+    x *= mtex.size[0];
+    y *= mtex.size[1];
+
+    x += mtex.ofs[0];
+    y += mtex.ofs[1];
+
+    float intensity;
+    float4 rgba;
+    paint_get_tex_pixel(&mtex, x, y, ss.tex_pool, thread_id, &intensity, rgba);
+
+    add_v3_fl(rgba, brush.texture_sample_bias);  // v3 -> Ignore alpha
+    /* TODO: Investigate why this subtracts the texture sample bias rather than adding it, this
+     * is likely to avoid mixing the effect when using a VDM */
+    intensity -= brush.texture_sample_bias;
+
+    return {intensity, rgba};
+  }
+
+  const float2 point_2d = ED_view3d_project_float_v2_m4(
+      cache.vc->region, symm_point, cache.projection_mat);
+  const float point_3d[3] = {point_2d[0], point_2d[1], 0.0f};
+  return BKE_brush_sample_tex_3d(*cache.paint, brush, mtex, point_3d, thread_id, ss.tex_pool);
 }
 
 bool node_fully_masked_or_hidden(const bke::pbvh::Node &node)
@@ -7512,13 +7502,11 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     if (factors[i] == 0.0f) {
       continue;
     }
-    float texture_value;
-    float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(
-        paint_mode, ss, brush, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
+    const TextureSampleResult result = apply_brush_texture(
+        paint_mode, ss, brush, vert_positions[verts[i]], thread_id);
 
-    factors[i] *= texture_value;
+    factors[i] *= result.intensity;
   }
 }
 
@@ -7541,13 +7529,11 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     if (factors[i] == 0.0f) {
       continue;
     }
-    float texture_value;
-    float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(
-        paint_mode, ss, brush, positions[i], thread_id, &texture_value, texture_rgba);
+    const TextureSampleResult result = apply_brush_texture(
+        paint_mode, ss, brush, positions[i], thread_id);
 
-    factors[i] *= texture_value;
+    factors[i] *= result.intensity;
   }
 }
 
@@ -7574,13 +7560,11 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
       texture_alpha_values[i] = 0.0f;
       continue;
     }
-    float texture_value;
-    float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(
-        paint_mode, ss, brush, positions[i], thread_id, &texture_value, texture_rgba);
+    const TextureSampleResult result = apply_brush_texture(
+        paint_mode, ss, brush, positions[i], thread_id);
 
-    texture_alpha_values[i] = std::clamp(texture_value, 0.0f, 1.0f);
+    texture_alpha_values[i] = std::clamp(result.intensity, 0.0f, 1.0f);
   }
 }
 
