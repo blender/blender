@@ -20,9 +20,12 @@
 
 #include "MOV_util.hh"
 
+#include "BKE_blender_project.hh"
 #include "BKE_colortools.hh"
 #include "BKE_image_format.hh"
+#include "BKE_main.hh"
 #include "BKE_path_templates.hh"
+#include "BKE_report.hh"
 
 #include "BLT_translation.hh"
 
@@ -758,6 +761,54 @@ Vector<path_templates::Error> BKE_image_path_from_imtype(
                           use_ext,
                           use_frames,
                           suffix);
+}
+
+bool BKE_image_path_from_render_output(const Main *bmain,
+                                       const Scene *scene,
+                                       const RenderData *rd,
+                                       const int frame,
+                                       const ImageFormatData *format,
+                                       const bool use_frames,
+                                       const char *suffix,
+                                       ReportList *reports,
+                                       char *r_filepath)
+{
+  return BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+    return BKE_image_path_from_render_output_ex(
+        bmain, project, scene, rd, frame, format, use_frames, suffix, reports, r_filepath);
+  });
+}
+
+bool BKE_image_path_from_render_output_ex(const Main *bmain,
+                                          const bke::BlenderProject *project,
+                                          const Scene *scene,
+                                          const RenderData *rd,
+                                          const int frame,
+                                          const ImageFormatData *format,
+                                          const bool use_frames,
+                                          const char *suffix,
+                                          ReportList *reports,
+                                          char *r_filepath)
+{
+  path_templates::VariableMap template_variables;
+  BKE_add_template_variables_general(template_variables, &scene->id, project);
+  BKE_add_template_variables_for_render_path(template_variables, *scene);
+
+  const Vector<path_templates::Error> errors = BKE_image_path_from_imformat(
+      r_filepath,
+      rd->pic,
+      BKE_main_blendfile_path(bmain),
+      &template_variables,
+      frame,
+      format,
+      (rd->scemode & R_EXTENSION) != 0,
+      use_frames,
+      suffix);
+  if (!errors.is_empty()) {
+    BKE_report_path_template_errors(reports, RPT_ERROR, rd->pic, errors);
+    return false;
+  }
+  return true;
 }
 
 /* ImBuf Conversion */

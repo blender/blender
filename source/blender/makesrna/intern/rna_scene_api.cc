@@ -132,28 +132,15 @@ static void rna_SceneRender_get_frame_path(ID *id,
     });
   }
   else {
-    bke::path_templates::VariableMap template_variables;
-    BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
-      BKE_add_template_variables_general(template_variables, &scene->id, project);
-    });
-    BKE_add_template_variables_for_render_path(template_variables, *scene);
-
-    const char *relbase = BKE_main_blendfile_path(bmain);
-
-    const Vector<bke::path_templates::Error> errors = BKE_image_path_from_imformat(
-        filepath,
-        rd->pic,
-        relbase,
-        &template_variables,
-        (frame == INT_MIN) ? rd->cfra : frame,
-        &rd->im_format,
-        (rd->scemode & R_EXTENSION) != 0,
-        true,
-        suffix);
-
-    if (!errors.is_empty()) {
-      BKE_report_path_template_errors(reports, RPT_ERROR, rd->pic, errors);
-    }
+    BKE_image_path_from_render_output(bmain,
+                                      scene,
+                                      rd,
+                                      (frame == INT_MIN) ? rd->cfra : frame,
+                                      &rd->im_format,
+                                      true,
+                                      suffix,
+                                      reports,
+                                      filepath);
   }
 }
 

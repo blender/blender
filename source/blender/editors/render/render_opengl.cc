@@ -92,8 +92,6 @@
 
 namespace blender {
 
-namespace path_templates = bke::path_templates;
-
 static CLG_LogRef LOG = {"render"};
 
 /* TODO(sergey): Find better approximation of the scheduled frames.
@@ -414,31 +412,32 @@ static void screen_opengl_render_doit(OGLRender *oglrender, RenderResult *rr)
   DRW_gpu_context_disable();
 }
 
+static bool render_output_path(const bke::BlenderProject *project,
+                               OGLRender *oglrender,
+                               const bool use_frames,
+                               char *r_filepath)
+{
+  const Scene *scene = oglrender->scene;
+  std::unique_lock lock(oglrender->reports_mutex);
+  return BKE_image_path_from_render_output_ex(oglrender->bmain,
+                                              project,
+                                              scene,
+                                              &scene->r,
+                                              scene->r.cfra,
+                                              &scene->r.im_format,
+                                              use_frames,
+                                              nullptr,
+                                              oglrender->reports,
+                                              r_filepath);
+}
+
 static void screen_opengl_render_write(const bke::BlenderProject *project, OGLRender *oglrender)
 {
   Scene *scene = oglrender->scene;
   bool ok;
   char filepath[FILE_MAX];
 
-  path_templates::VariableMap template_variables;
-  BKE_add_template_variables_general(template_variables, &scene->id, project);
-  BKE_add_template_variables_for_render_path(template_variables, *scene);
-
-  const char *relbase = BKE_main_blendfile_path(oglrender->bmain);
-  const Vector<path_templates::Error> errors = BKE_image_path_from_imformat(
-      filepath,
-      scene->r.pic,
-      relbase,
-      &template_variables,
-      scene->r.cfra,
-      &scene->r.im_format,
-      (scene->r.scemode & R_EXTENSION) != 0,
-      false,
-      nullptr);
-
-  if (!errors.is_empty()) {
-    std::unique_lock lock(oglrender->reports_mutex);
-    BKE_report_path_template_errors(oglrender->reports, RPT_ERROR, scene->r.pic, errors);
+  if (!render_output_path(project, oglrender, false, filepath)) {
     ok = false;
   }
   else {
@@ -1080,24 +1079,17 @@ static void write_result(const bke::BlenderProject *project,
      * calculate file name again here.
      */
     char filepath[FILE_MAX];
-    path_templates::VariableMap template_variables;
-    BKE_add_template_variables_general(template_variables, &scene->id, project);
-    BKE_add_template_variables_for_render_path(template_variables, *scene);
-
-    const char *relbase = BKE_main_blendfile_path(oglrender->bmain);
-    const Vector<path_templates::Error> errors = BKE_image_path_from_imformat(
-        filepath,
-        scene->r.pic,
-        relbase,
-        &template_variables,
-        cfra,
-        &scene->r.im_format,
-        (scene->r.scemode & R_EXTENSION) != 0,
-        true,
-        nullptr);
-
-    if (!errors.is_empty()) {
-      BKE_report_path_template_errors(&reports, RPT_ERROR, scene->r.pic, errors);
+    if (!BKE_image_path_from_render_output_ex(oglrender->bmain,
+                                              project,
+                                              scene,
+                                              &scene->r,
+                                              cfra,
+                                              &scene->r.im_format,
+                                              true,
+                                              nullptr,
+                                              &reports,
+                                              filepath))
+    {
       ok = false;
     }
     else {
@@ -1200,25 +1192,7 @@ static bool screen_opengl_render_anim_step(const bke::BlenderProject *project,
   is_movie = BKE_imtype_is_movie(scene->r.im_format.imtype);
 
   if (!is_movie) {
-    path_templates::VariableMap template_variables;
-    BKE_add_template_variables_general(template_variables, &scene->id, project);
-    BKE_add_template_variables_for_render_path(template_variables, *scene);
-
-    const char *relbase = BKE_main_blendfile_path(oglrender->bmain);
-    const Vector<path_templates::Error> errors = BKE_image_path_from_imformat(
-        filepath,
-        scene->r.pic,
-        relbase,
-        &template_variables,
-        scene->r.cfra,
-        &scene->r.im_format,
-        (scene->r.scemode & R_EXTENSION) != 0,
-        true,
-        nullptr);
-
-    if (!errors.is_empty()) {
-      std::unique_lock lock(oglrender->reports_mutex);
-      BKE_report_path_template_errors(oglrender->reports, RPT_ERROR, scene->r.pic, errors);
+    if (!render_output_path(project, oglrender, true, filepath)) {
       ok = false;
     }
     else if ((scene->r.mode & R_NO_OVERWRITE) && BLI_exists(filepath)) {
