@@ -53,12 +53,12 @@ static void image_free_packedfiles(ListBaseT<ImagePackedFile> &packedfiles)
   }
 }
 
-void BKE_image_free_packedfiles(Image *ima)
+void BKE_image_packedfiles_free(Image *ima)
 {
   image_free_packedfiles(ima->packedfiles);
 }
 
-void image_free_autosave_packedfiles(Image *ima)
+void image_packedfiles_autosave_free(Image *ima)
 {
   while (ima->autosave_packedfiles.last()) {
     ImagePackedFile *imapf = ima->autosave_packedfiles.last();
@@ -70,13 +70,13 @@ void image_free_autosave_packedfiles(Image *ima)
   }
 }
 
-void BKE_image_clear_autosave(Image *ima)
+void BKE_image_autosave_clear(Image *ima)
 {
-  image_free_autosave_packedfiles(ima);
+  image_packedfiles_autosave_free(ima);
   ima->flag &= ~IMA_AUTOSAVE_TEMPPACK;
 }
 
-void copy_image_packedfiles(ListBaseT<ImagePackedFile> *lb_dst,
+void image_packedfiles_copy(ListBaseT<ImagePackedFile> *lb_dst,
                             const ListBaseT<ImagePackedFile> *lb_src)
 {
   const ImagePackedFile *imapf_src;
@@ -123,7 +123,7 @@ static ImagePackedFile *image_memorypack_imbuf(ImBuf *ibuf,
   return imapf;
 }
 
-bool BKE_image_memorypack(Image *ima, ReportList *reports)
+bool BKE_image_pack_buffers(Image *ima, ReportList *reports)
 {
   /* Not supported, this would need to write all passes to a multi-layer EXR. Return before
    * freeing the packed files, so they are not lost. */
@@ -133,11 +133,11 @@ bool BKE_image_memorypack(Image *ima, ReportList *reports)
     return false;
   }
 
-  const int tot_viewfiles = image_num_viewfiles(ima);
+  const int tot_viewfiles = image_views_num_files(ima);
   const bool is_tiled = (ima->source == IMA_SRC_TILED);
   const bool is_multiview = BKE_image_is_multiview(ima);
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   char tiled_filepath[FILE_MAX];
 
   /* Encode all files before replacing the packed files, so they are kept if any fails. Buffers
@@ -215,7 +215,7 @@ bool BKE_image_memorypack(Image *ima, ReportList *reports)
   for (ImageTile &tile : ima->tiles) {
     tile.gen_flag &= ~IMA_GEN_TILE;
   }
-  BKE_image_clear_autosave(ima);
+  BKE_image_autosave_clear(ima);
 
   return true;
 }
@@ -229,7 +229,7 @@ static bool image_memorypack_imbuf_for_autosave(
   Vector<uint8_t> encoded = IMB_save_image_to_buffer(ibuf, ImBufFlags::ByteData);
   if (encoded.is_empty()) {
     CLOG_STR_ERROR(&LOG, "memory save for pack error");
-    image_free_autosave_packedfiles(ima);
+    image_packedfiles_autosave_free(ima);
     return false;
   }
 
@@ -249,24 +249,24 @@ static bool image_memorypack_imbuf_for_autosave(
   return true;
 }
 
-bool BKE_image_autosave_memorypack(Image *ima)
+bool BKE_image_autosave_pack(Image *ima)
 {
   bool ok = true;
 
-  image_free_autosave_packedfiles(ima);
+  image_packedfiles_autosave_free(ima);
 
-  const int tot_viewfiles = image_num_viewfiles(ima);
+  const int tot_viewfiles = image_views_num_files(ima);
   const bool is_tiled = (ima->source == IMA_SRC_TILED);
   const bool is_multiview = BKE_image_is_multiview(ima);
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   char tiled_filepath[FILE_MAX];
 
   for (int view = 0; view < tot_viewfiles; view++) {
     for (ImageTile &tile : ima->tiles) {
       const int key_view = is_multiview ? view : IMA_NO_VIEW;
       const int tile_number = is_tiled ? tile.tile_number : 0;
-      ImBuf *ibuf = imagecache_get(
+      ImBuf *ibuf = image_cache_get(
           ima, ImageCacheKey{.tile_number = tile_number, .view = key_view}, nullptr);
       if (!ibuf) {
         ok = false;
@@ -305,12 +305,12 @@ bool BKE_image_autosave_memorypack(Image *ima)
   return ok;
 }
 
-void BKE_image_packfiles(ReportList *reports, Image *ima, const char *basepath)
+void BKE_image_pack_files(ReportList *reports, Image *ima, const char *basepath)
 {
-  const int tot_viewfiles = image_num_viewfiles(ima);
+  const int tot_viewfiles = image_views_num_files(ima);
 
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   for (int view = 0; view < tot_viewfiles; view++) {
     iuser.view = view;
     for (ImageTile &tile : ima->tiles) {
@@ -333,15 +333,12 @@ void BKE_image_packfiles(ReportList *reports, Image *ima, const char *basepath)
     }
   }
 
-  BKE_image_clear_autosave(ima);
+  BKE_image_autosave_clear(ima);
 }
 
-void BKE_image_packfiles_from_mem(ReportList *reports,
-                                  Image *ima,
-                                  char *data,
-                                  const size_t data_len)
+void BKE_image_pack_from_memory(ReportList *reports, Image *ima, char *data, const size_t data_len)
 {
-  const int tot_viewfiles = image_num_viewfiles(ima);
+  const int tot_viewfiles = image_views_num_files(ima);
 
   if (tot_viewfiles != 1) {
     BKE_report(reports, RPT_ERROR, "Cannot pack multiview images from raw data currently...");
@@ -352,7 +349,7 @@ void BKE_image_packfiles_from_mem(ReportList *reports,
     MEM_delete_void(static_cast<void *>(data));
   }
   else {
-    BKE_image_free_packedfiles(ima);
+    BKE_image_packedfiles_free(ima);
 
     ImagePackedFile *imapf = MEM_new<ImagePackedFile>(__func__);
     BLI_addtail(&ima->packedfiles, imapf);
@@ -362,10 +359,10 @@ void BKE_image_packfiles_from_mem(ReportList *reports,
     STRNCPY(imapf->filepath, ima->filepath);
 
     /* The image should not be marked as "generated" since image data was provided. */
-    ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+    ImageTile *base_tile = BKE_image_tile_get(ima, 0);
     base_tile->gen_flag &= ~IMA_GEN_TILE;
 
-    BKE_image_clear_autosave(ima);
+    BKE_image_autosave_clear(ima);
   }
 }
 
@@ -399,14 +396,14 @@ void BKE_image_packfile_ensure(
     char *data_dup = static_cast<char *>(
         MEM_new_array_uninitialized(size_t(data_len), 1, __func__));
     memcpy(data_dup, data, size_t(data_len));
-    BKE_image_packfiles_from_mem(reports, image, data_dup, size_t(data_len));
+    BKE_image_pack_from_memory(reports, image, data_dup, size_t(data_len));
   }
   else if (is_dirty) {
-    BKE_image_memorypack(image, reports);
+    BKE_image_pack_buffers(image, reports);
   }
   else {
-    BKE_image_free_packedfiles(image);
-    BKE_image_packfiles(reports, image, ID_BLEND_PATH(bmain, &image->id));
+    BKE_image_packedfiles_free(image);
+    BKE_image_pack_files(reports, image, ID_BLEND_PATH(bmain, &image->id));
   }
 }
 
@@ -431,7 +428,7 @@ bool image_packedfiles_complete(const Image *ima, const int tot_viewfiles)
   return true;
 }
 
-void BKE_image_populate_cache_from_autosave(Image *ima)
+void BKE_image_autosave_populate_cache(Image *ima)
 {
   if (!(ima->flag & IMA_AUTOSAVE_TEMPPACK)) {
     const int count = BLI_listbase_count(&ima->autosave_packedfiles);
@@ -456,7 +453,7 @@ void BKE_image_populate_cache_from_autosave(Image *ima)
   const bool has_multiple_views = BKE_image_is_multiview(ima);
 
   const ImBufFlags flag = ImBufFlags::ByteData | ImBufFlags::Metadata |
-                          imbuf_alpha_flags_for_image(ima);
+                          image_load_alpha_flags(ima);
   for (ImagePackedFile &imapf : ima->autosave_packedfiles) {
     if (imapf.packedfile) {
       const int tile_number = tiled ? imapf.tile_number : 0;
@@ -471,13 +468,13 @@ void BKE_image_populate_cache_from_autosave(Image *ima)
           &ima->colorspace_settings);
       if (ibuf) {
         ibuf->userflags |= IB_BITMAPDIRTY;
-        imagecache_put(ima, ImageCacheKey{.tile_number = tile_number, .view = view}, ibuf);
+        image_cache_put(ima, ImageCacheKey{.tile_number = tile_number, .view = view}, ibuf);
         IMB_freeImBuf(ibuf);
       }
     }
   }
 
-  BKE_image_clear_autosave(ima);
+  BKE_image_autosave_clear(ima);
 }
 
 bool BKE_image_has_packedfile(const Image *ima)

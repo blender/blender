@@ -124,7 +124,7 @@ static bool clip_uv_transform_resize(TransInfo *t, float vec[2])
 
   /* If tiled image then constrain to correct/closest UDIM tile, else 0-1 UV space. */
   const SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
-  BKE_image_find_nearest_tile_with_offset(ED_space_image(sima), t->center_global, base_offset);
+  BKE_image_tile_find_nearest(ED_space_image(sima), t->center_global, base_offset);
 
   /* Assume no change is required. */
   float scale = 1.0f;

@@ -798,7 +798,7 @@ static bool project_paint_PickColor(
   }
   /* XXX get appropriate ImageUser instead */
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   iuser.tile = tile_number;
   iuser.framenr = ima->lastframe;
   ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
@@ -4498,7 +4498,7 @@ static int project_paint_prepare_image_index(ProjPaintState *ps,
   if (image_index == ps->image_tot) {
     /* XXX get appropriate ImageUser instead */
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BKE_image_user_default(&iuser);
     iuser.tile = tile;
     iuser.framenr = tpage->lastframe;
     if (BKE_image_has_ibuf(tpage, &iuser)) {

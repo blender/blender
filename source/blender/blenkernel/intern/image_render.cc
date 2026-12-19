@@ -206,7 +206,7 @@ void BKE_image_foreach(Main &bmain, const FunctionRef<void(Image &ima)> fn)
   }
 }
 
-RenderResult *BKE_image_acquire_renderresult(Image *ima, const bool read_pixels)
+RenderResult *BKE_image_acquire_render_result(Image *ima, const bool read_pixels)
 {
   Scene *scene = BKE_image_owner_scene(ima);
 
@@ -229,7 +229,7 @@ RenderResult *BKE_image_acquire_renderresult(Image *ima, const bool read_pixels)
     }
 
     /* set proper views */
-    image_init_multilayer_multiview(ima, rr);
+    image_views_init_multilayer(ima, rr);
   }
 
   if (rr) {
@@ -239,7 +239,7 @@ RenderResult *BKE_image_acquire_renderresult(Image *ima, const bool read_pixels)
   return rr;
 }
 
-void BKE_image_release_renderresult(Image *ima, RenderResult *render_result)
+void BKE_image_release_render_result(Image *ima, RenderResult *render_result)
 {
   Scene *scene = BKE_image_owner_scene(ima);
 
@@ -282,7 +282,7 @@ static ListBaseT<ImageLayer> image_copy_render_layers(const RenderResult *rr)
 }
 
 /** Sync #Image.layers from a #RenderResult. */
-void image_sync_render_layers(Image *ima)
+void image_render_sync_layers(Image *ima)
 {
   if (ima->type != IMA_TYPE_R_RESULT) {
     return;
@@ -291,14 +291,14 @@ void image_sync_render_layers(Image *ima)
   /* Copy the layers when the render result version changed. It's unique over
    * all render results, so this also detects switching render slots. */
   std::atomic<uint64_t> &synced_version = ima->runtime->layers.render_result_layers_version;
-  RenderResult *rr = BKE_image_acquire_renderresult(ima);
+  RenderResult *rr = BKE_image_acquire_render_result(ima);
   const uint64_t version = rr ? rr->layers_version : 0;
   const bool changed = synced_version.load(std::memory_order_acquire) != version;
   ListBaseT<ImageLayer> layers = {nullptr, nullptr};
   if (changed && rr != nullptr) {
     layers = image_copy_render_layers(rr);
   }
-  BKE_image_release_renderresult(ima, rr);
+  BKE_image_release_render_result(ima, rr);
 
   if (!changed) {
     return;
@@ -310,7 +310,7 @@ void image_sync_render_layers(Image *ima)
 
   /* Another thread synced while we were building the layers list. */
   if (synced_version.load(std::memory_order_relaxed) == version) {
-    image_free_layers(&layers);
+    image_layers_free(&layers);
     return;
   }
 
@@ -327,7 +327,7 @@ void BKE_image_free_old_render_layers(Image *ima)
   }
 
   std::scoped_lock lock(ima->runtime->cache_mutex);
-  image_free_old_layers(ima);
+  image_layers_free_old(ima);
 }
 
 /** First pass of the render layer for the view, falling back to the first pass. */
@@ -348,7 +348,7 @@ static RenderPass *image_render_layer_first_pass(RenderLayer *rl, const int view
 /* showing RGBA result itself (from compo/sequence) or
  * like exr, using layers etc */
 /* always returns a single ibuf, also during render progress */
-ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_lock)
+ImBuf *image_render_get_ibuf(Image *ima, ImageUser *iuser, void **r_lock)
 {
   RenderView *rv;
   ImBuf *pass_ibuf = nullptr;
@@ -475,7 +475,7 @@ ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_lock)
    * possible border render applied to it) prior to the actual pixels storage is allocated. */
   if (ima->runtime->cache == nullptr) {
     ImBuf *empty_ibuf = IMB_allocImBuf(0, 0, ImBufFlags::Zero);
-    imagecache_put(ima, ImageCacheKey{}, empty_ibuf);
+    image_cache_put(ima, ImageCacheKey{}, empty_ibuf);
 
     /* The cache references the image buffer, and the freeing only happens if the buffer has 0
      * references at the time when the #IMB_freeImBuf() is called. This particular image buffer is
@@ -493,7 +493,7 @@ ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_lock)
     IMB_refImBuf(pass_ibuf);
   }
   else {
-    pass_ibuf = imagecache_get(ima, ImageCacheKey{}, nullptr);
+    pass_ibuf = image_cache_get(ima, ImageCacheKey{}, nullptr);
 
     /* Assign the current render resolution to the image buffer.
      * The actual storage is still empty. The intended use is to merely communicate the actual

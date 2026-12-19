@@ -42,7 +42,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   ImageUser image_user;
-  BKE_imageuser_default(&image_user);
+  BKE_image_user_default(&image_user);
   image_user.frames = std::numeric_limits<int>::max();
   image_user.framenr = BKE_image_is_animated(image) ? frame : 0;
 

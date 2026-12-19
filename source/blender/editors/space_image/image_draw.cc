@@ -60,14 +60,14 @@ static void draw_render_info(Scene *scene, Image *ima, ARegion *region, float zo
 {
   Render *re = RE_GetSceneRender(scene);
 
-  RenderResult *rr = BKE_image_acquire_renderresult(ima);
+  RenderResult *rr = BKE_image_acquire_render_result(ima);
 
   if (rr && rr->text) {
     float fill_color[4] = {0.0f, 0.0f, 0.0f, 0.25f};
     ED_region_info_draw(region, rr->text, fill_color, true);
   }
 
-  BKE_image_release_renderresult(ima, rr);
+  BKE_image_release_render_result(ima, rr);
 
   if (re) {
     int total_tiles;

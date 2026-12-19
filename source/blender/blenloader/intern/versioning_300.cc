@@ -1269,7 +1269,7 @@ void do_versions_after_linking_300(FileData * /*fd*/, Main *bmain)
     /* Ensure tiled image sources contain a UDIM token. */
     for (Image &ima : bmain->images) {
       if (ima.source == IMA_SRC_TILED) {
-        BKE_image_ensure_tile_token(ima.filepath);
+        BKE_image_tile_token_ensure(ima.filepath);
       }
     }
   }

@@ -255,7 +255,7 @@ void BKE_image_walk_all_users(
 /** \name Image Users
  * \{ */
 
-void BKE_imageuser_default(ImageUser *iuser)
+void BKE_image_user_default(ImageUser *iuser)
 {
   *iuser = ImageUser{};
   iuser->frames = 100;
@@ -267,7 +267,7 @@ void image_user_init(Image *ima, ImageUser *iuser)
   /* Legacy indices are for the previously assigned image, while names can match. */
   iuser->layer = iuser->pass = 0;
 
-  image_ensure_layers_from_header(ima, iuser);
+  image_layers_ensure_from_header(ima, iuser);
 
   /* Fix the layer and pass names when the layers are known, keeping the current names if the
    * image has them. Otherwise the names select a layer and pass when used. */
@@ -281,7 +281,7 @@ void image_user_init(Image *ima, ImageUser *iuser)
   iuser->layer = iuser->pass = 0;
 }
 
-void BKE_image_init_imageuser(Image *ima, ImageUser *iuser)
+void BKE_image_user_init(Image *ima, ImageUser *iuser)
 {
   std::scoped_lock lock(ima->runtime->cache_mutex);
   image_user_init(ima, iuser);
@@ -494,11 +494,11 @@ void image_user_file_path(const Main *bmain,
       BLI_path_sequence_encode(MutableCStr(filepath, FILE_MAX), head, tail, numlen, index);
     }
     else if (resolve_udim) {
-      index = image_get_tile_number_from_iuser(ima, iuser);
+      index = image_tile_number_from_iuser(ima, iuser);
 
       eUDIM_TILE_FORMAT tile_format;
-      char *udim_pattern = BKE_image_get_tile_strformat(filepath, &tile_format);
-      BKE_image_set_filepath_from_tile_number(filepath, udim_pattern, tile_format, index);
+      char *udim_pattern = BKE_image_tile_strformat(filepath, &tile_format);
+      BKE_image_tile_filepath_from_number(filepath, udim_pattern, tile_format, index);
       MEM_SAFE_DELETE(udim_pattern);
     }
   }

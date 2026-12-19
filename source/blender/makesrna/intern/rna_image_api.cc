@@ -205,7 +205,7 @@ static void rna_Image_scale(
     Image *image, ReportList *reports, int width, int height, int frame, int tile_index)
 {
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   iuser.framenr = frame;
   if (image->source == IMA_SRC_TILED) {
     const ImageTile *tile = static_cast<ImageTile *>(BLI_findlink(&image->tiles, tile_index));
@@ -225,7 +225,7 @@ static int rna_Image_gl_load(
     Image *image, ReportList *reports, int frame, int layer_index, int pass_index)
 {
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   iuser.framenr = frame;
   /* Legacy indices, with a pass index for each view. Zero selects the default pass. */
   iuser.layer = layer_index;

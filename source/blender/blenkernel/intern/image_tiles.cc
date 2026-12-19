@@ -44,7 +44,7 @@ namespace blender {
 /** \name UDIM Tiles
  * \{ */
 
-ImageTile *imagetile_alloc(int tile_number)
+ImageTile *image_tile_alloc(int tile_number)
 {
   ImageTile *tile = MEM_new<ImageTile>("Image Tile");
   tile->tile_number = tile_number;
@@ -54,14 +54,14 @@ ImageTile *imagetile_alloc(int tile_number)
   return tile;
 }
 
-int image_get_tile_number_from_iuser(const Image *ima, const ImageUser *iuser)
+int image_tile_number_from_iuser(const Image *ima, const ImageUser *iuser)
 {
   BLI_assert(ima != nullptr && ima->tiles.first());
   ImageTile *tile = ima->tiles.first();
   return (iuser && iuser->tile) ? iuser->tile : tile->tile_number;
 }
 
-ImageTile *BKE_image_get_tile(Image *ima, int tile_number)
+ImageTile *BKE_image_tile_get(Image *ima, int tile_number)
 {
   if (ima == nullptr) {
     return nullptr;
@@ -87,12 +87,12 @@ ImageTile *BKE_image_get_tile(Image *ima, int tile_number)
   return nullptr;
 }
 
-ImageTile *BKE_image_get_tile_from_iuser(Image *ima, const ImageUser *iuser)
+ImageTile *BKE_image_tile_from_iuser(Image *ima, const ImageUser *iuser)
 {
-  return BKE_image_get_tile(ima, image_get_tile_number_from_iuser(ima, iuser));
+  return BKE_image_tile_get(ima, image_tile_number_from_iuser(ima, iuser));
 }
 
-int BKE_image_get_tile_from_pos(Image *ima, const float uv[2], float r_uv[2], float r_ofs[2])
+int BKE_image_tile_from_uv(Image *ima, const float uv[2], float r_uv[2], float r_ofs[2])
 {
   float local_ofs[2];
   if (r_ofs == nullptr) {
@@ -110,7 +110,7 @@ int BKE_image_get_tile_from_pos(Image *ima, const float uv[2], float r_uv[2], fl
   int iy = int(uv[1]);
   int tile_number = 1001 + 10 * iy + ix;
 
-  if (BKE_image_get_tile(ima, tile_number) == nullptr) {
+  if (BKE_image_tile_get(ima, tile_number) == nullptr) {
     return 0;
   }
   r_ofs[0] = ix;
@@ -120,7 +120,7 @@ int BKE_image_get_tile_from_pos(Image *ima, const float uv[2], float r_uv[2], fl
   return tile_number;
 }
 
-void BKE_image_get_tile_uv(const Image *ima, const int tile_number, float r_uv[2])
+void BKE_image_tile_uv(const Image *ima, const int tile_number, float r_uv[2])
 {
   if (ima->source != IMA_SRC_TILED) {
     zero_v2(r_uv);
@@ -177,9 +177,7 @@ static bool nearest_udim_tile_tie_break(const float best_dist_sq,
   return (dist_sq < best_dist_sq); /* Closer than previous candidate? */
 }
 
-int BKE_image_find_nearest_tile_with_offset(const Image *image,
-                                            const float co[2],
-                                            float r_uv_offset[2])
+int BKE_image_tile_find_nearest(const Image *image, const float co[2], float r_uv_offset[2])
 {
   /* NOTE: If the coordinates are integers, take special care to break ties. */
 
@@ -195,7 +193,7 @@ int BKE_image_find_nearest_tile_with_offset(const Image *image,
 
   for (const ImageTile &tile : image->tiles) {
     float uv_offset[2];
-    BKE_image_get_tile_uv(image, tile.tile_number, uv_offset);
+    BKE_image_tile_uv(image, tile.tile_number, uv_offset);
 
     /* Distance squared between #co and closest point on UDIM tile. */
     const float dist_sq = distance_squared_to_udim(co, uv_offset);
@@ -218,7 +216,7 @@ int BKE_image_find_nearest_tile_with_offset(const Image *image,
   return tile_number_best;
 }
 
-void image_free_tile(Image *ima, ImageTile *tile)
+void image_tile_free(Image *ima, ImageTile *tile)
 {
   /* UDIM tiles are packed into an atlas for the GPU, so need to free all. */
   BKE_image_free_gpu_udim_textures(ima);
@@ -244,14 +242,14 @@ static bool image_remove_tile(Image *ima, ImageTile *tile)
     return false;
   }
 
-  image_free_tile(ima, tile);
+  image_tile_free(ima, tile);
   BLI_remlink(&ima->tiles, tile);
   MEM_delete(tile);
 
   return true;
 }
 
-void image_remove_all_tiles(Image *ima)
+void image_tiles_remove_all(Image *ima)
 {
   /* Remove all but the final tile. */
   while (image_remove_tile(ima, ima->tiles.last())) {
@@ -259,7 +257,7 @@ void image_remove_all_tiles(Image *ima)
   }
 }
 
-int BKE_image_get_tile_label(const Image *ima, const ImageTile *tile, MutableCStr label)
+int BKE_image_tile_label(const Image *ima, const ImageTile *tile, MutableCStr label)
 {
   label[0] = '\0';
   if (ima == nullptr || tile == nullptr) {
@@ -272,20 +270,20 @@ int BKE_image_get_tile_label(const Image *ima, const ImageTile *tile, MutableCSt
   return SNPRINTF_RLEN(label, "%d", tile->tile_number);
 }
 
-bool BKE_image_get_tile_info(char *filepath,
-                             ListBaseT<LinkData> *tiles,
-                             int *r_tile_start,
-                             int *r_tile_range)
+bool BKE_image_tiles_info(char *filepath,
+                          ListBaseT<LinkData> *tiles,
+                          int *r_tile_start,
+                          int *r_tile_range)
 {
   char filename[FILE_MAXFILE], dirname[FILE_MAXDIR];
   BLI_path_split_dir_file(filepath, dirname, filename);
 
-  if (!BKE_image_is_filename_tokenized(filename)) {
-    BKE_image_ensure_tile_token_filename_only(filename);
+  if (!BKE_image_tile_token_exists(filename)) {
+    BKE_image_tile_token_ensure_filename_only(filename);
   }
 
   eUDIM_TILE_FORMAT tile_format;
-  char *udim_pattern = BKE_image_get_tile_strformat(filename, &tile_format);
+  char *udim_pattern = BKE_image_tile_strformat(filename, &tile_format);
 
   bool all_valid_udim = true;
   int min_udim = IMA_UDIM_MAX + 1;
@@ -299,8 +297,7 @@ bool BKE_image_get_tile_info(char *filepath,
       continue;
     }
 
-    if (!BKE_image_get_tile_number_from_filepath(dirs[i].relname, udim_pattern, tile_format, &id))
-    {
+    if (!BKE_image_tile_number_from_filepath(dirs[i].relname, udim_pattern, tile_format, &id)) {
       continue;
     }
 
@@ -326,7 +323,7 @@ bool BKE_image_get_tile_info(char *filepath,
   return false;
 }
 
-ImageTile *BKE_image_add_tile(Image *ima, int tile_number, const char *label)
+ImageTile *BKE_image_tile_add(Image *ima, int tile_number, const char *label)
 {
   if (ima->source != IMA_SRC_TILED) {
     return nullptr;
@@ -349,7 +346,7 @@ ImageTile *BKE_image_add_tile(Image *ima, int tile_number, const char *label)
     }
   }
 
-  ImageTile *tile = imagetile_alloc(tile_number);
+  ImageTile *tile = image_tile_alloc(tile_number);
 
   if (next_tile) {
     BLI_insertlinkbefore(&ima->tiles, next_tile, tile);
@@ -367,7 +364,7 @@ ImageTile *BKE_image_add_tile(Image *ima, int tile_number, const char *label)
   return tile;
 }
 
-bool BKE_image_remove_tile(Image *ima, ImageTile *tile)
+bool BKE_image_tile_remove(Image *ima, ImageTile *tile)
 {
   if (ima == nullptr || tile == nullptr || ima->source != IMA_SRC_TILED) {
     return false;
@@ -376,7 +373,7 @@ bool BKE_image_remove_tile(Image *ima, ImageTile *tile)
   return image_remove_tile(ima, tile);
 }
 
-void BKE_image_reassign_tile(Image *ima, ImageTile *tile, int new_tile_number)
+void BKE_image_tile_reassign(Image *ima, ImageTile *tile, int new_tile_number)
 {
   if (ima == nullptr || tile == nullptr || ima->source != IMA_SRC_TILED) {
     return;
@@ -406,14 +403,14 @@ void BKE_image_reassign_tile(Image *ima, ImageTile *tile, int new_tile_number)
 
   /* Move loaded buffers to the new tile number, and drop cached load failures. */
   for (ImageCacheKey key : keys) {
-    ImBuf *ibuf = imagecache_get(ima, key, nullptr);
-    imagecache_remove(ima, key);
+    ImBuf *ibuf = image_cache_get(ima, key, nullptr);
+    image_cache_remove(ima, key);
     if (ibuf == nullptr) {
       continue;
     }
 
     key.tile_number = new_tile_number;
-    imagecache_put(ima, key, ibuf);
+    image_cache_put(ima, key, ibuf);
     IMB_freeImBuf(ibuf);
   }
 
@@ -427,7 +424,7 @@ static int tile_sort_cb(const void *a, const void *b)
   return (tile_a->tile_number > tile_b->tile_number) ? 1 : 0;
 }
 
-void BKE_image_sort_tiles(Image *ima)
+void BKE_image_tiles_sort(Image *ima)
 {
   if (ima == nullptr || ima->source != IMA_SRC_TILED) {
     return;
@@ -436,18 +433,18 @@ void BKE_image_sort_tiles(Image *ima)
   BLI_listbase_sort(&ima->tiles, tile_sort_cb);
 }
 
-bool BKE_image_is_filename_tokenized(char *filepath)
+bool BKE_image_tile_token_exists(char *filepath)
 {
   const char *filename = BLI_path_basename(filepath);
   return strstr(filename, "<UDIM>") != nullptr || strstr(filename, "<UVTILE>") != nullptr;
 }
 
-void BKE_image_ensure_tile_token_filename_only(MutableCStr filename)
+void BKE_image_tile_token_ensure_filename_only(MutableCStr filename)
 {
   BLI_assert_msg(BLI_path_slash_find(filename.data()) == nullptr,
                  "Only the file-name component should be used!");
 
-  if (BKE_image_is_filename_tokenized(filename.data())) {
+  if (BKE_image_tile_token_exists(filename.data())) {
     return;
   }
 
@@ -471,10 +468,10 @@ void BKE_image_ensure_tile_token_filename_only(MutableCStr filename)
   }
 }
 
-void BKE_image_ensure_tile_token(MutableCStr filepath)
+void BKE_image_tile_token_ensure(MutableCStr filepath)
 {
   const char *filename = BLI_path_basename(filepath.data());
-  BKE_image_ensure_tile_token_filename_only(filepath.drop_front(filename - filepath.data()));
+  BKE_image_tile_token_ensure_filename_only(filepath.drop_front(filename - filepath.data()));
 }
 
 bool BKE_image_tile_filepath_exists(const char *filepath)
@@ -485,7 +482,7 @@ bool BKE_image_tile_filepath_exists(const char *filepath)
   BLI_path_split_dir_part(filepath, dirname);
 
   eUDIM_TILE_FORMAT tile_format;
-  char *udim_pattern = BKE_image_get_tile_strformat(filepath, &tile_format);
+  char *udim_pattern = BKE_image_tile_strformat(filepath, &tile_format);
 
   bool found = false;
   direntry *dirs;
@@ -496,7 +493,7 @@ bool BKE_image_tile_filepath_exists(const char *filepath)
     }
 
     int id;
-    if (!BKE_image_get_tile_number_from_filepath(dirs[i].path, udim_pattern, tile_format, &id)) {
+    if (!BKE_image_tile_number_from_filepath(dirs[i].path, udim_pattern, tile_format, &id)) {
       continue;
     }
 
@@ -513,7 +510,7 @@ bool BKE_image_tile_filepath_exists(const char *filepath)
   return found;
 }
 
-char *BKE_image_get_tile_strformat(const char *filepath, eUDIM_TILE_FORMAT *r_tile_format)
+char *BKE_image_tile_strformat(const char *filepath, eUDIM_TILE_FORMAT *r_tile_format)
 {
   if (filepath == nullptr || r_tile_format == nullptr) {
     return nullptr;
@@ -532,10 +529,10 @@ char *BKE_image_get_tile_strformat(const char *filepath, eUDIM_TILE_FORMAT *r_ti
   return nullptr;
 }
 
-bool BKE_image_get_tile_number_from_filepath(const char *filepath,
-                                             const char *pattern,
-                                             eUDIM_TILE_FORMAT tile_format,
-                                             int *r_tile_number)
+bool BKE_image_tile_number_from_filepath(const char *filepath,
+                                         const char *pattern,
+                                         eUDIM_TILE_FORMAT tile_format,
+                                         int *r_tile_number)
 {
   if (filepath == nullptr || pattern == nullptr || r_tile_number == nullptr) {
     return false;
@@ -560,10 +557,10 @@ bool BKE_image_get_tile_number_from_filepath(const char *filepath,
   return result;
 }
 
-void BKE_image_set_filepath_from_tile_number(char *filepath,
-                                             const char *pattern,
-                                             eUDIM_TILE_FORMAT tile_format,
-                                             int tile_number)
+void BKE_image_tile_filepath_from_number(char *filepath,
+                                         const char *pattern,
+                                         eUDIM_TILE_FORMAT tile_format,
+                                         int tile_number)
 {
   if (filepath == nullptr || pattern == nullptr) {
     return;

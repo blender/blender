@@ -1495,7 +1495,7 @@ static void icon_preview_startjob(void *customdata, bool *stop, bool *do_update)
     Image *ima = id_cast<Image *>(id);
     ImBuf *ibuf = nullptr;
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BKE_image_user_default(&iuser);
 
     if (ima == nullptr) {
       return;

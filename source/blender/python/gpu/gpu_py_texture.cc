@@ -1083,7 +1083,7 @@ static PyObject *pygpu_texture_from_image(PyObject * /*self*/, PyObject *arg)
   }
 
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
 
   /* Use the last loaded frame for API backwards compatibility, ideally it would
    * also possible to specify all the image user parameters explicitly. */

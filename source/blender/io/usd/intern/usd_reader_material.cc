@@ -162,7 +162,7 @@ static Vector<int> get_udim_tiles(const std::string &file_path)
   /* Extract the tile numbers from all files on disk. */
   ListBaseT<LinkData> tiles = {nullptr, nullptr};
   int tile_start, tile_range;
-  bool result = BKE_image_get_tile_info(base_udim_path, &tiles, &tile_start, &tile_range);
+  bool result = BKE_image_tiles_info(base_udim_path, &tiles, &tile_start, &tile_range);
   if (result) {
     for (LinkData &tile : tiles) {
       int tile_number = POINTER_AS_INT(tile.data);
@@ -182,18 +182,18 @@ static void add_udim_tiles(Image *image, const Vector<int> &indices)
 
   /* All images are created with a default, 1001, first tile. If this tile does not end up being
    * used, it should be removed. */
-  ImageTile *first_tile = BKE_image_get_tile(image, 0);
+  ImageTile *first_tile = BKE_image_tile_get(image, 0);
   bool remove_first = true;
 
   for (int tile_number : indices) {
-    BKE_image_add_tile(image, tile_number, nullptr);
+    BKE_image_tile_add(image, tile_number, nullptr);
     if (tile_number == first_tile->tile_number) {
       remove_first = false;
     }
   }
 
   if (remove_first) {
-    BKE_image_remove_tile(image, first_tile);
+    BKE_image_tile_remove(image, first_tile);
   }
 }
 
@@ -1394,7 +1394,7 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
   if (import_textures && params_.import_textures_mode == TexImportMode::Pack &&
       !BKE_image_has_packedfile(image))
   {
-    BKE_image_packfiles(nullptr, image, ID_BLEND_PATH(&bmain_, &image->id));
+    BKE_image_pack_files(nullptr, image, ID_BLEND_PATH(&bmain_, &image->id));
     if (BLI_is_dir(temp_textures_dir())) {
       BLI_delete(temp_textures_dir(), true, true);
     }

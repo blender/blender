@@ -469,7 +469,7 @@ static bool multiresbake_test_break(const MultiresBakeRender &bake)
 static float2 get_tile_uv(Image &image, ImageTile &tile)
 {
   float uv_offset[2];
-  BKE_image_get_tile_uv(&image, tile.tile_number, uv_offset);
+  BKE_image_tile_uv(&image, tile.tile_number, uv_offset);
   return uv_offset;
 }
 
@@ -1442,7 +1442,7 @@ static void bake_images(MultiresBakeRender &bake,
   for (Image *image : bake.images) {
     for (ImageTile &image_tile : image->tiles) {
       ImageUser iuser;
-      BKE_imageuser_default(&iuser);
+      BKE_image_user_default(&iuser);
       iuser.tile = image_tile.tile_number;
 
       ImBuf *ibuf = BKE_image_acquire_ibuf(image, &iuser, nullptr);

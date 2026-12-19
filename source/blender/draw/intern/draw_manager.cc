@@ -132,7 +132,7 @@ void Manager::load_deferred_textures()
   threading::parallel_for(deferred_textures_.index_range(), 1, [&](const IndexRange range) {
     for (const int i : range) {
       DeferredTexture &deferred = *deferred_textures_[i];
-      BKE_image_get_tile(deferred.image, 0);
+      BKE_image_tile_get(deferred.image, 0);
       threading::isolate_task([&]() {
         ImBuf *imbuf = BKE_image_acquire_ibuf(deferred.image, deferred.image_user, nullptr);
         BKE_image_release_ibuf(deferred.image, imbuf, nullptr);

@@ -1910,7 +1910,7 @@ void paint_2d_bucket_fill(const bContext *C,
   float image_init[2];
   paint_2d_transform_mouse(v2d, mouse_init, image_init);
 
-  int tile_number = BKE_image_get_tile_from_pos(ima, image_init, image_init, uv_origin);
+  int tile_number = BKE_image_tile_from_uv(ima, image_init, image_init, uv_origin);
 
   ImageUser local_iuser, *iuser;
   if (s != nullptr) {
@@ -1921,7 +1921,7 @@ void paint_2d_bucket_fill(const bContext *C,
   }
   else {
     iuser = &local_iuser;
-    BKE_imageuser_default(iuser);
+    BKE_image_user_default(iuser);
     iuser->tile = tile_number;
   }
 
@@ -2105,7 +2105,7 @@ void paint_2d_gradient_fill(
   }
 
   float uv_origin[2];
-  int tile_number = BKE_image_get_tile_from_pos(ima, image_init, image_init, uv_origin);
+  int tile_number = BKE_image_tile_from_uv(ima, image_init, image_init, uv_origin);
   ImageUser *iuser = paint_2d_get_tile_iuser(s, tile_number);
   if (!iuser) {
     return;

@@ -146,12 +146,12 @@ static Vector<ImageCacheFile> gather_cache_filepaths(Main *bmain, const bool inc
     /* Handle each UDIM tile. */
     if (image->source == IMA_SRC_TILED) {
       eUDIM_TILE_FORMAT tile_format = UDIM_TILE_FORMAT_NONE;
-      char *udim_pattern = BKE_image_get_tile_strformat(filepath, &tile_format);
+      char *udim_pattern = BKE_image_tile_strformat(filepath, &tile_format);
 
       if (tile_format != UDIM_TILE_FORMAT_NONE) {
         for (const ImageTile &tile : image->tiles) {
           char tile_filepath[FILE_MAX];
-          BKE_image_set_filepath_from_tile_number(
+          BKE_image_tile_filepath_from_number(
               tile_filepath, udim_pattern, tile_format, tile.tile_number);
           if (BLI_is_file(tile_filepath)) {
             filepaths.append({image, tile_filepath, subimage_name});

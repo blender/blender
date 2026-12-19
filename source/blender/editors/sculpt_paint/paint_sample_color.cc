@@ -212,13 +212,13 @@ static std::optional<float3> sample_texture_paint_color(
 
   /* XXX get appropriate ImageUser instead */
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   iuser.framenr = image->lastframe;
 
   float2 uv = imapaint_pick_uv(mesh_eval, scene, ob_eval, tri_index, bary_coord);
   if (image->source == IMA_SRC_TILED) {
     float new_uv[2];
-    iuser.tile = BKE_image_get_tile_from_pos(image, uv, new_uv, nullptr);
+    iuser.tile = BKE_image_tile_from_uv(image, uv, new_uv, nullptr);
     uv[0] = new_uv[0];
     uv[1] = new_uv[1];
   }

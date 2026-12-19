@@ -275,9 +275,9 @@ void BKE_image_pool_release_ibuf(Image *ima, ImBuf *ibuf, ImagePool *pool);
  * \{ */
 
 /** Default settings for a new image user. */
-void BKE_imageuser_default(ImageUser *iuser);
+void BKE_image_user_default(ImageUser *iuser);
 /** Initialize the layer and pass of \a iuser for \a ima, after assigning a new image. */
-void BKE_image_init_imageuser(Image *ima, ImageUser *iuser);
+void BKE_image_user_init(Image *ima, ImageUser *iuser);
 /**
  * Test if two image users resolve to the same image buffer.
  */

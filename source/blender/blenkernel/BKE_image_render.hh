@@ -99,17 +99,17 @@ eImageRenderStage BKE_image_user_render_stage(const Image *ima, const ImageUser 
  * Acquire render result associated with the give image.
  *
  * The returned render result is user-counted It is then required to call *
- * #BKE_image_release_renderresult with the non-null render result returned by this function.
+ * #BKE_image_release_render_result with the non-null render result returned by this function.
  *
  * It is possible to use ibuf acquire/release API while a render result is held.
  *
- * It is allowed to call #BKE_image_release_renderresult with render_result of nullptr, but it is
+ * It is allowed to call #BKE_image_release_render_result with render_result of nullptr, but it is
  * not required.
  *
  * With \a read_pixels false, pixels may not be loaded immediately and are loaded on demand.
  */
-RenderResult *BKE_image_acquire_renderresult(Image *ima, bool read_pixels = false);
-void BKE_image_release_renderresult(Image *ima, RenderResult *render_result);
+RenderResult *BKE_image_acquire_render_result(Image *ima, bool read_pixels = false);
+void BKE_image_release_render_result(Image *ima, RenderResult *render_result);
 /**
  * Free render result layers replaced while rendering. Call on the main thread once the render
  * thread finished, as it may have been using them.

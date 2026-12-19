@@ -145,8 +145,8 @@ static void image_copy_data(Main * /*bmain*/,
   BKE_color_managed_colorspace_settings_copy(&image_dst->colorspace_settings,
                                              &image_src->colorspace_settings);
 
-  copy_image_packedfiles(&image_dst->packedfiles, &image_src->packedfiles);
-  copy_image_packedfiles(&image_dst->autosave_packedfiles, &image_src->autosave_packedfiles);
+  image_packedfiles_copy(&image_dst->packedfiles, &image_src->packedfiles);
+  image_packedfiles_copy(&image_dst->autosave_packedfiles, &image_src->autosave_packedfiles);
 
   image_dst->stereo3d_format = static_cast<Stereo3dFormat *>(
       MEM_dupalloc(image_src->stereo3d_format));
@@ -189,8 +189,8 @@ static void image_free_data(ID *id)
   /* Also frees animations (#Image.anims list). */
   BKE_image_free_buffers(image);
 
-  BKE_image_free_packedfiles(image);
-  image_free_autosave_packedfiles(image);
+  BKE_image_packedfiles_free(image);
+  image_packedfiles_autosave_free(image);
 
   image->renderslots.free_no_destruct();
 
@@ -202,8 +202,8 @@ static void image_free_data(ID *id)
 
   image->tiles.free_no_destruct();
 
-  image_free_layers(&image->layers);
-  image_free_old_layers(image);
+  image_layers_free(&image->layers);
+  image_layers_free_old(image);
   MEM_delete(image->runtime);
 }
 
@@ -290,11 +290,11 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   if (ima->source == IMA_SRC_TILED && (flag & BKE_BPATH_FOREACH_PATH_EXPAND_TOKENS)) {
     /* Expand all UDIM tiles. */
     eUDIM_TILE_FORMAT tile_format;
-    char *udim_pattern = BKE_image_get_tile_strformat(abs_filepath, &tile_format);
+    char *udim_pattern = BKE_image_tile_strformat(abs_filepath, &tile_format);
     if (tile_format != UDIM_TILE_FORMAT_NONE) {
       for (const ImageTile &tile : ima->tiles) {
         char tile_filepath[FILE_MAX];
-        BKE_image_set_filepath_from_tile_number(
+        BKE_image_tile_filepath_from_number(
             tile_filepath, udim_pattern, tile_format, tile.tile_number);
         if (BLI_is_file(tile_filepath)) {
           image_foreach_expanded_path(bpath_data, tile_filepath, flag);
@@ -324,8 +324,8 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
     BLI_path_split_file_part(temp_path, orig_file);
 
     eUDIM_TILE_FORMAT tile_format;
-    char *udim_pattern = BKE_image_get_tile_strformat(temp_path, &tile_format);
-    BKE_image_set_filepath_from_tile_number(
+    char *udim_pattern = BKE_image_tile_strformat(temp_path, &tile_format);
+    BKE_image_tile_filepath_from_number(
         temp_path, udim_pattern, tile_format, (ima->tiles.first())->tile_number);
     MEM_SAFE_DELETE(udim_pattern);
 
@@ -497,7 +497,7 @@ static void image_blend_read_after_liblink(BlendLibReader *reader, ID *id)
   Image *ima = reinterpret_cast<Image *>(id);
 
   if (!BLO_read_lib_is_undo(reader)) {
-    BKE_image_populate_cache_from_autosave(ima);
+    BKE_image_autosave_populate_cache(ima);
     BLI_assert_msg(!(ima->flag & IMA_AUTOSAVE_TEMPPACK),
                    "An image should never be marked as temporary packed after loading");
     BLI_assert_msg(BLI_listbase_count(&ima->autosave_packedfiles) == 0,
@@ -570,7 +570,7 @@ void image_init(Image *ima, eImageSource source, eImageType type)
     ima->flag |= IMA_VIEW_AS_RENDER;
   }
 
-  ImageTile *tile = imagetile_alloc(1001);
+  ImageTile *tile = image_tile_alloc(1001);
   BLI_addtail(&ima->tiles, tile);
 
   ima->runtime = MEM_new<bke::ImageRuntime>(__func__);
@@ -815,12 +815,12 @@ void BKE_image_replace_imbuf(Image *image, ImBuf *ibuf)
 
   BKE_image_free_buffers(image);
 
-  imagecache_put(image, ImageCacheKey{}, ibuf);
+  image_cache_put(image, ImageCacheKey{}, ibuf);
   image_colorspace_from_imbuf(image, ibuf);
 
   /* Keep generated image type flags consistent with the image buffer. */
   if (image->source == IMA_SRC_GENERATED) {
-    ImageTile *base_tile = BKE_image_get_tile(image, 0);
+    ImageTile *base_tile = BKE_image_tile_get(image, 0);
     if (ibuf->float_data()) {
       base_tile->gen_flag |= IMA_GEN_FLOAT;
     }
@@ -906,9 +906,9 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, const eImageSig
       }
 
       if (ima->source == IMA_SRC_GENERATED) {
-        ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+        ImageTile *base_tile = BKE_image_tile_get(ima, 0);
         if (base_tile->gen_x == 0 || base_tile->gen_y == 0) {
-          ImBuf *ibuf = imagecache_get(ima, ImageCacheKey{}, nullptr);
+          ImBuf *ibuf = image_cache_get(ima, ImageCacheKey{}, nullptr);
           if (ibuf) {
             base_tile->gen_x = ibuf->x;
             base_tile->gen_y = ibuf->y;
@@ -928,17 +928,17 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, const eImageSig
 
       if (ima->source != IMA_SRC_TILED) {
         /* Free all but the first tile. */
-        image_remove_all_tiles(ima);
+        image_tiles_remove_all(ima);
 
         /* If this used to be a UDIM image, get the concrete filepath associated
          * with the remaining tile and use that as the new filepath. */
-        ImageTile *base_tile = BKE_image_get_tile(ima, 0);
-        if (BKE_image_is_filename_tokenized(ima->filepath)) {
+        ImageTile *base_tile = BKE_image_tile_get(ima, 0);
+        if (BKE_image_tile_token_exists(ima->filepath)) {
           const bool was_relative = BLI_path_is_rel(ima->filepath);
 
           eUDIM_TILE_FORMAT tile_format;
-          char *udim_pattern = BKE_image_get_tile_strformat(ima->filepath, &tile_format);
-          BKE_image_set_filepath_from_tile_number(
+          char *udim_pattern = BKE_image_tile_strformat(ima->filepath, &tile_format);
+          BKE_image_tile_filepath_from_number(
               ima->filepath, udim_pattern, tile_format, base_tile->tile_number);
           MEM_delete(udim_pattern);
 
@@ -954,7 +954,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, const eImageSig
       }
       else {
         /* When changing to UDIM, attempt to tokenize the filepath. */
-        BKE_image_ensure_tile_token(ima->filepath);
+        BKE_image_tile_token_ensure(ima->filepath);
       }
 
       BKE_image_free_buffers(ima);
@@ -972,12 +972,12 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, const eImageSig
     case IMA_SIGNAL_RELOAD:
       /* try to repack file */
       if (BKE_image_has_packedfile(ima)) {
-        const int tot_viewfiles = image_num_viewfiles(ima);
+        const int tot_viewfiles = image_views_num_files(ima);
 
         if (!image_packedfiles_complete(ima, tot_viewfiles)) {
           /* in case there are new available files to be loaded */
-          BKE_image_free_packedfiles(ima);
-          BKE_image_packfiles(nullptr, ima, ID_BLEND_PATH(bmain, &ima->id));
+          BKE_image_packedfiles_free(ima);
+          BKE_image_pack_files(nullptr, ima, ID_BLEND_PATH(bmain, &ima->id));
         }
         else {
           for (ImagePackedFile &imapf : ima->packedfiles) {
@@ -1012,15 +1012,15 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, const eImageSig
         char filepath[FILE_MAX];
         STRNCPY(filepath, ima->filepath);
         BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
-        bool result = BKE_image_get_tile_info(filepath, &new_tiles, &new_start, &new_range);
+        bool result = BKE_image_tiles_info(filepath, &new_tiles, &new_start, &new_range);
         if (result) {
           /* Because the prior and new list of tiles are both sparse sequences, we need to be sure
            * to account for how the two sets might or might not overlap. To be complete, we start
            * the refresh process by clearing all existing tiles, stopping when there's only 1 tile
            * left. */
-          image_remove_all_tiles(ima);
+          image_tiles_remove_all(ima);
 
-          ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+          ImageTile *base_tile = BKE_image_tile_get(ima, 0);
           int remaining_tile_number = base_tile->tile_number;
           bool needs_final_cleanup = true;
 
@@ -1030,7 +1030,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, const eImageSig
           base_tile->gen_flag &= ~IMA_GEN_TILE;
           for (LinkData &new_tile : new_tiles) {
             int new_tile_number = POINTER_AS_INT(new_tile.data);
-            BKE_image_add_tile(ima, new_tile_number, nullptr);
+            BKE_image_tile_add(ima, new_tile_number, nullptr);
             if (new_tile_number == remaining_tile_number) {
               needs_final_cleanup = false;
             }
@@ -1038,19 +1038,19 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, const eImageSig
 
           /* Final cleanup if the prior remaining tile was never encountered in the new list. */
           if (needs_final_cleanup) {
-            BKE_image_remove_tile(ima, BKE_image_get_tile(ima, remaining_tile_number));
+            BKE_image_tile_remove(ima, BKE_image_tile_get(ima, remaining_tile_number));
           }
         }
         new_tiles.free_no_destruct();
       }
       else if (ima->filepath[0] != '\0') {
         /* If the filepath is set at this point remove the generation flag. */
-        ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+        ImageTile *base_tile = BKE_image_tile_get(ima, 0);
         base_tile->gen_flag &= ~IMA_GEN_TILE;
       }
 
       if (ima->source != IMA_SRC_VIEWER) {
-        image_update_views_format(ima);
+        image_views_update_format(ima);
       }
 
       if (iuser) {

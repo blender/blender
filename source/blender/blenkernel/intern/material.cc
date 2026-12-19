@@ -284,13 +284,13 @@ static void material_blend_read_data(BlendDataReader *reader, ID *id)
     BLO_read_struct(reader, ImageUser, &ma->gp_style->stroke_iuser);
     if (!ma->gp_style->stroke_iuser) {
       ma->gp_style->stroke_iuser = MEM_new<ImageUser>("stroke image user");
-      BKE_imageuser_default(ma->gp_style->stroke_iuser);
+      BKE_image_user_default(ma->gp_style->stroke_iuser);
     }
 
     BLO_read_struct(reader, ImageUser, &ma->gp_style->fill_iuser);
     if (!ma->gp_style->fill_iuser) {
       ma->gp_style->fill_iuser = MEM_new<ImageUser>("fill image user");
-      BKE_imageuser_default(ma->gp_style->fill_iuser);
+      BKE_image_user_default(ma->gp_style->fill_iuser);
     }
   }
 }

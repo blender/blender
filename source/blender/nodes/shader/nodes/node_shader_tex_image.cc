@@ -34,7 +34,7 @@ static void node_shader_init_tex_image(bNodeTree * /*ntree*/, bNode *node)
   NodeTexImage *tex = MEM_new<NodeTexImage>(__func__);
   BKE_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
   BKE_texture_colormapping_default(&tex->base.color_mapping);
-  BKE_imageuser_default(&tex->iuser);
+  BKE_image_user_default(&tex->iuser);
 
   node->storage = tex;
 }

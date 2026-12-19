@@ -63,7 +63,7 @@ static void imagecache_keydata(void *userkey, int *framenr, int *proxy, int *ren
   *render_flags = 0;
 }
 
-void imagecache_put(Image *image, ImageCacheKey key, ImBuf *ibuf)
+void image_cache_put(Image *image, ImageCacheKey key, ImBuf *ibuf)
 {
   if (image->runtime->cache == nullptr) {
     // char cache_name[64];
@@ -81,7 +81,7 @@ void imagecache_put(Image *image, ImageCacheKey key, ImBuf *ibuf)
   IMB_cache_put(image->runtime->cache, &key, ibuf);
 }
 
-void imagecache_remove(Image *image, ImageCacheKey key)
+void image_cache_remove(Image *image, ImageCacheKey key)
 {
   if (image->runtime->cache == nullptr) {
     return;
@@ -90,7 +90,7 @@ void imagecache_remove(Image *image, ImageCacheKey key)
   IMB_cache_remove(image->runtime->cache, &key);
 }
 
-ImBuf *imagecache_get(Image *image, ImageCacheKey key, bool *r_is_cached_empty)
+ImBuf *image_cache_get(Image *image, ImageCacheKey key, bool *r_is_cached_empty)
 {
   if (image->runtime->cache) {
     ImBuf *ibuf = IMB_cache_get(image->runtime->cache, &key, r_is_cached_empty);
@@ -103,7 +103,7 @@ ImBuf *imagecache_get(Image *image, ImageCacheKey key, bool *r_is_cached_empty)
   return nullptr;
 }
 
-ImBuf *imagecache_peek(Image *image, ImageCacheKey key)
+ImBuf *image_cache_peek(Image *image, ImageCacheKey key)
 {
   if (image->runtime->cache) {
     return IMB_cache_peek(image->runtime->cache, &key);
@@ -111,7 +111,7 @@ ImBuf *imagecache_peek(Image *image, ImageCacheKey key)
   return nullptr;
 }
 
-void image_free_cached_frames(Image *image)
+void image_cache_free(Image *image)
 {
   if (image->runtime->cache) {
     IMB_cache_free(image->runtime->cache);
@@ -143,7 +143,7 @@ void BKE_image_free_buffers_ex(Image *ima, bool do_lock)
   if (do_lock) {
     ima->runtime->cache_mutex.lock();
   }
-  image_free_cached_frames(ima);
+  image_cache_free(ima);
 
   image_free_anims(ima);
 
@@ -223,7 +223,7 @@ void BKE_image_free_old_buffers(Main *bmain)
 
       /* Remove entries. */
       for (const ImageCacheKey &key : to_remove) {
-        imagecache_remove(&ima, key);
+        image_cache_remove(&ima, key);
       }
     }
 

@@ -1176,7 +1176,7 @@ void ED_image_undo_push_begin_with_image_all_udims(const char *name,
 
 void ED_image_undo_push(Image *image, ImBuf *ibuf, ImageUser *iuser, ImageUndoStep *us)
 {
-  BLI_assert(BKE_image_get_tile(image, iuser->tile));
+  BLI_assert(BKE_image_tile_get(image, iuser->tile));
   UndoImageHandle *uh = uhandle_ensure(&us->handles, image, iuser);
   UndoImageBuf *ubuf_pre = uhandle_ensure_ubuf(uh, image, ibuf);
   BLI_assert(ubuf_pre->post == nullptr);

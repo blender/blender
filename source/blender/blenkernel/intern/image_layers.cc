@@ -43,7 +43,7 @@ namespace blender {
  * \{ */
 
 /* Free a layer list and all owned passes. */
-void image_free_layers(ListBaseT<ImageLayer> *layers)
+void image_layers_free(ListBaseT<ImageLayer> *layers)
 {
   for (ImageLayer &layer : *layers) {
     layer.passes.free_no_destruct();
@@ -96,7 +96,7 @@ void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers)
   Vector<ListBaseT<ImageLayer>> &old = ima->runtime->layers.old_layers;
 
   if (image_layers_equal(layers, replaced)) {
-    image_free_layers(&layers);
+    image_layers_free(&layers);
     return;
   }
 
@@ -113,7 +113,7 @@ void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers)
   /* Reuse equal old layers, to not accumulate copies, e.g. when reloading the same file. */
   for (const int64_t i : old.index_range()) {
     if (image_layers_equal(layers, old[i])) {
-      image_free_layers(&layers);
+      image_layers_free(&layers);
       layers = old[i];
       old.remove_and_reorder(i);
       break;
@@ -130,10 +130,10 @@ void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers)
   }
 }
 
-void image_free_old_layers(Image *ima)
+void image_layers_free_old(Image *ima)
 {
   for (ListBaseT<ImageLayer> &layers : ima->runtime->layers.old_layers) {
-    image_free_layers(&layers);
+    image_layers_free(&layers);
   }
   ima->runtime->layers.old_layers.clear();
 
@@ -147,7 +147,7 @@ void image_free_old_layers(Image *ima)
  * Build #Image.layers from the header of a multi-layer EXR file, without reading pixels.
  * The caller must hold the cache mutex.
  */
-void image_ensure_layers_from_header(Image *ima, const ImageUser *iuser)
+void image_layers_ensure_from_header(Image *ima, const ImageUser *iuser)
 {
   if (image_has_layers(ima) || !ELEM(ima->type, IMA_TYPE_IMAGE, IMA_TYPE_MULTILAYER) ||
       !ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED))
@@ -175,14 +175,14 @@ void image_ensure_layers_from_header(Image *ima, const ImageUser *iuser)
     header_iuser = *iuser;
   }
   else {
-    BKE_imageuser_default(&header_iuser);
+    BKE_image_user_default(&header_iuser);
   }
   if (ima->source == IMA_SRC_SEQUENCE) {
     header_iuser.framenr = BKE_image_sequence_guess_offset(ima);
   }
 
   bool cache_ibuf;
-  load_image_single(ima,
+  image_load_single(ima,
                     &header_iuser,
                     header_iuser.framenr,
                     ImageCacheKey{},
@@ -327,7 +327,7 @@ bool BKE_image_has_layers(const Image *ima)
 
 const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima)
 {
-  image_sync_render_layers(const_cast<Image *>(ima));
+  image_render_sync_layers(const_cast<Image *>(ima));
 
   static const ListBaseT<ImageLayer> empty_layers = {};
   return image_has_layers(ima) ? ima->layers : empty_layers;
@@ -337,7 +337,7 @@ const ListBaseT<ImageLayer> &BKE_image_ensure_layers(Image *ima, const ImageUser
 {
   {
     std::scoped_lock lock(ima->runtime->cache_mutex);
-    image_ensure_layers_from_header(ima, iuser);
+    image_layers_ensure_from_header(ima, iuser);
   }
   return BKE_image_layers(ima);
 }
@@ -432,11 +432,11 @@ bool BKE_image_is_multilayer(const Image *ima)
  * Build #Image.layers and #Image.views from the header of the first EXR file loaded.
  * They are shared by all frames and UDIM tiles.
  */
-void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<ExrPassInfo> passes)
+void image_layers_create(Image *ima, ExrReadHandle *handle, const Span<ExrPassInfo> passes)
 {
   /* Views may have been freed while keeping the layers, for example
    * when changing the multiview settings. So always restore them. */
-  image_init_multilayer_multiview(ima, image_exr_view_names(handle));
+  image_views_init_multilayer(ima, image_views_exr_names(handle));
 
   if (image_has_layers(ima)) {
     return;
@@ -495,11 +495,11 @@ void image_create_layers(Image *ima, ExrReadHandle *handle, const Span<ExrPassIn
   BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
   ima->runtime->layers.filepath = filepath;
 
-  /* Lookups now include the pass, use the default pass like #BKE_image_fill_tile. */
+  /* Lookups now include the pass, use the default pass like #BKE_image_tile_fill. */
   const ImagePass *default_pass = image_user_find_pass(ima, nullptr);
   for (auto [key, ibuf] : modified_ibufs) {
     key.pass = default_pass;
-    imagecache_put(ima, key, ibuf);
+    image_cache_put(ima, key, ibuf);
     IMB_freeImBuf(ibuf);
   }
 }
@@ -527,7 +527,7 @@ static ImBuf *image_multilayer_find_cached_ibuf(Image *ima, ImageCacheKey key)
       key.pass = &pass;
       for (const int view : IndexRange(std::max(views_num, 1))) {
         key.view = views_num ? view : IMA_NO_VIEW;
-        if (ImBuf *ibuf = imagecache_peek(ima, key)) {
+        if (ImBuf *ibuf = image_cache_peek(ima, key)) {
           return ibuf;
         }
       }
@@ -545,11 +545,11 @@ static ImBuf *image_multilayer_find_cached_ibuf(Image *ima, ImageCacheKey key)
  * along with it, as that costs little extra. For example single-part files are
  * read entirely, and multi-part files written by Blender one pass at a time.
  */
-void image_create_multilayer(
+void image_layers_load(
     Image *ima, ImBuf *ibuf, ExrReadHandle *handle, ImageCacheKey key, ImageUser *iuser)
 {
   Vector<ExrPassInfo> passes = IMB_exr_get_passes(handle);
-  image_create_layers(ima, handle, passes);
+  image_layers_create(ima, handle, passes);
 
   const ImagePass *selected_pass = image_user_find_pass(ima, iuser);
   const ImageLayer *selected_layer = selected_pass ? image_pass_layer(ima, selected_pass) :
@@ -559,7 +559,7 @@ void image_create_multilayer(
   }
 
   /* Find the part of the file containing the selected pass and view. */
-  const int selected_view = BKE_image_is_multiview(ima) ? image_effective_view(ima, iuser) : 0;
+  const int selected_view = BKE_image_is_multiview(ima) ? image_view_effective(ima, iuser) : 0;
   auto entry_view = [&](const ExrPassInfo &entry) {
     return entry.view.is_empty() ?
                0 :
@@ -601,11 +601,11 @@ void image_create_multilayer(
 
     ImageCacheKey put_key = key;
     put_key.pass = pass;
-    /* Match the view keying of #image_effective_view: a numeric view for a
+    /* Match the view keying of #image_view_effective: a numeric view for a
      * multi-view image, #IMA_NO_VIEW for a single-view one. */
     put_key.view = BKE_image_is_multiview(ima) ? entry_view(entry) : IMA_NO_VIEW;
 
-    if (ImBuf *cached_ibuf = imagecache_peek(ima, put_key)) {
+    if (ImBuf *cached_ibuf = image_cache_peek(ima, put_key)) {
       IMB_freeImBuf(cached_ibuf);
       continue;
     }
@@ -662,7 +662,7 @@ void image_create_multilayer(
       pass_ibuf->assign_metadata(metadata_ibuf->metadata(), metadata_ibuf->metadata_sharing_info);
     }
 
-    imagecache_put(ima, read_keys[i], pass_ibuf);
+    image_cache_put(ima, read_keys[i], pass_ibuf);
     IMB_freeImBuf(pass_ibuf);
   }
 

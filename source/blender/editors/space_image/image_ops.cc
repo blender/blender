@@ -234,7 +234,7 @@ static ImageUser image_user_from_context_and_active_tile(const bContext *C, Imag
     iuser = *iuser_context;
   }
   else {
-    BKE_imageuser_default(&iuser);
+    BKE_image_user_default(&iuser);
   }
 
   /* Use the file associated with the active tile. Otherwise use the first tile. */
@@ -1403,7 +1403,7 @@ static Image *image_open_single(Main *bmain,
       ImageTile *first_tile = ima->tiles.first();
       first_tile->tile_number = range->offset;
       for (LinkData &node : range->udim_tiles) {
-        BKE_image_add_tile(ima, POINTER_AS_INT(node.data), nullptr);
+        BKE_image_tile_add(ima, POINTER_AS_INT(node.data), nullptr);
       }
     }
     else if (range->length > 1) {
@@ -1525,7 +1525,7 @@ static wmOperatorStatus image_open_exec(bContext *C, wmOperator *op)
   BKE_image_signal(bmain, ima, iuser, IMA_SIGNAL_RELOAD);
 
   if (iuser) {
-    BKE_image_init_imageuser(ima, iuser);
+    BKE_image_user_init(ima, iuser);
   }
 
   WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, ima);
@@ -1704,7 +1704,7 @@ static wmOperatorStatus image_file_browse_exec(bContext *C, wmOperator *op)
 
   /* If loading into a tiled texture, ensure that the filename is tokenized. */
   if (ima->source == IMA_SRC_TILED) {
-    BKE_image_ensure_tile_token(filepath);
+    BKE_image_tile_token_ensure(filepath);
   }
 
   PropertyRNA *imaprop;
@@ -2066,7 +2066,7 @@ static wmOperatorStatus image_save_as_exec(bContext *C, wmOperator *op)
   save_image_op(bmain, isd->image, isd->iuser, op, &isd->opts);
 
   if (isd->opts.save_copy == false) {
-    BKE_image_free_packedfiles(isd->image);
+    BKE_image_packedfiles_free(isd->image);
   }
 
   image_save_as_free(op);
@@ -2286,7 +2286,7 @@ static wmOperatorStatus image_save_exec(bContext *C, wmOperator *op)
 
   if (BKE_image_has_packedfile(image)) {
     /* Save packed files to memory. */
-    if (!BKE_image_memorypack(image, op->reports)) {
+    if (!BKE_image_pack_buffers(image, op->reports)) {
       return OPERATOR_CANCELLED;
     }
     /* Report since this can be called from key shortcuts. */
@@ -2500,7 +2500,7 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
     if (image_should_be_saved(ima, &is_format_writable)) {
       if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
         if (ima->type == IMA_TYPE_MULTILAYER) {
-          /* Not supported by #BKE_image_memorypack. */
+          /* Not supported by #BKE_image_pack_buffers. */
           BKE_reportf(reports,
                       RPT_WARNING,
                       "Packed multi-layer image cannot be saved: \"%s\"",
@@ -2562,7 +2562,7 @@ bool ED_image_save_all_modified(const bContext *C, ReportList *reports)
 
     if (image_should_be_saved(ima, &is_format_writable)) {
       if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
-        ok = BKE_image_memorypack(ima, reports) && ok;
+        ok = BKE_image_pack_buffers(ima, reports) && ok;
       }
       else if (is_format_writable) {
         if (image_has_valid_path(ima)) {
@@ -2589,7 +2589,7 @@ void ED_image_internal_autosave_flush(const Main *bmain)
       if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima) ||
           (is_format_writable && image_has_valid_path(ima)))
       {
-        BKE_image_autosave_memorypack(ima);
+        BKE_image_autosave_pack(ima);
       }
     }
   }
@@ -2638,7 +2638,7 @@ static wmOperatorStatus image_reload_exec(bContext *C, wmOperator * /*op*/)
     return OPERATOR_CANCELLED;
   }
 
-  BKE_image_clear_autosave(ima);
+  BKE_image_autosave_clear(ima);
 
   /* XXX BKE_packedfile_unpack_image frees image buffers */
   ED_preview_kill_jobs(CTX_wm_manager(C), CTX_data_main(C));
@@ -3553,12 +3553,12 @@ static wmOperatorStatus image_pack_exec(bContext *C, wmOperator *op)
   }
 
   if (BKE_image_is_dirty(ima)) {
-    if (!BKE_image_memorypack(ima, op->reports)) {
+    if (!BKE_image_pack_buffers(ima, op->reports)) {
       return OPERATOR_CANCELLED;
     }
   }
   else {
-    BKE_image_packfiles(op->reports, ima, ID_BLEND_PATH(bmain, &ima->id));
+    BKE_image_pack_files(op->reports, ima, ID_BLEND_PATH(bmain, &ima->id));
   }
 
   WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, ima);
@@ -3742,7 +3742,7 @@ bool ED_space_image_color_sample(
 
   float uv[2];
   ui::view2d_region_to_view(&region->v2d, mval[0], mval[1], &uv[0], &uv[1]);
-  const int tile = BKE_image_get_tile_from_pos(image, uv, uv, nullptr);
+  const int tile = BKE_image_tile_from_uv(image, uv, uv, nullptr);
 
   void *lock;
   ImBuf *ibuf = ED_space_image_acquire_buffer(sima, &lock, tile, true);
@@ -3849,7 +3849,7 @@ static wmOperatorStatus image_sample_line_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   /* If the image has tiles, shift the positions accordingly. */
-  int tile = BKE_image_get_tile_from_pos(ima, uv1, uv1, ofs);
+  int tile = BKE_image_tile_from_uv(ima, uv1, uv1, ofs);
   sub_v2_v2(uv2, ofs);
 
   void *lock;
@@ -4443,7 +4443,7 @@ static bool do_fill_tile(PointerRNA *ptr, Image *ima, ImageTile *tile)
   tile->gen_flag = is_float ? IMA_GEN_FLOAT : eImage_GenFlag{};
   tile->gen_depth = RNA_boolean_get(ptr, "alpha") ? 32 : 24;
 
-  return BKE_image_fill_tile(ima, tile);
+  return BKE_image_tile_fill(ima, tile);
 }
 
 static void draw_fill_tile(PointerRNA *ptr, ui::Layout &layout)
@@ -4463,7 +4463,7 @@ static void draw_fill_tile(PointerRNA *ptr, ui::Layout &layout)
 static void tile_fill_init(PointerRNA *ptr, Image *ima, ImageTile *tile)
 {
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   if (tile != nullptr) {
     iuser.tile = tile->tile_number;
   }
@@ -4548,12 +4548,12 @@ static wmOperatorStatus tile_add_exec(bContext *C, wmOperator *op)
   bool fill_tile = RNA_boolean_get(op->ptr, "fill");
   std::string label = RNA_string_get(op->ptr, "label");
 
-  /* BKE_image_add_tile assumes a pre-sorted list of tiles. */
-  BKE_image_sort_tiles(ima);
+  /* BKE_image_tile_add assumes a pre-sorted list of tiles. */
+  BKE_image_tiles_sort(ima);
 
   ImageTile *last_tile_created = nullptr;
   for (int tile_number = start_tile; tile_number <= end_tile; tile_number++) {
-    ImageTile *tile = BKE_image_add_tile(ima, tile_number, label.c_str());
+    ImageTile *tile = BKE_image_tile_add(ima, tile_number, label.c_str());
 
     if (tile != nullptr) {
       if (fill_tile) {
@@ -4677,7 +4677,7 @@ static wmOperatorStatus tile_remove_exec(bContext *C, wmOperator * /*op*/)
   Image *ima = CTX_data_edit_image(C);
 
   ImageTile *tile = static_cast<ImageTile *>(BLI_findlink(&ima->tiles, ima->active_tile_index));
-  if (!BKE_image_remove_tile(ima, tile)) {
+  if (!BKE_image_tile_remove(ima, tile)) {
     return OPERATOR_CANCELLED;
   }
 

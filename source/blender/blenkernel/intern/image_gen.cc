@@ -512,13 +512,13 @@ ImBuf *image_generated_ibuf_create(Image *ima, ImageTile *tile)
   return ibuf;
 }
 
-bool BKE_image_fill_tile(Image *ima, ImageTile *tile)
+bool BKE_image_tile_fill(Image *ima, ImageTile *tile)
 {
   if (ima == nullptr || tile == nullptr || ima->source != IMA_SRC_TILED) {
     return false;
   }
 
-  image_free_tile(ima, tile);
+  image_tile_free(ima, tile);
 
   ImBuf *tile_ibuf = image_generated_ibuf_create(ima, tile);
 
@@ -527,7 +527,7 @@ bool BKE_image_fill_tile(Image *ima, ImageTile *tile)
                                                             nullptr,
                             .tile_number = tile->tile_number,
                             .view = BKE_image_is_multiview(ima) ? 0 : IMA_NO_VIEW};
-    imagecache_put(ima, key, tile_ibuf);
+    image_cache_put(ima, key, tile_ibuf);
     BKE_image_release_ibuf(ima, tile_ibuf, nullptr);
     return true;
   }
@@ -584,15 +584,15 @@ Image *BKE_image_add_generated(Main *bmain,
     ibuf = image_generated_ibuf_create(ima, tile);
     const int tile_number = tiled ? 1001 : 0;
     const int view = stereo3d ? view_id : IMA_NO_VIEW;
-    imagecache_put(ima, ImageCacheKey{.tile_number = tile_number, .view = view}, ibuf);
+    image_cache_put(ima, ImageCacheKey{.tile_number = tile_number, .view = view}, ibuf);
 
-    /* #imagecache_put puts buffer to the cache, which increments user counter. */
+    /* #image_cache_put puts buffer to the cache, which increments user counter. */
     IMB_freeImBuf(ibuf);
     if (!stereo3d) {
       break;
     }
 
-    image_add_view(ima, names[view_id], "");
+    image_view_add(ima, names[view_id], "");
   }
 
   return ima;

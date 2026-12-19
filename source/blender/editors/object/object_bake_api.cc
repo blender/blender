@@ -250,7 +250,7 @@ static bool write_internal_bake_pixels(Image *image,
   const size_t pixels_num = size_t(width) * size_t(height);
 
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BKE_image_user_default(&iuser);
   iuser.tile = image_tile_number;
   ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);
 
@@ -522,7 +522,7 @@ static bool bake_object_check(const Main &bmain,
 
         for (ImageTile &tile : image->tiles) {
           ImageUser iuser;
-          BKE_imageuser_default(&iuser);
+          BKE_image_user_default(&iuser);
           iuser.tile = tile.tile_number;
 
           void *lock;
@@ -787,7 +787,7 @@ static bool bake_targets_init_internal(const BakeAPIRender *bkr,
     BakeImage *bk_image = &targets->images[i];
 
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BKE_image_user_default(&iuser);
     iuser.tile = bk_image->tile_number;
 
     void *lock;
@@ -797,7 +797,7 @@ static bool bake_targets_init_internal(const BakeAPIRender *bkr,
       bk_image->width = ibuf->x;
       bk_image->height = ibuf->y;
       bk_image->offset = targets->pixels_num;
-      BKE_image_get_tile_uv(bk_image->image, bk_image->tile_number, bk_image->uv_offset);
+      BKE_image_tile_uv(bk_image->image, bk_image->tile_number, bk_image->uv_offset);
 
       targets->pixels_num += size_t(ibuf->x) * size_t(ibuf->y);
     }

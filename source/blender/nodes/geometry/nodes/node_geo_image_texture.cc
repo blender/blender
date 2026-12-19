@@ -428,7 +428,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   const NodeGeometryImageTexture &storage = node_storage(params.node());
 
   ImageUser image_user;
-  BKE_imageuser_default(&image_user);
+  BKE_image_user_default(&image_user);
   image_user.cycl = false;
   image_user.frames = INT_MAX;
   image_user.sfra = 1;

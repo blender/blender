@@ -65,18 +65,18 @@ struct ImageCacheKey {
 /* Image cache, see `image_cache.cc`. */
 
 /** Insert image buffer into image cache. */
-void imagecache_put(Image *image, ImageCacheKey key, ImBuf *ibuf);
+void image_cache_put(Image *image, ImageCacheKey key, ImBuf *ibuf);
 /** Remove an image buffer from the image cache. */
-void imagecache_remove(Image *image, ImageCacheKey key);
+void image_cache_remove(Image *image, ImageCacheKey key);
 /**
  * Get an image buffer from the image cache, with a user to free.
  * \a r_is_cached_empty returns whether a failed load was cached.
  */
-ImBuf *imagecache_get(Image *image, ImageCacheKey key, bool *r_is_cached_empty);
+ImBuf *image_cache_get(Image *image, ImageCacheKey key, bool *r_is_cached_empty);
 /** Get an image buffer from the image cache without changing its last used time. */
-ImBuf *imagecache_peek(Image *image, ImageCacheKey key);
+ImBuf *image_cache_peek(Image *image, ImageCacheKey key);
 /** Free all buffers in the image cache. */
-void image_free_cached_frames(Image *image);
+void image_cache_free(Image *image);
 /** Free the movie readers of the image. */
 void image_free_anims(Image *ima);
 
@@ -93,7 +93,7 @@ Image *image_alloc(Main *bmain,
 
 /* Image users, see `image_user.cc`. */
 
-/** #BKE_image_init_imageuser, with the cache mutex held. */
+/** #BKE_image_user_init, with the cache mutex held. */
 void image_user_init(Image *ima, ImageUser *iuser);
 /** File path of the image for the image user, see #BKE_image_user_file_path_ex. */
 void image_user_file_path(const Main *bmain,
@@ -112,12 +112,12 @@ ImBuf *image_generated_ibuf_create(Image *ima, ImageTile *tile);
 /* Loading, see `image_load.cc`. */
 
 /** Flags for loading the image's files with its alpha mode. */
-ImBufFlags imbuf_alpha_flags_for_image(Image *ima);
+ImBufFlags image_load_alpha_flags(Image *ima);
 /**
  * Load one file of the image, for a view and tile. With \a layers_only, only the header of a
  * multi-layer file is read to create the layers.
  */
-ImBuf *load_image_single(Image *ima,
+ImBuf *image_load_single(Image *ima,
                          ImageUser *iuser,
                          int cfra,
                          const ImageCacheKey &key,
@@ -130,16 +130,16 @@ ImBuf *load_image_single(Image *ima,
 /* Layers and passes, see `image_layers.cc`. */
 
 bool image_has_layers(const Image *ima);
-void image_free_layers(ListBaseT<ImageLayer> *layers);
-void image_free_old_layers(Image *ima);
+void image_layers_free(ListBaseT<ImageLayer> *layers);
+void image_layers_free_old(Image *ima);
 /** Replace #Image.layers, keeping old layers for other threads still reading them. */
 void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers);
 /** Read the layers from the file header if not known yet, to select layers and passes. */
-void image_ensure_layers_from_header(Image *ima, const ImageUser *iuser);
+void image_layers_ensure_from_header(Image *ima, const ImageUser *iuser);
 /** Build #Image.layers and #Image.views from the header of a multi-layer EXR file. */
-void image_create_layers(Image *ima, ExrReadHandle *handle, Span<ExrPassInfo> passes);
+void image_layers_create(Image *ima, ExrReadHandle *handle, Span<ExrPassInfo> passes);
 /** Create layers if needed and put the passes of a loaded multi-layer EXR file in the cache. */
-void image_create_multilayer(
+void image_layers_load(
     Image *ima, ImBuf *ibuf, ExrReadHandle *handle, ImageCacheKey key, ImageUser *iuser);
 const ImageLayer *image_user_find_layer(const Image *ima, const ImageUser *iuser);
 const ImagePass *image_user_find_pass(const Image *ima,
@@ -150,35 +150,35 @@ const ImagePass *image_user_find_pass(const Image *ima, const ImageUser *iuser);
 /* Views, see `image_views.cc`. */
 
 /** Number of files the views of the image are read from. */
-int image_num_viewfiles(Image *ima);
+int image_views_num_files(Image *ima);
 /** Update #Image.views_format after adding views. */
-void image_update_views_format(Image *ima);
+void image_views_update_format(Image *ima);
 /** View names of a multi-layer EXR file, with stereo views first. */
-Vector<StringRefNull> image_exr_view_names(ExrReadHandle *handle);
+Vector<StringRefNull> image_views_exr_names(ExrReadHandle *handle);
 /** Set #Image.views from view names, keeping old views for other threads still reading them. */
-void image_init_multilayer_multiview(Image *ima, Span<StringRefNull> view_names);
+void image_views_init_multilayer(Image *ima, Span<StringRefNull> view_names);
 /** Set #Image.views from the views of a render result. */
-void image_init_multilayer_multiview(Image *ima, const RenderResult *rr);
-void image_add_view(Image *ima, const char *viewname, const char *filepath);
+void image_views_init_multilayer(Image *ima, const RenderResult *rr);
+void image_view_add(Image *ima, const char *viewname, const char *filepath);
 /** View for cache keys, #IMA_NO_VIEW for images without views. */
-int image_effective_view(Image *ima, const ImageUser *iuser);
+int image_view_effective(Image *ima, const ImageUser *iuser);
 /** View index of the image user, falling back to the first view. */
 int image_user_view_index(const Image *ima, const ImageUser *iuser);
 
 /* UDIM tiles, see `image_tiles.cc`. */
 
-ImageTile *imagetile_alloc(int tile_number);
+ImageTile *image_tile_alloc(int tile_number);
 /** Free the cached buffers and GPU textures of a tile. */
-void image_free_tile(Image *ima, ImageTile *tile);
-int image_get_tile_number_from_iuser(const Image *ima, const ImageUser *iuser);
+void image_tile_free(Image *ima, ImageTile *tile);
+int image_tile_number_from_iuser(const Image *ima, const ImageUser *iuser);
 /** Remove all tiles but one. */
-void image_remove_all_tiles(Image *ima);
+void image_tiles_remove_all(Image *ima);
 
 /* Packed files, see `image_pack.cc`. */
 
-void copy_image_packedfiles(ListBaseT<ImagePackedFile> *lb_dst,
+void image_packedfiles_copy(ListBaseT<ImagePackedFile> *lb_dst,
                             const ListBaseT<ImagePackedFile> *lb_src);
-void image_free_autosave_packedfiles(Image *ima);
+void image_packedfiles_autosave_free(Image *ima);
 /** Test if there is a packed file for every view file and tile. */
 bool image_packedfiles_complete(const Image *ima, int tot_viewfiles);
 
@@ -188,8 +188,8 @@ bool image_packedfiles_complete(const Image *ima, int tot_viewfiles);
  * Image buffer of a render result image, from the render slot shown.
  * \a r_lock is set when the renderer must be released with the buffer.
  */
-ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_lock);
+ImBuf *image_render_get_ibuf(Image *ima, ImageUser *iuser, void **r_lock);
 /** Sync #Image.layers with the layers of the render result of a render result image. */
-void image_sync_render_layers(Image *ima);
+void image_render_sync_layers(Image *ima);
 
 }  // namespace blender

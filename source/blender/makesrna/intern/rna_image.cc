@@ -143,56 +143,56 @@ static void rna_Image_reload_update(Main *bmain, Scene * /*scene*/, PointerRNA *
 static int rna_Image_generated_type_get(PointerRNA *ptr)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   return base_tile->gen_type;
 }
 
 static void rna_Image_generated_type_set(PointerRNA *ptr, int value)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   base_tile->gen_type = eImageGenType(value);
 }
 
 static int rna_Image_generated_width_get(PointerRNA *ptr)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   return base_tile->gen_x;
 }
 
 static void rna_Image_generated_width_set(PointerRNA *ptr, int value)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   base_tile->gen_x = std::clamp(value, 1, 65536);
 }
 
 static int rna_Image_generated_height_get(PointerRNA *ptr)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   return base_tile->gen_y;
 }
 
 static void rna_Image_generated_height_set(PointerRNA *ptr, int value)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   base_tile->gen_y = std::clamp(value, 1, 65536);
 }
 
 static bool rna_Image_generated_float_get(PointerRNA *ptr)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   return (base_tile->gen_flag & IMA_GEN_FLOAT) != 0;
 }
 
 static void rna_Image_generated_float_set(PointerRNA *ptr, bool value)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   if (value) {
     base_tile->gen_flag |= IMA_GEN_FLOAT;
   }
@@ -204,14 +204,14 @@ static void rna_Image_generated_float_set(PointerRNA *ptr, bool value)
 void rna_Image_generated_color_get(PointerRNA *ptr, float values[4])
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   copy_v4_v4(values, base_tile->gen_color);
 }
 
 void rna_Image_generated_color_set(PointerRNA *ptr, const float values[4])
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+  ImageTile *base_tile = BKE_image_tile_get(ima, 0);
   for (uint i = 0; i < 4; i++) {
     base_tile->gen_color[i] = std::clamp(values[i], 0.0f, FLT_MAX);
   }
@@ -405,7 +405,7 @@ static void rna_UDIMTile_size_get(PointerRNA *ptr, int *values)
   Image *image = id_cast<Image *>(ptr->owner_id);
 
   ImageUser image_user;
-  BKE_imageuser_default(&image_user);
+  BKE_image_user_default(&image_user);
   image_user.tile = tile->tile_number;
 
   void *lock;
@@ -428,7 +428,7 @@ static int rna_UDIMTile_channels_get(PointerRNA *ptr)
   Image *image = id_cast<Image *>(ptr->owner_id);
 
   ImageUser image_user;
-  BKE_imageuser_default(&image_user);
+  BKE_image_user_default(&image_user);
   image_user.tile = tile->tile_number;
 
   int channels = 0;
@@ -451,7 +451,7 @@ static void rna_UDIMTile_label_get(PointerRNA *ptr, char *value)
 
   /* Pass in a fixed size buffer as the value may be allocated based on the callbacks length. */
   char value_buf[sizeof(tile->label)];
-  int len = BKE_image_get_tile_label(image, tile, value_buf);
+  int len = BKE_image_tile_label(image, tile, value_buf);
   memcpy(value, value_buf, len + 1);
 }
 
@@ -461,7 +461,7 @@ static int rna_UDIMTile_label_length(PointerRNA *ptr)
   const Image *image = id_cast<Image *>(ptr->owner_id);
 
   char label[sizeof(tile->label)];
-  return BKE_image_get_tile_label(image, tile, label);
+  return BKE_image_tile_label(image, tile, label);
 }
 
 static void rna_UDIMTile_tile_number_set(PointerRNA *ptr, int value)
@@ -470,9 +470,9 @@ static void rna_UDIMTile_tile_number_set(PointerRNA *ptr, int value)
   Image *image = id_cast<Image *>(ptr->owner_id);
 
   /* Check that no other tile already has that number. */
-  ImageTile *cur_tile = BKE_image_get_tile(image, value);
+  ImageTile *cur_tile = BKE_image_tile_get(image, value);
   if (cur_tile == nullptr) {
-    BKE_image_reassign_tile(image, tile, value);
+    BKE_image_tile_reassign(image, tile, value);
   }
 }
 
@@ -483,7 +483,7 @@ static void rna_UDIMTile_generated_update(Main * /*bmain*/, Scene * /*scene*/, P
 
   /* If the tile is still marked as generated, then update the tile as requested. */
   if ((tile->gen_flag & IMA_GEN_TILE) != 0) {
-    BKE_image_fill_tile(ima, tile);
+    BKE_image_tile_fill(ima, tile);
   }
 }
 
@@ -875,7 +875,7 @@ static void rna_render_slots_active_index_range(
 
 static ImageTile *rna_UDIMTile_new(Image *image, int tile_number, const char *label)
 {
-  ImageTile *tile = BKE_image_add_tile(image, tile_number, label);
+  ImageTile *tile = BKE_image_tile_add(image, tile_number, label);
 
   WM_main_add_notifier(NC_IMAGE | ND_DRAW, nullptr);
 
@@ -885,7 +885,7 @@ static ImageTile *rna_UDIMTile_new(Image *image, int tile_number, const char *la
 static void rna_UDIMTile_remove(Image *image, PointerRNA *ptr)
 {
   ImageTile *tile = static_cast<ImageTile *>(ptr->data);
-  BKE_image_remove_tile(image, tile);
+  BKE_image_tile_remove(image, tile);
 
   WM_main_add_notifier(NC_IMAGE | ND_DRAW, nullptr);
 }
@@ -1188,7 +1188,7 @@ static void rna_def_udim_tiles(BlenderRNA *brna, rna::CollectionPropertyBuilder 
       .description("Newly created image tile")
       .function_return();
 
-  func = srna.add_function("get", "BKE_image_get_tile");
+  func = srna.add_function("get", "BKE_image_tile_get");
   func.description("Get a tile based on its tile number");
   func.add_int("tile_number")
       .label("")

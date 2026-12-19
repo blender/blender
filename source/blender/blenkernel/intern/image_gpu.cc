@@ -75,7 +75,7 @@ static ImBuf *image_udim_gpu_ibuf_ensure(Image *ima, const ImageUDIMTexture udim
   ImBuf *ibuf = image_udim_gpu_cache_get(ima, key);
   if (ibuf == nullptr) {
     ibuf = IMB_allocImBuf(1, 1, ImBufFlags::Zero);
-    imagecache_put(ima, key, ibuf);
+    image_cache_put(ima, key, ibuf);
   }
   return ibuf;
 }
@@ -143,7 +143,7 @@ static gpu::Texture *gpu_texture_create_tile_mapping(Image *ima, gpu::Texture *t
   float array_h = GPU_texture_height(tilearray);
 
   /* Determine maximum tile number. */
-  BKE_image_sort_tiles(ima);
+  BKE_image_tiles_sort(ima);
   ImageTile *last_tile = ima->tiles.last();
   int max_tile = last_tile->tile_number - 1001;
 
@@ -204,7 +204,7 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
 
   for (ImageTile &tile : ima->tiles) {
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BKE_image_user_default(&iuser);
     iuser.tile = tile.tile_number;
     ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
 
@@ -289,7 +289,7 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
     }
 
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BKE_image_user_default(&iuser);
     iuser.tile = tile.tile_number;
     ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
 
@@ -818,7 +818,7 @@ void BKE_image_free_anim_gpu_texture_caches(Main *bmain)
 int64_t BKE_image_partial_update_flush(Image *ima, const ImageUser *iuser)
 {
   ImageUser tile_user;
-  BKE_imageuser_default(&tile_user);
+  BKE_image_user_default(&tile_user);
   if (iuser != nullptr) {
     tile_user = *iuser;
   }

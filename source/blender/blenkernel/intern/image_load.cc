@@ -62,14 +62,14 @@ static void image_init_after_load(Image *ima, ImageUser *iuser, ImBuf * /*ibuf*/
     BKE_icon_changed(BKE_icon_id_ensure(&ima->id));
   }
 
-  ImageTile *tile = BKE_image_get_tile_from_iuser(ima, iuser);
+  ImageTile *tile = BKE_image_tile_from_iuser(ima, iuser);
   /* Images should never get loaded if the corresponding tile does not exist,
    * but we should at least not crash if it happens due to a bug elsewhere. */
   BLI_assert(tile != nullptr);
   UNUSED_VARS_NDEBUG(tile);
 }
 
-ImBufFlags imbuf_alpha_flags_for_image(Image *ima)
+ImBufFlags image_load_alpha_flags(Image *ima)
 {
   switch (ima->alpha_mode) {
     case IMA_ALPHA_STRAIGHT:
@@ -94,7 +94,7 @@ static ImBuf *image_load_sequence_multilayer(Image *ima,
   if (image_has_layers(ima)) {
     ImageCacheKey pass_key = key;
     pass_key.pass = image_user_find_pass(ima, iuser);
-    if (ImBuf *ibuf = imagecache_get(ima, pass_key, nullptr)) {
+    if (ImBuf *ibuf = image_cache_get(ima, pass_key, nullptr)) {
       image_init_after_load(ima, iuser, ibuf);
       return ibuf;
     }
@@ -110,22 +110,22 @@ static ImBuf *image_load_sequence_multilayer(Image *ima,
     return ibuf;
   }
 
-  key.view = image_effective_view(ima, iuser);
+  key.view = image_view_effective(ima, iuser);
 
   /* Cache null to indicate failed load. */
   if (!image_has_layers(ima)) {
-    imagecache_put(ima, key, nullptr);
+    image_cache_put(ima, key, nullptr);
     return nullptr;
   }
 
   key.pass = image_user_find_pass(ima, iuser);
-  ibuf = imagecache_get(ima, key, nullptr);
+  ibuf = image_cache_get(ima, key, nullptr);
   if (ibuf) {
     image_init_after_load(ima, iuser, ibuf);
   }
   else {
     /* Cache null to indicate a missing pass. */
-    imagecache_put(ima, key, nullptr);
+    image_cache_put(ima, key, nullptr);
   }
 
   return ibuf;
@@ -180,7 +180,7 @@ static ImBuf *image_load_movie_file(Image *ima, ImageUser *iuser, int frame)
 {
   ImBuf *ibuf = nullptr;
   const bool is_multiview = BKE_image_is_multiview(ima);
-  const int tot_viewfiles = image_num_viewfiles(ima);
+  const int tot_viewfiles = image_views_num_files(ima);
   if (!BLI_listbase_count_is_equal_to(&ima->anims, tot_viewfiles)) {
     image_free_anims(ima);
 
@@ -193,7 +193,7 @@ static ImBuf *image_load_movie_file(Image *ima, ImageUser *iuser, int frame)
 
   if (!is_multiview) {
     ibuf = load_movie_single(ima, iuser, frame, 0);
-    imagecache_put(ima, ImageCacheKey{.frame = frame}, ibuf);
+    image_cache_put(ima, ImageCacheKey{.frame = frame}, ibuf);
   }
   else {
     const int totviews = ima->views.count();
@@ -208,11 +208,11 @@ static ImBuf *image_load_movie_file(Image *ima, ImageUser *iuser, int frame)
     }
 
     for (int i = 0; i < totviews; i++) {
-      imagecache_put(ima, ImageCacheKey{.frame = frame, .view = i}, ibuf_arr[i]);
+      image_cache_put(ima, ImageCacheKey{.frame = frame, .view = i}, ibuf_arr[i]);
     }
 
     /* return the original requested ImBuf */
-    const int requested_view = iuser ? image_effective_view(ima, iuser) : 0;
+    const int requested_view = iuser ? image_view_effective(ima, iuser) : 0;
     ibuf = ibuf_arr[(requested_view >= 0 && requested_view < totviews) ? requested_view : 0];
 
     /* "remove" the others (decrease their refcount) */
@@ -226,7 +226,7 @@ static ImBuf *image_load_movie_file(Image *ima, ImageUser *iuser, int frame)
   return ibuf;
 }
 
-ImBuf *load_image_single(Image *ima,
+ImBuf *image_load_single(Image *ima,
                          ImageUser *iuser,
                          int cfra,
                          const ImageCacheKey &key,
@@ -240,13 +240,13 @@ ImBuf *load_image_single(Image *ima,
   ImBuf *ibuf = nullptr;
   ExrReadHandle *exr_handle = nullptr;
   ImBufFlags flag = ImBufFlags::ByteData | ImBufFlags::MultiLayer | ImBufFlags::Metadata |
-                    imbuf_alpha_flags_for_image(ima);
+                    image_load_alpha_flags(ima);
   if (layers_only) {
     flag |= ImBufFlags::Test;
   }
 
   *r_cache_ibuf = true;
-  const int tile_number = image_get_tile_number_from_iuser(ima, iuser);
+  const int tile_number = image_tile_number_from_iuser(ima, iuser);
 
   /* is there a PackedFile with this image ? */
   if (has_packed && !is_sequence) {
@@ -314,10 +314,10 @@ ImBuf *load_image_single(Image *ima,
        * loaded ibuf only contains metadata, so it is discarded here. */
       if (exr_handle) {
         if (layers_only) {
-          image_create_layers(ima, exr_handle, IMB_exr_get_passes(exr_handle));
+          image_layers_create(ima, exr_handle, IMB_exr_get_passes(exr_handle));
         }
         else {
-          image_create_multilayer(ima, ibuf, exr_handle, key, iuser);
+          image_layers_load(ima, ibuf, exr_handle, key, iuser);
         }
         IMB_exr_close(exr_handle);
         ima->type = IMA_TYPE_MULTILAYER;
@@ -355,7 +355,7 @@ ImBuf *load_image_single(Image *ima,
         imapf->packedfile = BKE_packedfile_new(
             nullptr, filepath, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
 
-        BKE_image_clear_autosave(ima);
+        BKE_image_autosave_clear(ima);
       }
     }
   }
@@ -364,7 +364,7 @@ ImBuf *load_image_single(Image *ima,
 }
 
 /* warning, 'iuser' can be null
- * NOTE: Image->views was already populated (in image_update_views_format)
+ * NOTE: Image->views was already populated (in image_views_update_format)
  */
 static ImBuf *image_load_image_file(
     Image *ima, ImageUser *iuser, ImageCacheKey key, int cfra, bool is_sequence)
@@ -372,11 +372,11 @@ static ImBuf *image_load_image_file(
   ImBuf *ibuf = nullptr;
   const bool is_multiview = BKE_image_is_multiview(ima);
   const bool is_tiled = (ima->source == IMA_SRC_TILED);
-  const int tot_viewfiles = image_num_viewfiles(ima);
+  const int tot_viewfiles = image_views_num_files(ima);
   bool has_packed = BKE_image_has_packedfile(ima);
 
   /* Buffers loaded here always belong to the image's own pass (null for
-   * multi-layer EXR, whose per-pass buffers are keyed in #image_create_multilayer). */
+   * multi-layer EXR, whose per-pass buffers are keyed in #image_layers_load). */
   key.pass = nullptr;
 
   /* Multi-layer EXR passes are loaded on demand, keep the passes loaded before. */
@@ -389,17 +389,17 @@ static ImBuf *image_load_image_file(
 
   /* this should never happen, but just playing safe */
   if (!is_sequence && has_packed && !image_packedfiles_complete(ima, tot_viewfiles)) {
-    BKE_image_free_packedfiles(ima);
+    BKE_image_packedfiles_free(ima);
     has_packed = false;
   }
 
   if (!is_multiview) {
     bool put_in_cache;
-    ibuf = load_image_single(
+    ibuf = image_load_single(
         ima, iuser, cfra, key, 0, has_packed, is_sequence, false, &put_in_cache);
     if (put_in_cache) {
       key.view = IMA_NO_VIEW;
-      imagecache_put(ima, key, ibuf);
+      image_cache_put(ima, key, ibuf);
     }
   }
   else {
@@ -410,14 +410,14 @@ static ImBuf *image_load_image_file(
     Array<ImBuf *> ibuf_arr(totviews, nullptr);
     Array<bool> cache_ibuf_arr(totviews, false);
 
-    const int requested_view = iuser ? image_effective_view(ima, iuser) : 0;
+    const int requested_view = iuser ? image_view_effective(ima, iuser) : 0;
     for (int i = 0; i < tot_viewfiles; i++) {
       if (is_multilayer_loaded && tot_viewfiles > 1 && i != requested_view) {
         ibuf_arr[i] = nullptr;
         cache_ibuf_arr[i] = false;
         continue;
       }
-      ibuf_arr[i] = load_image_single(
+      ibuf_arr[i] = image_load_single(
           ima, iuser, cfra, key, i, has_packed, is_sequence, false, &cache_ibuf_arr[i]);
     }
 
@@ -436,7 +436,7 @@ static ImBuf *image_load_image_file(
     for (int i = 0; i < totviews; i++) {
       if (cache_ibuf_arr[i]) {
         key.view = i;
-        imagecache_put(ima, key, ibuf_arr[i]);
+        image_cache_put(ima, key, ibuf_arr[i]);
       }
     }
 
@@ -458,8 +458,8 @@ static ImBuf *image_get_ibuf_multilayer(Image *ima, ImageUser *iuser)
   /* The layers are loaded; try the cache first. */
   if (image_has_layers(ima)) {
     const ImagePass *pass = image_user_find_pass(ima, iuser);
-    ImBuf *ibuf = imagecache_get(
-        ima, ImageCacheKey{.pass = pass, .view = image_effective_view(ima, iuser)}, nullptr);
+    ImBuf *ibuf = image_cache_get(
+        ima, ImageCacheKey{.pass = pass, .view = image_view_effective(ima, iuser)}, nullptr);
     if (ibuf) {
       return ibuf;
     }
@@ -476,21 +476,21 @@ static ImBuf *image_get_ibuf_multilayer(Image *ima, ImageUser *iuser)
 
   if (image_has_layers(ima)) {
     const ImagePass *pass = image_user_find_pass(ima, iuser);
-    ibuf = imagecache_get(
-        ima, ImageCacheKey{.pass = pass, .view = image_effective_view(ima, iuser)}, nullptr);
+    ibuf = image_cache_get(
+        ima, ImageCacheKey{.pass = pass, .view = image_view_effective(ima, iuser)}, nullptr);
     if (ibuf) {
       image_init_after_load(ima, iuser, ibuf);
     }
     else {
       /* Cache null to indicate a missing pass. */
-      imagecache_put(
-          ima, ImageCacheKey{.pass = pass, .view = image_effective_view(ima, iuser)}, nullptr);
+      image_cache_put(
+          ima, ImageCacheKey{.pass = pass, .view = image_view_effective(ima, iuser)}, nullptr);
     }
   }
 
   /* Cache null to indicate failed load. A failed file load applies to all passes. */
   if (ibuf == nullptr && !image_has_layers(ima)) {
-    imagecache_put(ima, ImageCacheKey{.view = image_effective_view(ima, iuser)}, nullptr);
+    image_cache_put(ima, ImageCacheKey{.view = image_view_effective(ima, iuser)}, nullptr);
   }
 
   return ibuf;
@@ -510,10 +510,10 @@ static ImageCacheKey image_get_cache_key(Image *ima, ImageUser *iuser)
     key.frame = iuser ? iuser->framenr : ima->lastframe;
   }
   else if (ima->source == IMA_SRC_TILED) {
-    key.tile_number = image_get_tile_number_from_iuser(ima, iuser);
+    key.tile_number = image_tile_number_from_iuser(ima, iuser);
   }
 
-  key.view = image_effective_view(ima, iuser);
+  key.view = image_view_effective(ima, iuser);
 
   return key;
 }
@@ -534,26 +534,26 @@ static ImBuf *image_get_cached_ibuf(Image *ima,
 
   /* see if we already have an appropriate ibuf, with image source and type */
   if (ima->source == IMA_SRC_MOVIE) {
-    ibuf = imagecache_get(ima, key, r_is_cached_empty);
+    ibuf = image_cache_get(ima, key, r_is_cached_empty);
     ima->lastframe = key.frame;
   }
   else if (ima->source == IMA_SRC_SEQUENCE) {
     if (ima->type == IMA_TYPE_IMAGE) {
-      ibuf = imagecache_get(ima, key, r_is_cached_empty);
+      ibuf = image_cache_get(ima, key, r_is_cached_empty);
       ima->lastframe = key.frame;
     }
     else if (ima->type == IMA_TYPE_MULTILAYER) {
-      ibuf = imagecache_get(ima, key, r_is_cached_empty);
+      ibuf = image_cache_get(ima, key, r_is_cached_empty);
       ima->lastframe = key.frame;
     }
   }
   else if (ima->source == IMA_SRC_FILE) {
     if (ELEM(ima->type, IMA_TYPE_IMAGE, IMA_TYPE_MULTILAYER)) {
-      ibuf = imagecache_get(ima, key, r_is_cached_empty);
+      ibuf = image_cache_get(ima, key, r_is_cached_empty);
     }
   }
   else if (ima->source == IMA_SRC_GENERATED) {
-    ibuf = imagecache_get(ima, key, r_is_cached_empty);
+    ibuf = image_cache_get(ima, key, r_is_cached_empty);
   }
   else if (ima->source == IMA_SRC_VIEWER) {
     /* always verify entirely, not that this shouldn't happen
@@ -562,7 +562,7 @@ static ImBuf *image_get_cached_ibuf(Image *ima,
   }
   else if (ima->source == IMA_SRC_TILED) {
     if (ELEM(ima->type, IMA_TYPE_IMAGE, IMA_TYPE_MULTILAYER)) {
-      ibuf = imagecache_get(ima, key, r_is_cached_empty);
+      ibuf = image_cache_get(ima, key, r_is_cached_empty);
     }
   }
 
@@ -579,7 +579,7 @@ BLI_INLINE bool image_quick_test(Image *ima, const ImageUser *iuser)
     return false;
   }
 
-  ImageTile *tile = BKE_image_get_tile_from_iuser(ima, iuser);
+  ImageTile *tile = BKE_image_tile_from_iuser(ima, iuser);
   if (tile == nullptr) {
     return false;
   }
@@ -648,10 +648,10 @@ static ImBuf *image_acquire_ibuf(Image *ima,
     }
     else if (ima->source == IMA_SRC_TILED) {
       /* Nothing was cached. Check to see if the tile should be generated. */
-      ImageTile *tile = BKE_image_get_tile(ima, key.tile_number);
+      ImageTile *tile = BKE_image_tile_get(ima, key.tile_number);
       if ((tile->gen_flag & IMA_GEN_TILE) != 0) {
         ibuf = image_generated_ibuf_create(ima, tile);
-        imagecache_put(ima, key, ibuf);
+        image_cache_put(ima, key, ibuf);
       }
       else {
         if (ima->type == IMA_TYPE_IMAGE) {
@@ -680,7 +680,7 @@ static ImBuf *image_acquire_ibuf(Image *ima,
     else if (ima->source == IMA_SRC_GENERATED) {
       /* Generated is: `ibuf` is allocated dynamically. */
       /* UV test-grid or black or solid etc. */
-      ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+      ImageTile *base_tile = BKE_image_tile_get(ima, 0);
       if (base_tile->gen_x == 0) {
         base_tile->gen_x = 1024;
       }
@@ -691,13 +691,13 @@ static ImBuf *image_acquire_ibuf(Image *ima,
         base_tile->gen_depth = 24;
       }
       ibuf = image_generated_ibuf_create(ima, base_tile);
-      imagecache_put(ima, key, ibuf);
+      image_cache_put(ima, key, ibuf);
     }
     else if (ima->source == IMA_SRC_VIEWER) {
       if (ima->type == IMA_TYPE_R_RESULT) {
         /* always verify entirely, and potentially
          * returns pointer to release later */
-        ibuf = image_get_render_result(ima, iuser, r_lock);
+        ibuf = image_render_get_ibuf(ima, iuser, r_lock);
       }
       else if (ima->type == IMA_TYPE_COMPOSITE) {
         /* requires lock/unlock, otherwise don't return image */
@@ -708,13 +708,13 @@ static ImBuf *image_acquire_ibuf(Image *ima,
 
           /* XXX anim play for viewer nodes not yet supported */
           /* XXX iuser ? iuser->framenr : 0; */
-          ibuf = imagecache_get(ima, key, nullptr);
+          ibuf = image_cache_get(ima, key, nullptr);
 
           if (!ibuf) {
             /* Composite Viewer, all handled in compositor */
             /* fake ibuf, will be filled in compositor */
             ibuf = IMB_allocImBuf(256, 256, ImBufFlags::ByteData | ImBufFlags::FloatData);
-            imagecache_put(ima, key, ibuf);
+            image_cache_put(ima, key, ibuf);
           }
         }
       }

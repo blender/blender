@@ -168,7 +168,7 @@ static bool multiresbake_check(bContext *C, wmOperator *op)
         else {
           for (ImageTile &tile : ima->tiles) {
             ImageUser iuser;
-            BKE_imageuser_default(&iuser);
+            BKE_image_user_default(&iuser);
             iuser.tile = tile.tile_number;
 
             ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
@@ -225,7 +225,7 @@ static void clear_single_image(Image *image, ClearFlag flag)
   if ((image->id.tag & ID_TAG_DOIT) == 0) {
     for (ImageTile &tile : image->tiles) {
       ImageUser iuser;
-      BKE_imageuser_default(&iuser);
+      BKE_image_user_default(&iuser);
       iuser.tile = tile.tile_number;
 
       ImBuf *ibuf = BKE_image_acquire_ibuf(image, &iuser, nullptr);

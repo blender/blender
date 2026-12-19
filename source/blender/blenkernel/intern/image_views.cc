@@ -49,14 +49,14 @@ void BKE_image_free_views(Image *image)
 static void image_viewer_create_views(const RenderData *rd, Image *ima)
 {
   if ((rd->scemode & R_MULTIVIEW) == 0) {
-    image_add_view(ima, "", "");
+    image_view_add(ima, "", "");
   }
   else {
     for (SceneRenderView &srv : rd->views) {
       if (BKE_scene_multiview_is_render_view_active(rd, &srv) == false) {
         continue;
       }
-      image_add_view(ima, srv.name, "");
+      image_view_add(ima, srv.name, "");
     }
   }
 }
@@ -115,7 +115,7 @@ void BKE_image_ensure_viewer_views(const RenderData *rd, Image *ima, ImageUser *
   if (!image_views_match_render_views(ima, rd)) {
     std::scoped_lock lock(ima->runtime->cache_mutex);
 
-    image_free_cached_frames(ima);
+    image_cache_free(ima);
     BKE_image_free_views(ima);
 
     /* add new views */
@@ -170,7 +170,7 @@ static bool image_views_match(const ListBaseT<ImageView> &views,
   return iv == nullptr;
 }
 
-void image_init_multilayer_multiview(Image *ima, const Span<StringRefNull> view_names)
+void image_views_init_multilayer(Image *ima, const Span<StringRefNull> view_names)
 {
   /* Set #Image.views from the views of a render result or multi-layer EXR file.
    * Like layers, old views are kept as other threads may still be reading them. */
@@ -205,7 +205,7 @@ void image_init_multilayer_multiview(Image *ima, const Span<StringRefNull> view_
   }
 }
 
-void image_init_multilayer_multiview(Image *ima, const RenderResult *rr)
+void image_views_init_multilayer(Image *ima, const RenderResult *rr)
 {
   Vector<StringRefNull> view_names;
   if (rr) {
@@ -213,10 +213,10 @@ void image_init_multilayer_multiview(Image *ima, const RenderResult *rr)
       view_names.append(rv.name);
     }
   }
-  image_init_multilayer_multiview(ima, view_names);
+  image_views_init_multilayer(ima, view_names);
 }
 
-void image_add_view(Image *ima, const char *viewname, const char *filepath)
+void image_view_add(Image *ima, const char *viewname, const char *filepath)
 {
   ImageView *iv = MEM_new<ImageView>("Viewer Image View");
   STRNCPY_UTF8(iv->name, viewname);
@@ -249,7 +249,7 @@ void image_add_view(Image *ima, const char *viewname, const char *filepath)
  * View names of a multi-layer EXR file, with an unnamed view if it has none. Stereo views go
  * first, for stereo drawing.
  */
-Vector<StringRefNull> image_exr_view_names(ExrReadHandle *handle)
+Vector<StringRefNull> image_views_exr_names(ExrReadHandle *handle)
 {
   Vector<StringRefNull> names;
   for (const StringRefNull view : IMB_exr_get_views(handle)) {
@@ -272,7 +272,7 @@ Vector<StringRefNull> image_exr_view_names(ExrReadHandle *handle)
 /**
  * \return the number of files will vary according to the stereo format.
  */
-int image_num_viewfiles(Image *ima)
+int image_views_num_files(Image *ima)
 {
   const bool is_multiview = BKE_image_is_multiview(ima);
 
@@ -291,7 +291,7 @@ int image_num_viewfiles(Image *ima)
   return ima->views.count();
 }
 
-int image_effective_view(Image *ima, const ImageUser *iuser)
+int image_view_effective(Image *ima, const ImageUser *iuser)
 {
   if (!BKE_image_is_multiview(ima)) {
     return IMA_NO_VIEW;
@@ -345,7 +345,7 @@ static void image_add_individual_views(
     STRNCPY(filepath_abs, filepath_view);
     BLI_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
     if (BLI_exists(filepath_abs)) {
-      image_add_view(ima, name.c_str(), filepath_view);
+      image_view_add(ima, name.c_str(), filepath_view);
     }
   }
 
@@ -393,7 +393,7 @@ static Vector<std::pair<std::string, std::string>> image_individual_view_suffixe
   return names_and_suffixes;
 }
 
-void image_update_views_format(Image *ima)
+void image_views_update_format(Image *ima)
 {
   if ((ima->flag & IMA_USE_VIEWS) == 0) {
     BKE_image_free_views(ima);
@@ -405,7 +405,7 @@ void image_update_views_format(Image *ima)
     BKE_image_free_views(ima);
     const char *names[2] = {STEREO_LEFT_NAME, STEREO_RIGHT_NAME};
     for (int i = 0; i < 2; i++) {
-      image_add_view(ima, names[i], ima->filepath);
+      image_view_add(ima, names[i], ima->filepath);
     }
     return;
   }
@@ -426,7 +426,7 @@ void image_update_views_format(Image *ima)
 void BKE_image_views_init_from_scene(Image *ima, const Scene *scene)
 {
   if (!((ima->flag & IMA_USE_VIEWS) && ima->views_format == R_IMF_VIEWS_INDIVIDUAL)) {
-    image_update_views_format(ima);
+    image_views_update_format(ima);
     return;
   }
 

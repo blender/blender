@@ -111,7 +111,7 @@ static Image *load_image(std::string tex_path, Main *bmain, const USDImportParam
   if (import_textures && params.import_textures_mode == TexImportMode::Pack &&
       !BKE_image_has_packedfile(image))
   {
-    BKE_image_packfiles(nullptr, image, ID_BLEND_PATH(bmain, &image->id));
+    BKE_image_pack_files(nullptr, image, ID_BLEND_PATH(bmain, &image->id));
     if (BLI_is_dir(temp_textures_dir())) {
       BLI_delete(temp_textures_dir(), true, true);
     }

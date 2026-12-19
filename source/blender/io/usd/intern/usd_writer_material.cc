@@ -861,7 +861,7 @@ static std::string get_in_memory_texture_filename(Image *ima)
 
   BKE_image_path_ext_from_imformat_ensure(file_name, &imageFormat);
 
-  if (is_tiled && !BKE_image_is_filename_tokenized(file_name)) {
+  if (is_tiled && !BKE_image_tile_token_exists(file_name)) {
     /* Ensure that the UDIM tag is in. */
     char file_body[FILE_MAX];
     char file_ext[FILE_MAX];
@@ -935,7 +935,7 @@ static void export_in_memory_texture(Image *ima,
   else {
     eUDIM_TILE_FORMAT tile_format;
     const char *udim_pattern = nullptr;
-    udim_pattern = BKE_image_get_tile_strformat(file_name, &tile_format);
+    udim_pattern = BKE_image_tile_strformat(file_name, &tile_format);
     if (tile_format == UDIM_TILE_FORMAT_NONE) {
       return;
     }
@@ -944,7 +944,7 @@ static void export_in_memory_texture(Image *ima,
     ImageUser iuser{};
     for (const ImageTile &tile : ima->tiles) {
       char tile_filepath[FILE_MAX];
-      BKE_image_set_filepath_from_tile_number(
+      BKE_image_tile_filepath_from_number(
           tile_filepath, udim_pattern, tile_format, tile.tile_number);
       iuser.tile = tile.tile_number;
 
@@ -1335,7 +1335,7 @@ static void copy_tiled_textures(const Image *ima,
   get_absolute_path(ima, src_path);
 
   eUDIM_TILE_FORMAT tile_format;
-  const char *udim_pattern = BKE_image_get_tile_strformat(src_path, &tile_format);
+  const char *udim_pattern = BKE_image_tile_strformat(src_path, &tile_format);
 
   /* Only <UDIM> tile formats are supported by USD right now. */
   if (tile_format != UDIM_TILE_FORMAT_UDIM) {
@@ -1347,7 +1347,7 @@ static void copy_tiled_textures(const Image *ima,
   /* Copy all tiles. */
   for (const ImageTile &tile : ima->tiles) {
     char src_tile_path[FILE_MAX];
-    BKE_image_set_filepath_from_tile_number(
+    BKE_image_tile_filepath_from_number(
         src_tile_path, udim_pattern, tile_format, tile.tile_number);
 
     char dest_filename[FILE_MAXFILE];

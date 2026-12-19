@@ -91,7 +91,7 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
   /* For saving a tiled image we need an iuser, so use a local one if there isn't already one. */
   ImageUser save_iuser;
   if (iuser == nullptr) {
-    BKE_imageuser_default(&save_iuser);
+    BKE_image_user_default(&save_iuser);
     iuser = &save_iuser;
   }
 
@@ -350,7 +350,7 @@ static void image_save_post(ReportList *reports,
   if (ELEM(ima->source, IMA_SRC_GENERATED, IMA_SRC_VIEWER)) {
     ima->source = IMA_SRC_FILE;
     ima->type = IMA_TYPE_IMAGE;
-    ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+    ImageTile *base_tile = BKE_image_tile_get(ima, 0);
     base_tile->gen_flag &= ~IMA_GEN_TILE;
   }
 
@@ -505,7 +505,7 @@ static bool image_save_single(ReportList *reports,
   }
 
   /* we need renderresult for exr and rendered multiview */
-  rr = BKE_image_acquire_renderresult(ima, true);
+  rr = BKE_image_acquire_render_result(ima, true);
   const bool is_mono = !(rr ? RE_ResultIsMultiView(rr) : BKE_image_is_multiview(ima));
   const bool is_exr_rr = rr && ELEM(imf->imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER) &&
                          RE_HasFloatPixels(rr);
@@ -514,7 +514,7 @@ static bool image_save_single(ReportList *reports,
   if (rr == nullptr) {
     if (imf->imtype == R_IMF_IMTYPE_MULTILAYER) {
       BKE_report(reports, RPT_ERROR, "Did not write, no Multilayer Image");
-      BKE_image_release_renderresult(ima, rr);
+      BKE_image_release_render_result(ima, rr);
       BKE_image_release_ibuf(ima, ibuf, lock);
       return ok;
     }
@@ -527,7 +527,7 @@ static bool image_save_single(ReportList *reports,
                     R"(Did not write, the image doesn't have a "%s" and "%s" views)",
                     STEREO_LEFT_NAME,
                     STEREO_RIGHT_NAME);
-        BKE_image_release_renderresult(ima, rr);
+        BKE_image_release_render_result(ima, rr);
         BKE_image_release_ibuf(ima, ibuf, lock);
         return ok;
       }
@@ -541,7 +541,7 @@ static bool image_save_single(ReportList *reports,
                     R"(Did not write, the image doesn't have a "%s" and "%s" views)",
                     STEREO_LEFT_NAME,
                     STEREO_RIGHT_NAME);
-        BKE_image_release_renderresult(ima, rr);
+        BKE_image_release_render_result(ima, rr);
         BKE_image_release_ibuf(ima, ibuf, lock);
         return ok;
       }
@@ -566,7 +566,7 @@ static bool image_save_single(ReportList *reports,
     rr->meta = meta;
   }
 
-  /* From now on, calls to #BKE_image_release_renderresult must restore the PPM beforehand. */
+  /* From now on, calls to #BKE_image_release_render_result must restore the PPM beforehand. */
   auto render_result_restore_ppm = [rr, save_as_render, rr_meta_prev]() {
     if (save_as_render && rr) {
       rr->meta = rr_meta_prev;
@@ -579,7 +579,7 @@ static bool image_save_single(ReportList *reports,
     ok = BKE_image_render_write_exr(reports, rr, opts->filepath, imf, nullptr, exr_layer_name);
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(ima, rr);
+    BKE_image_release_render_result(ima, rr);
     image_save_post(reports, ima, ibuf, ok, opts, true, opts->filepath, r_colorspace_changed);
     BKE_image_release_ibuf(ima, ibuf, lock);
   }
@@ -595,7 +595,7 @@ static bool image_save_single(ReportList *reports,
     }
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(ima, rr);
+    BKE_image_release_render_result(ima, rr);
     image_save_post(reports,
                     ima,
                     ibuf,
@@ -636,7 +636,7 @@ static bool image_save_single(ReportList *reports,
           view_iuser = *iuser;
         }
         else {
-          BKE_imageuser_default(&view_iuser);
+          BKE_image_user_default(&view_iuser);
         }
 
         view_iuser.view = i;
@@ -657,7 +657,7 @@ static bool image_save_single(ReportList *reports,
     }
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(ima, rr);
+    BKE_image_release_render_result(ima, rr);
 
     if (is_exr_rr) {
       BKE_image_release_ibuf(ima, ibuf, lock);
@@ -669,7 +669,7 @@ static bool image_save_single(ReportList *reports,
       ok = BKE_image_render_write_exr(reports, rr, opts->filepath, imf, nullptr, exr_layer_name);
 
       render_result_restore_ppm();
-      BKE_image_release_renderresult(ima, rr);
+      BKE_image_release_render_result(ima, rr);
       image_save_post(reports, ima, ibuf, ok, opts, true, opts->filepath, r_colorspace_changed);
       BKE_image_release_ibuf(ima, ibuf, lock);
     }
@@ -690,7 +690,7 @@ static bool image_save_single(ReportList *reports,
           view_iuser = *iuser;
         }
         else {
-          BKE_imageuser_default(&view_iuser);
+          BKE_image_user_default(&view_iuser);
         }
 
         view_iuser.flag &= ~IMA_SHOW_STEREO;
@@ -743,12 +743,12 @@ static bool image_save_single(ReportList *reports,
       }
 
       render_result_restore_ppm();
-      BKE_image_release_renderresult(ima, rr);
+      BKE_image_release_render_result(ima, rr);
     }
   }
   else {
     render_result_restore_ppm();
-    BKE_image_release_renderresult(ima, rr);
+    BKE_image_release_render_result(ima, rr);
     BKE_image_release_ibuf(ima, ibuf, lock);
   }
 
@@ -761,7 +761,7 @@ bool BKE_image_save(
   /* For saving a tiled image we need an iuser, so use a local one if there isn't already one. */
   ImageUser save_iuser;
   if (iuser == nullptr) {
-    BKE_imageuser_default(&save_iuser);
+    BKE_image_user_default(&save_iuser);
     iuser = &save_iuser;
   }
 
@@ -772,7 +772,7 @@ bool BKE_image_save(
 
   if (ima->source == IMA_SRC_TILED) {
     /* Verify filepath for tiled images contains a valid UDIM marker. */
-    udim_pattern = BKE_image_get_tile_strformat(opts->filepath, &tile_format);
+    udim_pattern = BKE_image_tile_strformat(opts->filepath, &tile_format);
     if (tile_format == UDIM_TILE_FORMAT_NONE) {
       BKE_reportf(reports,
                   RPT_ERROR,
@@ -792,7 +792,7 @@ bool BKE_image_save(
     bool is_complete = true;
     for (ImageTile &tile : ima->tiles) {
       ImageSaveOptions tile_opts = *opts;
-      BKE_image_set_filepath_from_tile_number(
+      BKE_image_tile_filepath_from_number(
           tile_opts.filepath, udim_pattern, tile_format, tile.tile_number);
 
       iuser->tile = tile.tile_number;
@@ -816,7 +816,7 @@ bool BKE_image_save(
 
   if (ok) {
     if (ima->flag & IMA_AUTOSAVE_TEMPPACK) {
-      BKE_image_clear_autosave(ima);
+      BKE_image_autosave_clear(ima);
     }
   }
 
@@ -1237,7 +1237,7 @@ static ImageUser image_save_pass_iuser(const ImageUser *iuser,
     pass_iuser = *iuser;
   }
   else {
-    BKE_imageuser_default(&pass_iuser);
+    BKE_image_user_default(&pass_iuser);
   }
 
   STRNCPY(pass_iuser.layer_name, layer.name);

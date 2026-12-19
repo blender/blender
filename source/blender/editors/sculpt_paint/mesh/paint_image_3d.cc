@@ -2256,7 +2256,7 @@ static float4 sample_canvas_image(const ImageData &image_data, const float2 &uv)
   TileNumber tile_number = 1001;
   float2 tile_uv = uv;
   if (image_data.image->source == IMA_SRC_TILED) {
-    tile_number = BKE_image_get_tile_from_pos(image_data.image, uv, tile_uv, nullptr);
+    tile_number = BKE_image_tile_from_uv(image_data.image, uv, tile_uv, nullptr);
     if (tile_number == 0) {
       return float4(0.0f);
     }
