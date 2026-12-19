@@ -88,6 +88,10 @@ bool BKE_image_space_shows_viewer(const SpaceImage *sima);
  * render layers instead of the compositor output.
  */
 eImageRenderStage BKE_image_user_render_stage(const Image *ima, const ImageUser *iuser);
+/**
+ * Test if the image is scene referred and should be displayed with a view transform.
+ */
+bool BKE_image_view_as_render(const Image *image, const ImageUser *iuser);
 
 /** \} */
 

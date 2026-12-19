@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <climits>
 #include <cstring>
 
 #include "DNA_color_types.h"
@@ -36,6 +37,9 @@ struct ImageUsage {
   short render_stage = 0;
   char multiview_eye = 0;
   bool show_stereo = false;
+  /* Animation output render slot. */
+  int render_file_frame = INT_MIN;
+  RenderSlotSource render_source = RenderSlotSource::Result;
 
   /** Colorspace name of the image (#ColorManagedColorspaceSettings::name). */
   char colorspace_name[/*MAX_COLORSPACE_NAME*/ 64] = "";
@@ -58,8 +62,14 @@ struct ImageUsage {
       show_stereo = (image_user->flag & IMA_SHOW_STEREO) != 0;
     }
     render_stage = BKE_image_user_render_stage(image, image_user);
-    const Scene *scene = BKE_image_owner_scene(image);
+    Scene *scene = BKE_image_owner_scene(image);
     render_slot = scene ? BKE_render_slot_active_index(scene) : 0;
+    if (scene && image->type == IMA_TYPE_R_RESULT) {
+      render_source = BKE_render_slot_source(scene, render_slot, scene->r.cfra, image_user);
+      if (render_source != RenderSlotSource::Result) {
+        render_file_frame = scene->r.cfra;
+      }
+    }
     memcpy(colorspace_name, image->colorspace_settings.name, sizeof(colorspace_name));
     alpha_mode = image->alpha_mode;
     last_image = static_cast<const void *>(image);

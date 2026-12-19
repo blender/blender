@@ -803,6 +803,16 @@ static void rna_RenderSlot_name_set(PointerRNA *ptr, const char *value)
   }
 }
 
+static bool rna_RenderSlot_has_result_get(PointerRNA *ptr)
+{
+  Scene *scene = BKE_image_owner_scene(id_cast<Image *>(ptr->owner_id));
+  if (scene == nullptr) {
+    return false;
+  }
+  return BKE_render_slot_has_result(scene,
+                                    BLI_findindex(&scene->runtime->render_slots.list, ptr->data));
+}
+
 /* Only snapshots are named by the user. */
 static int rna_RenderSlot_name_editable(const PointerRNA *ptr, const char ** /*r_info*/)
 {
@@ -1027,6 +1037,19 @@ static void rna_def_render_slot(BlenderRNA *brna)
       .editable(false)
       .label("Snapshot")
       .description("Render kept regardless of the number of previous renders to keep");
+
+  srna.add_bool("is_animation")
+      .sdna("flag", RENDER_SLOT_ANIMATION)
+      .editable(false)
+      .label("Animation")
+      .description("Show animation rendering output");
+
+  srna.add_bool("has_result")
+      .funcs("rna_RenderSlot_has_result_get")
+      .editable(false)
+      .label("Has Result")
+      .description(
+          "The slot has a render result, or for the animation slot, output files to look up");
 
   rna::FunctionBuilder func = srna.add_function("clear", "rna_RenderSlot_clear");
   func.use_self_id().description("Clear the render slot");

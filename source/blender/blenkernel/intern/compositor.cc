@@ -54,6 +54,7 @@
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
 #include "BKE_node_tree_zones.hh"
+#include "BKE_render_slots.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -662,7 +663,8 @@ bool is_compositor_viewer_visible(const ScrArea &area)
 
   if (space_link->spacetype == SPACE_IMAGE) {
     const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(space_link);
-    return (space_image->flag & SI_RENDER_VIEWER) &&
+    return (space_image->flag & SI_RENDER_VIEWER) && space_image->iuser_scene &&
+           BKE_render_slot_active_in_renderer(space_image->iuser_scene) &&
            BKE_image_space_render_stage(space_image) == IMA_RENDER_STAGE_COMPOSITOR &&
            space_image->render_display_compositor != SI_RENDER_DISPLAY_COMPOSITOR_OUTPUT;
   }

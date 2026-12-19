@@ -971,6 +971,7 @@ class IMAGE_HT_header(Header):
     def draw_render_viewer_select(layout, sima, ima, iuser):
         render_scene = sima.render_scene
         stage = sima.render_stage
+        slot = ima.render_slots.active if ima else None
 
         # Fixed width to keep centered buttons from moving.
         row = layout.row(align=True)
@@ -979,11 +980,10 @@ class IMAGE_HT_header(Header):
             sub.ui_units_x = 5.5
             sub.prop(sima, "render_stage", text="")
 
-        # Snapshot slots show their render result, not viewers.
-        if stage == 'COMPOSITOR':
+        # Snapshot and animation slots show their render result, not viewers.
+        if stage == 'COMPOSITOR' and not (sima.show_render_snapshot or (slot and slot.is_animation)):
             sub = row.row(align=True)
             sub.ui_units_x = 6.5
-            sub.active = not sima.show_render_snapshot
             sub.prop(sima, "render_display_compositor", text="")
 
         if ima:
@@ -1203,13 +1203,16 @@ class IMAGE_PT_view_display(Panel):
 class IMAGE_UL_render_slots(UIList):
     def draw_item(self, _context, layout, _data, item, _icon, _active_data, _active_propname, index):
         slot = item
+        # Gray out empty slots, like the animation slot when render output is not saved.
+        layout.active = slot.has_result
         if slot.is_snapshot:
             layout.prop(slot, "name", text="", emboss=False, icon='RENDER_SNAPSHOT')
         else:
-            layout.label(text=slot.name, icon='RENDER_STILL')
+            icon = 'RENDER_ANIMATION' if slot.is_animation else 'RENDER_STILL'
+            layout.label(text=slot.name, icon=icon)
 
-        # Last Render is always first, and can't be removed.
-        if index != 0:
+        # Last Render is always first, and can't be removed like the animation slot.
+        if index != 0 and not slot.is_animation:
             layout.operator("image.remove_render_slot", text="", icon='X', emboss=False).index = index
 
 

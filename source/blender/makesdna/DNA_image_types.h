@@ -207,6 +207,8 @@ enum {
   RENDER_SLOT_SNAPSHOT = 1 << 1,
   /** The renderer holds the render result (as it was rendered last). */
   RENDER_SLOT_IN_RENDERER = 1 << 2,
+  /** Slot for showing files output by animation render. */
+  RENDER_SLOT_ANIMATION = 1 << 3,
 };
 
 /**

@@ -49,6 +49,8 @@
 
 #include "CLG_log.h"
 
+#include "image_intern.hh"
+
 namespace blender {
 
 static CLG_LogRef LOG = {"image"};
@@ -80,6 +82,21 @@ static void image_multilayer_format_verify_depth(const Image *ima, ImageFormatDa
   }
 }
 
+/* A render result image showing a render output file uses the runtime image
+ * datablock used to load that file. */
+static bool image_save_render_output_resolve(Image *&ima,
+                                             ImageUser *&iuser,
+                                             ImageUser &r_output_iuser)
+{
+  Image *output_ima = image_render_output_image_user(ima, iuser, r_output_iuser);
+  if (output_ima == nullptr) {
+    return false;
+  }
+  ima = output_ima;
+  iuser = &r_output_iuser;
+  return true;
+}
+
 bool BKE_image_save_options_init(ImageSaveOptions *opts,
                                  Main *bmain,
                                  Scene *scene,
@@ -95,16 +112,22 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
     iuser = &save_iuser;
   }
 
+  ImageUser output_iuser;
+  const bool is_render_output = image_save_render_output_resolve(ima, iuser, output_iuser);
+
   *opts = ImageSaveOptions{};
 
   opts->bmain = bmain;
   opts->scene = scene;
-  opts->save_as_render = ima->source == IMA_SRC_VIEWER || save_as_render;
 
   BKE_image_format_init(&opts->im_format);
 
   void *lock;
   ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, &lock);
+
+  /* Renders are saved with view transform by default, except render output files
+   * that already have it applied. */
+  opts->save_as_render = (ima->source == IMA_SRC_VIEWER || save_as_render) && !is_render_output;
 
   if (ibuf) {
     const char *ima_colorspace = ima->colorspace_settings.name;
@@ -765,6 +788,9 @@ bool BKE_image_save(
     BKE_image_user_default(&save_iuser);
     iuser = &save_iuser;
   }
+
+  ImageUser output_iuser;
+  image_save_render_output_resolve(ima, iuser, output_iuser);
 
   bool colorspace_changed = false;
 

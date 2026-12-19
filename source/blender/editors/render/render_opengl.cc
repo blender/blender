@@ -838,7 +838,13 @@ static bool screen_opengl_render_init(bContext *C, wmOperator *op)
   /* Clear render result image, and back up previous render to its slot. */
   Image *ima = BKE_image_scene_render_get(scene);
   BKE_image_signal(oglrender->bmain, ima, nullptr, IMA_SIGNAL_FREE);
-  BKE_render_slots_begin_render(oglrender->scene);
+
+  std::optional<RenderSlotAnimationRange> animation_range;
+  if (is_animation) {
+    animation_range = RenderSlotAnimationRange{
+        scene->playback_start(), scene->playback_end(), PRVRANGEON != 0};
+  }
+  BKE_render_slots_begin_render(oglrender->scene, animation_range);
 
   /* create render result */
   RE_InitState(
@@ -910,6 +916,8 @@ static void screen_opengl_render_end(OGLRender *oglrender)
     oglrender->movie_writers.clear_and_shrink();
   }
 
+  BKE_render_slots_animation_output_reload(oglrender->scene);
+
   if (oglrender->ofs || oglrender->viewport) {
     DRW_gpu_context_enable();
     GPU_offscreen_free(oglrender->ofs);
@@ -940,7 +948,10 @@ static void screen_opengl_render_end(OGLRender *oglrender)
 
   WM_main_add_notifier(NC_SCENE | ND_RENDER_RESULT, oglrender->scene);
   G.is_rendering = false;
-  BKE_render_slots_end_render(oglrender->scene);
+
+  /* Not completed when cancelled or writing failed. */
+  const bool completed = oglrender->pool_ok && !G.is_break;
+  BKE_render_slots_end_render(oglrender->scene, completed);
   oglrender->ended = true;
 }
 

@@ -2082,7 +2082,9 @@ static void ffmpeg_get_filepath(char filepath[/*FILE_MAX*/ 1024],
                                 const char *suffix,
                                 ReportList *reports)
 {
-  ffmpeg_filepath_get(nullptr, filepath, scene, project, rd, preview, suffix, reports);
+  if (!ffmpeg_filepath_get(nullptr, filepath, scene, project, rd, preview, suffix, reports)) {
+    filepath[0] = '\0';
+  }
 }
 
 static MovieWriter *ffmpeg_movie_open(const Scene *scene,

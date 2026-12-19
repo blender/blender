@@ -58,7 +58,7 @@ bool image_has_layers(const Image *ima)
              .load(std::memory_order_acquire) != nullptr;
 }
 
-static bool image_layers_equal(const ListBaseT<ImageLayer> &a, const ListBaseT<ImageLayer> &b)
+bool image_layers_equal(const ListBaseT<ImageLayer> &a, const ListBaseT<ImageLayer> &b)
 {
   const ImageLayer *layer_a = a.first();
   const ImageLayer *layer_b = b.first();

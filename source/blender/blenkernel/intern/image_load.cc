@@ -633,6 +633,9 @@ static ImBuf *image_acquire_ibuf(Image *ima,
   }
 
   if (ibuf == nullptr) {
+    /* A render output file frame, memory limited in the image it was read from. */
+    bool is_output_frame = false;
+
     /* We are sure we have to load the ibuf, using source and type. */
     if (ima->source == IMA_SRC_MOVIE) {
       /* Source is from single file, use flip-book to store ibuf. */
@@ -700,7 +703,7 @@ static ImBuf *image_acquire_ibuf(Image *ima,
       if (ima->type == IMA_TYPE_R_RESULT) {
         /* always verify entirely, and potentially
          * returns pointer to release later */
-        ibuf = image_render_get_ibuf(ima, iuser, r_lock);
+        ibuf = image_render_get_ibuf(ima, iuser, r_lock, is_output_frame);
       }
       else if (ima->type == IMA_TYPE_COMPOSITE) {
         /* requires lock/unlock, otherwise don't return image */
@@ -724,7 +727,8 @@ static ImBuf *image_acquire_ibuf(Image *ima,
     }
 
     /* We only want movies and sequences to be memory limited. */
-    if (ibuf != nullptr && !ELEM(ima->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE)) {
+    if (ibuf != nullptr && !ELEM(ima->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE) && !is_output_frame)
+    {
       ibuf->userflags |= IB_PERSISTENT;
     }
   }

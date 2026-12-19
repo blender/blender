@@ -713,7 +713,7 @@ void IMB_colormanagement_display_settings_from_ctx(
 
   const Image *image = (sima) ? BKE_image_space_image_get(sima) : nullptr;
   if (image) {
-    if ((image->flag & IMA_VIEW_AS_RENDER) == 0) {
+    if (!BKE_image_view_as_render(image, &sima->iuser)) {
       *r_view_settings = nullptr;
     }
   }

@@ -41,8 +41,11 @@ RenderSlotStatus ED_space_image_render_status(const bContext *C, const SpaceImag
     return {};
   }
 
-  const int slot_index = BKE_render_slot_active_index(scene);
-  RenderSlotStatus status = BKE_render_slot_status(scene, slot_index);
+  /* Viewers are composited from render passes, not from output files currently. */
+  const int frame = scene->r.cfra;
+  const bool shows_viewer = BKE_image_space_shows_viewer(sima);
+  RenderSlotStatus status = BKE_render_slot_status(
+      scene, BKE_render_slot_active_index(scene), frame, shows_viewer ? nullptr : &sima->iuser);
 
   /* Render in progress, into the last slot. The job is owned by the scene where rendering
    * started, which may differ from a scene rendered for its compositor Render Layers node. */
@@ -53,18 +56,14 @@ RenderSlotStatus ED_space_image_render_status(const bContext *C, const SpaceImag
                                 CTX_wm_manager(C), job_scene, WM_JOB_TYPE_RENDER);
   if (status.is_last_slot && is_rendering) {
     status.quality = RenderSlotStatus::Quality::Rendering;
-    status.frame = scene->r.cfra;
+    status.frame = frame;
     return status;
   }
 
-  /* Viewers composited interactively from render passes, at the preview scale. */
-  if (BKE_image_space_shows_viewer(sima)) {
-    /* Without render passes, scene effects and Render Layers nodes have no input. */
-    if (status.quality != RenderSlotStatus::Quality::Final) {
-      return status;
-    }
+  /* Viewers composited interactively, at the preview scale. */
+  if (shows_viewer && status.quality == RenderSlotStatus::Quality::Final) {
     status.quality = RenderSlotStatus::Quality::Preview;
-    status.frame = scene->r.cfra;
+    status.frame = frame;
     if (flag_is_set(scene->r.compositor_proxy_flags, CompositorProxyFlags::UsePreviewScale)) {
       status.preview_percentage = scene->r.compositor_proxy_preview_scale;
     }
@@ -85,6 +84,8 @@ static std::string render_status_description(const RenderSlotStatus &status)
       return "";
     case RenderSlotStatus::Quality::Final:
       return TIP_("Final render");
+    case RenderSlotStatus::Quality::Cache:
+      return TIP_("Final render from output files");
     case RenderSlotStatus::Quality::Preview:
       return TIP_("Interactive compositor preview");
     case RenderSlotStatus::Quality::Rendering:
@@ -122,6 +123,7 @@ void uiTemplateRenderStatus(ui::Layout *layout, bContext *C)
   const int slot_index = BKE_render_slot_active_index(scene);
   const RenderSlot *render_slot = BKE_render_slot_get(scene, slot_index);
   const bool is_snapshot = render_slot && (render_slot->flag & RENDER_SLOT_SNAPSHOT);
+  const bool is_animation_slot = BKE_render_slot_is_animation(scene, slot_index);
   std::string label;
   if (status.quality == RenderSlotStatus::Quality::Preview) {
     label = status.preview_percentage ?
@@ -132,7 +134,9 @@ void uiTemplateRenderStatus(ui::Layout *layout, bContext *C)
     label = BKE_render_slot_short_name(scene, slot_index);
   }
 
-  const int icon = is_snapshot ? ICON_RENDER_SNAPSHOT : ICON_RENDER_STILL;
+  const int icon = is_snapshot       ? ICON_RENDER_SNAPSHOT :
+                   is_animation_slot ? ICON_RENDER_ANIMATION :
+                                       ICON_RENDER_STILL;
   ui::Button *but = layout->popover(C, "IMAGE_PT_render_status", label, icon);
   if (but) {
     button_func_tooltip_set(but, render_status_tooltip_func, nullptr, nullptr);

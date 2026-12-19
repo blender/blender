@@ -8,18 +8,22 @@
  * \ingroup bke
  *
  * Render slots of a scene, shown in the Render Viewer: the last render, previous renders from new
- * to old, then snapshots from old to new. They are runtime data, see #bke::RenderSlots.
+ * to old, snapshots from old to new, then the animation slot. They are runtime data, see
+ * #bke::RenderSlots.
  *
  * The renderer holds the result of the last render. Other still renders are cached in files in
- * the session temporary directory, and read while displayed.
+ * the session temporary directory, and read while displayed. The animation slot shows the render
+ * output files of the current frame.
  */
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace blender {
 
 struct ImBuf;
+struct ImageUser;
 struct RenderResult;
 struct RenderSlot;
 struct Render;
@@ -32,11 +36,13 @@ struct RenderSlotStatus {
     None,
     /** Final render. */
     Final,
+    /** Final render read from a file. */
+    Cache,
     /** Computed interactively, at #preview_percentage resolution if not 0. */
     Preview,
     /** Render in progress. */
     Rendering,
-    /** The render slot is empty. */
+    /** The render slot is empty, or the animation slot has no file for the frame. */
     NotRendered,
   };
 
@@ -47,7 +53,17 @@ struct RenderSlotStatus {
   int frame = 0;
 };
 
-/** Add the last render slot if missing. */
+/** What a render slot shows at a frame. */
+enum class RenderSlotSource : int8_t {
+  /** The render result of the slot: in the renderer, in memory or in a cache file. */
+  Result,
+  /** Render output file of an animation render. */
+  OutputFile,
+  /** Nothing, if the animation slot has no file for the frame. */
+  None,
+};
+
+/** Add the last render slot and the animation slot if missing. */
 void BKE_render_slots_ensure(Scene *scene);
 int BKE_render_slots_num(const Scene *scene);
 
@@ -59,32 +75,61 @@ std::string BKE_render_slot_short_name(Scene *scene, int slot);
 int BKE_render_slot_active_index(const Scene *scene);
 /** Make a slot active, loading its layer and passes structs from the cache on disk. */
 void BKE_render_slot_set_active(Scene *scene, int slot);
+/** Display the animation slot. */
+void BKE_render_slot_set_active_animation(Scene *scene);
 /** Read image buffer for #RenderPass.ibuf or #RenderView.ibuf that \a ibuf points to. */
 void BKE_render_slot_ensure_pass_buffer(Scene *scene, int slot, ImBuf **ibuf);
 
+/** Test if the slot is the animation output slot. */
+bool BKE_render_slot_is_animation(const Scene *scene, int slot);
 /** Test if the renderer holds the result of \a slot, as it was rendered last. */
 bool BKE_render_slot_in_renderer(const Scene *scene, int slot);
 /** Test if the renderer holds the result of the active slot. */
 bool BKE_render_slot_active_in_renderer(const Scene *scene);
-/** Test if \a slot has a render result: in the renderer, in memory or in a cache file. */
-bool BKE_render_slot_has_result(Scene *scene, int slot);
 /**
- * Status of the render result of \a slot: #Final or #NotRendered. Renders in progress and
- * interactive compositing are up to the caller.
+ * Test if \a slot has a render result: in the renderer, in memory or in a cache file. For the
+ * animation slot, test if there are output files to look up.
  */
-RenderSlotStatus BKE_render_slot_status(Scene *scene, int slot);
+bool BKE_render_slot_has_result(Scene *scene, int slot);
+/** Where the render shown by the slot came from. */
+RenderSlotSource BKE_render_slot_source(Scene *scene,
+                                        int slot,
+                                        int frame,
+                                        const ImageUser *iuser = nullptr,
+                                        std::string *r_filepath = nullptr);
+/** Status of what \a slot shows at \a frame, see #BKE_render_slot_source. */
+RenderSlotStatus BKE_render_slot_status(Scene *scene,
+                                        int slot,
+                                        int frame,
+                                        const ImageUser *iuser = nullptr);
+
+/** Refresh animation slot images when scene settings change the output path. */
+void BKE_render_slots_animation_output_tag_update(Scene *scene);
+/** Re-read animation slot images after animation rendering completes. */
+void BKE_render_slots_animation_output_reload(Scene *scene);
+
+/** Frames rendered by an animation render. */
+struct RenderSlotAnimationRange {
+  int frame_start = 0;
+  int frame_end = 0;
+  /** Movie files are named after the preview range. */
+  bool is_preview = false;
+};
 
 /**
- * Call before rendering, to render into a new slot and display it. The last render is
- * moved out of the renderer into a cache file, unless it is not kept. Usually the file
- * was already written in the background after the render.
+ * Call before rendering, to render into a new still slot that is displayed, also for an animation
+ * render. The last render is moved out of the renderer into a cache file, unless it is not kept.
+ * Usually the file was already written in the background after the render.
+ * \param animation: Frames of an animation render, none for a still render.
  */
-void BKE_render_slots_begin_render(Scene *scene);
+void BKE_render_slots_begin_render(Scene *scene,
+                                   const std::optional<RenderSlotAnimationRange> &animation);
 /**
- * Call after rendering. If the slot is kept, the render is written to a cache file in the
- * background, ready for the next render.
+ * Call after rendering. After a completed animation render, the animation slot is displayed.
+ * If the slot is kept, the render is written to a cache file in the background, ready for
+ * the next render.
  */
-void BKE_render_slots_end_render(Scene *scene);
+void BKE_render_slots_end_render(Scene *scene, bool completed);
 /** Wait for cache files being written in the background, before exit. */
 void BKE_render_slots_exit();
 

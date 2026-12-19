@@ -62,6 +62,7 @@ class SequencerRuntime {
 };
 
 struct RenderSlotCacheWrite;
+struct RenderSlotOutputSettings;
 
 /* Render slots shown in the Render Viewer, see #BKE_render_slots.hh. */
 class RenderSlots {
@@ -75,6 +76,15 @@ class RenderSlots {
   /* Lock for reading pass pixels of cached slots on demand. */
   Mutex read_pass_buffer_mutex;
 
+  /* Settings to show animation output files. Some scene settings are cached here after an
+   * animation render, so that even if you e.g. change the output path it continues reading
+   * from the old path until another animation render is done. */
+  std::unique_ptr<RenderSlotOutputSettings> output_settings;
+
+  /* Show animation output slot after the current render completes. */
+  bool show_animation_after_render = false;
+
+  RenderSlots();
   ~RenderSlots();
 
   /* Swap all slots and their state, except the mutex. */

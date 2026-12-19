@@ -737,7 +737,7 @@ class Cameras : Overlay {
           return nullptr;
         }
         r_use_alpha_premult = (image->alpha_mode == IMA_ALPHA_PREMUL);
-        r_use_view_transform = (image->flag & IMA_VIEW_AS_RENDER) != 0;
+        r_use_view_transform = BKE_image_view_as_render(image, iuser);
 
         /* Match the depsgraph, which keeps the stored frame without Auto Refresh. */
         if (iuser->flag & (IMA_ANIM_ALWAYS | IMA_NEED_FRAME_RECALC)) {

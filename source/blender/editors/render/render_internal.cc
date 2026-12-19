@@ -253,7 +253,12 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
 
   ima = BKE_image_scene_render_get(scene);
   BKE_image_signal(mainp, ima, nullptr, IMA_SIGNAL_FREE);
-  BKE_render_slots_begin_render(scene);
+
+  std::optional<RenderSlotAnimationRange> animation_range;
+  if (is_animation) {
+    animation_range = RenderSlotAnimationRange{frame_start, frame_end};
+  }
+  BKE_render_slots_begin_render(scene, animation_range);
 
   RE_SetReports(re, op->reports);
 
@@ -281,11 +286,11 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   }
 
   RE_SetReports(re, nullptr);
-  BKE_render_slots_end_render(scene);
-
-  ED_render_view3d_auto_pause(mainp, false);
 
   const bool cancelled = G.is_break;
+  BKE_render_slots_end_render(scene, !cancelled);
+
+  ED_render_view3d_auto_pause(mainp, false);
 
   if (cancelled) {
     RenderResult *rr = RE_AcquireResultRead(re);
@@ -701,8 +706,10 @@ static void render_endjob(void *rjv)
 
   /* XXX render stability hack */
   G.is_rendering = false;
-  BKE_render_slots_end_render(rj->scene);
+  const bool cancelled = G.is_break || (rj->stop && *rj->stop);
+  BKE_render_slots_end_render(rj->scene, !cancelled);
   WM_main_add_notifier(NC_SCENE | ND_RENDER_RESULT, nullptr);
+  BKE_render_slots_animation_output_reload(rj->scene);
   DEG_id_tag_update(&rj->scene->id, ID_RECALC_COMPOSITOR);
 
   /* Finally unlock the user interface (if it was locked). */
@@ -1002,7 +1009,12 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   /* get a render result image, and make sure it is empty */
   ima = BKE_image_scene_render_get(scene);
   BKE_image_signal(rj->main, ima, nullptr, IMA_SIGNAL_FREE);
-  BKE_render_slots_begin_render(rj->scene);
+
+  std::optional<RenderSlotAnimationRange> animation_range;
+  if (is_animation) {
+    animation_range = RenderSlotAnimationRange{frame_start, frame_end};
+  }
+  BKE_render_slots_begin_render(rj->scene, animation_range);
 
   /* setup new render */
   re = RE_NewSceneRender(scene);
@@ -1026,6 +1038,8 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
 
   /* Pause viewport render engines for the duration of the final render. */
   ED_render_view3d_auto_pause(bmain, true);
+
+  BKE_render_slots_animation_output_reload(scene);
 
   WM_jobs_start(CTX_wm_manager(C), wm_job);
 

@@ -71,7 +71,7 @@ static eDRWColorManagementType drw_color_management_type_for_space_image(const S
   const bool display_color_channel = (display_channels_mode & (SI_SHOW_ALPHA | SI_SHOW_ZBUF)) == 0;
 
   if (display_color_channel && image && (image->source != IMA_SRC_GENERATED) &&
-      ((image->flag & IMA_VIEW_AS_RENDER) != 0))
+      BKE_image_view_as_render(image, &sima.iuser))
   {
     return eDRWColorManagementType::UseRenderSettings;
   }
