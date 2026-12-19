@@ -1329,7 +1329,7 @@ static void sequencer_add_movie_strips_single_file(bContext *C,
   BLI_path_abs(filepath_abs, BKE_main_blendfile_path(bmain));
 
   ColorManagedColorspaceSettings colorspace_settings;
-  MovieReader *probe_anim = openanim_noload(
+  MovieReader *probe_anim = MOV_open_file(
       filepath_abs, ImBufFlags::Zero, 0, true, &colorspace_settings);
 
   const int video_count = MOV_get_video_stream_count(probe_anim);

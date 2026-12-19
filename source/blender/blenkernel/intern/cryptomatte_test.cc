@@ -10,6 +10,7 @@
 #include "BKE_cryptomatte.hh"
 #include "BKE_gtest_base.hh"
 #include "BKE_image.hh"
+#include "BKE_image_metadata.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"

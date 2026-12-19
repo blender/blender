@@ -31,6 +31,8 @@
 
 #include "BKE_global.hh"
 #include "BKE_image.hh"
+#include "BKE_image_metadata.hh"
+#include "BKE_image_pack.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_mesh.h"
 #include "BKE_mesh_types.hh"

@@ -717,7 +717,8 @@ static void prefetch_data_fn(void *custom_data, wmJobWorkerStatus * /*worker_sta
   /* The movie reader is not used to access pixel data here, so avoid internal colorspace
    * conversions that ensures typical color pipeline in Blender as they might be expensive. */
   ColorManagedColorspaceSettings colorspace_settings;
-  MovieReader *anim = openanim(job_data->path, ImBufFlags::Zero, 0, true, &colorspace_settings);
+  MovieReader *anim = MOV_open_valid_file(
+      job_data->path, ImBufFlags::Zero, 0, true, &colorspace_settings);
 
   if (anim != nullptr) {
     g_drop_coords.strip_length = MOV_get_duration_frames(anim);

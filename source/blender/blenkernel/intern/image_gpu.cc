@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2001-2002 NaN Holding BV. All rights reserved.
+ * SPDX-FileCopyrightText: 2003-2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -28,6 +29,8 @@
 
 #include "BKE_image.hh"
 #include "BKE_image_gpu.hh"
+#include "BKE_image_pack.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_main.hh"
 
 #include "IMB_partial_update.hh"

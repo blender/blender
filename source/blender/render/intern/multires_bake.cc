@@ -87,6 +87,8 @@
 #include "BKE_customdata.hh"
 #include "BKE_global.hh"
 #include "BKE_image.hh"
+#include "BKE_image_save.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_mesh.hh"
 #include "BKE_mesh_tangent.hh"

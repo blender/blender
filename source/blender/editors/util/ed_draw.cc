@@ -24,6 +24,7 @@
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_image.hh"
+#include "BKE_image_metadata.hh"
 #include "BKE_screen.hh"
 
 #include "BLF_api.hh"

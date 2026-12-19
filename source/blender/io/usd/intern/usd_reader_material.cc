@@ -8,6 +8,8 @@
 #include "usd_reader_utils.hh"
 
 #include "BKE_image.hh"
+#include "BKE_image_pack.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"

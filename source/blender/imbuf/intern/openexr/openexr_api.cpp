@@ -93,6 +93,7 @@
 #include "BKE_blender_version.h"
 #include "BKE_idprop.hh"
 #include "BKE_image.hh"
+#include "BKE_image_metadata.hh"
 
 #include "CLG_log.h"
 

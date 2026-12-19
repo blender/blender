@@ -12,6 +12,7 @@
 #include "DNA_space_types.h"
 
 #include "BKE_image.hh"
+#include "BKE_image_render.hh"
 
 #include "image_private.hh"
 

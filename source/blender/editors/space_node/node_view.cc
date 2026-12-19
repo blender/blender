@@ -13,6 +13,7 @@
 
 #include "BKE_context.hh"
 #include "BKE_image.hh"
+#include "BKE_image_render.hh"
 #include "BKE_node_runtime.hh"
 #include "BKE_screen.hh"
 

@@ -20,6 +20,7 @@
 #include "RNA_access.hh"
 
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 
 #include "ED_image.hh"
 

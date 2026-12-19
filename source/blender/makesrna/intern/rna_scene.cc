@@ -24,6 +24,7 @@
 
 #include "BLT_translation.hh"
 
+#include "BKE_image_render.hh"
 #include "BKE_paint.hh"
 
 #include "ED_object.hh"

@@ -23,6 +23,7 @@
 #include "DNA_windowmanager_types.h"
 
 #include "BKE_image.hh"
+#include "BKE_image_metadata.hh"
 #include "BKE_image_save.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"

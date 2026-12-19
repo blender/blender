@@ -10,6 +10,7 @@
 
 #include "BKE_image.hh"
 #include "BKE_image_gpu.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_paint.hh"
 #include "BKE_paint_bvh.hh"
 

@@ -10,6 +10,7 @@
 #include "BKE_cryptomatte.hh"
 #include "BKE_idprop.hh"
 #include "BKE_image.hh"
+#include "BKE_image_metadata.hh"
 #include "BKE_layer.hh"
 #include "BKE_main.hh"
 #include "BKE_material.hh"

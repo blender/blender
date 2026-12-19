@@ -18,6 +18,7 @@
 #include "BKE_context.hh"
 
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_unit.hh"
 
 #include "BLT_translation.hh"

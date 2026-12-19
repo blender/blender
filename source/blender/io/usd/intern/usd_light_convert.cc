@@ -21,6 +21,7 @@
 #include <pxr/usd/usdLux/tokens.h>
 
 #include "BKE_image.hh"
+#include "BKE_image_pack.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"

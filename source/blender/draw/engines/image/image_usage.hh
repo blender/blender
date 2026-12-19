@@ -15,6 +15,7 @@
 #include "DNA_scene_types.h"
 
 #include "BKE_image.hh"
+#include "BKE_image_render.hh"
 #include "BKE_render_slots.hh"
 
 namespace blender::image_engine {

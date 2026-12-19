@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2001-2002 NaN Holding BV. All rights reserved.
+ * SPDX-FileCopyrightText: 2003-2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -34,7 +35,11 @@
 #include "BKE_global.hh"
 #include "BKE_image.hh"
 #include "BKE_image_format.hh"
+#include "BKE_image_metadata.hh"
+#include "BKE_image_pack.hh"
+#include "BKE_image_render.hh"
 #include "BKE_image_save.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
 #include "BKE_report.hh"
@@ -46,6 +51,7 @@
 
 namespace blender {
 
+static CLG_LogRef LOG = {"image"};
 static CLG_LogRef LOG_RENDER = {"render"};
 
 /**
@@ -1686,6 +1692,79 @@ bool BKE_image_render_write(ReportList *reports,
   BKE_image_format_free(&image_format);
 
   return ok;
+}
+
+bool BKE_imbuf_alpha_test(ImBuf *ibuf)
+{
+  if (const float *buf = ibuf->float_data()) {
+    for (size_t tot = IMB_get_pixel_count(ibuf); tot--; buf += 4) {
+      if (buf[3] < 1.0f) {
+        return true;
+      }
+    }
+  }
+  else if (const uchar *buf = ibuf->byte_data()) {
+    for (size_t tot = IMB_get_pixel_count(ibuf); tot--; buf += 4) {
+      if (buf[3] != 255) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+bool BKE_imbuf_write(ImBuf *ibuf, const char *filepath, const ImageFormatData *imf)
+{
+  if (!BLI_file_ensure_parent_dir_exists(filepath)) {
+    CLOG_ERROR(&LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
+    return false;
+  }
+
+  BKE_image_format_to_imbuf(ibuf, imf);
+
+  const bool ok = IMB_save_image(ibuf, filepath, ImBufFlags::ByteData);
+  if (!ok && errno != 0) {
+    perror(filepath);
+  }
+
+  return ok;
+}
+
+bool BKE_imbuf_write_as(ImBuf *ibuf,
+                        const char *filepath,
+                        const ImageFormatData *imf,
+                        const bool save_copy)
+{
+  const eImbFileType ftype_back = ibuf->ftype;
+  const ImbFormatOptions foptions_back = ibuf->foptions;
+  const ImColorMode color_mode_back = ibuf->color_mode;
+
+  ibuf->color_mode = imf->color_mode;
+
+  bool ok = BKE_imbuf_write(ibuf, filepath, imf);
+
+  if (save_copy) {
+    /* note that we are not restoring _all_ settings */
+    ibuf->color_mode = color_mode_back;
+    ibuf->ftype = ftype_back;
+    ibuf->foptions = foptions_back;
+  }
+
+  return ok;
+}
+
+bool BKE_imbuf_write_stamp(const Scene *scene,
+                           const RenderResult *rr,
+                           ImBuf *ibuf,
+                           const char *filepath,
+                           const ImageFormatData *imf)
+{
+  if (scene && scene->r.stamp & R_STAMP_ALL) {
+    BKE_imbuf_stamp_info(rr, ibuf);
+  }
+
+  return BKE_imbuf_write(ibuf, filepath, imf);
 }
 
 }  // namespace blender

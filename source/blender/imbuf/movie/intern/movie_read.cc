@@ -15,6 +15,7 @@
 #include <sys/types.h>
 
 #include "BLI_build_config.hh"
+#include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -57,9 +58,7 @@ extern "C" {
 
 namespace blender {
 
-#ifdef WITH_FFMPEG
 static CLG_LogRef LOG = {"video.read"};
-#endif
 
 #ifdef WITH_FFMPEG
 static void free_anim_ffmpeg(MovieReader *anim);
@@ -176,6 +175,40 @@ MovieReader *MOV_open_file(const char *filepath,
       }
     }
   }
+  return anim;
+}
+
+MovieReader *MOV_open_valid_file(const char *filepath,
+                                 const ImBufFlags ibuf_flags,
+                                 const int streamindex,
+                                 const bool keep_original_colorspace,
+                                 ColorManagedColorspaceSettings *colorspace_settings)
+{
+  MovieReader *anim;
+  ImBuf *ibuf;
+
+  anim = MOV_open_file(
+      filepath, ibuf_flags, streamindex, keep_original_colorspace, colorspace_settings);
+  if (anim == nullptr) {
+    return nullptr;
+  }
+
+  ibuf = MOV_decode_frame(anim, 0, IMB_PROXY_NONE);
+  if (ibuf == nullptr) {
+    const char *reason;
+    if (!BLI_exists(filepath)) {
+      reason = "file doesn't exist";
+    }
+    else {
+      reason = "not an anim";
+    }
+    CLOG_INFO(&LOG, "unable to load anim, %s: %s", reason, filepath);
+
+    MOV_close(anim);
+    return nullptr;
+  }
+  IMB_freeImBuf(ibuf);
+
   return anim;
 }
 

@@ -73,10 +73,10 @@ static MovieReader *movie_reader_open(Strip &strip, const char *filepath, const 
                            ((strip.flag & SEQ_DEINTERLACE) ? ImBufFlags::Deinterlace :
                                                              ImBufFlags::Zero);
   if (open_file) {
-    return openanim(filepath, flags, strip.streamindex, true, &strip.data->colorspace_settings);
+    return MOV_open_valid_file(
+        filepath, flags, strip.streamindex, true, &strip.data->colorspace_settings);
   }
-  return openanim_noload(
-      filepath, flags, strip.streamindex, true, &strip.data->colorspace_settings);
+  return MOV_open_file(filepath, flags, strip.streamindex, true, &strip.data->colorspace_settings);
 }
 
 static void movie_reader_proxy_dir_set(const Editing &ed, const Strip &strip, MovieReader *reader)
@@ -311,7 +311,7 @@ ImBuf *seq_proxy_fetch(const RenderData *context, Strip *strip, int timeline_fra
 
       /* Sequencer takes care of colorspace conversion of the result. The input is the best to be
        * kept unchanged for the performance reasons. */
-      proxy->anim = openanim(
+      proxy->anim = MOV_open_valid_file(
           filepath, ImBufFlags::PoolPixels, 0, true, &strip->data->colorspace_settings);
     }
     if (proxy->anim == nullptr) {

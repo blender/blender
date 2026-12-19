@@ -17,6 +17,7 @@
 #include "BKE_compositor.hh"
 #include "BKE_context.hh"
 #include "BKE_image.hh"
+#include "BKE_image_render.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
 

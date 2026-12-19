@@ -47,6 +47,7 @@
 #include "BKE_brush.hh"
 #include "BKE_bvh.hh"
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_image_wrappers.hh"
 #include "BKE_mesh.hh"
 #include "BKE_mesh_sample.hh"

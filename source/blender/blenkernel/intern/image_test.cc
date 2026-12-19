@@ -14,6 +14,7 @@
 #include "BKE_gtest_base.hh"
 #include "BKE_idtype.hh"
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_main.hh"
 
 #include "MEM_guardedalloc.h"

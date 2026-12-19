@@ -25,6 +25,7 @@
 #include "BKE_customdata.hh"
 #include "BKE_editmesh.hh"
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_mesh_mapping.hh"
 #include "BKE_paint.hh"
 

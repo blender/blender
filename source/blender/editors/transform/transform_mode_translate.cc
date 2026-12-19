@@ -19,6 +19,7 @@
 #include "BLI_task.hh"
 
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_report.hh"
 #include "BKE_unit.hh"
 

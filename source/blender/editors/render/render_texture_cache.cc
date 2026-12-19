@@ -36,6 +36,8 @@
 #  include "BKE_context.hh"
 #  include "BKE_global.hh"
 #  include "BKE_image.hh"
+#  include "BKE_image_pack.hh"
+#  include "BKE_image_tiles.hh"
 #  include "BKE_lib_query.hh"
 #  include "BKE_main.hh"
 #  include "BKE_node.hh"

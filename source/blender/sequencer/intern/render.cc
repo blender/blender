@@ -1102,7 +1102,7 @@ static ImBuf *seq_render_movie_strip_custom_file_proxy(const RenderData *context
     if (seq_proxy_get_custom_file_filepath(strip, filepath, context->view_id)) {
       /* Sequencer takes care of colorspace conversion of the result. The input is the best to be
        * kept unchanged for the performance reasons. */
-      proxy->anim = openanim(
+      proxy->anim = MOV_open_valid_file(
           filepath, ImBufFlags::PoolPixels, 0, true, &strip->data->colorspace_settings);
     }
     if (proxy->anim == nullptr) {

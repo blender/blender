@@ -29,6 +29,7 @@
 #include "BLI_utildefines.hh"
 
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 
 #include "RE_texture.h"
 

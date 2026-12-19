@@ -17,6 +17,7 @@
 
 #include "MOV_write.hh"
 
+#include "BKE_image_metadata.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 

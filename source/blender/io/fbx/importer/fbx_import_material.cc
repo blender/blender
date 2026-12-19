@@ -7,6 +7,7 @@
  */
 
 #include "BKE_image.hh"
+#include "BKE_image_pack.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_material.hh"
 #include "BKE_node_legacy_types.hh"

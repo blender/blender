@@ -33,6 +33,7 @@
 #include "BKE_customdata.hh"
 #include "BKE_global.hh"
 #include "BKE_image.hh"
+#include "BKE_image_tiles.hh"
 #include "BKE_layer.hh"
 #include "BKE_material.hh"
 #include "BKE_mesh.hh"
