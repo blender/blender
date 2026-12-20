@@ -428,6 +428,12 @@ bool BKE_image_is_multilayer(const Image *ima)
   return false;
 }
 
+/** Views in individual files, which each contain a single view, unnamed or named. */
+static bool image_file_is_individual_view(const Image *ima, ExrReadHandle *handle)
+{
+  return image_views_in_individual_files(ima) && IMB_exr_get_views(handle).size() <= 1;
+}
+
 /**
  * Build #Image.layers and #Image.views from the header of the first EXR file loaded.
  * They are shared by all frames and UDIM tiles.
@@ -436,8 +442,8 @@ void image_layers_create(Image *ima, ExrReadHandle *handle, const Span<ExrPassIn
 {
   /* Views may have been freed while keeping the layers, for example when changing
    * the multiview settings. So always restore them. Except for views in individual
-   * files, which each contain a single unnamed view. */
-  if (!(image_views_in_individual_files(ima) && IMB_exr_get_views(handle).is_empty())) {
+   * files. */
+  if (!image_file_is_individual_view(ima, handle)) {
     image_views_init_multilayer(ima, image_views_exr_names(handle));
   }
 
@@ -567,8 +573,9 @@ void image_layers_load(Image *ima,
 
   /* Find the part of the file containing the selected pass and view. */
   const int selected_view = BKE_image_is_multiview(ima) ? image_view_effective(ima, iuser) : 0;
+  const bool individual_files = image_file_is_individual_view(ima, handle);
   auto entry_view = [&](const ExrPassInfo &entry) {
-    return entry.view.is_empty() ?
+    return (individual_files || entry.view.is_empty()) ?
                file_view_id :
                BLI_findstringindex(&ima->views, entry.view.c_str(), offsetof(ImageView, name));
   };
