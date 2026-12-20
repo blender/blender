@@ -2500,6 +2500,8 @@ void RE_RenderAnim(Render *re,
     }
 
     if (is_error) {
+      /* Let the caller know the render failed, like for invalid file paths below. */
+      G.is_break = true;
       re_movie_free_all(re);
       BKE_image_format_free(&image_format);
       render_pipeline_free(re);
