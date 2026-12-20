@@ -1632,6 +1632,9 @@ bool BKE_image_render_write(ReportList *reports,
 
         /* optional preview images for exr */
         if (ok_view && (image_format.flag & R_IMF_FLAG_PREVIEW_JPG)) {
+          /* Restored after writing the preview, for the EXR of the next view. */
+          const char exr_imtype = image_format.imtype;
+          const eImageFormatDepth exr_depth = image_format.depth;
           image_format.imtype = R_IMF_IMTYPE_JPEG90;
           image_format.depth = R_IMF_CHAN_DEPTH_8;
 
@@ -1648,6 +1651,9 @@ bool BKE_image_render_write(ReportList *reports,
               reports, scene, rr, ibuf, filepath, &image_format, stamp);
 
           IMB_freeImBuf(ibuf);
+
+          image_format.imtype = exr_imtype;
+          image_format.depth = exr_depth;
         }
       }
       else {
