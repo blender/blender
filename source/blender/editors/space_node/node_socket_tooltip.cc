@@ -237,22 +237,18 @@ class SocketTooltipBuilder {
       this->add_text_field_mono(TIP_("Values: None"));
       return;
     }
-    const nodes::SocketDeclaration *socket_decl = socket_.runtime->declaration;
-    if (socket_decl &&
-        socket_decl->default_input_type != NodeDefaultInputType::NODE_DEFAULT_INPUT_VALUE)
-    {
-      if (!nodes::node_tree_type_supports_default_input_type(eNodeTree_Type(tree_.type),
-                                                             socket_decl->default_input_type))
-      {
-        /* The implicit input isn't used in this tree type. For example, texture nodes in shader
-         * trees use coordinates that depend on the node and render engine, not a position field.
-         * The actual value isn't known here, so don't show one. */
-        return;
-      }
-      this->start_block(TooltipBlockType::Value);
-      build_tooltip_value_implicit_default(socket_decl->default_input_type);
+    const NodeDefaultInputType default_input = nodes::socket_default_input_type(tree_.type,
+                                                                                socket_);
+    if (default_input == NODE_DEFAULT_INPUT_AUTO) {
+      /* Decided by the node the value ends up in, not known here. */
       return;
     }
+    if (default_input != NODE_DEFAULT_INPUT_VALUE) {
+      this->start_block(TooltipBlockType::Value);
+      build_tooltip_value_implicit_default(default_input);
+      return;
+    }
+    const nodes::SocketDeclaration *socket_decl = socket_.runtime->declaration;
     if (socket_decl && socket_decl->structure_type == nodes::StructureType::Grid) {
       this->start_block(TooltipBlockType::Value);
       this->build_tooltip_value_and_type_oneline(TIP_("Empty Grid"), TIP_("Volume Grid"));
@@ -468,8 +464,8 @@ class SocketTooltipBuilder {
 
   bool is_implicit_default_input(const NodeDefaultInputType type) const
   {
-    return socket_.is_input() && !socket_.is_logically_linked() && socket_.runtime->declaration &&
-           socket_.runtime->declaration->default_input_type == type;
+    return socket_.is_input() && !socket_.is_logically_linked() &&
+           nodes::socket_default_input_type(tree_.type, socket_) == type;
   }
 
   void build_tooltip_value_float2(const float2 &value)
@@ -921,8 +917,10 @@ class SocketTooltipBuilder {
 
   void build_tooltip_value_implicit_default(const NodeDefaultInputType &type)
   {
+    const bool is_shader = tree_.type == NTREE_SHADER;
     switch (type) {
-      case NODE_DEFAULT_INPUT_VALUE: {
+      case NODE_DEFAULT_INPUT_VALUE:
+      case NODE_DEFAULT_INPUT_AUTO: {
         /* Should be handled elsewhere. */
         BLI_assert_unreachable();
         break;
@@ -938,11 +936,20 @@ class SocketTooltipBuilder {
         break;
       }
       case NODE_DEFAULT_INPUT_NORMAL_FIELD: {
+        if (is_shader) {
+          /* No field concept and terminology in shader nodes. */
+          this->build_tooltip_value_and_type_oneline(TIP_("Normal"), TIP_("Vector"));
+          break;
+        }
         this->build_tooltip_value_and_type_oneline(
             TIP_("Normal Field"), this->get_field_type_name(CPPType::get<float3>()));
         break;
       }
       case NODE_DEFAULT_INPUT_POSITION_FIELD: {
+        if (is_shader) {
+          this->build_tooltip_value_and_type_oneline(TIP_("Position"), TIP_("Vector"));
+          break;
+        }
         this->build_tooltip_value_and_type_oneline(
             TIP_("Position Field"), this->get_field_type_name(CPPType::get<float3>()));
         break;
@@ -971,6 +978,16 @@ class SocketTooltipBuilder {
         break;
       case NODE_DEFAULT_INPUT_SELF_OBJECT:
         this->build_tooltip_value_and_type_oneline(TIP_("Self Object"), TIP_("Object"));
+        break;
+      case NODE_DEFAULT_INPUT_GENERATED:
+        this->build_tooltip_value_and_type_oneline(TIP_("Generated Texture Coordinates"),
+                                                   TIP_("Vector"));
+        break;
+      case NODE_DEFAULT_INPUT_UV:
+        this->build_tooltip_value_and_type_oneline(TIP_("UV"), TIP_("Vector"));
+        break;
+      case NODE_DEFAULT_INPUT_TANGENT:
+        this->build_tooltip_value_and_type_oneline(TIP_("Tangent"), TIP_("Vector"));
         break;
     }
   }

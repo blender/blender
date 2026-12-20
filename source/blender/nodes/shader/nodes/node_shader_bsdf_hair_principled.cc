@@ -139,7 +139,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .max(1.0f)
       .subtype(PROP_FACTOR)
       .description("Vary roughness values for each strand");
-  b.add_input<decl::Float>("Random"_ustr).hide_value();
+  b.add_input<decl::Float>("Random"_ustr).default_input_type(NODE_DEFAULT_INPUT_AUTO);
   b.add_input<decl::Float>("Weight"_ustr).available(is_gpu_internal);
   b.add_input<decl::Float>("Reflection"_ustr, "R lobe"_ustr)
       .default_value(1.0f)

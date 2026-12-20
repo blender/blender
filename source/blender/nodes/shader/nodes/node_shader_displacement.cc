@@ -32,7 +32,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .min(0.0f)
       .max(1000.0f)
       .description("Increase or decrease the amount of displacement");
-  b.add_input<decl::Vector>("Normal"_ustr).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr).default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
   b.add_output<decl::Vector>("Displacement"_ustr);
 }
 

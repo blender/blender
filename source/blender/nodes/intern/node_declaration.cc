@@ -1145,6 +1145,11 @@ std::optional<ImplicitInputValueFn> get_implicit_input_value_fn(const NodeDefaul
       return std::nullopt;
     case NODE_DEFAULT_INPUT_SELF_OBJECT:
       return std::nullopt;
+    case NODE_DEFAULT_INPUT_AUTO:
+    case NODE_DEFAULT_INPUT_GENERATED:
+    case NODE_DEFAULT_INPUT_UV:
+    case NODE_DEFAULT_INPUT_TANGENT:
+      return std::nullopt;
   }
   return std::nullopt;
 }
@@ -1172,6 +1177,12 @@ bool socket_type_supports_default_input_type(const bke::bNodeSocketType &socket_
       return stype == SOCK_VECTOR;
     case NODE_DEFAULT_INPUT_SELF_OBJECT:
       return stype == SOCK_OBJECT;
+    case NODE_DEFAULT_INPUT_AUTO:
+      return ELEM(stype, SOCK_FLOAT, SOCK_INT, SOCK_BOOLEAN, SOCK_VECTOR, SOCK_RGBA);
+    case NODE_DEFAULT_INPUT_GENERATED:
+    case NODE_DEFAULT_INPUT_UV:
+    case NODE_DEFAULT_INPUT_TANGENT:
+      return stype == SOCK_VECTOR;
   }
   return false;
 }
@@ -1182,10 +1193,11 @@ bool node_tree_type_supports_default_input_type(eNodeTree_Type node_tree_type,
   switch (input_type) {
     case NODE_DEFAULT_INPUT_VALUE:
       return true;
-    case NODE_DEFAULT_INPUT_ID_INDEX_FIELD:
-    case NODE_DEFAULT_INPUT_INDEX_FIELD:
     case NODE_DEFAULT_INPUT_NORMAL_FIELD:
     case NODE_DEFAULT_INPUT_POSITION_FIELD:
+      return ELEM(node_tree_type, NTREE_GEOMETRY, NTREE_SHADER);
+    case NODE_DEFAULT_INPUT_ID_INDEX_FIELD:
+    case NODE_DEFAULT_INPUT_INDEX_FIELD:
     case NODE_DEFAULT_INPUT_HANDLE_LEFT_FIELD:
     case NODE_DEFAULT_INPUT_HANDLE_RIGHT_FIELD:
     case NODE_DEFAULT_INPUT_INSTANCE_TRANSFORM_FIELD:
@@ -1195,6 +1207,11 @@ bool node_tree_type_supports_default_input_type(eNodeTree_Type node_tree_type,
       return ELEM(node_tree_type, NTREE_COMPOSIT, NTREE_GEOMETRY);
     case NODE_DEFAULT_INPUT_UNIFORM_IMAGE_COORDINATES:
       return node_tree_type == NTREE_COMPOSIT;
+    case NODE_DEFAULT_INPUT_AUTO:
+    case NODE_DEFAULT_INPUT_GENERATED:
+    case NODE_DEFAULT_INPUT_UV:
+    case NODE_DEFAULT_INPUT_TANGENT:
+      return node_tree_type == NTREE_SHADER;
   }
   return false;
 }
@@ -1209,6 +1226,51 @@ bool default_input_type_is_field(const NodeDefaultInputType input_type)
               NODE_DEFAULT_INPUT_INSTANCE_TRANSFORM_FIELD,
               NODE_DEFAULT_INPUT_HANDLE_LEFT_FIELD,
               NODE_DEFAULT_INPUT_HANDLE_RIGHT_FIELD);
+}
+
+bool default_input_auto_supported(const eNodeTree_Type node_tree_type,
+                                  const bke::bNodeSocketType &socket_type)
+{
+  return node_tree_type_supports_default_input_type(node_tree_type, NODE_DEFAULT_INPUT_AUTO) &&
+         socket_type_supports_default_input_type(socket_type, NODE_DEFAULT_INPUT_AUTO);
+}
+
+NodeDefaultInputType socket_default_input_type(const eNodeTree_Type node_tree_type,
+                                               const bNodeSocket &socket)
+{
+  const SocketDeclaration *decl = socket.runtime->declaration;
+  if (decl &&
+      node_tree_type_supports_default_input_type(node_tree_type, decl->default_input_type) &&
+      socket_type_supports_default_input_type(*socket.typeinfo, decl->default_input_type))
+  {
+    return decl->default_input_type;
+  }
+
+  /* Sockets without declaration fall back to hide value, for backwards compatibility. */
+  const bool hide_value = decl ? decl->hide_value : (socket.flag & SOCK_HIDE_VALUE);
+  if (hide_value && default_input_auto_supported(node_tree_type, *socket.typeinfo)) {
+    return NODE_DEFAULT_INPUT_AUTO;
+  }
+  return NODE_DEFAULT_INPUT_VALUE;
+}
+
+std::optional<ShaderDefaultInputSource> shader_default_input_source(
+    const NodeDefaultInputType type)
+{
+  switch (type) {
+    case NODE_DEFAULT_INPUT_NORMAL_FIELD:
+      return ShaderDefaultInputSource{"ShaderNodeNewGeometry"_ustr, "Normal"_ustr};
+    case NODE_DEFAULT_INPUT_POSITION_FIELD:
+      return ShaderDefaultInputSource{"ShaderNodeNewGeometry"_ustr, "Position"_ustr};
+    case NODE_DEFAULT_INPUT_TANGENT:
+      return ShaderDefaultInputSource{"ShaderNodeNewGeometry"_ustr, "Tangent"_ustr};
+    case NODE_DEFAULT_INPUT_GENERATED:
+      return ShaderDefaultInputSource{"ShaderNodeTexCoord"_ustr, "Generated"_ustr};
+    case NODE_DEFAULT_INPUT_UV:
+      return ShaderDefaultInputSource{"ShaderNodeTexCoord"_ustr, "UV"_ustr};
+    default:
+      return std::nullopt;
+  }
 }
 
 void CustomSocketDrawParams::draw_standard(ui::Layout &layout,

@@ -84,7 +84,7 @@ static void node_declare(NodeDeclarationBuilder &b)
           "A thin structure with the same material on both sides, useful for modeling thin "
           "objects such as window, papers and leaves");
 #define SOCK_THIN_WALL_ID 5
-  b.add_input<decl::Vector>("Normal"_ustr).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr).default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
 #define SOCK_NORMAL_ID 6
   b.add_input<decl::Float>("Weight"_ustr).available(is_gpu_internal);
 #define SOCK_WEIGHT_ID 7
@@ -210,7 +210,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Rotates the direction of anisotropy, with 1.0 going full circle");
 #define SOCK_ANISOTROPIC_ROTATION_ID 17
   spec.add_input<decl::Vector>("Tangent"_ustr)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_TANGENT)
       .description("Controls the tangent direction for anisotropy");
 #define SOCK_TANGENT_ID 18
 
@@ -277,7 +277,9 @@ static void node_declare(NodeDeclarationBuilder &b)
           "through the medium (depending on the Coat IOR)")
       .translation_context(BLT_I18NCONTEXT_ID_NODETREE);
 #define SOCK_COAT_TINT_ID 25
-  coat.add_input<decl::Vector>("Coat Normal"_ustr).short_label("Normal"_ustr).hide_value();
+  coat.add_input<decl::Vector>("Coat Normal"_ustr)
+      .short_label("Normal"_ustr)
+      .default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
 #define SOCK_COAT_NORMAL_ID 26
 
   /* Panel for Sheen settings. */

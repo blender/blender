@@ -15,7 +15,7 @@ namespace nodes::node_shader_layer_weight_cc {
 static void node_declare(NodeDeclarationBuilder &b)
 {
   b.add_input<decl::Float>("Blend"_ustr).default_value(0.5f).min(0.0f).max(1.0f);
-  b.add_input<decl::Vector>("Normal"_ustr).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr).default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
   b.add_output<decl::Float>("Fresnel"_ustr);
   b.add_output<decl::Float>("Facing"_ustr);
 }

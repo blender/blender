@@ -561,6 +561,19 @@ void node_shader_gpu_bump_tex_coord(GPUMaterial *mat, bNode * /*node*/, GPUNodeL
   GPU_link(mat, "differentiate_texco", *link, link);
 }
 
+NodeDefaultInputType node_shader_texture_default_input(const nodes::NodeDeclarationBuilder &b,
+                                                       const NodeDefaultInputType shader_type)
+{
+  const bNodeTree *tree = b.tree_or_null();
+  if (tree && tree->type == NTREE_COMPOSIT) {
+    return NODE_DEFAULT_INPUT_UNIFORM_IMAGE_COORDINATES;
+  }
+  if (tree && tree->type == NTREE_SHADER) {
+    return shader_type;
+  }
+  return NODE_DEFAULT_INPUT_POSITION_FIELD;
+}
+
 void node_shader_gpu_default_tex_coord(GPUMaterial *mat, bNode *node, GPUNodeLink **link)
 {
   if (!*link) {

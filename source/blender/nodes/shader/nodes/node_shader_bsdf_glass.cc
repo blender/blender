@@ -48,8 +48,8 @@ static void node_declare(NodeDeclarationBuilder &b)
       .subtype(PROP_FACTOR)
       .description("Rotates the direction of anisotropy, with 1.0 going full circle");
   b.add_input<decl::Float>("IOR"_ustr).default_value(1.5f).min(0.0f).max(1000.0f);
-  b.add_input<decl::Vector>("Normal"_ustr).hide_value();
-  b.add_input<decl::Vector>("Tangent"_ustr).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr).default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
+  b.add_input<decl::Vector>("Tangent"_ustr).default_input_type(NODE_DEFAULT_INPUT_TANGENT);
   b.add_input<decl::Float>("Weight"_ustr).available(is_gpu_internal);
 
   PanelDeclarationBuilder &film = b.add_panel("Thin Film"_ustr).default_closed(true);

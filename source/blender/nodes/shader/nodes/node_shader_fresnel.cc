@@ -15,7 +15,7 @@ namespace nodes::node_shader_fresnel_cc {
 static void node_declare(NodeDeclarationBuilder &b)
 {
   b.add_input<decl::Float>("IOR"_ustr).default_value(1.5f).min(0.0f).max(1000.0f);
-  b.add_input<decl::Vector>("Normal"_ustr).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr).default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
   b.add_output<decl::Float>("Factor"_ustr, "Fac"_ustr);
 }
 

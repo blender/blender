@@ -21,6 +21,7 @@
 #include "BKE_node_tree_interface_convert.hh"
 #include "BKE_node_tree_update.hh"
 
+#include "BLI_listbase_iterator.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_stack.hh"
 #include "BLI_string.hh"
@@ -707,7 +708,33 @@ static size_t item_struct_size(const bNodeTreeInterfaceItem &item)
   return sizeof(bNodeTreeInterfaceItem);
 }
 
-static void item_read_data(BlendDataReader *reader, bNodeTreeInterfaceItem &item)
+/** Validate default input type is supported, for forward compatibility and corrupt blend files. */
+static void socket_validate_default_input(bNodeTreeInterfaceSocket &socket,
+                                          const eNodeTree_Type tree_type)
+{
+  const NodeDefaultInputType type = NodeDefaultInputType(socket.default_input);
+  const bke::bNodeSocketType &stype = socket.socket_typeinfo();
+  if (nodes::socket_type_supports_default_input_type(stype, type) &&
+      nodes::node_tree_type_supports_default_input_type(tree_type, type))
+  {
+    return;
+  }
+
+  /* Where hide value is kept in sync with default input types, use it to fall back
+   * to an automatic input, same as older versions. */
+  if ((socket.flag & NODE_INTERFACE_SOCKET_HIDE_VALUE) &&
+      nodes::default_input_auto_supported(tree_type, stype))
+  {
+    socket.default_input = NODE_DEFAULT_INPUT_AUTO;
+    return;
+  }
+
+  socket.default_input = NODE_DEFAULT_INPUT_VALUE;
+}
+
+static void item_read_data(BlendDataReader *reader,
+                           bNodeTreeInterfaceItem &item,
+                           const eNodeTree_Type tree_type)
 {
   switch (item.item_type) {
     case NodeTreeInterfaceItemType::Socket: {
@@ -720,12 +747,7 @@ static void item_read_data(BlendDataReader *reader, bNodeTreeInterfaceItem &item
       BLO_read_struct(reader, IDProperty, &socket.properties);
       IDP_BlendDataRead(reader, &socket.properties);
 
-      /* Improve forward compatibility for unknown default input types. */
-      if (!nodes::socket_type_supports_default_input_type(
-              socket.socket_typeinfo(), NodeDefaultInputType(socket.default_input)))
-      {
-        socket.default_input = NODE_DEFAULT_INPUT_VALUE;
-      }
+      socket_validate_default_input(socket, tree_type);
 
       socket_types::socket_data_read_data(reader, socket);
       break;
@@ -751,7 +773,7 @@ static void item_read_data(BlendDataReader *reader, bNodeTreeInterfaceItem &item
                         panel.items_array;
       /* Now read the actual data if the known interface items. */
       for (const int i : IndexRange(panel.items_num)) {
-        item_read_data(reader, *panel.items_array[i]);
+        item_read_data(reader, *panel.items_array[i], tree_type);
       }
       break;
     }
@@ -1344,6 +1366,7 @@ bNodeTreeInterfaceSocket *add_interface_socket_from_node(
   const bool is_input = in_out ? bool(*in_out & SOCK_IN) : from_sock.is_input();
 
   bNodeTreeInterfaceSocket *iosock = nullptr;
+  std::optional<NodeDefaultInputType> default_input;
 
   /* Try to find an existing node group interface item for the template socket and copy it.
    * Note: This does not work if the template socket has a different input/output type than the
@@ -1388,10 +1411,8 @@ bNodeTreeInterfaceSocket *add_interface_socket_from_node(
     const StringRef io_name = name ? *name : node_socket_label(from_sock);
     iosock = ntree.tree_interface.add_socket(io_name, description, socket_type, flag, nullptr);
 
-    if (iosock) {
-      if (decl) {
-        iosock->default_input = decl->default_input_type;
-      }
+    if (iosock && is_input) {
+      default_input = nodes::socket_default_input_type(ntree.type, from_sock);
     }
   }
   if (iosock == nullptr) {
@@ -1401,7 +1422,46 @@ bNodeTreeInterfaceSocket *add_interface_socket_from_node(
   if (typeinfo.interface_from_socket) {
     typeinfo.interface_from_socket(&ntree.id, iosock, &from_node, &from_sock);
   }
+  /* Set after the socket properties, which include hide value. */
+  if (default_input) {
+    socket_set_default_input(ntree.type, *iosock, *default_input);
+  }
   return iosock;
+}
+
+static bool hide_value_synced_with_default_input(const eNodeTree_Type tree_type,
+                                                 const bNodeTreeInterfaceSocket &socket)
+{
+  return (socket.flag & NODE_INTERFACE_SOCKET_INPUT) &&
+         nodes::default_input_auto_supported(tree_type, socket.socket_typeinfo());
+}
+
+void socket_set_hide_value(const eNodeTree_Type tree_type,
+                           bNodeTreeInterfaceSocket &socket,
+                           const bool hide_value)
+{
+  SET_FLAG_FROM_TEST(socket.flag, hide_value, NODE_INTERFACE_SOCKET_HIDE_VALUE);
+  if (!hide_value_synced_with_default_input(tree_type, socket)) {
+    return;
+  }
+  if (!hide_value) {
+    socket.default_input = NODE_DEFAULT_INPUT_VALUE;
+  }
+  else if (socket.default_input == NODE_DEFAULT_INPUT_VALUE) {
+    socket.default_input = NODE_DEFAULT_INPUT_AUTO;
+  }
+}
+
+void socket_set_default_input(const eNodeTree_Type tree_type,
+                              bNodeTreeInterfaceSocket &socket,
+                              const NodeDefaultInputType default_input)
+{
+  socket.default_input = default_input;
+  if (!hide_value_synced_with_default_input(tree_type, socket)) {
+    return;
+  }
+  SET_FLAG_FROM_TEST(
+      socket.flag, default_input != NODE_DEFAULT_INPUT_VALUE, NODE_INTERFACE_SOCKET_HIDE_VALUE);
 }
 
 static std::string get_node_property_path(const bNodeTree &tree,
@@ -1625,6 +1685,25 @@ static bNode *create_proxy_implicit_scene_frame_node(bContext &C, bNodeTree &tre
   return nullptr;
 }
 
+/* Shader node with only the required output visible, e.g. Geometry > Normal. */
+static bNode *create_proxy_shader_default_input_node(const NodeDefaultInputType default_input,
+                                                     bContext &C,
+                                                     bNodeTree &tree)
+{
+  const std::optional<nodes::ShaderDefaultInputSource> source = nodes::shader_default_input_source(
+      default_input);
+  if (!source) {
+    return nullptr;
+  }
+
+  bNode *node = bke::node_add_node(&C, tree, source->node_idname);
+  for (bNodeSocket &socket : node->outputs.items_mutable()) {
+    SET_FLAG_FROM_TEST(
+        socket.flag, socket.identifier_ustr() != source->socket_identifier, SOCK_HIDDEN);
+  }
+  return node;
+}
+
 bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
                                         const NodeDefaultInputType default_input,
                                         bContext &C,
@@ -1667,6 +1746,9 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
       return nullptr;
     }
     case SOCK_VECTOR:
+      if (tree.type == NTREE_SHADER) {
+        return create_proxy_shader_default_input_node(default_input, C, tree);
+      }
       if (default_input == NODE_DEFAULT_INPUT_NORMAL_FIELD) {
         bNode *node = bke::node_add_node(&C, tree, "GeometryNodeInputNormal"_ustr);
         bke::node_find_socket(*node, SOCK_OUT, "True Normal"_ustr)->flag |= SOCK_HIDDEN;
@@ -1812,14 +1894,14 @@ void bNodeTreeInterface::write(BlendWriter *writer)
   item_types::item_write_data(writer, this->root_panel.item);
 }
 
-void bNodeTreeInterface::read_data(BlendDataReader *reader)
+void bNodeTreeInterface::read_data(BlendDataReader *reader, const eNodeTree_Type tree_type)
 {
   /* Root item must be a panel, not checked elsewhere because it is embedded. */
   if (this->root_panel.item.item_type != NodeTreeInterfaceItemType::Panel) {
     BLO_read_data_invalidate(reader, "Corrupt .blend file, invalid node tree interface.");
     this->root_panel = bNodeTreeInterfacePanel();
   }
-  item_types::item_read_data(reader, this->root_panel.item);
+  item_types::item_read_data(reader, this->root_panel.item, tree_type);
 
   this->runtime = MEM_new<bke::bNodeTreeInterfaceRuntime>(__func__);
   this->tag_missing_runtime_data();

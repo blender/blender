@@ -27,6 +27,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Color>("Color"_ustr)
       .default_value({1.0f, 1.0f, 1.0f, 1.0f})
       .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_AUTO)
       .description("Color input on which correction will be applied");
   b.add_output<decl::Color>("Color"_ustr).align_with_previous();
 

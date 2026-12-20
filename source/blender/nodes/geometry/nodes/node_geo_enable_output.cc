@@ -40,8 +40,12 @@ static void node_declare(NodeDeclarationBuilder &b)
     return;
   }
   const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
-
-  b.add_input(data_type, "Value"_ustr).hide_value().structure_type(StructureType::Dynamic);
+  b.add_input(data_type, "Value"_ustr)
+      .hide_value()
+      /* Pass through unlinked state in shader nodes. For other node systems
+       * #NODE_DEFAULT_INPUT_AUTO is not supported and does nothing. */
+      .default_input_type(NODE_DEFAULT_INPUT_AUTO)
+      .structure_type(StructureType::Dynamic);
   b.add_output(data_type, "Value"_ustr)
       .align_with_previous()
       .inferred_structure_type()

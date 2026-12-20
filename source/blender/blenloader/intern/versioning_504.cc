@@ -226,6 +226,39 @@ static void version_float_socket_precision(Main &bmain)
   FOREACH_NODETREE_END;
 }
 
+/**
+ * Shader node group inputs with hidden value are evaluated as automatic inputs,
+ * now stored as default input type. Hide value is kept for forward compatibility.
+ *
+ * Default input types stored previously were ignored by shader nodes, so are reset.
+ */
+static void version_shader_group_hide_value_to_default_input(Main &bmain)
+{
+  FOREACH_NODETREE_BEGIN (&bmain, ntree, id) {
+    if (ntree->type != NTREE_SHADER) {
+      continue;
+    }
+    ntree->tree_interface.foreach_item([&](bNodeTreeInterfaceItem &item) {
+      bNodeTreeInterfaceSocket *socket =
+          bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(&item);
+      if (!socket) {
+        return true;
+      }
+      const bool use_auto = (socket->flag & NODE_INTERFACE_SOCKET_INPUT) &&
+                            (socket->flag & NODE_INTERFACE_SOCKET_HIDE_VALUE) &&
+                            ELEM(socket->socket_typeinfo().type,
+                                 SOCK_FLOAT,
+                                 SOCK_INT,
+                                 SOCK_BOOLEAN,
+                                 SOCK_VECTOR,
+                                 SOCK_RGBA);
+      socket->default_input = use_auto ? NODE_DEFAULT_INPUT_AUTO : NODE_DEFAULT_INPUT_VALUE;
+      return true;
+    });
+  }
+  FOREACH_NODETREE_END;
+}
+
 void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 {
   /* Disable "Set Background Value" input to keep old behavior of Deactivate Voxels node. */
@@ -439,6 +472,10 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
     FOREACH_NODETREE_END;
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 18)) {
+    version_shader_group_hide_value_to_default_input(*bmain);
   }
 
   /**

@@ -45,8 +45,8 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::Vector>("Hit Position"_ustr);
   b.add_output<decl::Vector>("Hit Normal"_ustr);
 
-  b.add_input<decl::Vector>("Position"_ustr).hide_value();
-  b.add_input<decl::Vector>("Direction"_ustr).hide_value();
+  b.add_input<decl::Vector>("Position"_ustr).default_input_type(NODE_DEFAULT_INPUT_POSITION_FIELD);
+  b.add_input<decl::Vector>("Direction"_ustr).default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
   b.add_input<decl::Float>("Length"_ustr).default_value(1.0);
 
   auto &panel = b.add_panel("Attributes"_ustr).default_closed(true);

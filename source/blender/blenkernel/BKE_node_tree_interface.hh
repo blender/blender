@@ -357,6 +357,17 @@ bNodeTreeInterfaceSocket *add_interface_socket_from_node(
     std::optional<eNodeSocketInOut> in_out = std::nullopt);
 
 /**
+ * Set hide value and default input type of an interface socket. Checks if
+ * supported and keeps them in sync for blend file forward compatibility.
+ */
+void socket_set_hide_value(eNodeTree_Type tree_type,
+                           bNodeTreeInterfaceSocket &socket,
+                           bool hide_value);
+void socket_set_default_input(eNodeTree_Type tree_type,
+                              bNodeTreeInterfaceSocket &socket,
+                              NodeDefaultInputType default_input);
+
+/**
  * Reference to a node tree's dragged interface items.
  *
  * Used by the node interface drag controller to reorder interface items and

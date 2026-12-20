@@ -162,6 +162,10 @@ static std::optional<ImplicitInputType> get_implicit_input(
     case NodeDefaultInputType::NODE_DEFAULT_INPUT_HANDLE_LEFT_FIELD:
     case NodeDefaultInputType::NODE_DEFAULT_INPUT_HANDLE_RIGHT_FIELD:
     case NodeDefaultInputType::NODE_DEFAULT_INPUT_SELF_OBJECT:
+    case NodeDefaultInputType::NODE_DEFAULT_INPUT_AUTO:
+    case NodeDefaultInputType::NODE_DEFAULT_INPUT_GENERATED:
+    case NodeDefaultInputType::NODE_DEFAULT_INPUT_UV:
+    case NodeDefaultInputType::NODE_DEFAULT_INPUT_TANGENT:
       break;
   }
 
@@ -201,7 +205,8 @@ InputDescriptor input_descriptor_from_input_socket(const bNodeSocket *socket)
                                           nodes::StructureType::Single;
   input_descriptor.realization_mode = static_cast<InputRealizationMode>(
       socket_declaration->compositor_realization_mode());
-  input_descriptor.implicit_input = get_implicit_input(socket_declaration->default_input_type);
+  input_descriptor.implicit_input = get_implicit_input(
+      nodes::socket_default_input_type(NTREE_COMPOSIT, *socket));
 
   return input_descriptor;
 }

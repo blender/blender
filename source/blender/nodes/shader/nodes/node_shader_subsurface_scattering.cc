@@ -55,7 +55,7 @@ static void node_declare(NodeDeclarationBuilder &b)
           "Zero scatters uniformly in all directions, positive values scatter more in the forward "
           "direction, and negative values scatter more backwards. "
           "For example, skin has been measured to have an anisotropy of 0.8");
-  b.add_input<decl::Vector>("Normal"_ustr).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr).default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
   b.add_input<decl::Float>("Weight"_ustr).available(is_gpu_internal);
   b.add_output<decl::Shader>("BSSRDF"_ustr);
 }

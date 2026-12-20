@@ -722,6 +722,19 @@ bool socket_type_supports_default_input_type(const bke::bNodeSocketType &socket_
 bool node_tree_type_supports_default_input_type(eNodeTree_Type node_tree_type,
                                                 NodeDefaultInputType input_type);
 bool default_input_type_is_field(NodeDefaultInputType input_type);
+/** Test if #NODE_DEFAULT_INPUT_AUTO is supported for this tree and socket type. */
+bool default_input_auto_supported(eNodeTree_Type node_tree_type,
+                                  const bke::bNodeSocketType &socket_type);
+/** Default input type for this tree and socket type. */
+NodeDefaultInputType socket_default_input_type(eNodeTree_Type node_tree_type,
+                                               const bNodeSocket &socket);
+
+/** Shader node and output socket identifier providing the default input value. */
+struct ShaderDefaultInputSource {
+  UString node_idname;
+  UString socket_identifier;
+};
+std::optional<ShaderDefaultInputSource> shader_default_input_source(NodeDefaultInputType type);
 
 void build_node_declaration(const bke::bNodeType &typeinfo,
                             NodeDeclaration &r_declaration,

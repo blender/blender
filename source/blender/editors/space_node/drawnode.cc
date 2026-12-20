@@ -1577,7 +1577,7 @@ static void std_node_socket_draw(
 
 static void std_node_socket_interface_draw(ID *id,
                                            bNodeTreeInterfaceSocket *interface_socket,
-                                           bContext * /*C*/,
+                                           bContext *C,
                                            ui::Layout *layout)
 {
   PointerRNA ptr = RNA_pointer_create_discrete(id, RNA_NodeTreeInterfaceSocket, interface_socket);
@@ -1682,19 +1682,22 @@ static void std_node_socket_interface_draw(ID *id,
   col = &layout->column(false);
 
   const bNodeTree *node_tree = reinterpret_cast<const bNodeTree *>(id);
-  if (interface_socket->flag & NODE_INTERFACE_SOCKET_INPUT &&
-      ELEM(node_tree->type, NTREE_GEOMETRY, NTREE_COMPOSIT))
-  {
-    if (ELEM(type, SOCK_INT, SOCK_FLOAT, SOCK_VECTOR, SOCK_MATRIX) ||
-        (node_tree->type == NTREE_GEOMETRY && type == SOCK_OBJECT))
-    {
-      col->prop(&ptr, "default_input", DEFAULT_FLAGS, std::nullopt, ICON_NONE);
+  const bool is_input = interface_socket->flag & NODE_INTERFACE_SOCKET_INPUT;
+  if (is_input) {
+    /* Only show when there are other choices than the input value. */
+    PropertyRNA *prop = RNA_struct_find_property(&ptr, "default_input");
+    Vector<EnumPropertyItem> items_buffer;
+    if (RNA_property_enum_items(C, &ptr, prop, items_buffer).size() > 1) {
+      col->prop(&ptr, prop, -1, 0, DEFAULT_FLAGS, std::nullopt, ICON_NONE);
     }
   }
 
-  if (interface_socket->flag & NODE_INTERFACE_SOCKET_INPUT) {
+  if (is_input) {
     col->prop(&ptr, "optional_label", DEFAULT_FLAGS, std::nullopt, ICON_NONE);
   }
+  /* Hide value is the same as the automatic default input where supported. */
+  if (!(is_input &&
+        nodes::default_input_auto_supported(node_tree->type, interface_socket->socket_typeinfo())))
   {
     ui::Layout *sub = &col->column(false);
     sub->active_set(interface_socket->default_input == NODE_DEFAULT_INPUT_VALUE);

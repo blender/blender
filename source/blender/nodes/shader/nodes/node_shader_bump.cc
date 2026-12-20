@@ -51,10 +51,13 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(1.0f)
       .min(-1000.0f)
       .max(1000.0f)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_AUTO)
       .description("Height above surface. Connect the height map texture to this input");
 #define SOCK_NORMAL_ID 4
-  b.add_input<decl::Vector>("Normal"_ustr).min(-1.0f).max(1.0f).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr)
+      .min(-1.0f)
+      .max(1.0f)
+      .default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
   b.add_output<decl::Vector>("Normal"_ustr);
 }
 

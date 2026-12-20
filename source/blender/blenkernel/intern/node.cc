@@ -2164,7 +2164,7 @@ void node_tree_blend_read_data(BlendDataReader *reader, bNodeTree *ntree)
     direct_link_node_socket(reader, nullptr, &sock);
   }
 
-  ntree->tree_interface.read_data(reader);
+  ntree->tree_interface.read_data(reader, ntree->type);
 
   for (bNodeLink &link : ntree->links) {
     BLO_read_struct_multi_users(reader, bNode, &link.fromnode);

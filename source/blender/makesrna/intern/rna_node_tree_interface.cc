@@ -98,7 +98,19 @@ static const EnumPropertyItem node_default_input_items[] = {
      "SELF_OBJECT",
      0,
      "Self Object",
-     "The object that contains the geometry nodes modifier currently being executed"}};
+     "The object that contains the geometry nodes modifier currently being executed"},
+    {NODE_DEFAULT_INPUT_GENERATED,
+     "GENERATED",
+     0,
+     "Generated",
+     "Generated texture coordinates of the object"},
+    {NODE_DEFAULT_INPUT_UV, "UV", 0, "UV", "Texture coordinates from the default UV map"},
+    {NODE_DEFAULT_INPUT_TANGENT, "TANGENT", 0, "Tangent", "Tangent direction along the surface"},
+    {NODE_DEFAULT_INPUT_AUTO,
+     "AUTO",
+     0,
+     "Auto",
+     "Pass no value, the input it ends up in behaves as unlinked"}};
 
 }  // namespace blender
 
@@ -150,10 +162,26 @@ static void rna_NodeTreeInterfaceItem_update(Main *bmain, Scene * /*scene*/, Poi
   BKE_main_ensure_invariants(*bmain, ntree->id);
 }
 
+static eNodeTree_Type rna_NodeTreeInterfaceSocket_tree_type(const PointerRNA *ptr)
+{
+  const bNodeTree *ntree = reinterpret_cast<const bNodeTree *>(ptr->owner_id);
+  return ntree ? ntree->type : NTREE_UNDEFINED;
+}
+
+/* Restore hide value and default input sync after a socket type change reset the default input. */
+static void rna_NodeTreeInterfaceSocket_sync_default_input(const PointerRNA *ptr,
+                                                           bNodeTreeInterfaceSocket &socket)
+{
+  node_interface::socket_set_hide_value(rna_NodeTreeInterfaceSocket_tree_type(ptr),
+                                        socket,
+                                        socket.flag & NODE_INTERFACE_SOCKET_HIDE_VALUE);
+}
+
 static void rna_NodeTreeInterfaceItem_subtype_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   bNodeTreeInterfaceSocket *socket = static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
   socket->update_socket_type();
+  rna_NodeTreeInterfaceSocket_sync_default_input(ptr, *socket);
 
   rna_NodeTreeInterfaceItem_update(bmain, scene, ptr);
 }
@@ -444,6 +472,7 @@ static void rna_NodeTreeInterfaceSocket_socket_type_set(PointerRNA *ptr, int val
   if (typeinfo) {
     bNodeTreeInterfaceSocket *socket = static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
     socket->set_socket_type(typeinfo->idname.ref());
+    rna_NodeTreeInterfaceSocket_sync_default_input(ptr, *socket);
   }
 }
 
@@ -496,6 +525,20 @@ static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocket_socket_type_itemf(
 
   return rna_node_socket_type_itemf(
       ntree->typeinfo, rna_NodeTreeInterfaceSocket_socket_type_poll, r_items);
+}
+
+static void rna_NodeTreeInterfaceSocket_hide_value_set(PointerRNA *ptr, const bool value)
+{
+  bNodeTreeInterfaceSocket *socket = static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
+  node_interface::socket_set_hide_value(
+      rna_NodeTreeInterfaceSocket_tree_type(ptr), *socket, value);
+}
+
+static void rna_NodeTreeInterfaceSocket_default_input_set(PointerRNA *ptr, const int value)
+{
+  bNodeTreeInterfaceSocket *socket = static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
+  node_interface::socket_set_default_input(
+      rna_NodeTreeInterfaceSocket_tree_type(ptr), *socket, NodeDefaultInputType(value));
 }
 
 static void rna_NodeTreeInterfaceSocket_is_panel_toggle_set(PointerRNA *ptr, bool value)
@@ -1319,6 +1362,7 @@ static void rna_def_node_interface_socket(BlenderRNA *brna)
 
   srna.add_bool("hide_value")
       .sdna("flag", NODE_INTERFACE_SOCKET_HIDE_VALUE)
+      .funcs(nullptr, "rna_NodeTreeInterfaceSocket_hide_value_set")
       .animatable(false)
       .label("Hide Value")
       .description("Hide the socket input value even when the socket is not connected")
@@ -1422,8 +1466,10 @@ static void rna_def_node_interface_socket(BlenderRNA *brna)
   srna.add_enum("default_input")
       .items(node_default_input_items)
       .label("Default Input")
-      .description("Input to use when the socket is unconnected. Requires \"Hide Value\".")
-      .funcs(nullptr, nullptr, "rna_NodeTreeInterfaceSocket_default_input_itemf")
+      .description("Input to use when the socket is unconnected")
+      .funcs(nullptr,
+             "rna_NodeTreeInterfaceSocket_default_input_set",
+             "rna_NodeTreeInterfaceSocket_default_input_itemf")
       .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
   /* Registered properties and functions for custom socket types. */

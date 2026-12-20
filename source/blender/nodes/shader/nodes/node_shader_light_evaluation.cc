@@ -21,10 +21,10 @@ static void node_declare(NodeDeclarationBuilder &b)
   const bool is_gpu_internal = ntree && (ntree->flag & NTREE_IS_GPU_SHADER_INTERNAL);
 
   b.add_input<decl::Vector>("Position"_ustr)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_AUTO)
       .description("Evaluation position. Surface position by default");
   b.add_input<decl::Vector>("Normal"_ustr)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_AUTO)
       .description("Evaluation normal. Surface normal by default");
   b.add_input<decl::Float>("Roughness"_ustr)
       .default_value(0.5f)

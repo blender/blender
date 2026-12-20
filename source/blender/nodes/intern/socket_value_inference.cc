@@ -787,12 +787,12 @@ class SocketValueInferencerImpl {
       all_socket_values_.add_new(socket, InferenceValue::Unknown());
       return;
     }
-    if (const SocketDeclaration *socket_decl = socket.socket->runtime->declaration) {
-      if (socket_decl->default_input_type != NODE_DEFAULT_INPUT_VALUE) {
-        /* Implicit fields inputs don't have a single static value. */
-        all_socket_values_.add_new(socket, InferenceValue::Unknown());
-        return;
-      }
+    if (socket.socket->runtime->declaration &&
+        socket_default_input_type(root_tree_.type, *socket.socket) != NODE_DEFAULT_INPUT_VALUE)
+    {
+      /* Implicit inputs don't have a single static value. */
+      all_socket_values_.add_new(socket, InferenceValue::Unknown());
+      return;
     }
 
     void *value_buffer = scope_.allocate_owned(*socket->typeinfo->base_cpp_type);

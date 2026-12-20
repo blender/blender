@@ -21,7 +21,10 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.add_input<decl::Color>("Color"_ustr).default_value({1.0f, 1.0f, 1.0f, 1.0f});
   b.add_input<decl::Float>("Distance"_ustr).default_value(1.0f).min(0.0f).max(1000.0f);
-  b.add_input<decl::Vector>("Normal"_ustr).min(-1.0f).max(1.0f).hide_value();
+  b.add_input<decl::Vector>("Normal"_ustr)
+      .min(-1.0f)
+      .max(1.0f)
+      .default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD);
   b.add_output<decl::Color>("Color"_ustr);
   b.add_output<decl::Float>("AO"_ustr);
 }

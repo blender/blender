@@ -26,10 +26,8 @@ static void sh_node_tex_white_noise_declare(NodeDeclarationBuilder &b)
   b.is_function_node();
 
   const int dimensions = b.node_or_null() ? b.node_or_null()->custom1 : 3;
-  const bool is_compositor = b.tree_or_null() && b.tree_or_null()->type == NTREE_COMPOSIT;
-  const NodeDefaultInputType default_input_type =
-      is_compositor ? NODE_DEFAULT_INPUT_UNIFORM_IMAGE_COORDINATES :
-                      NODE_DEFAULT_INPUT_POSITION_FIELD;
+  const NodeDefaultInputType default_input_type = node_shader_texture_default_input(
+      b, NODE_DEFAULT_INPUT_AUTO);
   b.add_input<decl::Vector>("Vector"_ustr)
       .min(-10000.0f)
       .max(10000.0f)

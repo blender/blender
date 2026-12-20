@@ -1004,6 +1004,44 @@ static bNode *create_proxy_converter_node(const bNodeTreeInterfaceSocket &io_soc
   return bke::node_add_static_node(&C, dst_tree, NODE_REROUTE);
 }
 
+/**
+ * Check if an input linked to an unlinked group input gets the same value when unlinked itself,
+ * so no proxy node is needed. For example a group input with Normal default input linked to the
+ * Normal input of a BSDF. Only for shader nodes.
+ */
+static bool unlinked_group_input_target_is_equivalent(const bNodeTree &tree,
+                                                      const bNodeSocket &group_input,
+                                                      const NodeAndSocket &target)
+{
+  if (!nodes::default_input_auto_supported(tree.type, *group_input.typeinfo)) {
+    return false;
+  }
+  if (target.node.is_group_input() || target.node.is_group_output()) {
+    return false;
+  }
+  const bNodeSocket *target_socket = target.find_socket();
+  if (!target_socket || target_socket->type != group_input.type) {
+    return false;
+  }
+  const NodeDefaultInputType src = nodes::socket_default_input_type(tree.type, group_input);
+  const NodeDefaultInputType dst = nodes::socket_default_input_type(tree.type, *target_socket);
+  return dst != NODE_DEFAULT_INPUT_VALUE && ELEM(src, NODE_DEFAULT_INPUT_AUTO, dst);
+}
+
+/* Group node input socket of an unlinked group input, null otherwise. */
+static const bNodeSocket *find_unlinked_group_input(
+    const bNode *group_node,
+    const bNodeTreeInterfaceSocket &io_socket,
+    const NodeTreeInterfaceMapping::InterfaceSocketData &socket_data)
+{
+  if (!group_node || !(io_socket.flag & NODE_INTERFACE_SOCKET_INPUT) ||
+      !socket_data.external_sockets.is_empty())
+  {
+    return nullptr;
+  }
+  return bke::node_find_socket(*group_node, SOCK_IN, UString(io_socket.identifier));
+}
+
 /* Create a proxy node for an interface socket if necessary to retain an input/output value. */
 static void create_io_socket_proxy_if_needed(
     bContext &C,
@@ -1041,8 +1079,13 @@ static void create_io_socket_proxy_if_needed(
   bNode *proxy_node = nullptr;
   if (incoming_links.is_empty()) {
     /* The socket has no incoming links. A proxy is needed if the socket value needs to be stored
-     * or if the socket uses a default input field. */
-    if (src_socket) {
+     * or if the socket uses a default input field, unless all inputs it is linked to get the same
+     * value when unlinked. */
+    const bool all_targets_equivalent =
+        is_input && src_socket && std::ranges::all_of(outgoing_links, [&](const auto &target) {
+          return unlinked_group_input_target_is_equivalent(src_tree, *src_socket, target);
+        });
+    if (src_socket && !all_targets_equivalent) {
       proxy_node = create_proxy_input_node(
           io_socket, src_tree, *src_socket, C, dst_tree, anim_basepaths);
     }
@@ -1177,10 +1220,18 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
       continue;
     }
     const bool is_input = io_socket.flag & NODE_INTERFACE_SOCKET_INPUT;
+    const bNodeSocket *unlinked_group_input = find_unlinked_group_input(
+        group_node, io_socket, *socket_data);
 
     /* Gather copies of internally linked nodes in the destination tree. */
     Vector<MutableNodeAndSocket> new_internal_links;
     for (const NodeAndSocket &origin : socket_data->internal_sockets) {
+      /* Leave inputs unlinked that get the same value without the proxy node. */
+      if (unlinked_group_input &&
+          unlinked_group_input_target_is_equivalent(dst_tree, *unlinked_group_input, origin))
+      {
+        continue;
+      }
       /* If connected directly to another interface socket then use those interface links. */
       if (origin.node.is_group_output() || origin.node.is_group_input()) {
         BLI_assert(is_input == origin.node.is_group_output());

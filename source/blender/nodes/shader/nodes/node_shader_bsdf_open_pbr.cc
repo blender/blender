@@ -364,19 +364,19 @@ static void node_declare(NodeDeclarationBuilder &b)
           "sides. Useful for modeling thin objects such as window, papers and leaves");
 #define OPENPBR_SOCK_GEOMETRY_THIN_WALLED_ID 37
   geometry.add_input<decl::Vector>("Geometry Normal"_ustr)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD)
       .description("Shading normal of the base layer");
 #define OPENPBR_SOCK_GEOMETRY_NORMAL_ID 38
   geometry.add_input<decl::Vector>("Geometry Tangent"_ustr)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_TANGENT)
       .description("Tangent direction of the anisotropy on the base layer");
 #define OPENPBR_SOCK_GEOMETRY_TANGENT_ID 39
   geometry.add_input<decl::Vector>("Geometry Coat Normal"_ustr)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_NORMAL_FIELD)
       .description("Shading normal of the coat layer");
 #define OPENPBR_SOCK_GEOMETRY_COAT_NORMAL_ID 40
   geometry.add_input<decl::Vector>("Geometry Coat Tangent"_ustr)
-      .hide_value()
+      .default_input_type(NODE_DEFAULT_INPUT_TANGENT)
       .description("Tangent direction of the anisotropy on the coat layer");
 #define OPENPBR_SOCK_GEOMETRY_COAT_TANGENT_ID 41
 }
