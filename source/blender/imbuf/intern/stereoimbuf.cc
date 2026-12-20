@@ -1188,6 +1188,8 @@ void IMB_ImBufFromStereo3d(const Stereo3dFormat *s3d,
 
   ibuf_left->flags = ibuf_stereo3d->flags;
   ibuf_right->flags = ibuf_stereo3d->flags;
+  ibuf_left->fileframe = ibuf_stereo3d->fileframe;
+  ibuf_right->fileframe = ibuf_stereo3d->fileframe;
   ibuf_left->meta = ibuf_stereo3d->meta;
   ibuf_right->meta = ibuf_stereo3d->meta;
   IMB_metadata_copy(ibuf_left, ibuf_stereo3d);
