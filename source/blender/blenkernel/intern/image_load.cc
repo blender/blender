@@ -422,10 +422,13 @@ static ImBuf *image_load_image_file(
     }
 
     /* multi-views/multi-layers OpenEXR files directly populate ima, and return null ibuf... */
-    if (BKE_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D && ibuf_arr[0] &&
+    if (BKE_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D &&
         tot_viewfiles == 1 && totviews >= 2)
     {
-      IMB_ImBufFromStereo3d(ima->stereo3d_format, ibuf_arr[0], ibuf_arr.data(), &ibuf_arr[1]);
+      if (ibuf_arr[0]) {
+        IMB_ImBufFromStereo3d(ima->stereo3d_format, ibuf_arr[0], ibuf_arr.data(), &ibuf_arr[1]);
+      }
+      /* The right view shares the cache state of the left view, also for a failed load. */
       cache_ibuf_arr[1] = cache_ibuf_arr[0];
     }
 
