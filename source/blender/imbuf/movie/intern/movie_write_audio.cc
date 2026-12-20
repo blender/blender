@@ -45,7 +45,7 @@ static bool request_float_audio_buffer(int codec_id)
 
 #  ifdef WITH_AUDASPACE
 
-static int write_audio_frame(MovieWriter *context, const int state_frame)
+static bool write_audio_frame(MovieWriter *context, const int state_frame)
 {
   AVFrame *frame = nullptr;
   AVCodecContext *c = context->audio_codec;
@@ -90,7 +90,7 @@ static int write_audio_frame(MovieWriter *context, const int state_frame)
                                context->audio_sample_size,
                            1);
 
-  int success = 1;
+  bool success = true;
 
   char error_str[AV_ERROR_MAX_STRING_SIZE];
   int ret = avcodec_send_frame(c, frame);
@@ -98,7 +98,7 @@ static int write_audio_frame(MovieWriter *context, const int state_frame)
     /* Can't send frame to encoder. This shouldn't happen. */
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
     CLOG_ERROR(&LOG, "Can't send audio frame: %s", error_str);
-    success = -1;
+    success = false;
   }
 
   AVPacket *pkt = av_packet_alloc();
@@ -112,7 +112,8 @@ static int write_audio_frame(MovieWriter *context, const int state_frame)
     if (ret < 0) {
       av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
       CLOG_ERROR(&LOG, "Error encoding audio frame: %s", error_str);
-      success = -1;
+      success = false;
+      break;
     }
 
     pkt->stream_index = context->audio_stream->index;
@@ -122,9 +123,9 @@ static int write_audio_frame(MovieWriter *context, const int state_frame)
 
     int write_ret = av_interleaved_write_frame(context->outfile, pkt);
     if (write_ret != 0) {
-      av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
+      av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, write_ret);
       CLOG_ERROR(&LOG, "Error writing audio packet: %s", error_str);
-      success = -1;
+      success = false;
       break;
     }
   }
@@ -470,9 +471,11 @@ void write_audio_frames(MovieWriter *context, double to_pts, int frame_final)
       break;
     }
     std::unique_lock lock = BKE_sound_recording_lock(*context->audio_recording);
-    if (!audio_frame_is_final(context, frame_final) ||
-        !write_audio_frame(context, audio_frame_state_frame(context)))
-    {
+    if (!audio_frame_is_final(context, frame_final)) {
+      break;
+    }
+    if (!write_audio_frame(context, audio_frame_state_frame(context))) {
+      context->write_failed = true;
       break;
     }
     context->audio_mixdown_sample += context->audio_input_samples;

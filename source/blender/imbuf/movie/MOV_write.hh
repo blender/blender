@@ -41,7 +41,7 @@ bool MOV_write_append(MovieWriter *writer,
                       const ImBuf *image,
                       const char *suffix,
                       ReportList *reports);
-void MOV_write_end(MovieWriter *writer);
+bool MOV_write_end(MovieWriter *writer, ReportList *reports);
 
 /**
  * \note Similar to #BKE_image_path_from_imformat()

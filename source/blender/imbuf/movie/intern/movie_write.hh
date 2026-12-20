@@ -101,6 +101,8 @@ struct MovieWriter {
   /* Earlier file of an autosplit movie that is still open to write the audio of its last video
    * frames. */
   MovieWriter *autosplit_previous = nullptr;
+  /* Writing audio or finishing an earlier autosplit file failed. */
+  bool write_failed = false;
 
   StampData *stamp_data = nullptr;
 

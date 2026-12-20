@@ -910,7 +910,9 @@ static void screen_opengl_render_end(OGLRender *oglrender)
   if (!oglrender->movie_writers.is_empty()) {
     if (BKE_imtype_is_movie(oglrender->scene->r.im_format.imtype)) {
       for (MovieWriter *writer : oglrender->movie_writers) {
-        MOV_write_end(writer);
+        if (!MOV_write_end(writer, oglrender->reports)) {
+          oglrender->pool_ok = false;
+        }
       }
     }
     oglrender->movie_writers.clear_and_shrink();

@@ -1623,12 +1623,15 @@ bool BKE_image_render_write(ReportList *reports,
         BKE_scene_multiview_view_filepath_get(&scene->r, filepath_basis, rv->name, filepath);
       }
 
+      bool ok_view = true;
+
       if (is_exr_rr) {
-        ok = BKE_image_render_write_exr(reports, rr, filepath, &image_format, rv->name, nullptr);
-        image_render_print_save_message(reports, filepath, ok, errno);
+        ok_view = BKE_image_render_write_exr(
+            reports, rr, filepath, &image_format, rv->name, nullptr);
+        image_render_print_save_message(reports, filepath, ok_view, errno);
 
         /* optional preview images for exr */
-        if (ok && (image_format.flag & R_IMF_FLAG_PREVIEW_JPG)) {
+        if (ok_view && (image_format.flag & R_IMF_FLAG_PREVIEW_JPG)) {
           image_format.imtype = R_IMF_IMTYPE_JPEG90;
           image_format.depth = R_IMF_CHAN_DEPTH_8;
 
@@ -1641,7 +1644,7 @@ bool BKE_image_render_write(ReportList *reports,
           ibuf->color_mode = ImColorMode::RGB;
           IMB_colormanagement_imbuf_for_write(ibuf, save_as_render, false, &image_format);
 
-          ok = image_render_write_stamp_test(
+          ok_view = image_render_write_stamp_test(
               reports, scene, rr, ibuf, filepath, &image_format, stamp);
 
           IMB_freeImBuf(ibuf);
@@ -1652,12 +1655,14 @@ bool BKE_image_render_write(ReportList *reports,
 
         IMB_colormanagement_imbuf_for_write(ibuf, save_as_render, false, &image_format);
 
-        ok = image_render_write_stamp_test(
+        ok_view = image_render_write_stamp_test(
             reports, scene, rr, ibuf, filepath, &image_format, stamp);
 
         /* imbuf knows which rects are not part of ibuf */
         IMB_freeImBuf(ibuf);
       }
+
+      ok &= ok_view;
     }
   }
   else { /* R_IMF_VIEWS_STEREO_3D */

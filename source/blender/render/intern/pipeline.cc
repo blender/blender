@@ -180,7 +180,8 @@ static bool do_write_image_or_movie(Render *re,
                                     Scene *scene,
                                     const int totvideos,
                                     const char *filepath_override,
-                                    const bool write_anim_or_still);
+                                    const bool write_anim_or_still,
+                                    bool &r_is_written);
 
 /* default callbacks, set in each new render */
 static void result_rcti_nothing(void * /*arg*/, RenderResult * /*rr*/) {}
@@ -2062,8 +2063,7 @@ void RE_RenderFrame(Render *re,
                                               re->reports,
                                               filepath_override))
         {
-          is_written = do_write_image_or_movie(
-              re, bmain, scene, 0, filepath_override, write_still);
+          do_write_image_or_movie(re, bmain, scene, 0, filepath_override, write_still, is_written);
         }
       }
     }
@@ -2261,7 +2261,8 @@ static bool do_write_image_or_movie(Render *re,
                                     Scene *scene,
                                     const int totvideos,
                                     const char *filepath_override,
-                                    const bool write_anim_or_still)
+                                    const bool write_anim_or_still,
+                                    bool &r_is_written)
 {
   char filepath[FILE_MAX];
   RenderResult rres;
@@ -2280,14 +2281,14 @@ static bool do_write_image_or_movie(Render *re,
     /* write movie or image */
     if (BKE_imtype_is_movie(scene->r.im_format.imtype)) {
       BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
-        RE_WriteRenderViewsMovie(re->reports,
-                                 &rres,
-                                 project,
-                                 scene,
-                                 &re->r,
-                                 re->movie_writers.data(),
-                                 totvideos,
-                                 false);
+        ok = RE_WriteRenderViewsMovie(re->reports,
+                                      &rres,
+                                      project,
+                                      scene,
+                                      &re->r,
+                                      re->movie_writers.data(),
+                                      totvideos,
+                                      false);
       });
     }
     else {
@@ -2342,6 +2343,9 @@ static bool do_write_image_or_movie(Render *re,
     fflush(stdout);
   }
 
+  /* Success does not imply a file was written, as writing can be disabled. */
+  r_is_written = do_write_file && ok;
+
   return ok;
 }
 
@@ -2370,12 +2374,14 @@ static void get_videos_dimensions(const Render *re,
   BKE_scene_multiview_videos_dimensions_get(rd, imf, width, height, r_width, r_height);
 }
 
-static void re_movie_free_all(Render *re)
+static bool re_movie_free_all(Render *re)
 {
+  bool ok = true;
   for (MovieWriter *writer : re->movie_writers) {
-    MOV_write_end(writer);
+    ok &= MOV_write_end(writer, re->reports);
   }
   re->movie_writers.clear_and_shrink();
+  return ok;
 }
 
 static void touch_file(const char *filepath)
@@ -2421,6 +2427,8 @@ void RE_RenderAnim(Render *re,
 
   /* do not fully call for each frame, it initializes & pops output window */
   if (!render_init_from_main(re, &rd, bmain, scene, single_layer, camera_override, false, true)) {
+    G.is_break = true;
+    render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_CANCEL);
     return;
   }
 
@@ -2479,6 +2487,7 @@ void RE_RenderAnim(Render *re,
       G.is_break = true;
       re_movie_free_all(re);
       BKE_image_format_free(&image_format);
+      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_CANCEL);
       render_pipeline_free(re);
       return;
     }
@@ -2619,8 +2628,8 @@ void RE_RenderAnim(Render *re,
     bool is_written = false;
     if (re->display->test_break() == 0) {
       if (!G.is_break && should_write) {
-        is_written = do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim);
-        if (!is_written) {
+        if (!do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim, is_written))
+        {
           G.is_break = true;
         }
       }
@@ -2672,7 +2681,10 @@ void RE_RenderAnim(Render *re,
 
   /* end movie */
   if (is_movie && do_write_file) {
-    re_movie_free_all(re);
+    if (!re_movie_free_all(re)) {
+      /* Frames still in the encoder may have been lost. */
+      G.is_break = true;
+    }
   }
 
   BKE_image_format_free(&image_format);
