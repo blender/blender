@@ -2600,7 +2600,7 @@ void RE_RenderAnim(Render *re,
 
             BKE_scene_multiview_filepath_get(&srv, filepath, filepath_view);
 
-            touch_file(filepath);
+            touch_file(filepath_view);
           }
         }
       }
