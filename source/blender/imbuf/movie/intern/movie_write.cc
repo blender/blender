@@ -2221,10 +2221,10 @@ static bool ffmpeg_movie_append(MovieWriter *context,
   ffmpeg_write_audio(context, frame);
   if (context->write_failed) {
     BKE_report(reports, RPT_ERROR, "Could not write audio or finish movie file");
-    success = false;
+    return false;
   }
 
-  if (context->ffmpeg_autosplit) {
+  if (success && context->ffmpeg_autosplit) {
     if (avio_tell(context->outfile->pb) > ffmpeg_autosplit_size) {
 #  ifdef WITH_AUDASPACE
       if (context->audio_stream) {

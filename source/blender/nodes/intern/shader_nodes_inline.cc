@@ -431,14 +431,12 @@ class ShaderNodesInliner {
                                                          this->get_next_node_identifier(),
                                                          socket_map);
         copied_node->parent = nullptr;
-        /* Socket declarations are used to find default input types. */
-        bke::node_declaration_ensure(dst_tree_, *copied_node);
         return copied_node;
       });
       bNodeSocket *copied_socket = static_cast<bNodeSocket *>(
           BLI_findlink(&copied_node->inputs, socket.socket->index()));
       this->set_input_socket_value(
-          src_node, *copied_node, *copied_socket, value_by_socket_.lookup(socket));
+          src_node, *copied_node, *copied_socket, value_by_socket_.lookup(socket), socket.socket);
     }
 
     this->restore_zones_in_output_tree();
@@ -2265,8 +2263,6 @@ class ShaderNodesInliner {
 
     /* Clear the parent frame pointer, because it does not exist in the destination tree. */
     copied_node.parent = nullptr;
-    /* Socket declarations are used to find default input types. */
-    bke::node_declaration_ensure(dst_tree_, copied_node);
 
     /* Setup input sockets for the copied node. */
     for (const bNodeSocket *src_input_socket : node.input_sockets()) {
@@ -2276,7 +2272,8 @@ class ShaderNodesInliner {
       bNodeSocket &dst_input_socket = *socket_map.lookup(src_input_socket);
       const SocketInContext input_socket_ctx = {in_context, src_input_socket};
       const SocketValue &value = value_by_socket_.lookup(input_socket_ctx);
-      this->set_input_socket_value({in_context, &node}, copied_node, dst_input_socket, value);
+      this->set_input_socket_value(
+          {in_context, &node}, copied_node, dst_input_socket, value, src_input_socket);
     }
     for (const bNodeSocket *src_output_socket : node.output_sockets()) {
       if (this->socket_is_ignored(*src_output_socket)) {
@@ -2392,11 +2389,15 @@ class ShaderNodesInliner {
   void set_input_socket_value(const NodeInContext &original_node,
                               bNode &dst_node,
                               bNodeSocket &dst_socket,
-                              const SocketValue &value)
+                              const SocketValue &value,
+                              const bNodeSocket *original_socket = nullptr)
   {
     BLI_assert(dst_socket.is_input());
-    const NodeDefaultInputType dst_default_input = socket_default_input_type(NTREE_SHADER,
-                                                                             dst_socket);
+    /* Note we get the default input type from the original socket rather than
+     * rebuilding the declaration for the destination node, as that can remove
+     * sockets we still hold pointers to. */
+    const NodeDefaultInputType dst_default_input = socket_default_input_type(
+        NTREE_SHADER, original_socket ? *original_socket : dst_socket);
     const bool dst_is_auto = dst_default_input != NODE_DEFAULT_INPUT_VALUE;
     if (const auto *input_socket_value = std::get_if<InputSocketValue>(&value.value)) {
       const NodeDefaultInputType src_default_input = socket_default_input_type(
@@ -2410,7 +2411,8 @@ class ShaderNodesInliner {
       if (const std::optional<LinkedSocketValue> link = this->try_link_default_input(
               src_default_input))
       {
-        this->set_input_socket_value(original_node, dst_node, dst_socket, {*link});
+        this->set_input_socket_value(
+            original_node, dst_node, dst_socket, {*link}, original_socket);
         return;
       }
     }
