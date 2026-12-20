@@ -324,8 +324,16 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
  * frame of #current_ibuf. This avoids excessive GPU memory usage during playback. This does
  * cause cache trashing when the same image sequence is used with different offsets.
  */
-static void image_cache_free_inactive_frame_gpu_textures(Image *ima, const ImBuf *current_ibuf)
+static void image_cache_free_inactive_frame_gpu_textures(Image *ima,
+                                                         const ImageUser *iuser,
+                                                         const ImBuf *current_ibuf)
 {
+  /* Render results may show animation output frames, cached in another image. */
+  ImageUser output_iuser;
+  if (Image *output_ima = image_render_output_image_user(ima, iuser, output_iuser)) {
+    ima = output_ima;
+  }
+
   if (!ELEM(ima->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE) || ima->runtime->cache == nullptr) {
     return;
   }
@@ -665,7 +673,7 @@ static ImageGPUTextures image_get_gpu_texture_single(Image *ima,
       image_gpu_log_load_error_once(ima, iuser, ImageLoadError::GPUTextureFailed);
     }
     if (!try_only) {
-      image_cache_free_inactive_frame_gpu_textures(ima, ibuf);
+      image_cache_free_inactive_frame_gpu_textures(ima, iuser, ibuf);
     }
     result.texture = tex;
     gpu_load_failed = (tex == nullptr) && (ibuf->gpu.flag & IMB_GPU_LOAD_FAILED);
