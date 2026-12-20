@@ -171,7 +171,7 @@ void do_versions_after_linking_504(FileData * /*fd*/, Main *bmain)
     version_remove_viewer_images(*bmain);
   }
 
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 17)) {
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 18)) {
     version_wireframe_threshold_to_scene(*bmain);
   }
 
