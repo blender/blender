@@ -11,6 +11,7 @@
 #include "DNA_ID.h"
 #include "DNA_color_types.h" /* for color management */
 #include "DNA_defs.h"
+#include "DNA_image_enums.h"
 #include "DNA_scene_enums.h"
 
 #include "BLI_enum_flags.hh"
@@ -122,14 +123,6 @@ enum eImagePassFlag : int {
   IMA_PASS_HALF_FLOAT = (1 << 0),
 };
 ENUM_OPERATORS(eImagePassFlag)
-
-/** #Image.alpha_mode */
-enum eImageAlphaMode : char {
-  IMA_ALPHA_STRAIGHT = 0,
-  IMA_ALPHA_PREMUL = 1,
-  IMA_ALPHA_CHANNEL_PACKED = 2,
-  IMA_ALPHA_IGNORE = 3,
-};
 
 /**
  * ImageUser determines which specific image buffer to use for an Image,

@@ -945,7 +945,7 @@ static ImBuf *seq_render_image_strip_view(
   ImBuf *ibuf = nullptr;
 
   ImBufFlags flag = ImBufFlags::ByteData | ImBufFlags::Metadata | ImBufFlags::PoolPixels;
-  if (strip->alpha_mode == SEQ_ALPHA_PREMUL) {
+  if (strip->alpha_mode == IMA_ALPHA_PREMUL) {
     flag |= ImBufFlags::AlphaPremul;
   }
 

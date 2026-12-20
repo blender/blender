@@ -42,6 +42,7 @@ struct Library;
 struct Main;
 struct RenderData;
 struct Scene;
+enum eImageAlphaMode : char;
 enum eImbFileType : int8_t;
 
 #define IMA_MAX_SPACE 64
@@ -169,7 +170,7 @@ void BKE_image_replace_imbuf(Image *image, ImBuf *ibuf);
 /**
  * Set an alpha mode based on file extension.
  */
-char BKE_image_alpha_mode_from_extension_ex(const char *filepath);
+eImageAlphaMode BKE_image_alpha_mode_from_extension_ex(const char *filepath);
 void BKE_image_alpha_mode_from_extension(Image *image);
 /**
  * Call \a fn for all images in \a bmain, including runtime scene images like the render result.

@@ -10,6 +10,14 @@
 
 namespace blender {
 
+/** #Image.alpha_mode and #Strip.alpha_mode */
+enum eImageAlphaMode : char {
+  IMA_ALPHA_STRAIGHT = 0,
+  IMA_ALPHA_PREMUL = 1,
+  IMA_ALPHA_CHANNEL_PACKED = 2,
+  IMA_ALPHA_IGNORE = 3,
+};
+
 enum class ImColorMode : char {
   BW = 8,
   BW_A = 16,

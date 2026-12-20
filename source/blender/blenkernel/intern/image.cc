@@ -645,7 +645,7 @@ static void image_init_color_management(Image *ima)
   }
 }
 
-char BKE_image_alpha_mode_from_extension_ex(const char *filepath)
+eImageAlphaMode BKE_image_alpha_mode_from_extension_ex(const char *filepath)
 {
   if (BLI_path_extension_check_n(filepath, ".exr", ".cin", ".dpx", ".hdr", nullptr)) {
     return IMA_ALPHA_PREMUL;
@@ -656,7 +656,7 @@ char BKE_image_alpha_mode_from_extension_ex(const char *filepath)
 
 void BKE_image_alpha_mode_from_extension(Image *image)
 {
-  image->alpha_mode = eImageAlphaMode(BKE_image_alpha_mode_from_extension_ex(image->filepath));
+  image->alpha_mode = BKE_image_alpha_mode_from_extension_ex(image->filepath);
 }
 
 static void image_abs_path(Main *bmain,

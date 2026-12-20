@@ -337,7 +337,7 @@ void alpha_mode_from_file_extension(Strip *strip)
 {
   if (strip->data && strip->data->stripdata) {
     const char *filename = strip->data->stripdata->filename;
-    strip->alpha_mode = eStripAlphaMode(BKE_image_alpha_mode_from_extension_ex(filename));
+    strip->alpha_mode = BKE_image_alpha_mode_from_extension_ex(filename);
   }
 }
 

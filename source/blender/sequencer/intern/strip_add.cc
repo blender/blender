@@ -230,10 +230,10 @@ void add_image_init_alpha_mode(Main *bmain, Scene *scene, Strip *strip)
 
       /* Byte images are default to straight alpha, however sequencer
        * works in pre-multiply space, so mark strip to be pre-multiplied first. */
-      strip->alpha_mode = SEQ_ALPHA_STRAIGHT;
+      strip->alpha_mode = IMA_ALPHA_STRAIGHT;
       if (ibuf) {
         if (flag_is_set(ibuf->flags, ImBufFlags::AlphaPremul)) {
-          strip->alpha_mode = SEQ_ALPHA_PREMUL;
+          strip->alpha_mode = IMA_ALPHA_PREMUL;
         }
 
         IMB_freeImBuf(ibuf);

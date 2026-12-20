@@ -3188,12 +3188,12 @@ static void rna_def_editor(BlenderRNA *brna)
 static void rna_def_filter_video(rna::StructBuilder srna)
 {
   static const EnumPropertyItem alpha_mode_items[] = {
-      {SEQ_ALPHA_STRAIGHT,
+      {IMA_ALPHA_STRAIGHT,
        "STRAIGHT",
        0,
        "Straight",
        "RGB channels in transparent pixels are unaffected by the alpha channel"},
-      {SEQ_ALPHA_PREMUL,
+      {IMA_ALPHA_PREMUL,
        "PREMUL",
        0,
        "Premultiplied",

@@ -1201,7 +1201,7 @@ static bool strip_set_alpha_mode_cb(Strip *strip, void * /*user_data*/)
 {
   constexpr eStripFlag SEQ_MAKE_PREMUL = eStripFlag(1 << 6);
   if (strip->flag & SEQ_MAKE_PREMUL) {
-    strip->alpha_mode = SEQ_ALPHA_STRAIGHT;
+    strip->alpha_mode = IMA_ALPHA_STRAIGHT;
   }
   else {
     seq::alpha_mode_from_file_extension(strip);
