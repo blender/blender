@@ -197,13 +197,13 @@ static ImBuf *image_load_movie_file(Image *ima, ImageUser *iuser, int frame)
   }
   else {
     const int totviews = ima->views.count();
-    Array<ImBuf *> ibuf_arr(totviews);
+    Array<ImBuf *> ibuf_arr(totviews, nullptr);
 
     for (int i = 0; i < tot_viewfiles; i++) {
       ibuf_arr[i] = load_movie_single(ima, iuser, frame, i);
     }
 
-    if (BKE_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D) {
+    if (BKE_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D && ibuf_arr[0]) {
       IMB_ImBufFromStereo3d(ima->stereo3d_format, ibuf_arr[0], ibuf_arr.data(), &ibuf_arr[1]);
     }
 
