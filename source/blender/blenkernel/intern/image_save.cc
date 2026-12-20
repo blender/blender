@@ -235,6 +235,7 @@ void BKE_image_save_options_update(ImageSaveOptions *opts, const Image *image)
   if (opts->save_as_render) {
     if (!opts->prev_save_as_render) {
       if (ELEM(image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE)) {
+        BKE_image_format_free(&opts->im_format);
         BKE_image_format_init_for_write(&opts->im_format, opts->scene, nullptr);
       }
       else {
