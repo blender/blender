@@ -138,9 +138,16 @@ void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers);
 void image_layers_ensure_from_header(Image *ima, const ImageUser *iuser);
 /** Build #Image.layers and #Image.views from the header of a multi-layer EXR file. */
 void image_layers_create(Image *ima, ExrReadHandle *handle, Span<ExrPassInfo> passes);
-/** Create layers if needed and put the passes of a loaded multi-layer EXR file in the cache. */
-void image_layers_load(
-    Image *ima, ImBuf *ibuf, ExrReadHandle *handle, ImageCacheKey key, ImageUser *iuser);
+/**
+ * Create layers if needed and put the passes of a loaded multi-layer EXR file in the cache.
+ * For views in individual files, \a file_view_id is the view index of the file.
+ */
+void image_layers_load(Image *ima,
+                       ImBuf *ibuf,
+                       ExrReadHandle *handle,
+                       ImageCacheKey key,
+                       ImageUser *iuser,
+                       int file_view_id);
 const ImageLayer *image_user_find_layer(const Image *ima, const ImageUser *iuser);
 const ImagePass *image_user_find_pass(const Image *ima,
                                       const ImageLayer *layer,
@@ -151,6 +158,8 @@ const ImagePass *image_user_find_pass(const Image *ima, const ImageUser *iuser);
 
 /** Number of files the views of the image are read from. */
 int image_views_num_files(Image *ima);
+/** Views are read from individual files, e.g. `render_L.exr` and `render_R.exr`. */
+bool image_views_in_individual_files(const Image *ima);
 /** Update #Image.views_format after adding views. */
 void image_views_update_format(Image *ima);
 /** View names of a multi-layer EXR file, with stereo views first. */

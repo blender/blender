@@ -434,9 +434,12 @@ bool BKE_image_is_multilayer(const Image *ima)
  */
 void image_layers_create(Image *ima, ExrReadHandle *handle, const Span<ExrPassInfo> passes)
 {
-  /* Views may have been freed while keeping the layers, for example
-   * when changing the multiview settings. So always restore them. */
-  image_views_init_multilayer(ima, image_views_exr_names(handle));
+  /* Views may have been freed while keeping the layers, for example when changing
+   * the multiview settings. So always restore them. Except for views in individual
+   * files, which each contain a single unnamed view. */
+  if (!(image_views_in_individual_files(ima) && IMB_exr_get_views(handle).is_empty())) {
+    image_views_init_multilayer(ima, image_views_exr_names(handle));
+  }
 
   if (image_has_layers(ima)) {
     return;
@@ -545,8 +548,12 @@ static ImBuf *image_multilayer_find_cached_ibuf(Image *ima, ImageCacheKey key)
  * along with it, as that costs little extra. For example single-part files are
  * read entirely, and multi-part files written by Blender one pass at a time.
  */
-void image_layers_load(
-    Image *ima, ImBuf *ibuf, ExrReadHandle *handle, ImageCacheKey key, ImageUser *iuser)
+void image_layers_load(Image *ima,
+                       ImBuf *ibuf,
+                       ExrReadHandle *handle,
+                       ImageCacheKey key,
+                       ImageUser *iuser,
+                       const int file_view_id)
 {
   Vector<ExrPassInfo> passes = IMB_exr_get_passes(handle);
   image_layers_create(ima, handle, passes);
@@ -562,7 +569,7 @@ void image_layers_load(
   const int selected_view = BKE_image_is_multiview(ima) ? image_view_effective(ima, iuser) : 0;
   auto entry_view = [&](const ExrPassInfo &entry) {
     return entry.view.is_empty() ?
-               0 :
+               file_view_id :
                BLI_findstringindex(&ima->views, entry.view.c_str(), offsetof(ImageView, name));
   };
   const ExrPassInfo *selected_entry = nullptr;

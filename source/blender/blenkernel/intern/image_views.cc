@@ -291,6 +291,12 @@ int image_views_num_files(Image *ima)
   return ima->views.count();
 }
 
+bool image_views_in_individual_files(const Image *ima)
+{
+  return (ima->flag & IMA_USE_VIEWS) && ima->views_format == R_IMF_VIEWS_INDIVIDUAL &&
+         BKE_image_is_multiview(ima) && ima->views.first()->filepath[0] != '\0';
+}
+
 int image_view_effective(Image *ima, const ImageUser *iuser)
 {
   if (!BKE_image_is_multiview(ima)) {

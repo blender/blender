@@ -317,7 +317,7 @@ ImBuf *image_load_single(Image *ima,
           image_layers_create(ima, exr_handle, IMB_exr_get_passes(exr_handle));
         }
         else {
-          image_layers_load(ima, ibuf, exr_handle, key, iuser);
+          image_layers_load(ima, ibuf, exr_handle, key, iuser, view_id);
         }
         IMB_exr_close(exr_handle);
         ima->type = IMA_TYPE_MULTILAYER;

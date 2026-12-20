@@ -387,6 +387,34 @@ class ImageMultiViewTest(MultilayerTest):
         self.assertFalse(image.is_stereo_3d)
         self.assertAlmostEqual(image.pixels[0], 0.3, places=5)
 
+    def test_individual_view_files(self):
+        # Views in individual files without view names, as written by Blender renders.
+        for suffix, combined, normal in (("_L", 0.1, 0.2), ("_R", 0.9, 0.8)):
+            write_exr(self.filepath("views" + suffix + ".exr"), (
+                ("A", "Combined", "RGBA", (combined, combined, combined, 1.0)),
+                ("A", "Normal", "XYZ", (normal, normal, normal)),
+            ))
+        scene = bpy.context.scene
+        scene.render.use_multiview = True
+        image = bpy.data.images.load(self.filepath("views_L.exr"))
+        image.use_multiview = True
+        image.views_format = 'INDIVIDUAL'
+        self.assertEqual(image_layers(image), [("A", [("Combined", 4, "RGBA"),
+                                                      ("Normal", 3, "XYZ")])])
+        self.assertTrue(image.is_stereo_3d)
+
+        # Each view reads its own file.
+        settings = scene.render.image_settings
+        settings.media_type = 'MULTI_LAYER_IMAGE'
+        settings.views_format = 'MULTIVIEW'
+        saved_filepath = self.filepath("saved.exr")
+        image.save_render(saved_filepath, scene=scene)
+
+        saved = read_exr(saved_filepath)
+        for view, combined, normal in (("left", 0.1, 0.2), ("right", 0.9, 0.8)):
+            self.assertAlmostEqual(saved[view + "/A.Combined.R"], combined, places=5)
+            self.assertAlmostEqual(saved[view + "/A.Normal.X"], normal, places=5)
+
     def test_save(self):
         # All views are saved in one file.
         image = self.write_stereo(self.filepath("stereo.exr"))
