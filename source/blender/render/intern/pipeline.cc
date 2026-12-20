@@ -2270,10 +2270,7 @@ static bool do_write_image_or_movie(Render *re,
   bool ok = true;
   RenderEngineType *re_type = RE_engines_find(re->r.engine);
 
-  /* Only disable file writing if postprocessing is also disabled. */
-  const bool do_write_file = (!(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
-                              (re_type->flag & RE_USE_POSTPROCESS)) &&
-                             write_anim_or_still;
+  const bool do_write_file = !(re_type->flag & RE_USE_NO_IMAGE_SAVE) && write_anim_or_still;
 
   if (do_write_file) {
     RE_AcquireResultImageViews(re, &rres);
@@ -2444,11 +2441,7 @@ void RE_RenderAnim(Render *re,
                                   (image_format.views_format == R_IMF_VIEWS_INDIVIDUAL));
   const bool write_anim = (scene->r.mode & R_SAVE_OUTPUT);
 
-  /* Disable file writing if postprocessing is also disabled or if it's explicitly disabled by the
-   * user. */
-  const bool do_write_file = (!(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
-                              (re_type->flag & RE_USE_POSTPROCESS)) &&
-                             write_anim;
+  const bool do_write_file = !(re_type->flag & RE_USE_NO_IMAGE_SAVE) && write_anim;
   const bool write_audio = is_movie && do_write_file &&
                            rd.ffcodecdata.audio_codec_id_get() != FFMPEG_CODEC_ID_NONE;
 
