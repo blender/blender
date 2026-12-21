@@ -804,10 +804,20 @@ static bool rna_NodeTree_unregister(Main *bmain, StructRNA *type)
   }
   ui::refresh_for_srna_unregister(bmain, type);
 
-  RNA_struct_free_extension(type, &nt->rna_ext);
-  RNA_struct_free(&RNA_blender_rna_get(), type);
+  /* Detach callbacks and unlink the tree type before releasing Python extension data so reentrant
+   * callbacks see a consistent unregistered state. Keep both `bNodeTreeType` (deferred in
+   * #node_tree_type_free_link) and its `StructRNA` alive until exit (#RNA_exit), because node tree
+   * copies outside `bmain` and surviving Python wrappers may still reference them. */
+  ExtensionRNA rna_ext = nt->rna_ext;
+  nt->poll = nullptr;
+  nt->update = nullptr;
+  nt->get_from_context = nullptr;
+  nt->valid_socket_type = nullptr;
+  nt->rna_ext = {};
+  RNA_struct_blender_type_set(type, nullptr);
 
   bke::node_tree_type_free_link(*nt);
+  RNA_struct_free_extension(type, &rna_ext);
 
   /* update while blender is running */
   WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
