@@ -9,6 +9,7 @@
 #include "BLI_map.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_set.hh"
+#include "BLI_vector.hh"
 #include "BLO_readfile.hh"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -50,6 +51,7 @@ class TestHierarchyWriter : public AbstractHierarchyWriter {
 class TestingHierarchyIterator : public AbstractHierarchyIterator {
  public: /* Public so that the test cases can directly inspect the created writers. */
   used_writers transform_writers;
+  Vector<std::string> transform_order;
   used_writers data_writers;
   used_writers hair_writers;
   used_writers particle_writers;
@@ -64,8 +66,9 @@ class TestingHierarchyIterator : public AbstractHierarchyIterator {
   }
 
  protected:
-  AbstractHierarchyWriter *create_transform_writer(const HierarchyContext * /*context*/) override
+  AbstractHierarchyWriter *create_transform_writer(const HierarchyContext *context) override
   {
+    transform_order.append(context->export_path);
     return new TestHierarchyWriter("transform", transform_writers);
   }
   AbstractHierarchyWriter *create_data_writer(const HierarchyContext * /*context*/) override
@@ -118,6 +121,40 @@ class AbstractHierarchyIteratorTest : public BlendfileLoadingBaseTest {
     iterator = nullptr;
   }
 };
+
+TEST_F(AbstractHierarchyIteratorTest, ExportOrder)
+{
+  if (!blendfile_load("usd" SEP_STR "usd_hierarchy_export_test.blend")) {
+    return;
+  }
+  depsgraph_create(DAG_EVAL_RENDER);
+  iterator_create();
+  iterator->iterate_and_write();
+
+  /* We expect a depth-first traversal order, with siblings ordered by export name. */
+  const Vector<std::string> expected = {
+      "/Camera",
+      "/Dupli1",
+      "/Dupli1/GEO_Head-0",
+      "/Dupli1/GEO_Head-0/GEO_Ear_L-1",
+      "/Dupli1/GEO_Head-0/GEO_Ear_R-2",
+      "/Dupli1/GEO_Head-0/GEO_Nose-3",
+      "/Ground plane",
+      "/Ground plane/OutsideDupliGrandParent",
+      "/Ground plane/OutsideDupliGrandParent/OutsideDupliParent",
+      "/Ground plane/OutsideDupliGrandParent/OutsideDupliParent/GEO_Head",
+      "/Ground plane/OutsideDupliGrandParent/OutsideDupliParent/GEO_Head/GEO_Ear_L",
+      "/Ground plane/OutsideDupliGrandParent/OutsideDupliParent/GEO_Head/GEO_Ear_R",
+      "/Ground plane/OutsideDupliGrandParent/OutsideDupliParent/GEO_Head/GEO_Nose",
+      "/ParentOfDupli2",
+      "/ParentOfDupli2/Dupli2",
+      "/ParentOfDupli2/Dupli2/GEO_Head-0",
+      "/ParentOfDupli2/Dupli2/GEO_Head-0/GEO_Ear_L-1",
+      "/ParentOfDupli2/Dupli2/GEO_Head-0/GEO_Ear_R-2",
+      "/ParentOfDupli2/Dupli2/GEO_Head-0/GEO_Nose-3",
+  };
+  EXPECT_EQ(expected, iterator->transform_order);
+}
 
 TEST_F(AbstractHierarchyIteratorTest, ExportHierarchyTest)
 {

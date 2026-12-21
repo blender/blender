@@ -4,6 +4,7 @@
 #include "IO_abstract_hierarchy_iterator.h"
 #include "dupli_parent_finder.hh"
 
+#include <algorithm>
 #include <string>
 
 #include <fmt/core.h>
@@ -194,7 +195,7 @@ void AbstractHierarchyIterator::iterate_and_write()
 {
   export_graph_construct();
   connect_loose_objects();
-  export_graph_prune();
+  export_graph_prune_and_sort(HierarchyContext::root());
   determine_export_paths(HierarchyContext::root());
   determine_duplication_references(HierarchyContext::root(), "");
   make_writers(HierarchyContext::root());
@@ -380,40 +381,26 @@ void AbstractHierarchyIterator::connect_loose_objects()
   }
 }
 
-static bool remove_weak_subtrees(const HierarchyContext *context,
-                                 AbstractHierarchyIterator::ExportGraph &clean_graph,
-                                 const AbstractHierarchyIterator::ExportGraph &input_graph)
+bool AbstractHierarchyIterator::export_graph_prune_and_sort(const HierarchyContext *context)
 {
-  bool all_is_weak = context != nullptr && context->weak_export;
-  const ObjectIdentifier map_key = ObjectIdentifier::for_hierarchy_context(context);
-
-  const AbstractHierarchyIterator::ExportChildren *children = input_graph.lookup_ptr(map_key);
+  ExportChildren *children = graph_children(context);
   if (children) {
-    for (HierarchyContext *child_context : *children) {
-      bool child_tree_is_weak = remove_weak_subtrees(child_context, clean_graph, input_graph);
-      all_is_weak &= child_tree_is_weak;
-
-      if (child_tree_is_weak) {
-        /* This subtree is all weak, so we can remove it from the current object's children. */
-        clean_graph.lookup(map_key).remove(child_context);
-        delete child_context;
+    children->remove_if([&](HierarchyContext *child) {
+      if (!export_graph_prune_and_sort(child)) {
+        return false;
       }
-    }
+      delete child;
+      return true;
+    });
+
+    /* Sort by name so that export order is deterministic. */
+    std::sort(children->begin(),
+              children->end(),
+              [](const HierarchyContext *a, const HierarchyContext *b) {
+                return a->export_name < b->export_name;
+              });
   }
-
-  if (all_is_weak) {
-    /* This node and all its children are weak, so it can be removed from the export graph. */
-    clean_graph.remove(map_key);
-  }
-
-  return all_is_weak;
-}
-
-void AbstractHierarchyIterator::export_graph_prune()
-{
-  /* Take a copy of the map so that we can modify while recusing. */
-  ExportGraph unpruned_export_graph = export_graph_;
-  remove_weak_subtrees(HierarchyContext::root(), export_graph_, unpruned_export_graph);
+  return context && context->weak_export && (!children || children->is_empty());
 }
 
 void AbstractHierarchyIterator::export_graph_clear()
@@ -449,7 +436,7 @@ void AbstractHierarchyIterator::visit_object(Object *object,
   context_update_for_graph_index(context, graph_index);
 
   /* Store this HierarchyContext as child of the export parent. */
-  export_graph_.lookup_or_add(graph_index, {}).add_new(context);
+  export_graph_.lookup_or_add(graph_index, {}).append(context);
 
   /* Create an empty entry for this object to indicate it is part of the export. This will be used
    * by connect_loose_objects(). Having such an "indicator" will make it possible to do an O(log n)
@@ -493,7 +480,7 @@ void AbstractHierarchyIterator::visit_dupli_object(const DupliObject *dupli_obje
       context, dupli_object, dupli_parent_finder);
   context_update_for_graph_index(context, graph_index);
 
-  export_graph_.lookup_or_add(graph_index, {}).add_new(context);
+  export_graph_.lookup_or_add(graph_index, {}).append(context);
 
   if (dupli_object->ob) {
     this->duplisources_.add(&dupli_object->ob->id);

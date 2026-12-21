@@ -158,7 +158,7 @@ TEST_F(ObjectIdentifierOrderTest, map_copy_and_update)
   ctx1.object = fake_pointer(1);
   ctx2.object = fake_pointer(2);
 
-  graph_copy.lookup(id_root).add_new(&ctx1);
+  graph_copy.lookup(id_root).append(&ctx1);
   EXPECT_EQ(0, graph.lookup(id_root).size());
 
   /* Deleting a key in the copy should not update the original. */
