@@ -45,7 +45,7 @@ struct GPUPass {
   std::atomic<int> refcount = 1;
   double creation_timestamp = 0.0f;
   /* The last time the refcount was greater than 0. */
-  double gc_timestamp = 0.0f;
+  std::atomic<double> gc_timestamp = 0.0f;
 
   uint64_t compilation_timestamp = 0;
 
@@ -187,6 +187,7 @@ void GPU_pass_acquire(GPUPass *pass)
 
 void GPU_pass_release(GPUPass *pass)
 {
+  pass->gc_timestamp = BLI_time_now_seconds();
   int previous_refcount = pass->refcount--;
   UNUSED_VARS_NDEBUG(previous_refcount);
   BLI_assert(previous_refcount > 0);
