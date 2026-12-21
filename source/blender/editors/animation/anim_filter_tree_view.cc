@@ -143,32 +143,6 @@ static uchar4 get_fcurve_color(FCurve &fcurve)
   return color;
 }
 
-static bool get_actiongroup_color(const bActionGroup *agrp, uchar4 &r_color)
-{
-  if (!agrp) {
-    return false;
-  }
-
-  const int8_t color_index = agrp->customCol;
-  if (color_index == 0) {
-    return false;
-  }
-
-  const ThemeWireColor *wire_color;
-  if (color_index < 0) {
-    wire_color = &agrp->cs;
-  }
-  else {
-    const bTheme *btheme = ui::theme::theme_get();
-    wire_color = &btheme->tarm[(color_index - 1)];
-  }
-
-  r_color[0] = wire_color->solid[0];
-  r_color[1] = wire_color->solid[1];
-  r_color[2] = wire_color->solid[2];
-  return true;
-}
-
 static BIFIconID icon_for_channel_setting(const ChannelSettingKey key,
                                           const ChannelSettingValue value)
 {
@@ -619,11 +593,11 @@ std::optional<const uchar4> ChannelItem::get_row_parent_color()
     return {};
   }
 
-  uchar4 color(255);
-  if (!get_actiongroup_color(group, color)) {
+  std::optional<uchar3> color = get_actiongroup_color(group);
+  if (!color) {
     return {};
   }
-  return color;
+  return uchar4(*color, 255);
 }
 
 std::optional<uchar4> ChannelItem::get_background_color() const
@@ -631,7 +605,8 @@ std::optional<uchar4> ChannelItem::get_background_color() const
   if (this->channel_.type() == AnimationChannelType::DATA) {
     return std::nullopt;
   }
-  uchar4 color = channel_color_from_rna_pointer(this->channel_.source());
+  uchar4 color = channel_color_from_rna_pointer(this->channel_.source(),
+                                                /*read_custom_group_colors=*/false);
   /* This makes the tree view colors brighter than the key 'swimlanes'.
    * Skipping this will break the background color of the active tree item, making it appear
    * completely transparent */

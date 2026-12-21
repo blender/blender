@@ -49,7 +49,29 @@
 
 namespace blender::ed::animfilter {
 
-uchar4 channel_color_from_rna_pointer(const PointerRNA &ptr)
+std::optional<uchar3> get_actiongroup_color(const bActionGroup *agrp)
+{
+  if (!agrp) {
+    return std::nullopt;
+  }
+
+  const int8_t color_index = agrp->customCol;
+  if (color_index == 0) {
+    return std::nullopt;
+  }
+
+  const ThemeWireColor *wire_color;
+  if (color_index < 0) {
+    wire_color = &agrp->cs;
+  }
+  else {
+    const bTheme *btheme = ui::theme::theme_get();
+    wire_color = &btheme->tarm[(color_index - 1)];
+  }
+  return wire_color->solid;
+}
+
+uchar4 channel_color_from_rna_pointer(const PointerRNA &ptr, const bool read_custom_group_colors)
 {
   uchar4 color(0, 0, 0, 0);
   /* All those were queried by the legacy system via `get_backdrop_color`. */
@@ -75,6 +97,16 @@ uchar4 channel_color_from_rna_pointer(const PointerRNA &ptr)
   else if (ELEM(ptr.type, RNA_PoseBone, RNA_ActionGroup, RNA_GreasePencilLayerGroup, RNA_ShapeKey))
   {
     blender::ui::theme::get_color_4ubv(TH_GROUP, color);
+  }
+  if (ptr.type == RNA_ActionGroup) {
+    blender::ui::theme::get_color_4ubv(TH_GROUP, color);
+    if (read_custom_group_colors) {
+      std::optional<uchar3> action_group_color = get_actiongroup_color(
+          reinterpret_cast<bActionGroup *>(ptr.data));
+      if (action_group_color) {
+        color.xyz = action_group_color->xyz;
+      }
+    }
   }
   return color;
 }
@@ -295,6 +327,8 @@ void draw_dopesheet_key_area(SummaryChannel &root,
   const float channel_step = ANIM_UI_get_channel_step();
   const float skip = ANIM_UI_get_channel_skip();
   const float first_channel = ANIM_UI_get_first_channel_top(&v2d);
+  constexpr int8_t summary_alpha = 90;
+  constexpr int8_t data_alpha = 50;
 
   GPUVertFormat *format = immVertexFormat();
   const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -307,9 +341,25 @@ void draw_dopesheet_key_area(SummaryChannel &root,
         if (!is_channel_visible(v2d, row_top, channel_step)) {
           return;
         }
-        uchar4 color = channel_color_from_rna_pointer(channel.source());
+        uchar4 color(0);
         if (channel.type() == AnimationChannelType::DATA) {
+          DataChannel &data_channel = static_cast<DataChannel &>(channel);
           blender::ui::theme::get_color_4ubv(TH_CHANNEL, color);
+          if ((U.animation_flag & USER_ANIM_SHOW_CHANNEL_GROUP_COLORS) &&
+              data_channel.data_type() == DataChannelType::FCURVE)
+          {
+            FCurve *fcurve = data_channel.source().data_as<FCurve>();
+            std::optional<uchar3> action_group_color = get_actiongroup_color(fcurve->grp);
+            if (action_group_color) {
+              color.xyz = action_group_color->xyz;
+            }
+          }
+          color[3] = data_alpha;
+        }
+        else {
+          color = channel_color_from_rna_pointer(
+              channel.source(), U.animation_flag & USER_ANIM_SHOW_CHANNEL_GROUP_COLORS);
+          color[3] = summary_alpha;
         }
         immUniformColor4ubv(color);
         immRectf(pos,
