@@ -1223,17 +1223,6 @@ static void insert_nla_curve_key(bAnimListElem &ale,
   }
 }
 
-static void insert_fcurve_key(FCurve &fcu,
-                              const ToolSettings &ts,
-                              const float fcurve_frame,
-                              const eInsertKeyFlags flag)
-{
-  const float curval = evaluate_fcurve(&fcu, fcurve_frame);
-  animrig::KeyframeSettings settings = animrig::get_keyframe_settings(true);
-  settings.keyframe_type = eBezTriple_KeyframeType(ts.keyframe_type);
-  insert_vert_fcurve(&fcu, {fcurve_frame, curval}, settings, flag);
-}
-
 /**
  * Insert keys into all datachannels starting at and including the given `root`.
  */
@@ -1244,96 +1233,12 @@ static void insert_keys_to_channel_tree(Main &bmain,
 {
   using namespace ed::animfilter;
 
-  const float scene_frame = BKE_scene_frame_get(&scene);
-  const ToolSettings *ts = scene.toolsettings;
-  /* We only use the cycle aware flag here because this is only used when directly inserting to a
-   * single FCurve in which case INSERTKEY_MATRIX and INSERTKEY_NEEDED are not useful.*/
-  const eInsertKeyFlags flag = animrig::get_keyframing_flags(&scene) & INSERTKEY_CYCLE_AWARE;
-  const bool grease_pencil_hold_previous = ((ts->gpencil_flags & GP_TOOL_FLAG_RETAIN_LAST) != 0);
-
   const ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE |
                                       ChannelVisitRule::DATACHANNEL;
   foreach_channel(root, visit_rule, [&](AnimationChannel &channel) {
     BLI_assert(channel.type() == AnimationChannelType::DATA);
     DataChannel &data_channel = static_cast<DataChannel &>(channel);
-    switch (data_channel.data_type()) {
-      case DataChannelType::DRIVER: {
-        FCurve *fcu = data_channel.source().data_as<FCurve>();
-        insert_fcurve_key(*fcu, *ts, scene_frame, flag);
-        break;
-      }
-
-      case DataChannelType::FCURVE: {
-        FCurveChannel &fcurve_channel = static_cast<FCurveChannel &>(data_channel);
-        FCurve *fcu = data_channel.source().data_as<FCurve>();
-        ID *id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
-        /* If an ID exists in the tags, go through the full key insertion codepath so unkeyed
-         * changes on the data are recorded into keys. */
-        if (id) {
-          const std::optional<StringRefNull> channel_group = fcu->grp ?
-                                                                 std::optional(fcu->grp->name) :
-                                                                 std::nullopt;
-          PointerRNA id_rna_pointer = RNA_id_pointer_create(id);
-          bAction *action = data_channel.tags().data_of_first_tag<bAction>(ChannelTagType::ACTION);
-          if (action) {
-            /* Once layered actions are added, `animrig::insert_keyframes` is the wrong function to
-             * call. The main key insertion function has to decide where keys go, which could put
-             * them into a different channel than the one currently selected. What we need here is
-             * to answer the question of "What value should the key have for the channel given the
-             * layer stack" and insert that. */
-            animrig::assert_baklava_phase_1_invariants(action->wrap());
-          }
-          animrig::insert_keyframes(&bmain,
-                                    &id_rna_pointer,
-                                    channel_group,
-                                    {{fcu->rna_path(), {}, fcu->array_index}},
-                                    std::nullopt,
-                                    anim_eval_context,
-                                    eBezTriple_KeyframeType(ts->keyframe_type),
-                                    flag);
-        }
-        else {
-          const TimeMapping fcurve_to_scene_time = fcurve_channel.get_time_mapping();
-          const float fcurve_frame = fcurve_to_scene_time.unmap(scene_frame);
-          insert_fcurve_key(*fcu, *ts, fcurve_frame, flag);
-        }
-        break;
-      }
-
-      case DataChannelType::GREASE_PENCIL: {
-        using namespace blender::bke::greasepencil;
-        ID *owner_id = data_channel.source().owner_id;
-        GreasePencil *grease_pencil = id_cast<GreasePencil *>(owner_id);
-        Layer &layer = data_channel.source().data_as<GreasePencilLayer>()->wrap();
-        bool changed = false;
-        if (grease_pencil_hold_previous) {
-          const std::optional<int> active_frame_number = layer.start_frame_at(scene_frame);
-          if (active_frame_number) {
-            /* Duplicate the active frame. */
-            changed = grease_pencil->insert_duplicate_frame(
-                layer, *active_frame_number, scene_frame, /*do_instance=*/false);
-          }
-          else {
-            /* There is no active frame to hold to, or it's an end frame. Therefore just insert a
-             * blank frame. */
-            changed |= grease_pencil->insert_frame(layer, scene_frame) != nullptr;
-          }
-        }
-        else {
-          /* Insert a blank frame. */
-          changed |= grease_pencil->insert_frame(layer, scene_frame) != nullptr;
-        }
-
-        if (changed) {
-          DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
-        }
-        break;
-      }
-
-      case DataChannelType::SENTINEL:
-        /* Don't do anything for Sentinel channels. They don't represent animation data. */
-        break;
-    }
+    insert_key_on_data_channel(data_channel, bmain, anim_eval_context, scene);
   });
 }
 

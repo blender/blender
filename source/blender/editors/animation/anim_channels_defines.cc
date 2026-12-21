@@ -5807,6 +5807,13 @@ static void achannel_setting_slider_nla_curve_cb(bContext *C, void * /*id_poin*/
 
   if (fcu && prop) {
     /* set the special 'replace' flag if on a keyframe */
+    /* Update Dec 2026 (Nathan): while implementing an equivalent of this for
+     * the new animfilter system, I puzzled over this. This guard appears to
+     * ultimately amount to nothing: it only turns on "only replace" when you're
+     * assured to be replacing anyway. So this flag modification can be removed
+     * with zero user-facing impact... I think? No idea what the intent behind
+     * this was. Maybe the meaning of `INSERTKEY_REPLACE` changed at some point,
+     * and nobody caught this usage? */
     if (animrig::fcurve_frame_has_keyframe(fcu, cfra)) {
       flag |= INSERTKEY_REPLACE;
     }
