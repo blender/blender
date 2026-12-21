@@ -4,6 +4,8 @@
 
 #include <cstdio>
 
+#define VK_NO_PROTOTYPES
+
 #define VOLK_NAMESPACE
 #define VOLK_NO_DEVICE_PROTOTYPES
 #include "volk.h"
