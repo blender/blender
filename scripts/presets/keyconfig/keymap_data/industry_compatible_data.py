@@ -93,9 +93,9 @@ def _template_items_object_subdivision_set():
 def _template_items_animation():
     return [
         ("screen.frame_offset", {"type": 'LEFT_ARROW', "value": 'PRESS'},
-         {"properties": [("delta", -1)]}),
+         {"properties": [("delta", -1), ("stop_playback", True)]}),
         ("screen.frame_offset", {"type": 'RIGHT_ARROW', "value": 'PRESS'},
-         {"properties": [("delta", 1)]}),
+         {"properties": [("delta", 1), ("stop_playback", True)]}),
         ("screen.frame_jump", {"type": 'RIGHT_ARROW', "value": 'PRESS', "ctrl": True},
          {"properties": [("end", True)]}),
         ("screen.frame_jump", {"type": 'LEFT_ARROW', "value": 'PRESS', "ctrl": True},

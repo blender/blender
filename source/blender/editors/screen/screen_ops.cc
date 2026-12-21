@@ -3896,6 +3896,7 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
   }
 
   int delta = RNA_int_get(op->ptr, "delta");
+  const bool should_stop_playback = RNA_boolean_get(op->ptr, "stop_playback");
 
   /* In order to jump from e.g. 1.5 to 1 the delta needs to be incremented by 1 since the sub-frame
    * is always zeroed. Otherwise it would jump to 0. */
@@ -3913,6 +3914,10 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
     FRAMENUMBER_MIN_CLAMP(scene->r.cfra);
   }
   scene->r.subframe = 0.0f;
+
+  if (should_stop_playback) {
+    stop_playback(C);
+  }
 
   ED_areas_do_frame_follow(C, false);
 
@@ -3940,6 +3945,10 @@ static void SCREEN_OT_frame_offset(wmOperatorType *ot)
   /* rna */
   rna::StructBuilder srna = ot->srna;
   srna.add_int("delta").label("Delta").range(INT_MIN, INT_MAX);
+  srna.add_bool("stop_playback")
+      .label("Stop Playback")
+      .description("Stop animation playback after changing the frame")
+      .skip_save();
 }
 
 /** \} */
