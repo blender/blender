@@ -365,7 +365,10 @@ struct FCurve {
   ListBaseT<FModifier> modifiers = {nullptr, nullptr};
 
   /* motion data */
-  /** User-editable keyframes (array). */
+  /**
+   * User-editable keyframes (array of #totvert elements).
+   * \see FCurve::bezt_span()
+   */
   BezTriple *bezt = nullptr;
   /** 'baked/imported' motion samples (array). */
   FPoint *fpt = nullptr;
@@ -444,6 +447,11 @@ struct FCurve {
    * by the guarded allocator.
    */
   void rna_path_set_move(char *path);
+
+  /** \return the keyframe points (fcurve.bezt) as a span. */
+  Span<BezTriple> bezt_span() const;
+  /** \return the keyframe points (fcurve.bezt) as a mutable span. */
+  MutableSpan<BezTriple> bezt_span();
 #endif
 };
 
