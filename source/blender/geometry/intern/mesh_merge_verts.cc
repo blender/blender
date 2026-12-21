@@ -12,6 +12,7 @@
 #include "BKE_attribute_math.hh"
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
+#include "BLI_group_values.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_kdtree_new.hh"
 #include "BLI_listbase.hh"
@@ -264,62 +265,38 @@ static IndexMask find_collapsed_and_weld_edges(const Span<int2> edges,
 static int find_duplicate_edges(const Span<int2> edges,
                                 const Span<int> vert_src_to_target,
                                 const IndexMask &weld_edges,
-                                const int verts_num,
                                 MutableSpan<int> r_edge_src_to_target)
 {
   if (weld_edges.is_empty()) {
     return 0;
   }
 
-  Array<int> edge_indices(weld_edges.size());
-  Array<int> low_verts(weld_edges.size());
-  Array<int> high_verts(weld_edges.size());
-  weld_edges.foreach_index(
-      [&](const int edge, const int pos) {
-        const OrderedEdge verts(vert_src_to_target[edges[edge][0]],
-                                vert_src_to_target[edges[edge][1]]);
-        edge_indices[pos] = edge;
-        low_verts[pos] = verts.v_low;
-        high_verts[pos] = verts.v_high;
+  /* Only the values of weld edges are written and read. */
+  Array<OrderedEdge> merged_edges(edges.size(), NoInitialization());
+  weld_edges.foreach_index_optimized<int>(
+      [&](const int edge) {
+        merged_edges[edge] = OrderedEdge(vert_src_to_target[edges[edge][0]],
+                                         vert_src_to_target[edges[edge][1]]);
       },
       exec_mode::grain_size(4096));
 
-  /* Duplicate edges share their lower vertex, so only edges in the same group can be duplicates.
-   */
-  Array<int> offset_data;
-  Array<int> index_data;
-  const OffsetIndices edges_by_low_vert = offset_indices::build_groups_from_indices(
-                                              low_verts, verts_num, offset_data, index_data)
-                                              .offsets;
+  Array<int> unique_edges(weld_edges.size());
+  Vector<int> first_edges;
+  const int unique_edges_num = array_utils::group_values_to_indices(
+      merged_edges.as_span(), weld_edges, unique_edges, &first_edges);
+  if (unique_edges_num == weld_edges.size()) {
+    return 0;
+  }
 
-  return threading::parallel_reduce(
-      edges_by_low_vert.index_range(),
-      1024,
-      0,
-      [&](const IndexRange range, int duplicates_num) {
-        for (const int vert : range) {
-          MutableSpan<int> group = index_data.as_mutable_span().slice(edges_by_low_vert[vert]);
-          if (group.size() < 2) {
-            continue;
-          }
-          /* After sorting by the higher vertex, duplicates are next to each other, and the first
-           * of each group of duplicates has the lowest index. */
-          std::ranges::sort(group, [&](const int a, const int b) {
-            return std::pair(high_verts[a], a) < std::pair(high_verts[b], b);
-          });
-          int first = group[0];
-          for (const int weld_edge : group.drop_front(1)) {
-            if (high_verts[weld_edge] != high_verts[first]) {
-              first = weld_edge;
-              continue;
-            }
-            r_edge_src_to_target[edge_indices[weld_edge]] = edge_indices[first];
-            duplicates_num++;
-          }
+  weld_edges.foreach_index(
+      [&](const int edge, const int pos) {
+        const int first_edge = first_edges[unique_edges[pos]];
+        if (first_edge != edge) {
+          r_edge_src_to_target[edge] = first_edge;
         }
-        return duplicates_num;
       },
-      std::plus<>());
+      exec_mode::grain_size(4096));
+  return weld_edges.size() - unique_edges_num;
 }
 
 /** \} */
@@ -733,7 +710,7 @@ static void weld_mesh_context_create(const Mesh &mesh,
                                                              r_weld_mesh->edge_src_to_target,
                                                              &collapsed_edges_num);
   const int removed_double_edges_num = find_duplicate_edges(
-      edges, vert_src_to_target, weld_edges, mesh.verts_num, r_weld_mesh->edge_src_to_target);
+      edges, vert_src_to_target, weld_edges, r_weld_mesh->edge_src_to_target);
 
   r_weld_mesh->removed_edges_num = collapsed_edges_num + removed_double_edges_num;
 

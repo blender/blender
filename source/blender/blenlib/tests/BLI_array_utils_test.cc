@@ -190,16 +190,26 @@ TEST(array_utils, GroupValuesToIndicesSmall)
 
 TEST(array_utils, GroupValuesToIndicesLarge)
 {
-  Array<float3> values(200000);
-  for (const int i : values.index_range()) {
-    const int value = (i * 7919) % 30011;
-    values[i] = float3(float(value % 7), float(value / 7), value % 2 ? 0.0f : -0.0f);
-  }
+  /* Just large enough for the masked cases to also use the parallel code path. */
+  const IndexRange range(100000);
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_predicate(
-      values.index_range(), memory, [](const int i) { return i % 3 != 0; });
-  group_values_to_indices_test<float3>(values, IndexMask(values.size()));
+      range, memory, [](const int i) { return i % 3 != 0; });
+
+  Array<float3> values(range.size());
+  Array<int2> unique_values(range.size());
+  for (const int i : range) {
+    const int value = (i * 7919) % 30011;
+    values[i] = float3(float(value % 7), float(value / 7), value % 2 ? 0.0f : -0.0f);
+    unique_values[i] = int2(value, i);
+  }
+  group_values_to_indices_test<float3>(values, range);
   group_values_to_indices_test<float3>(values, mask);
+
+  /* There is a special case for when there are no duplicates. */
+  group_values_to_indices_test<int2>(unique_values, range);
+  group_values_to_indices_test<int2>(unique_values, range.drop_front(1000));
+  group_values_to_indices_test<int2>(unique_values, mask);
 }
 
 static void map_ids_to_indices_test(const Span<int> src_ids, const Span<int> dst_ids)

@@ -108,33 +108,56 @@ static IndexMask find_edges_bad_verts(const Mesh &mesh,
   });
 }
 
-using EdgeMap = VectorSet<OrderedEdge,
-                          32,
-                          DefaultProbingStrategy,
-                          DefaultHash<OrderedEdge>,
-                          DefaultEquality<OrderedEdge>,
-                          SimpleVectorSetSlot<OrderedEdge, int>,
-                          GuardedAllocator>;
+/**
+ * Find the unique edges among the existing edges, followed by the edges of face corners.
+ *
+ * Invalid edges and the corners of invalid faces are deduplicated too, which avoids compacting the
+ * input when the whole mesh is valid. They don't affect the unique edges of valid elements: edges
+ * with invalid vertices can't be equal to valid edges, and the unique edges of invalid corners are
+ * never read.
+ *
+ * \param include_corners: Whether to deduplicate the edges of face corners too, which is only
+ * possible when the face offsets are valid.
+ * \param r_all_edge_to_unique: For every edge, followed by every face corner when they are
+ * included, the index of its unique edge.
+ */
+static mesh::UniqueEdges find_unique_edges(const Mesh &mesh,
+                                           const bool include_corners,
+                                           Array<int> &r_all_edge_to_unique)
+{
+  const Span<int2> edges = mesh.edges();
+  Array<OrderedEdge> all_edges(edges.size() + (include_corners ? mesh.corners_num : 0),
+                               NoInitialization());
+  if (include_corners) {
+    const OffsetIndices<int> faces(mesh.face_offsets(), offset_indices::NoSortCheck());
+    mesh::gather_edges_and_corner_edges(edges, faces, mesh.corner_verts(), all_edges);
+  }
+  else {
+    mesh::gather_edges_and_corner_edges(edges, {}, {}, all_edges);
+  }
+  r_all_edge_to_unique.reinitialize(all_edges.size());
+  return mesh::find_unique_edges(all_edges, edges.size(), r_all_edge_to_unique);
+}
 
 static IndexMask find_edges_duplicates(const Mesh &mesh,
                                        const IndexMask &mask,
+                                       const Span<int> all_edge_to_unique,
+                                       const mesh::UniqueEdges &unique_edges,
                                        IndexMaskMemory &memory,
-                                       const bool verbose,
-                                       EdgeMap &unique_edges)
+                                       const bool verbose)
 {
-  const Span<int2> edges = mesh.edges();
-  BitVector<> duplicate_edges(edges.size());
-  ErrorMessages errors(verbose);
-  mask.foreach_index([&](const int edge_i) {
-    const int2 edge = edges[edge_i];
-    if (!unique_edges.add(edge)) {
-      errors.add(fmt::runtime("Edge {} is a duplicate of {}"),
-                 edge_i,
-                 int(mask[unique_edges.index_of(edge)]));
-      duplicate_edges[edge_i].set();
-    }
+  const Span<int> edge_to_unique = all_edge_to_unique.take_front(mesh.edges_num);
+  const Span<int> first_indices = unique_edges.first_indices;
+  const IndexMask duplicates = IndexMask::from_predicate(mask, memory, [&](const int edge_i) {
+    return first_indices[edge_to_unique[edge_i]] != edge_i;
   });
-  return IndexMask::from_bits(mask, duplicate_edges, memory);
+  if (verbose) {
+    ErrorMessages errors(verbose);
+    duplicates.foreach_index([&](const int edge_i) {
+      errors.add("Edge {} is a duplicate of {}", edge_i, first_indices[edge_to_unique[edge_i]]);
+    });
+  }
+  return duplicates;
 }
 
 static IndexMask find_faces_bad_offsets(const Mesh &mesh,
@@ -236,28 +259,71 @@ static IndexMask find_faces_duplicate_verts(const Mesh &mesh,
 
 static IndexMask find_faces_missing_edges(const Mesh &mesh,
                                           const IndexMask &mask,
-                                          const EdgeMap &unique_edges,
+                                          const Span<int> all_edge_to_unique,
+                                          const mesh::UniqueEdges &unique_edges,
                                           IndexMaskMemory &memory,
                                           const bool verbose)
 {
-  const IndexRange edges_range(mesh.edges_num);
+  const OffsetIndices<int> faces(mesh.face_offsets(), offset_indices::NoSortCheck());
+  const Span<int> corner_to_unique = all_edge_to_unique.drop_front(mesh.edges_num);
+  const auto is_missing_edge = [&](const int unique_edge) {
+    return !unique_edges.is_existing(unique_edge);
+  };
+  const IndexMask faces_missing_edges = IndexMask::from_predicate(
+      mask,
+      memory,
+      [&](const int face_i) {
+        return std::ranges::any_of(corner_to_unique.slice(faces[face_i]), is_missing_edge);
+      },
+      exec_mode::grain_size(1024));
+  if (verbose) {
+    const Span<int> corner_verts = mesh.corner_verts();
+    ErrorMessages errors(verbose);
+    faces_missing_edges.foreach_index([&](const int face_i) {
+      const IndexRange face = faces[face_i];
+      for (const int corner : face) {
+        if (is_missing_edge(corner_to_unique[corner])) {
+          const OrderedEdge edge(corner_verts[corner],
+                                 corner_verts[mesh::face_corner_next(face, corner)]);
+          errors.add("Face {} has missing edge ({}, {})", face_i, edge.v_low, edge.v_high);
+          break;
+        }
+      }
+    });
+  }
+  return faces_missing_edges;
+}
+
+/** Whether the corner's edge index is in range and its edge connects the corner's vertices. */
+static bool corner_edge_is_valid(const Span<int2> edges,
+                                 const Span<int> corner_verts,
+                                 const Span<int> corner_edges,
+                                 const IndexRange face,
+                                 const int corner)
+{
+  const int edge = corner_edges[corner];
+  if (!edges.index_range().contains(edge)) {
+    return false;
+  }
+  const int corner_next = mesh::face_corner_next(face, corner);
+  return OrderedEdge(edges[edge]) == OrderedEdge(corner_verts[corner], corner_verts[corner_next]);
+}
+
+static IndexMask find_faces_bad_corner_edges(const Mesh &mesh,
+                                             const IndexMask &mask,
+                                             IndexMaskMemory &memory)
+{
+  const Span<int2> edges = mesh.edges();
   const OffsetIndices<int> faces(mesh.face_offsets(), offset_indices::NoSortCheck());
   const Span<int> corner_verts = mesh.corner_verts();
-
-  ErrorMessages errors(verbose);
+  const Span<int> corner_edges = mesh.corner_edges();
   return IndexMask::from_predicate(
       mask,
       memory,
       [&](const int face_i) {
         const IndexRange face = faces[face_i];
         for (const int corner : face) {
-          const int corner_next = mesh::face_corner_next(face, corner);
-          const OrderedEdge actual_edge(corner_verts[corner], corner_verts[corner_next]);
-          if (!unique_edges.contains(actual_edge)) {
-            errors.add("Face {} has missing edge ({}, {})",
-                       face_i,
-                       actual_edge.v_low,
-                       actual_edge.v_high);
+          if (!corner_edge_is_valid(edges, corner_verts, corner_edges, face, corner)) {
             return true;
           }
         }
@@ -266,55 +332,27 @@ static IndexMask find_faces_missing_edges(const Mesh &mesh,
       exec_mode::grain_size(1024));
 }
 
-static bool find_faces_bad_edges(const Mesh &mesh,
-                                 const IndexMask &mask,
-                                 IndexMaskMemory &memory,
-                                 const bool verbose)
+static void print_faces_bad_corner_edges(const Mesh &mesh, const IndexMask &mask)
 {
-  const IndexRange edges_range(mesh.edges_num);
   const Span<int2> edges = mesh.edges();
   const OffsetIndices<int> faces(mesh.face_offsets(), offset_indices::NoSortCheck());
   const Span<int> corner_verts = mesh.corner_verts();
   const Span<int> corner_edges = mesh.corner_edges();
-
-  ErrorMessages errors(verbose);
-  const IndexMask bad_faces = IndexMask::from_predicate(
-      mask,
-      memory,
-      [&](const int face_i) {
-        const IndexRange face = faces[face_i];
-        for (const int corner : face) {
-          const int edge_index = corner_edges[corner];
-          if (!edges_range.contains(edge_index)) {
-            errors.add("Corner {} has out of range edge index {}", corner, edge_index);
-            return true;
-          }
-          const int corner_next = mesh::face_corner_next(face, corner);
-          const OrderedEdge actual_edge(corner_verts[corner], corner_verts[corner_next]);
-          if (OrderedEdge(edges[edge_index]) != actual_edge) {
-            errors.add("Corner {} has incorrect edge index {}", corner, edge_index);
-            return true;
-          }
-        }
-        return false;
-      },
-      exec_mode::grain_size(1024));
-  return !bad_faces.is_empty();
-}
-
-static void fill_corner_edges(Mesh &mesh, const EdgeMap &unique_edges)
-{
-  const OffsetIndices<int> faces = mesh.faces();
-  const Span<int> corner_verts = mesh.corner_verts();
-  MutableSpan<int> corner_edges = mesh.corner_edges_for_write();
-  threading::parallel_for(faces.index_range(), 1024, [&](const IndexRange range) {
-    for (const int face_i : range) {
-      const IndexRange face = faces[face_i];
-      for (const int corner : face) {
-        const int corner_next = mesh::face_corner_next(face, corner);
-        corner_edges[corner] = unique_edges.index_of(
-            OrderedEdge(corner_verts[corner], corner_verts[corner_next]));
+  ErrorMessages errors(true);
+  mask.foreach_index([&](const int face_i) {
+    const IndexRange face = faces[face_i];
+    for (const int corner : face) {
+      if (corner_edge_is_valid(edges, corner_verts, corner_edges, face, corner)) {
+        continue;
       }
+      const int edge = corner_edges[corner];
+      if (edges.index_range().contains(edge)) {
+        errors.add("Corner {} has incorrect edge index {}", corner, edge);
+      }
+      else {
+        errors.add("Corner {} has out of range edge index {}", corner, edge);
+      }
+      break;
     }
   });
 }
@@ -940,11 +978,6 @@ static bool mesh_validate_impl(const Mesh &mesh,
   const IndexMask edges_bad_verts = find_edges_bad_verts(mesh, memory, verbose);
   valid_edges = IndexMask::from_difference(valid_edges, edges_bad_verts, memory);
 
-  EdgeMap unique_edges;
-  const IndexMask edges_duplicate = find_edges_duplicates(
-      mesh, valid_edges, memory, verbose, unique_edges);
-  valid_edges = IndexMask::from_difference(valid_edges, edges_duplicate, memory);
-
   IndexMask valid_faces(mesh.faces_num);
 
   const IndexMask faces_bad_offsets = find_faces_bad_offsets(mesh, memory, verbose);
@@ -960,15 +993,40 @@ static bool mesh_validate_impl(const Mesh &mesh,
   const IndexMask duplicate_faces = find_duplicate_faces(mesh, valid_faces, memory, verbose);
   valid_faces = IndexMask::from_difference(valid_faces, duplicate_faces, memory);
 
-  const IndexMask faces_missing_edges = find_faces_missing_edges(
-      mesh, valid_faces, unique_edges, memory, verbose && !allow_missing_edges);
+  /* A face whose corner edges are all valid can't be missing edges, so only the corners of faces
+   * with bad corner edges have to be deduplicated, usually none. When missing edges are allowed,
+   * the corner-to-edge mapping can be uninitialized, so all faces are checked for missing edges
+   * and the mapping is rebuilt below after invalid topology has been removed. */
+  const IndexMask faces_bad_corner_edges = allow_missing_edges ? valid_faces :
+                                                                 find_faces_bad_corner_edges(
+                                                                     mesh, valid_faces, memory);
+
+  /* The faces with bad corner edges are valid, so their face offsets are too. */
+  Array<int> all_edge_to_unique;
+  const mesh::UniqueEdges unique_edges = find_unique_edges(
+      mesh, !faces_bad_corner_edges.is_empty(), all_edge_to_unique);
+
+  const IndexMask edges_duplicate = find_edges_duplicates(
+      mesh, valid_edges, all_edge_to_unique, unique_edges, memory, verbose);
+  valid_edges = IndexMask::from_difference(valid_edges, edges_duplicate, memory);
+
+  const IndexMask faces_missing_edges = find_faces_missing_edges(mesh,
+                                                                 faces_bad_corner_edges,
+                                                                 all_edge_to_unique,
+                                                                 unique_edges,
+                                                                 memory,
+                                                                 verbose && !allow_missing_edges);
   const IndexMask valid_and_missing_edge_faces = valid_faces;
   valid_faces = IndexMask::from_difference(valid_faces, faces_missing_edges, memory);
 
-  /* When missing edges are allowed, the corner-to-edge mapping can be uninitialized.
-   * Rebuild it below after invalid topology has been removed. */
-  const bool any_corner_edges_bad = !allow_missing_edges &&
-                                    find_faces_bad_edges(mesh, valid_faces, memory, verbose);
+  const IndexMask faces_incorrect_corner_edges =
+      allow_missing_edges ?
+          IndexMask() :
+          IndexMask::from_difference(faces_bad_corner_edges, faces_missing_edges, memory);
+  if (verbose) {
+    print_faces_bad_corner_edges(mesh, faces_incorrect_corner_edges);
+  }
+  const bool any_corner_edges_bad = !faces_incorrect_corner_edges.is_empty();
 
   const int64_t valid_faces_count = allow_missing_edges ? valid_and_missing_edge_faces.size() :
                                                           valid_faces.size();
@@ -977,23 +1035,26 @@ static bool mesh_validate_impl(const Mesh &mesh,
 
   if (mesh_mut) {
     Mesh &mesh = *mesh_mut;
+    const bool any_edges_removed = valid_edges.size() < mesh.edges_num;
+    const bool recalc_edges = any_corner_edges_bad || any_edges_removed ||
+                              !faces_missing_edges.is_empty();
+    if (!recalc_edges && allow_missing_edges && !valid_faces.is_empty()) {
+      /* All edges are unique and every corner of a valid face has an edge, so the unique edges of
+       * those corners are their edge indices. Corners of invalid faces are removed below. */
+      BLI_assert(unique_edges.src_unique_num == mesh.edges_num);
+      mesh.corner_edges_for_write().copy_from(
+          all_edge_to_unique.as_span().drop_front(mesh.edges_num));
+    }
+
     if (valid_and_missing_edge_faces.size() < mesh.faces_num) {
       remove_invalid_faces(mesh, valid_and_missing_edge_faces);
     }
-
-    const bool any_edges_removed = valid_edges.size() < mesh.edges_num;
     if (any_edges_removed) {
       remove_invalid_edges(mesh, valid_edges);
     }
-
     /* Regenerate edges if edges are missing or corner edges are bad. */
-    if (any_corner_edges_bad || any_edges_removed || !faces_missing_edges.is_empty()) {
+    if (recalc_edges) {
       mesh_calc_edges(mesh, true, false);
-    }
-    else if (allow_missing_edges) {
-      /* All edges are present and none were removed, so the unique_edges lookup
-       * is valid; build corner-to-edge mapping directly from it. */
-      fill_corner_edges(mesh, unique_edges);
     }
   }
 

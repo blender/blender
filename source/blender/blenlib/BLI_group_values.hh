@@ -9,6 +9,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <type_traits>
 
 #include "BLI_array.hh"
@@ -170,8 +171,10 @@ BLI_NOINLINE_NOCLONE int group_values_to_indices_parallel(const Span<T> values,
 
   /* For every element, find the position of the first element with the same value. Every
    * position is in exactly one bucket, so the array is fully written. */
+  std::atomic<int> groups_num = 0;
   threading::parallel_for(bucket_offsets.index_range(), 1, [&](const IndexRange buckets) {
     Map<T, int> first_by_value;
+    int local_groups_num = 0;
     for (const int64_t bucket : buckets) {
       const Span<BucketItem> items = bucket_items.as_span().slice(bucket_offsets[bucket]);
       first_by_value.clear_and_keep_capacity();
@@ -180,9 +183,21 @@ BLI_NOINLINE_NOCLONE int group_values_to_indices_parallel(const Span<T> values,
         const int first = first_by_value.lookup_or_add(item_value(item), item.pos);
         r_group_indices[item.pos] = first;
       }
+      local_groups_num += first_by_value.size();
     }
+    groups_num.fetch_add(local_groups_num, std::memory_order_relaxed);
   });
   bucket_items = {};
+
+  if (groups_num == mask.size()) {
+    /* Without duplicates, every element is the first in its group, so the positions written above
+     * are already the group indices. */
+    if (r_first_indices) {
+      r_first_indices->resize(mask.size());
+      mask.to_indices(r_first_indices->as_mutable_span());
+    }
+    return groups_num;
+  }
 
   /* The first elements of the groups are the elements that are their own first element. The group
    * index is the rank of the first element among all first elements. */

@@ -25,10 +25,9 @@
 #include "BLI_array.hh"
 #include "BLI_map.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_ordered_edge.hh"
 #include "BLI_set.hh"
 #include "BLI_span.hh"
-#include "BLI_vector_set.hh"
+#include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
 
@@ -554,31 +553,12 @@ void USDMeshReader::read_edge_creases(Mesh *mesh, const pxr::UsdTimeCode time)
     return;
   }
 
-  /* Build mapping from vert pairs to edge index. */
-  using EdgeMap = VectorSet<OrderedEdge,
-                            16,
-                            DefaultProbingStrategy,
-                            DefaultHash<OrderedEdge>,
-                            DefaultEquality<OrderedEdge>,
-                            SimpleVectorSetSlot<OrderedEdge, int>,
-                            GuardedAllocator>;
-  Span<int2> edges = mesh->edges();
-  EdgeMap edge_map;
-  edge_map.reserve(edges.size());
-
-  for (const int i : edges.index_range()) {
-    edge_map.add(edges[i]);
-  }
-
-  bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  bke::SpanAttributeWriter creases = attributes.ensure_for_write_only_span<float>(
-      "crease_edge", bke::AttrDomain::Edge);
-  creases.span.fill(0.0f);
-
   Span<int> crease_lengths = Span(usd_crease_lengths.cdata(), usd_crease_lengths.size());
   Span<int> crease_indices = Span(usd_crease_indices.cdata(), usd_crease_indices.size());
   Span<float> crease_sharpness = Span(usd_crease_sharpness.cdata(), usd_crease_sharpness.size());
 
+  Vector<int2> vert_pairs;
+  Vector<float> pair_creases;
   int64_t index_start = 0;
   for (const int64_t i : crease_lengths.index_range()) {
     const int length = crease_lengths[i];
@@ -604,17 +584,24 @@ void USDMeshReader::read_edge_creases(Mesh *mesh, const pxr::UsdTimeCode time)
                        bke::subdiv::sharpness_to_crease(crease_sharpness[i]);
     crease = std::clamp(crease, 0.0f, 1.0f);
     for (int64_t j = 0; j < length - 1; j++) {
-      const int v1 = crease_indices[index_start + j];
-      const int v2 = crease_indices[index_start + j + 1];
-      const int edge_i = edge_map.index_of_try({v1, v2});
-      if (edge_i < 0) {
-        continue;
-      }
-
-      creases.span[edge_i] = crease;
+      vert_pairs.append({crease_indices[index_start + j], crease_indices[index_start + j + 1]});
     }
+    pair_creases.append_n_times(crease, length - 1);
 
     index_start += length;
+  }
+
+  Array<int> pair_edges(vert_pairs.size());
+  bke::mesh::find_edge_indices(mesh->edges(), vert_pairs, pair_edges);
+
+  bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
+  bke::SpanAttributeWriter creases = attributes.ensure_for_write_only_span<float>(
+      "crease_edge", bke::AttrDomain::Edge);
+  creases.span.fill(0.0f);
+  for (const int64_t i : pair_edges.index_range()) {
+    if (pair_edges[i] != -1) {
+      creases.span[pair_edges[i]] = pair_creases[i];
+    }
   }
 
   creases.finish();

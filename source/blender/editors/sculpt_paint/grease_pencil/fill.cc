@@ -25,6 +25,7 @@
 #include "BKE_image.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_material.hh"
+#include "BKE_mesh.hh"
 #include "BKE_paint.hh"
 
 #include "DNA_brush_types.h"
@@ -1196,22 +1197,18 @@ static EdgeCurves follow_edge_connections(const Span<int> all_edges,
 
 static Array<int3> get_all_triangle_edges(const Span<int2> edges, const Span<Vector<int>> tris)
 {
-  Array<int3> tri_edges(tris.size(), int3(NULL_INDEX));
-
-  Map<OrderedEdge, int> edge_to_index;
-  for (const int edge_index : edges.index_range()) {
-    edge_to_index.add_new(edges[edge_index], edge_index);
-  }
-
+  Array<int2> tri_vert_pairs(tris.size() * 3);
   threading::parallel_for(tris.index_range(), 512, [&](const IndexRange range) {
     for (const int64_t tri_index : range) {
       const Vector<int> &face = tris[tri_index];
-      tri_edges[tri_index] = int3(edge_to_index.lookup(OrderedEdge(face[0], face[1])),
-                                  edge_to_index.lookup(OrderedEdge(face[1], face[2])),
-                                  edge_to_index.lookup(OrderedEdge(face[2], face[0])));
+      tri_vert_pairs[tri_index * 3 + 0] = int2(face[0], face[1]);
+      tri_vert_pairs[tri_index * 3 + 1] = int2(face[1], face[2]);
+      tri_vert_pairs[tri_index * 3 + 2] = int2(face[2], face[0]);
     }
   });
 
+  Array<int3> tri_edges(tris.size());
+  bke::mesh::find_edge_indices(edges, tri_vert_pairs, tri_edges.as_mutable_span().cast<int>());
   return tri_edges;
 }
 
