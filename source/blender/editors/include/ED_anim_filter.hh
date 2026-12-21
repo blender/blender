@@ -781,10 +781,17 @@ enum class DataChannelType {
   /* Drivers are kept separate from FCurves because the relationship should really be that a
    * driver *has an* FCurve instead of *is an* FCurve. */
   DRIVER,
-  /* A "sentinel" data channel that doesn't actually represent anything itself, and is
-   * ultimatedly omitted from the user-facing channel list. Used for keeping tags
-   * around for summary channels when there is no leaf animation data for a real data
-   * channel. */
+  /* A "sentinel" is a data channel that does NOT actually represent any animation data itself, but
+   * DOES represent Blender data that needs to be visible in animation editors. Used for keeping
+   * tags around for creating summary channels, when there is no leaf animation data for a real
+   * data channel.
+   *
+   * Currently this is only used for shape keys in the Shape Key mode of the Dope Sheet, as that
+   * should list all shape keys even when they are not (yet) animated.
+   *
+   * These channel are only used internally in the animation filtering system, and are removed from
+   * the summary channels that were created from them (if any). They are still listed in
+   * #ChannelArena::data_channels, though. */
   SENTINEL,
 };
 
