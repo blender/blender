@@ -860,10 +860,14 @@ static short snap_bezier_nearest(KeyframeEditData * /*ked*/, BezTriple *bezt)
 static short snap_bezier_nearestsec(KeyframeEditData *ked, BezTriple *bezt)
 {
   const Scene *scene = ked->scene;
-  const float secf = float(scene->frames_per_second());
+  const float fps = float(scene->frames_per_second());
+  /* Snap to seconds in scene time. */
+  const float key_scene_time = ked->fcurve_to_scene_time.map(bezt->vec[1][0]);
+  const float key_time_snapped = floorf(key_scene_time / fps + 0.5f) * fps;
 
   if (bezt->f2 & SELECT) {
-    BKE_fcurve_keyframe_move_time_with_handles(bezt, floorf(bezt->vec[1][0] / secf + 0.5f) * secf);
+    BKE_fcurve_keyframe_move_time_with_handles(bezt,
+                                               ked->fcurve_to_scene_time.unmap(key_time_snapped));
   }
   return 0;
 }
@@ -873,7 +877,8 @@ static short snap_bezier_cframe(KeyframeEditData *ked, BezTriple *bezt)
 {
   const Scene *scene = ked->scene;
   if (bezt->f2 & SELECT) {
-    BKE_fcurve_keyframe_move_time_with_handles(bezt, float(scene->r.cfra));
+    BKE_fcurve_keyframe_move_time_with_handles(bezt,
+                                               ked->fcurve_to_scene_time.unmap(scene->r.cfra));
   }
   return 0;
 }
@@ -882,8 +887,10 @@ static short snap_bezier_cframe(KeyframeEditData *ked, BezTriple *bezt)
 static short snap_bezier_nearmarker(KeyframeEditData *ked, BezTriple *bezt)
 {
   if (bezt->f2 & SELECT) {
-    BKE_fcurve_keyframe_move_time_with_handles(
-        bezt, float(ED_markers_find_nearest_marker_time(&ked->time_marker_list, bezt->vec[1][0])));
+    const float nearest_marker = ED_markers_find_nearest_marker_time(
+        &ked->time_marker_list, ked->fcurve_to_scene_time.map(bezt->vec[1][0]));
+    BKE_fcurve_keyframe_move_time_with_handles(bezt,
+                                               ked->fcurve_to_scene_time.unmap(nearest_marker));
   }
   return 0;
 }

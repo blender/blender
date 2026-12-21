@@ -2689,16 +2689,73 @@ static void snap_action_keys(bAnimContext *ac, short mode)
 
 static wmOperatorStatus actkeys_snap_exec(bContext *C, wmOperator *op)
 {
+  /* This could be refactored to just be eEditKeyframes_Snap. */
+  const eActKeys_Snap_Mode mode = RNA_enum_get<eActKeys_Snap_Mode>(op->ptr, "type");
+
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value() || !arena->root()) {
+      return OPERATOR_CANCELLED;
+    }
+    KeyframeEditData ked{};
+    KeyframeEditFunc edit_cb = ANIM_editkeyframes_snap(mode);
+    ked.scene = CTX_data_scene(C);
+    if (mode == ACTKEYS_SNAP_NEAREST_MARKER) {
+      ListBaseT<TimeMarker> *markers = ANIM_marker_list_from_context(*C);
+      ked.time_marker_list.first_ = (markers) ? markers->first_ : nullptr;
+      ked.time_marker_list.last_ = (markers) ? markers->last() : nullptr;
+    }
+    ChannelVisitRule visit_rule = ChannelVisitRule::DATA_EDITABLE | ChannelVisitRule::DATACHANNEL;
+    foreach_channel(arena, visit_rule, [&](AnimationChannel &channel) {
+      BLI_assert(channel.type() == AnimationChannelType::DATA);
+      DataChannel &data_channel = static_cast<DataChannel &>(channel);
+      switch (data_channel.data_type()) {
+        case DataChannelType::FCURVE: {
+          FCurveChannel &fcurve_channel = static_cast<FCurveChannel &>(data_channel);
+          ked.fcurve_to_scene_time = fcurve_channel.get_time_mapping();
+          FCurve *fcurve = data_channel.source().data_as<FCurve>();
+          ANIM_fcurve_keyframes_loop(&ked, fcurve, nullptr, edit_cb, BKE_fcurve_handles_recalc);
+          BKE_fcurve_merge_duplicate_keys(fcurve, SELECT, /*use_handle=*/false);
+          ked.fcurve_to_scene_time = {};
+          break;
+        }
+        case DataChannelType::DRIVER: {
+          FCurve *fcurve = data_channel.source().data_as<FCurve>();
+          ANIM_fcurve_keyframes_loop(&ked, fcurve, nullptr, edit_cb, BKE_fcurve_handles_recalc);
+          BKE_fcurve_merge_duplicate_keys(fcurve, SELECT, /*use_handle=*/false);
+          break;
+        }
+
+        case DataChannelType::GREASE_PENCIL: {
+          using namespace blender::bke::greasepencil;
+          const PointerRNA gp_layer_ptr = data_channel.source();
+          Layer &layer = gp_layer_ptr.data_as<GreasePencilLayer>()->wrap();
+          GreasePencil *grease_pencil = id_cast<GreasePencil *>(gp_layer_ptr.owner_id);
+          const bool changed = ed::greasepencil::snap_selected_frames(
+              *grease_pencil, layer, *ked.scene, eEditKeyframes_Snap(mode));
+
+          if (changed) {
+            DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
+          }
+          break;
+        }
+
+        case DataChannelType::SENTINEL:
+          break;
+      }
+    });
+
+    WM_event_add_notifier(C, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
+    return OPERATOR_FINISHED;
+  }
+
   bAnimContext ac;
-  short mode;
 
   /* get editor data */
   if (ANIM_animdata_get_context(C, &ac) == 0) {
     return OPERATOR_CANCELLED;
   }
-
-  /* get snapping mode */
-  mode = RNA_enum_get(op->ptr, "type");
 
   /* snap keyframes */
   snap_action_keys(&ac, mode);

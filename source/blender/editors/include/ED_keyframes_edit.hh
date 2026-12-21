@@ -229,6 +229,7 @@ struct KeyframeEditData {
   eKeyframeVertOk curflags = KEYFRAME_NONE;
   /** settings for iteration process */
   eKeyframeIterFlags iterflags = KEYFRAME_ITER_NONE;
+  TimeMapping fcurve_to_scene_time = {};
 };
 
 /** \} */
