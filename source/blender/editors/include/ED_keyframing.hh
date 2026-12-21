@@ -258,7 +258,7 @@ bool ANIM_copy_driver(
  * with the driver + driver-curve data from the buffer.
  */
 bool ANIM_paste_driver(
-    ReportList *reports, ID *id, const char rna_path[], int array_index, short flag);
+    Main &bmain, ReportList *reports, ID *id, const char rna_path[], int array_index, short flag);
 
 /* -------- */
 
@@ -275,7 +275,7 @@ bool ANIM_driver_vars_copy(ReportList *reports, FCurve *fcu);
 /**
  * Paste the variables in the buffer to the given FCurve.
  */
-bool ANIM_driver_vars_paste(ReportList *reports, FCurve *fcu, bool replace);
+bool ANIM_driver_vars_paste(Main &bmain, ReportList *reports, FCurve *fcu, bool replace);
 
 /* -------- */
 

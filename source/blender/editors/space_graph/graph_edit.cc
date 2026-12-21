@@ -3294,7 +3294,7 @@ static wmOperatorStatus graph_driver_vars_paste_exec(bContext *C, wmOperator *op
   FCurve *fcu = static_cast<FCurve *>(ptr.data);
 
   if (fcu) {
-    ok = ANIM_driver_vars_paste(op->reports, fcu, replace);
+    ok = ANIM_driver_vars_paste(*CTX_data_main(C), op->reports, fcu, replace);
   }
 
   /* Successful or not? */

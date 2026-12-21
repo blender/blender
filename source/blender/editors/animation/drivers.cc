@@ -23,6 +23,7 @@
 #include "BKE_context.hh"
 #include "BKE_fcurve.hh"
 #include "BKE_fcurve_driver.h"
+#include "BKE_main.hh"
 #include "BKE_report.hh"
 
 #include "DEG_depsgraph.hh"
@@ -564,6 +565,38 @@ bool ANIM_driver_can_paste()
 
 /* ------------------- */
 
+/* The copy/paste buffers do not own the IDs their variables point to, which can be freed before
+ * pasting. Only compare pointers here, the target must not be read. */
+static void driver_vars_clear_missing_targets(Main &bmain, ListBaseT<DriverVar> &variables)
+{
+  for (DriverVar &dvar : variables) {
+    DRIVER_TARGETS_USED_LOOPER_BEGIN (&dvar) {
+      if (dtar->id == nullptr) {
+        continue;
+      }
+
+      ListBaseT<ID> *ids = which_libbase(&bmain, dtar->idtype);
+      if (!ids) [[unlikely]] {
+        dtar->id = nullptr;
+        dtar->idtype = 0;
+        continue;
+      }
+
+      bool found = false;
+      for (ID &id : *ids) {
+        if (&id == dtar->id) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        dtar->id = nullptr;
+      }
+    }
+    DRIVER_TARGETS_LOOPER_END;
+  }
+}
+
 bool ANIM_copy_driver(
     ReportList *reports, ID *id, const char rna_path[], int array_index, short /*flag*/)
 {
@@ -600,8 +633,12 @@ bool ANIM_copy_driver(
   return false;
 }
 
-bool ANIM_paste_driver(
-    ReportList *reports, ID *id, const char rna_path[], int array_index, short /*flag*/)
+bool ANIM_paste_driver(Main &bmain,
+                       ReportList *reports,
+                       ID *id,
+                       const char rna_path[],
+                       int array_index,
+                       short /*flag*/)
 {
   PointerRNA ptr;
   PropertyRNA *prop;
@@ -645,6 +682,7 @@ bool ANIM_paste_driver(
 
     /* the 'juicy' stuff - the driver */
     fcu->driver = fcurve_copy_driver(channeldriver_copypaste_buf->driver);
+    driver_vars_clear_missing_targets(bmain, fcu->driver->variables);
   }
 
   /* done */
@@ -702,7 +740,7 @@ bool ANIM_driver_vars_copy(ReportList *reports, FCurve *fcu)
   return (driver_vars_copybuf.is_empty() == false);
 }
 
-bool ANIM_driver_vars_paste(ReportList *reports, FCurve *fcu, bool replace)
+bool ANIM_driver_vars_paste(Main &bmain, ReportList *reports, FCurve *fcu, bool replace)
 {
   ChannelDriver *driver = (fcu) ? fcu->driver : nullptr;
   ListBaseT<DriverVar> tmp_list = {nullptr, nullptr};
@@ -720,6 +758,7 @@ bool ANIM_driver_vars_paste(ReportList *reports, FCurve *fcu, bool replace)
 
   /* 1) Make a new copy of the variables in the buffer - these will get pasted later... */
   driver_variables_copy(&tmp_list, &driver_vars_copybuf);
+  driver_vars_clear_missing_targets(bmain, tmp_list);
 
   /* 2) Prepare destination array */
   if (replace) {
@@ -1188,7 +1227,8 @@ static wmOperatorStatus paste_driver_button_exec(bContext *C, wmOperator *op)
   if (ptr && ptr.has_owner_id() && prop && RNA_property_driver_editable(&ptr, prop)) {
     if (const std::optional<std::string> path = RNA_path_from_ID_to_property(&ptr, prop)) {
       /* only copy the driver for the button that this was involved for */
-      changed = ANIM_paste_driver(op->reports, ptr.owner_id, path->c_str(), index, 0);
+      changed = ANIM_paste_driver(
+          *CTX_data_main(C), op->reports, ptr.owner_id, path->c_str(), index, 0);
 
       ui::context_update_anim_flag(C);
 
