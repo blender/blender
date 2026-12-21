@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2025-12-01 09:17+0000\n"
 "Last-Translator: Matt Mitacek <mattmitacek@gmail.com>\n"
 "Language-Team: Czech <https://translate.blender.org/projects/blender-ui/ui/cs/>\n"
@@ -3584,6 +3584,14 @@ msgid "Use tablet pressure for color strength"
 msgstr "Použít tlak tabletu pro sílu bravy"
 
 
+msgid "Random Angle"
+msgstr "Náhodný Úhel"
+
+
+msgid "Rake"
+msgstr "Hrábě"
+
+
 msgid "Object Path"
 msgstr "Cesta k objektu"
 
@@ -3690,6 +3698,10 @@ msgstr "Vybrat obrázek pozadí"
 
 msgid "Movie Clip"
 msgstr "Filmový Klip"
+
+
+msgid "Render Result"
+msgstr "Výsledek Renderu"
 
 
 msgid "Camera Clip"
@@ -6158,6 +6170,10 @@ msgid "Distance between two bones or objects"
 msgstr "Vzdálenost mezi dvěmi kostmi nebo objekty"
 
 
+msgid "Muted"
+msgstr "Ztlumit"
+
+
 msgid "Brush Settings"
 msgstr "Nastavení štětce"
 
@@ -6708,10 +6724,6 @@ msgstr "Modifikátory"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "Nelze kopírovat modifikátory do objektu jiného typu"
-
-
-msgid "Muted"
-msgstr "Ztlumit"
 
 
 msgid "Sampled Points"
@@ -8618,10 +8630,6 @@ msgid "Face Sets"
 msgstr "Sady ploch"
 
 
-msgid "Rake"
-msgstr "Hrábě"
-
-
 msgid "Rate"
 msgstr "Frekvence"
 
@@ -9716,10 +9724,6 @@ msgstr "Multivrstva"
 
 msgid "UV Test"
 msgstr "Testovací obrázek"
-
-
-msgid "Render Result"
-msgstr "Výsledek Renderu"
 
 
 msgid "Compositing"
@@ -12328,14 +12332,6 @@ msgid "Color Management"
 msgstr "Správa barev"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "Zvolte BW pro ukládání obrazů ve stupních šedi, RGB pro ukládání červených, zelených a modrých kanálů a RGBA pro ukládání červených, zelených, modrých a alfa kanálů"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Obrázky se ukládají v 8-bitových stupních šedi (pouze PNG, JPEG, TGA, TIF)"
-
-
 msgid "Images are saved with RGB (color) data"
 msgstr "Obrázky se ukládají s daty RGB (barev)"
 
@@ -12386,6 +12382,10 @@ msgstr "Cinema"
 
 msgid "When rendering animations, save JPG preview images in same directory"
 msgstr "Při renderování animace ukládat náhledy obrázků JPG ve stejném adresáři"
+
+
+msgid "Passes"
+msgstr "Průchody"
 
 
 msgid "Image Preview"
@@ -13783,44 +13783,120 @@ msgid "Material slot name"
 msgstr "Název okénka materiálu"
 
 
+msgid "Assign Material"
+msgstr "Přiřadit Materiál"
+
+
 msgid "Metaball"
 msgstr "Meta objekt"
+
+
+msgid "Light"
+msgstr "Světlo"
+
+
+msgid "Relations"
+msgstr "Vztahy"
+
+
+msgid "Rigid Body"
+msgstr "Tuhé Těleso"
 
 
 msgid "Instances"
 msgstr "Instance"
 
 
-msgid "Show/Hide"
-msgstr "Zobrazit/skrýt"
+msgid "Apply"
+msgstr "Použít"
 
 
-msgid "Names"
-msgstr "Názvy"
-
-
-msgid "Bone Roll"
-msgstr "Kost"
+msgid "Track"
+msgstr "Sledování"
 
 
 msgid "Import"
 msgstr "Importovat"
 
 
+msgid "Quick Effects"
+msgstr "Rychlé Efekty"
+
+
+msgid "Show/Hide"
+msgstr "Zobrazit/skrýt"
+
+
 msgid "Clean Up"
 msgstr "Vyčistit"
 
 
-msgid "Stroke"
-msgstr "Tah"
+msgid "Make Single User"
+msgstr "Přivlastnit"
 
 
 msgid "Utilities"
 msgstr "Nástroje"
 
 
+msgid "Hooks"
+msgstr "Háky"
+
+
 msgid "Math"
 msgstr "Matematika"
+
+
+msgid "Clear Transform"
+msgstr "Vyčistit transformaci"
+
+
+msgid "Propagate"
+msgstr "Vložit"
+
+
+msgid "Names"
+msgstr "Názvy"
+
+
+msgid "Mesh Select Mode"
+msgstr "Síťový mód výběru"
+
+
+msgid "Face Data"
+msgstr "Data Ploch"
+
+
+msgid "Merge"
+msgstr "Sloučit"
+
+
+msgid "Linked"
+msgstr "Propojené"
+
+
+msgid "Layout"
+msgstr "Rozložení"
+
+
+msgid "Special Characters"
+msgstr "Speciální Znaky"
+
+
+msgid "Bone Roll"
+msgstr "Kost"
+
+
+msgid "Stroke"
+msgstr "Tah"
+
+
+msgid "Keying"
+msgstr "Klíčovací sestava"
+
+
+msgid "Tracking"
+msgstr "Sledování"
 
 
 msgid "Pivot Point"
@@ -13857,82 +13933,6 @@ msgstr "Zarovnat pohled"
 
 msgid "Select Linked"
 msgstr "Vybrat Propojené"
-
-
-msgid "Linked"
-msgstr "Propojené"
-
-
-msgid "Layout"
-msgstr "Rozložení"
-
-
-msgid "Assign Material"
-msgstr "Přiřadit Materiál"
-
-
-msgid "Keying"
-msgstr "Klíčovací sestava"
-
-
-msgid "Tracking"
-msgstr "Sledování"
-
-
-msgid "Light"
-msgstr "Světlo"
-
-
-msgid "Relations"
-msgstr "Vztahy"
-
-
-msgid "Rigid Body"
-msgstr "Tuhé Těleso"
-
-
-msgid "Apply"
-msgstr "Použít"
-
-
-msgid "Track"
-msgstr "Sledování"
-
-
-msgid "Quick Effects"
-msgstr "Rychlé Efekty"
-
-
-msgid "Make Single User"
-msgstr "Přivlastnit"
-
-
-msgid "Hooks"
-msgstr "Háky"
-
-
-msgid "Clear Transform"
-msgstr "Vyčistit transformaci"
-
-
-msgid "Propagate"
-msgstr "Vložit"
-
-
-msgid "Mesh Select Mode"
-msgstr "Síťový mód výběru"
-
-
-msgid "Face Data"
-msgstr "Data Ploch"
-
-
-msgid "Merge"
-msgstr "Sloučit"
-
-
-msgid "Special Characters"
-msgstr "Speciální Znaky"
 
 
 msgid "Basic"
@@ -17108,6 +17108,10 @@ msgid "Comment"
 msgstr "Komentovat"
 
 
+msgid "Vector Curves"
+msgstr "Vektorové křivky"
+
+
 msgctxt "NodeTree"
 msgid "Frame"
 msgstr "Rám"
@@ -17545,10 +17549,6 @@ msgid "Use wave texture in rings"
 msgstr "Zobrazit materiál daného objektu"
 
 
-msgid "Vector Curves"
-msgstr "Vektorové křivky"
-
-
 msgid "Normalize A"
 msgstr "Normalizovat A"
 
@@ -17679,6 +17679,10 @@ msgstr "Soket geometrického uzlu"
 
 msgid "Default Value"
 msgstr "Výchozí hodnota"
+
+
+msgid "Generated"
+msgstr "Oddělit"
 
 
 msgid "Collection of Nodes"
@@ -18547,10 +18551,6 @@ msgstr "Tažení"
 
 msgid "Jitter"
 msgstr "Chvění"
-
-
-msgid "Generated"
-msgstr "Oddělit"
 
 
 msgctxt "Operator"
@@ -22065,11 +22065,6 @@ msgstr "Přidat primitivum"
 msgctxt "Operator"
 msgid "Weight Paint Sample Weight"
 msgstr "Váha vertexů"
-
-
-msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "Přidat Slot pro Vykreslení"
 
 
 msgid "Emission Strength"
@@ -26941,20 +26936,6 @@ msgid "Round"
 msgstr "Zaoblené"
 
 
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Vycentrovat pohled"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Zobrazit/skrýt pohled renderu"
-
-
-msgid "Toggle show render view"
-msgstr "Přepíná náhled pohledu renderu"
-
-
 msgid "Type of generated constraint"
 msgstr "Vazba sledování"
 
@@ -30228,6 +30209,10 @@ msgid "Restrict"
 msgstr "Omezit"
 
 
+msgid "Auto-Masking"
+msgstr "Auto-Maska"
+
+
 msgid "Active Tool"
 msgstr "Aktivní nástroj"
 
@@ -30278,10 +30263,6 @@ msgstr "Orientace transformací"
 
 msgid "Stereoscopy"
 msgstr "Stereoskopie"
-
-
-msgid "Auto-Masking"
-msgstr "Auto-Maska"
 
 
 msgid "Chain Scaling"
@@ -30422,10 +30403,6 @@ msgstr "Maximální Počet Odrazů"
 
 msgid "Shutter Curve"
 msgstr "Křivka Závěrky"
-
-
-msgid "Passes"
-msgstr "Průchody"
 
 
 msgid "Performance"
@@ -35269,10 +35246,6 @@ msgid "Has Texture Angle Source"
 msgstr "Textury"
 
 
-msgid "Random Angle"
-msgstr "Náhodný Úhel"
-
-
 msgid "Alpha Factor"
 msgstr "Činitel"
 
@@ -38266,6 +38239,11 @@ msgstr "Zobrazit stejný materiál"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Nahradit..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Upravit externě"
 
@@ -38350,16 +38328,6 @@ msgstr "Opakovat obrázek"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Nahradit..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Uložit kopii..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Zabalit"
 
@@ -38372,6 +38340,11 @@ msgstr "Osa X"
 msgctxt "Operator"
 msgid "Y Axis"
 msgstr "Osa Y"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Uložit kopii..."
 
 
 msgctxt "Operator"
@@ -41674,16 +41647,8 @@ msgid "No F-Modifiers to paste"
 msgstr "Jméno modifikátoru"
 
 
-msgid "Composite"
-msgstr "Kompozit"
-
-
 msgid "Discard"
 msgstr "Zrušit"
-
-
-msgid "Select Slot"
-msgstr "Vybrat řádek"
 
 
 msgid "Select Layer"

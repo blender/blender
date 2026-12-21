@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-01-20 15:20+0000\n"
 "Last-Translator: golden dragon <trmhtk2@gmail.com>\n"
 "Language-Team: Hebrew <https://translate.blender.org/projects/blender-ui/ui/he/>\n"
@@ -2233,14 +2233,6 @@ msgid "Grease Pencil Color"
 msgstr "Grease Pencil יאבצ"
 
 
-msgid "Mirror"
-msgstr "הארמ"
-
-
-msgid "Layout"
-msgstr "הסירפ"
-
-
 msgid "Apply"
 msgstr "לחה"
 
@@ -2251,6 +2243,14 @@ msgstr "רמה"
 
 msgid "Face Data"
 msgstr "האפ ינותנ"
+
+
+msgid "Layout"
+msgstr "הסירפ"
+
+
+msgid "Mirror"
+msgstr "הארמ"
 
 
 msgid "Proxy"
@@ -2481,6 +2481,10 @@ msgid "Y Axis"
 msgstr "Y ריצ"
 
 
+msgid "Generated"
+msgstr "רצוימ"
+
+
 msgid "Construct a torus mesh"
 msgstr "תעבט תרוצ הנב"
 
@@ -2497,10 +2501,6 @@ msgstr "ץבוקל UV תסירפ אציי"
 msgctxt "Operator"
 msgid "Export UV Layout"
 msgstr "UV תסירפ אציי"
-
-
-msgid "Generated"
-msgstr "רצוימ"
 
 
 msgctxt "Operator"

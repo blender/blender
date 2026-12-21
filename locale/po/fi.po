@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-11-28 12:21+0000\n"
 "Last-Translator: sentrygunlv3 <sentrygunlvthree@gmail.com>\n"
 "Language-Team: Finnish <https://translate.blender.org/projects/blender-ui/ui/fi/>\n"
@@ -3806,6 +3806,10 @@ msgid "Defines how vertex color affect to the strokes"
 msgstr "Määritteen miten kärkiväri vaikuttaa viivoihin"
 
 
+msgid "Random Angle"
+msgstr "Satunnainen Kulma"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "Bittivärin ominaisuusarvo"
 
@@ -5564,6 +5568,10 @@ msgid "Rotational Difference"
 msgstr "Kierrollinen ero"
 
 
+msgid "Muted"
+msgstr "Mykistetty"
+
+
 msgid "Brush Settings"
 msgstr "Siveltimen asetukset"
 
@@ -5937,10 +5945,6 @@ msgstr "Muuntajat"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "Muuntajat jotka vaikuttavat F-Käyrän muotoon"
-
-
-msgid "Muted"
-msgstr "Mykistetty"
 
 
 msgid "Sampled Points"
@@ -8858,6 +8862,10 @@ msgid "Simulation"
 msgstr "Simulaatio"
 
 
+msgid "Name of the layer"
+msgstr "Tason nimi"
+
+
 msgid "2D value in geometry attribute"
 msgstr "2D arvo geometriaominaisuudessa"
 
@@ -9002,44 +9010,60 @@ msgid "Stroke Style"
 msgstr "Vedon tyyli"
 
 
-msgid "Gizmo"
-msgstr "Vempain"
-
-
-msgid "Metaball"
-msgstr "Metapallo"
-
-
-msgid "Instances"
-msgstr "Instanssit"
-
-
-msgid "Show/Hide"
-msgstr "Näytä/Piilota"
+msgid "Select More/Less"
+msgstr "Valitse enemmän/vähemmän"
 
 
 msgid "Read"
 msgstr "Lue"
 
 
-msgid "Names"
-msgstr "Nimet"
+msgid "Metaball"
+msgstr "Metapallo"
 
 
 msgid "Write"
 msgstr "Kirjoita"
 
 
+msgid "Light"
+msgstr "Valo"
+
+
+msgid "Light Probe"
+msgstr "Valoluotain"
+
+
+msgid "Add Image"
+msgstr "Lisää kuva"
+
+
+msgid "Gizmo"
+msgstr "Vempain"
+
+
+msgid "Instances"
+msgstr "Instanssit"
+
+
+msgid "Track"
+msgstr "Raide"
+
+
 msgid "Import"
 msgstr "Tuo"
 
 
-msgid "Stroke"
-msgstr "Piirto"
+msgid "Show/Hide"
+msgstr "Näytä/Piilota"
 
 
 msgid "Utilities"
 msgstr "Työkalut"
+
+
+msgid "Hooks"
+msgstr "Koukut"
 
 
 msgid "Math"
@@ -9050,16 +9074,40 @@ msgid "UV"
 msgstr "UV"
 
 
+msgid "Random Mask"
+msgstr "Satunnainen maski"
+
+
 msgid "Render Preview"
 msgstr "Renderöinti esikatselu"
 
 
+msgid "Bone Collections"
+msgstr "luukokoelma"
+
+
+msgid "Names"
+msgstr "Nimet"
+
+
+msgid "Mesh Select Mode"
+msgstr "Tahkosto valintatila"
+
+
+msgid "Linked"
+msgstr "Linkitetyt"
+
+
+msgid "Stroke"
+msgstr "Piirto"
+
+
+msgid "Creative"
+msgstr "Luova"
+
+
 msgid "UV Mapping"
 msgstr "UV-kartoittaminen"
-
-
-msgid "Select More/Less"
-msgstr "Valitse enemmän/vähemmän"
 
 
 msgid "Select Similar"
@@ -9072,46 +9120,6 @@ msgstr "Valitse kaikki piirteen mukaan"
 
 msgid "Select Loops"
 msgstr "Valitse silmukat"
-
-
-msgid "Linked"
-msgstr "Linkitetyt"
-
-
-msgid "Light"
-msgstr "Valo"
-
-
-msgid "Light Probe"
-msgstr "Valoluotain"
-
-
-msgid "Creative"
-msgstr "Luova"
-
-
-msgid "Add Image"
-msgstr "Lisää kuva"
-
-
-msgid "Track"
-msgstr "Raide"
-
-
-msgid "Hooks"
-msgstr "Koukut"
-
-
-msgid "Random Mask"
-msgstr "Satunnainen maski"
-
-
-msgid "Bone Collections"
-msgstr "luukokoelma"
-
-
-msgid "Mesh Select Mode"
-msgstr "Tahkosto valintatila"
 
 
 msgid "Basic"
@@ -11208,6 +11216,10 @@ msgid "Enable Output"
 msgstr "Salli palautus"
 
 
+msgid "Vector Curves"
+msgstr "Vektorikäyrät"
+
+
 msgctxt "NodeTree"
 msgid "Frame"
 msgstr "Kehys"
@@ -11750,10 +11762,6 @@ msgstr "Aaltotyyppi"
 
 msgid "White Noise Texture"
 msgstr "Valkoinen kohina -tekstuuri"
-
-
-msgid "Vector Curves"
-msgstr "Vektorikäyrät"
 
 
 msgid "Vector Math"
@@ -12688,10 +12696,6 @@ msgid "Lock All Layers"
 msgstr "Lukitse kaikki tasot"
 
 
-msgid "Name of the layer"
-msgstr "Tason nimi"
-
-
 msgid "Remove Layer Mask"
 msgstr "Poista tasomaski"
 
@@ -12890,6 +12894,10 @@ msgstr "Kulma"
 msgctxt "Mesh"
 msgid "Type"
 msgstr "Tyyppi"
+
+
+msgid "Fill Segments"
+msgstr "Täytä segmentit"
 
 
 msgid "Expand"
@@ -14299,10 +14307,6 @@ msgstr "Z-Kartoittaminen"
 
 msgid "Text Box"
 msgstr "Tekstilaatikko"
-
-
-msgid "Random Angle"
-msgstr "Satunnainen Kulma"
 
 
 msgctxt "Texture"
@@ -16436,6 +16440,11 @@ msgstr "Muunnetut reunat"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Korvaa..."
+
+
+msgctxt "Operator"
 msgid "Save As..."
 msgstr "Tallenna nimellä..."
 
@@ -16466,16 +16475,6 @@ msgstr "Tahko"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Korvaa..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Tallenna kopio..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Pakkaa"
 
@@ -16488,6 +16487,11 @@ msgstr "X-akselit"
 msgctxt "Operator"
 msgid "Y Axis"
 msgstr "Y-akselit"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Tallenna kopio..."
 
 
 msgctxt "Operator"
@@ -18164,10 +18168,6 @@ msgid "Add/Edit Driver"
 msgstr "Lisää/muokkaa ajuria"
 
 
-msgid "Select Slot"
-msgstr "Valitse lvi"
-
-
 msgid "Select Layer"
 msgstr "Valitse taso"
 
@@ -19652,10 +19652,6 @@ msgstr "Materiaalivalintanoodi"
 
 msgid "Side Segments"
 msgstr "Sivusegmentit"
-
-
-msgid "Fill Segments"
-msgstr "Täytä segmentit"
 
 
 msgid "Radius Top"

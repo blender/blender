@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-11-09 06:20+0000\n"
 "Last-Translator: Satoshi Yamasaki <yamyam@yo.rim.or.jp>\n"
 "Language-Team: Japanese <https://translate.blender.org/projects/blender-ui/ui/ja/>\n"
@@ -6768,6 +6768,14 @@ msgid "Painting affects both strokes and fills"
 msgstr "ストロークとフィルの両方がペイントの影響を受けます"
 
 
+msgid "Random Angle"
+msgstr "ランダム角度"
+
+
+msgid "Rake"
+msgstr "レーキ"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "Byteカラー属性値"
 
@@ -6990,6 +6998,14 @@ msgstr "下絵に使用されるデータソース"
 
 msgid "Movie Clip"
 msgstr "動画クリップ"
+
+
+msgid "Render Result"
+msgstr "レンダーリザルト"
+
+
+msgid "Viewer Node"
+msgstr "ビューアーノード"
 
 
 msgid "Camera Clip"
@@ -13207,6 +13223,14 @@ msgid "Use the value from some RNA property within the current evaluation contex
 msgstr "現在評価中のコンテクスト内の RNA プロパティの値を使用します"
 
 
+msgid "Muted"
+msgstr "ミュート"
+
+
+msgid "RNA Path"
+msgstr "RNAパス"
+
+
 msgid "Brush Settings"
 msgstr "ブラシ設定"
 
@@ -14266,10 +14290,6 @@ msgstr "モディファイアー"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "F カーブの形状に影響を与えるモディファイアー"
-
-
-msgid "Muted"
-msgstr "ミュート"
 
 
 msgid "Disable F-Curve evaluation"
@@ -21837,10 +21857,6 @@ msgid "Project the vertices along the plane normal."
 msgstr "平面の法線に沿って頂点を投影します."
 
 
-msgid "Rake"
-msgstr "レーキ"
-
-
 msgid "How much grab will follow cursor rotation"
 msgstr "カーソルの回転に追従する量"
 
@@ -25462,10 +25478,6 @@ msgstr "マルチレイヤー"
 
 msgid "UV Test"
 msgstr "UVテスト"
-
-
-msgid "Render Result"
-msgstr "レンダーリザルト"
 
 
 msgid "Compositing"
@@ -32375,10 +32387,6 @@ msgid "List of overriding operations for a property"
 msgstr "一つのプロパティをオーバーライドする処理のリスト"
 
 
-msgid "RNA Path"
-msgstr "RNAパス"
-
-
 msgid "RNA path leading to that property, from owning ID"
 msgstr "所有のIDからそのプロパティに導くRNAパス"
 
@@ -32767,16 +32775,8 @@ msgid "Follow Scene"
 msgstr "シーンに追従"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "BW はグレースケール画像，RGB は赤・緑・青チャンネル，RGBA は赤・緑・青・アルファ（不透明度）チャンネル保存用です"
-
-
 msgid "BW"
 msgstr "BW"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "8ビットグレースケールで保存された画像（PNG, JPEG, TGA, TIF のみ）"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -33010,6 +33010,14 @@ msgstr "マルチビュー"
 
 msgid "Single file with all the views"
 msgstr "全ビューのある単一ファイル"
+
+
+msgid "Name of the layer"
+msgstr "レイヤーの名前"
+
+
+msgid "Passes"
+msgstr "パス"
 
 
 msgid "Tile Number"
@@ -37206,180 +37214,32 @@ msgid "Editor menu containing buttons"
 msgstr "ボタンを含むエディターメニュー"
 
 
-msgid "Gizmo"
-msgstr "ギズモ"
-
-
-msgid "Metaball"
-msgstr "メタボール"
-
-
-msgid "Instances"
-msgstr "インスタンス"
-
-
-msgid "Show/Hide"
-msgstr "表示/隠す"
-
-
-msgid "Read"
-msgstr "読込"
-
-
-msgid "Sample"
-msgstr "サンプル"
-
-
-msgid "Names"
-msgstr "名前"
-
-
-msgid "Write"
-msgstr "書込"
-
-
-msgid "Bone Roll"
-msgstr "ボーンロール"
-
-
-msgid "Primitives"
-msgstr "プリミティブ"
-
-
-msgid "Import"
-msgstr "インポート"
-
-
-msgid "Clean Up"
-msgstr "クリーンアップ"
-
-
-msgid "Stroke"
-msgstr "ストローク"
-
-
-msgid "Utilities"
-msgstr "ユーティリティ"
-
-
-msgid "Deprecated"
-msgstr "廃止予定"
-
-
-msgid "Math"
-msgstr "数式"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Pivot Point"
-msgstr "ピボットポイント"
-
-
-msgid "Snap"
-msgstr "スナップ"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "プロポーショナル編集の減衰タイプ"
-
-
-msgid "Mask Edit"
-msgstr "マスク編集"
-
-
-msgid "Render Preview"
-msgstr "レンダープレビュー"
-
-
-msgid "Automasking"
-msgstr "自動マスク"
-
-
-msgid "Face Sets Edit"
-msgstr "面セット編集"
-
-
-msgid "Vertex Group Locks"
-msgstr "頂点グループのロック"
-
-
-msgid "Mirror"
-msgstr "ミラー"
-
-
-msgid "UV Mapping"
-msgstr "UVマッピング"
-
-
-msgid "Local View"
-msgstr "ローカルビュー"
-
-
-msgid "Viewpoint"
-msgstr "視点"
-
-
-msgid "Navigation"
-msgstr "視点の操作"
-
-
-msgid "Align View"
-msgstr "視点を揃える"
-
-
-msgid "Align View to Active"
-msgstr "アクティブに視点を揃える"
-
-
-msgid "View Regions"
-msgstr "ビュー領域設定"
+msgid "Assign Material"
+msgstr "マテリアルを割り当て"
 
 
 msgid "Select More/Less"
 msgstr "選択の拡大縮小"
 
 
-msgid "Select Similar"
-msgstr "類似選択"
+msgid "Read"
+msgstr "読込"
 
 
-msgid "Select All by Trait"
-msgstr "特徴で全選択"
+msgid "Metaball"
+msgstr "メタボール"
 
 
-msgid "Select Linked"
-msgstr "リンク選択"
+msgid "Sample"
+msgstr "サンプル"
 
 
-msgid "Select Loops"
-msgstr "ループ選択"
+msgid "Write"
+msgstr "書込"
 
 
-msgid "Linked"
-msgstr "リンク"
-
-
-msgid "Layout"
-msgstr "レイアウト"
-
-
-msgid "Assign Material"
-msgstr "マテリアルを割り当て"
-
-
-msgid "Adjust"
-msgstr "調整"
-
-
-msgid "Keying"
-msgstr "キーイング"
-
-
-msgid "Tracking"
-msgstr "トラッキング"
+msgid "Primitives"
+msgstr "プリミティブ"
 
 
 msgid "Light"
@@ -37388,10 +37248,6 @@ msgstr "ライト"
 
 msgid "Light Probe"
 msgstr "ライトプローブ"
-
-
-msgid "Creative"
-msgstr "クリエイティブ"
 
 
 msgid "Add Image"
@@ -37406,6 +37262,14 @@ msgid "Rigid Body"
 msgstr "リジッドボディ"
 
 
+msgid "Gizmo"
+msgstr "ギズモ"
+
+
+msgid "Instances"
+msgstr "インスタンス"
+
+
 msgid "Apply"
 msgstr "適用"
 
@@ -37414,8 +37278,20 @@ msgid "Track"
 msgstr "トラック"
 
 
+msgid "Import"
+msgstr "インポート"
+
+
 msgid "Quick Effects"
 msgstr "クイックエフェクト"
+
+
+msgid "Show/Hide"
+msgstr "表示/隠す"
+
+
+msgid "Clean Up"
+msgstr "クリーンアップ"
 
 
 msgid "Asset"
@@ -37434,12 +37310,32 @@ msgid "Link/Transfer Data"
 msgstr "データのリンク/転送"
 
 
+msgid "Utilities"
+msgstr "ユーティリティ"
+
+
 msgid "Hooks"
 msgstr "フック"
 
 
+msgid "Deprecated"
+msgstr "廃止予定"
+
+
+msgid "Vertex Group Locks"
+msgstr "頂点グループのロック"
+
+
+msgid "Math"
+msgstr "数式"
+
+
 msgid "Trim/Add"
 msgstr "トリム/追加"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Sculpt Set Pivot"
@@ -37452,6 +37348,10 @@ msgstr "面セットを初期化"
 
 msgid "Random Mask"
 msgstr "ランダムマスク"
+
+
+msgid "Render Preview"
+msgstr "レンダープレビュー"
 
 
 msgid "Clear Transform"
@@ -37468,6 +37368,10 @@ msgstr "伝播"
 
 msgid "Bone Collections"
 msgstr "ボーンコレクション"
+
+
+msgid "Names"
+msgstr "名前"
 
 
 msgid "Toggle Bone Options"
@@ -37502,12 +37406,116 @@ msgid "Merge"
 msgstr "マージ"
 
 
+msgid "Linked"
+msgstr "リンク"
+
+
+msgid "Layout"
+msgstr "レイアウト"
+
+
 msgid "Special Characters"
 msgstr "特殊文字"
 
 
 msgid "Kerning"
 msgstr "カーニング"
+
+
+msgid "Bone Roll"
+msgstr "ボーンロール"
+
+
+msgid "Adjust"
+msgstr "調整"
+
+
+msgid "Stroke"
+msgstr "ストローク"
+
+
+msgid "Keying"
+msgstr "キーイング"
+
+
+msgid "Tracking"
+msgstr "トラッキング"
+
+
+msgid "Pivot Point"
+msgstr "ピボットポイント"
+
+
+msgid "Snap"
+msgstr "スナップ"
+
+
+msgid "Creative"
+msgstr "クリエイティブ"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "プロポーショナル編集の減衰タイプ"
+
+
+msgid "Mask Edit"
+msgstr "マスク編集"
+
+
+msgid "Automasking"
+msgstr "自動マスク"
+
+
+msgid "Face Sets Edit"
+msgstr "面セット編集"
+
+
+msgid "Mirror"
+msgstr "ミラー"
+
+
+msgid "UV Mapping"
+msgstr "UVマッピング"
+
+
+msgid "Local View"
+msgstr "ローカルビュー"
+
+
+msgid "Viewpoint"
+msgstr "視点"
+
+
+msgid "Navigation"
+msgstr "視点の操作"
+
+
+msgid "Align View"
+msgstr "視点を揃える"
+
+
+msgid "Align View to Active"
+msgstr "アクティブに視点を揃える"
+
+
+msgid "View Regions"
+msgstr "ビュー領域設定"
+
+
+msgid "Select Similar"
+msgstr "類似選択"
+
+
+msgid "Select All by Trait"
+msgstr "特徴で全選択"
+
+
+msgid "Select Linked"
+msgstr "リンク選択"
+
+
+msgid "Select Loops"
+msgstr "ループ選択"
 
 
 msgid "Keyframe Insert Pie"
@@ -52495,6 +52503,14 @@ msgid "Execute a given closure"
 msgstr "与えられたクロージャを実行します"
 
 
+msgid "Float Curve"
+msgstr "Floatカーブ"
+
+
+msgid "Vector Curves"
+msgstr "ベクトルカーブ"
+
+
 msgid "This node defines a closure signature that should be used by other nodes"
 msgstr "このノードは他のノードに使用されるクロージャのシグネチャを定義します"
 
@@ -53133,10 +53149,6 @@ msgstr "プリンシプル BSDF ノードと似ていますが，メタリック
 
 msgid "Lambertian emission shader"
 msgstr "ランバートの放射シェーダー"
-
-
-msgid "Float Curve"
-msgstr "Floatカーブ"
 
 
 msgid "Map an input float to a curve and outputs a float value"
@@ -54679,10 +54691,6 @@ msgid "Input numerical values to other nodes in the tree"
 msgstr "ツリー内の他のノードに数値を入力します"
 
 
-msgid "Vector Curves"
-msgstr "ベクトルカーブ"
-
-
 msgid "Map input vector components with curves"
 msgstr "入力ベクトルの成分をカーブに割り当てます"
 
@@ -55903,10 +55911,6 @@ msgid "Default Input"
 msgstr "デフォルト入力"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "ソケット未接続時に使用する入力．「値を非表示」が必要."
-
-
 msgid "Default Value"
 msgstr "デフォルト値"
 
@@ -55965,6 +55969,10 @@ msgstr "コンポジティング空間の一様な画像の座標"
 
 msgid "The object that contains the geometry nodes modifier currently being executed"
 msgstr "現在実行中のジオメトリノードモディファイアーのあるオブジェクトを取得します"
+
+
+msgid "Generated"
+msgstr "生成"
 
 
 msgid "Socket description"
@@ -59792,10 +59800,6 @@ msgstr "エクストリーム"
 
 msgid "Jitter"
 msgstr "ジッター"
-
-
-msgid "Generated"
-msgstr "生成"
 
 
 msgctxt "Operator"
@@ -70025,10 +70029,6 @@ msgid "Add new layer as masking"
 msgstr "マスキング用の新規レイヤーを追加します"
 
 
-msgid "Name of the layer"
-msgstr "レイヤーの名前"
-
-
 msgctxt "Operator"
 msgid "Remove Mask Layer"
 msgstr "マスクレイヤーを削除"
@@ -70880,6 +70880,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "画像からグリースペンシルのストロークを抽出します"
 
 
+msgid "Alpha Threshold"
+msgstr "アルファのしきい値"
+
+
 msgid "Trace Frame"
 msgstr "トレース元"
 
@@ -71134,15 +71138,6 @@ msgstr "グリースペンシルストロークのウェイトペイントモー
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "レンダースロットを追加"
-
-
-msgid "Add a new render slot"
-msgstr "新しいレンダースロットを追加します"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "レンダー領域をクリア"
 
@@ -71298,10 +71293,6 @@ msgstr "サンプルサイズ"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "レンダースロットを循環"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "空でないレンダースロットを循環します"
 
 
 msgid "Cycle in Reverse"
@@ -71667,10 +71658,6 @@ msgstr "現在の画像をディスクから再読み込み"
 msgctxt "Operator"
 msgid "Remove Render Slot"
 msgstr "レンダースロットを削除"
-
-
-msgid "Remove the current render slot"
-msgstr "現在のレンダースロットを削除します"
 
 
 msgctxt "Operator"
@@ -74924,6 +74911,10 @@ msgstr "円錐メッシュを作成します"
 
 msgid "Base Fill Type"
 msgstr "根元のフィルタイプ"
+
+
+msgid "Fill Segments"
+msgstr "フィルセグメント"
 
 
 msgid "Radius 1"
@@ -84969,6 +84960,14 @@ msgid "Skip check to prevent unsaved changes from being lost"
 msgstr "未保存の変更が失われるのを回避するチェックをスキップします"
 
 
+msgid "Factory Startup"
+msgstr "初期起動ファイル"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "デフォルト（'factory startup'）blend ファイルを読み込みます．これはユーザーが保存可能な通常の起動ファイル（Startup.blend）とは独立しています"
+
+
 msgctxt "Operator"
 msgid "Save Project Config"
 msgstr "プロジェクト設定を保存"
@@ -85312,24 +85311,6 @@ msgstr "円弧"
 
 msgid "Flip X and Y resolutions"
 msgstr "X と Y の解像度を入れ替えます"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "レンダービューをキャンセル"
-
-
-msgid "Cancel showing the render view"
-msgstr "レンダービューの表示をキャンセルします"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "レンダービューを表示/隠す"
-
-
-msgid "Toggle show render view"
-msgstr "レンダービューの表示の切り替えます"
 
 
 msgid "Type of generated constraint"
@@ -88006,10 +87987,6 @@ msgstr "コネクト中のストリップに分割を伝播しません"
 
 msgid "Ignore Selection"
 msgstr "選択を無視"
-
-
-msgid "Deprecated, will be removed in 6.0. Use only_selected instead"
-msgstr "廃止予定，6.0で削除される予定です．代わりに only_selected を使用してください"
 
 
 msgid "Only split selected strips"
@@ -91005,6 +90982,10 @@ msgid "The string value to drop into the button"
 msgstr "ボタンにドロップする文字列"
 
 
+msgid "Add overrides for all elements of the array"
+msgstr "配列のすべての要素のオーバーライドを追加します"
+
+
 msgctxt "Operator"
 msgid "Edit Source"
 msgstr "ソースを編集"
@@ -91224,10 +91205,6 @@ msgstr "オーバーライドを追加"
 
 msgid "Create an override operation"
 msgstr "オーバーライド処理を作成します"
-
-
-msgid "Add overrides for all elements of the array"
-msgstr "配列のすべての要素のオーバーライドを追加します"
 
 
 msgid "Delete the selected local override and relink its usages to the linked data-block if possible, else reset it and mark it as non editable"
@@ -95397,14 +95374,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr ".blendファイルからUI設定を読み込みます"
 
 
-msgid "Factory Startup"
-msgstr "初期起動ファイル"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "デフォルト（'factory startup'）blend ファイルを読み込みます．これはユーザーが保存可能な通常の起動ファイル（Startup.blend）とは独立しています"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "プリファレンスを読み込む"
@@ -97654,6 +97623,38 @@ msgid "Panel containing UI elements"
 msgstr "UIの要素を含むパネル"
 
 
+msgid "Auto-Masking"
+msgstr "自動マスク"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "カーブスカルプトカーブ追加オプション"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "カーブスカルプトパラメーター減衰"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "カーブスケールを拡大/収縮"
+
+
+msgid "Viewport Debug"
+msgstr "ビューポートデバッグ"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "VR情報"
+
+
+msgid "glTF Variants"
+msgstr "glTFバリアント"
+
+
 msgid "glTF Material Variants"
 msgstr "glTFマテリアルバリアント"
 
@@ -97700,10 +97701,6 @@ msgstr "オーバーレイ"
 
 msgid "Guides"
 msgstr "ガイド"
-
-
-msgid "Viewer Node"
-msgstr "ビューアーノード"
 
 
 msgid "Motion Tracking"
@@ -97756,38 +97753,6 @@ msgstr "立体視"
 
 msgid "Multi Frame"
 msgstr "マルチフレーム"
-
-
-msgid "Auto-Masking"
-msgstr "自動マスク"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "カーブスカルプトカーブ追加オプション"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "カーブスカルプトパラメーター減衰"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "カーブスケールを拡大/収縮"
-
-
-msgid "Viewport Debug"
-msgstr "ビューポートデバッグ"
-
-
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "VR情報"
-
-
-msgid "glTF Variants"
-msgstr "glTFバリアント"
 
 
 msgid "Import Settings"
@@ -98006,10 +97971,6 @@ msgstr "最大バウンス数"
 
 msgid "Shutter Curve"
 msgstr "シャッターカーブ"
-
-
-msgid "Passes"
-msgstr "パス"
 
 
 msgid "Light Groups"
@@ -103387,10 +103348,6 @@ msgid "Croatian - Hrvatski"
 msgstr "クロアチア語 - Hrvatski"
 
 
-msgid "Locale code: hr. Translation progress: 2%"
-msgstr "ロケールコード：hr．翻訳の進行状況: 2％"
-
-
 msgid "Czech - Čeština"
 msgstr "チェコ語 - Čeština"
 
@@ -103529,10 +103486,6 @@ msgstr "ロケールコード：ml．翻訳の進行状況: 0％"
 
 msgid "Norwegian (Bokmål) - Norsk bokmål"
 msgstr "ノルウェー（ブークモール）語 - Norsk bokmål"
-
-
-msgid "Locale code: nb. Translation progress: 4%"
-msgstr "ロケールコード：nb．翻訳の進行状況: 4％"
 
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
@@ -104298,6 +104251,26 @@ msgid "A floating point variable"
 msgstr "単一浮動小数点数値"
 
 
+msgid "Subtype"
+msgstr "サブタイプ"
+
+
+msgid "The string variable's subtype"
+msgstr "文字列変数のサブタイプ"
+
+
+msgid "A standard string"
+msgstr "標準の文字列"
+
+
+msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
+msgstr "ファイルパスとして解釈される文字列．ファイルパスの一部に置き換えられる時はそのまま（エスケープされず）使用されます"
+
+
+msgid "The variable's string/path value"
+msgstr "変数の文字列・パス値"
+
+
 msgid "Float Project Variable"
 msgstr "Floatプロジェクト変数"
 
@@ -104328,26 +104301,6 @@ msgstr "文字列プロジェクト変数"
 
 msgid "A project variable of type string"
 msgstr "文字列タイプのプロジェクト変数"
-
-
-msgid "Subtype"
-msgstr "サブタイプ"
-
-
-msgid "The string variable's subtype"
-msgstr "文字列変数のサブタイプ"
-
-
-msgid "A standard string"
-msgstr "標準の文字列"
-
-
-msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
-msgstr "ファイルパスとして解釈される文字列．ファイルパスの一部に置き換えられる時はそのまま（エスケープされず）使用されます"
-
-
-msgid "The variable's string/path value"
-msgstr "変数の文字列・パス値"
 
 
 msgid "Collection of project variables"
@@ -109311,10 +109264,6 @@ msgid "Parameters defining the render slot"
 msgstr "レンダースロットを決めるパラメーター"
 
 
-msgid "Render slot name"
-msgstr "レンダースロット名"
-
-
 msgid "Collection of render layers"
 msgstr "レンダーレイヤーの集合"
 
@@ -110249,6 +110198,14 @@ msgstr "影の終端角度"
 
 msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "3Dビューポートレンダリング時のアンチエイリアシング方法"
+
+
+msgid "Wireframe Threshold"
+msgstr "ワイヤーのしきい値"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "表示する辺の角度のしきい値を調整します（1.0ですべて）"
 
 
 msgid "Max Size"
@@ -111196,10 +111153,6 @@ msgstr "タイムラインオーバーレイ設定"
 
 msgid "Show F-Curves"
 msgstr "Fカーブを表示"
-
-
-msgid "Display strip opacity/volume curve"
-msgstr "ストリップの不透明度・ボリュームのカーブを表示します"
 
 
 msgid "Show Grid"
@@ -117213,10 +117166,6 @@ msgid "Stencil"
 msgstr "マスク"
 
 
-msgid "Random Angle"
-msgstr "ランダム角度"
-
-
 msgid "Brush texture random angle"
 msgstr "ブラシテクスチャのランダムな角度"
 
@@ -121495,14 +121444,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "表示する辺の不透明度（1.0で完全に不透明）"
 
 
-msgid "Wireframe Threshold"
-msgstr "ワイヤーのしきい値"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "表示する辺の角度のしきい値を調整します（1.0ですべて）"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "ボーン選択に使用する不透明度"
 
@@ -122044,10 +121985,6 @@ msgstr "このビューレイヤー内の他の全マテリアルをオーバー
 
 msgid "All the objects in this layer"
 msgstr "このレイヤーの全オブジェクト"
-
-
-msgid "Alpha Threshold"
-msgstr "アルファのしきい値"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -126871,11 +126808,6 @@ msgstr "減少"
 msgctxt "WindowManager"
 msgid "Generic Gizmo"
 msgstr "汎用ギズモ"
-
-
-msgctxt "WindowManager"
-msgid "Generic Gizmo Drag"
-msgstr "汎用ギズモドラッグ"
 
 
 msgctxt "WindowManager"
@@ -134172,6 +134104,11 @@ msgstr "ボックス選択 (ピン)"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "置き換え..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "外部エディターで編集"
 
@@ -134338,16 +134275,6 @@ msgstr "前のレンダースロット"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "置き換え..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "コピーを保存..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "パック"
 
@@ -134365,6 +134292,11 @@ msgstr "Y 軸"
 msgctxt "Image"
 msgid "Mix"
 msgstr "ミックス"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "コピーを保存..."
 
 
 msgctxt "Operator"
@@ -139548,10 +139480,6 @@ msgid "Socket_3"
 msgstr "ソケット_3"
 
 
-msgid "Slot %d"
-msgstr "スロット%d"
-
-
 msgid "images"
 msgstr "画像"
 
@@ -143916,10 +143844,6 @@ msgid "Packed library data-block, click to unpack and make local"
 msgstr "パック済みライブラリデータブロック．クリックでパック解除とローカル化"
 
 
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "間接ライブラリデータブロック，ローカル化不可．[Shift]＋クリックでライブラリオーバーライド階層を作成"
-
-
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
 msgstr "直接リンクライブラリデータブロック．クリックでローカル化，[Shift]＋クリックでライブラリオーバーライドを作成"
 
@@ -145354,10 +145278,6 @@ msgid "Image objects can only be added in Object Mode"
 msgstr "画像オブジェクトはオブジェクトモード中のみ追加可能です"
 
 
-msgid "Light probe baking canceled because a volume light probe was deleted"
-msgstr "ボリュームライトプローブが削除されたため，ライトプローブのベイクはキャンセルされました"
-
-
 msgid "No editable objects to convert"
 msgstr "変換する編集可能なオブジェクトがありません"
 
@@ -146619,6 +146539,10 @@ msgstr "|%i 個のリンクされたライブラリオブジェクト"
 
 msgid "|%i multiuser armature object(s)"
 msgstr "|%i 個の共用アーマチュアオブジェクト"
+
+
+msgid "Light probe baking canceled because a volume light probe was deleted"
+msgstr "ボリュームライトプローブが削除されたため，ライトプローブのベイクはキャンセルされました"
 
 
 msgid "Lock all vertex groups of the active object"
@@ -148256,16 +148180,16 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "マスクモードではキーフレームの貼り付けはできません"
 
 
+msgid "No selected F-Curves to paste into"
+msgstr "貼り付ける F カーブが選択されていません"
+
+
 msgid "No data in the internal clipboard to paste"
 msgstr "内部クリップボード内に貼り付けるデータがありませんでした"
 
 
 msgid "Keyframe pasting is not available for Grease Pencil or mask mode"
 msgstr "グリースペンシルやマスクモードではキーフレームの貼り付けはできません"
-
-
-msgid "No selected F-Curves to paste into"
-msgstr "貼り付ける F カーブが選択されていません"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -149139,16 +149063,8 @@ msgid "There is no animation data to operate on"
 msgstr "処理するアニメーションデータがありません"
 
 
-msgid "Composite"
-msgstr "コンポジット"
-
-
 msgid "Discard"
 msgstr "破棄"
-
-
-msgid "Select Slot"
-msgstr "スロットを選択"
 
 
 msgid "Select Layer"
@@ -152822,10 +152738,6 @@ msgid "Midpoints"
 msgstr "中点"
 
 
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "スティッチは%i個未満のオブジェクトが選択中の時のみ動作します（%i個が選択中）"
-
-
 msgid "Minimize Stretch. Blend %.2f"
 msgstr "ストレッチ最小化．ブレンド %.2f"
 
@@ -153311,10 +153223,6 @@ msgid "STL Import: Cannot open file '%s'"
 msgstr "STL インポート：ファイル「%s」が開けません"
 
 
-msgid "STL Import: Failed to read file '%s'"
-msgstr "STL インポート：ファイル「%s」の読み込みに失敗しました"
-
-
 msgid "STL Import: Failed to import mesh from file '%s'"
 msgstr "STL インポート：ファイル「%s」からメッシュのインポートに失敗しました"
 
@@ -153678,10 +153586,6 @@ msgstr "OBJエクスポート：コレクション「%s」が見つかりませ�
 
 msgid "OBJ Import: Cannot open file '%s'"
 msgstr "OBJインポート：ファイル「%s」が開けません"
-
-
-msgid "OBJ Import: Cannot mmap file '%s'"
-msgstr "OBJインポート：ファイル「%s」は mmap できません"
 
 
 msgid "Packed data-blocks cannot be renamed"
@@ -160891,10 +160795,6 @@ msgstr "フィルセグメントは最低一つ必要です"
 
 msgid "Side Segments"
 msgstr "サイドセグメント"
-
-
-msgid "Fill Segments"
-msgstr "フィルセグメント"
 
 
 msgid "Radius Top"

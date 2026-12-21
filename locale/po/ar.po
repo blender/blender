@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2025-07-23 14:53+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Arabic <https://translate.blender.org/projects/blender-ui/ui/ar/>\n"
@@ -2319,6 +2319,14 @@ msgid "Outline"
 msgstr "ﺭﺎﻃﺍ"
 
 
+msgid "Random Angle"
+msgstr "ﺔﻴﺋﺍﻮﺸﻋ ﺔﻳﻭﺍﺯ"
+
+
+msgid "Rake"
+msgstr "ﻑﺮﺠﻟﺍ"
+
+
 msgid "Background Image"
 msgstr "ﺔﻴﻔﻠﺨﻟﺍ ﺓﺭﻮﺻ"
 
@@ -2425,6 +2433,10 @@ msgstr "ﺔﻴﻔﻠﺨﻠﻟ ﺔﻠﻤﻌﺘﺴﻤﻟﺍ ﺕﺎﻧﺎﻴﺒﻟ�
 
 msgid "Movie Clip"
 msgstr "ﻮﻳﺪﻴﻓ ﻂﻳﺮﺷ"
+
+
+msgid "Render Result"
+msgstr "ﺮﻴﻴﺼﺘﻟﺍ ﺔﺠﻴﺘﻧ"
 
 
 msgid "Camera Clip"
@@ -5457,6 +5469,10 @@ msgid "Distance between two bones or objects"
 msgstr "ﻦﻴﻨﺋﺎﻛ ﻭﺃ ﻦﻴﻤﻈﻋ ﻦﻴﺑ ﺔﻓﺎﺴﻤﻟﺍ"
 
 
+msgid "Muted"
+msgstr "ﺖﻣﺎﺻ"
+
+
 msgid "Brush Settings"
 msgstr "ﺓﺎﺷﺮﻔﻟﺍ ﺕﺍﺩﺍﺪﻋﺇ"
 
@@ -6343,10 +6359,6 @@ msgstr "ﺕﺍﺮﻴﻐﻣ"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "ﻲﻧﺎﻴﺒﻟﺍ ﻂﺨﻟﺍ ﻞﻜﺸﻟ ﺔﻟﺪﻌﻤﻟﺍ ﺕﺍﺮﻴﻐﻤﻟﺍ"
-
-
-msgid "Muted"
-msgstr "ﺖﻣﺎﺻ"
 
 
 msgid "Sampled Points"
@@ -8769,10 +8781,6 @@ msgid "Plane Normal"
 msgstr "ﺢﻄﺴﻟﺍ ﻢﻇﺎﻧ"
 
 
-msgid "Rake"
-msgstr "ﻑﺮﺠﻟﺍ"
-
-
 msgid "Rate"
 msgstr "ﻝﺪﻌﻣ"
 
@@ -10515,10 +10523,6 @@ msgstr "ﺔﻘﺒﻄﻟﺍ ﺩﺪﻌﺘﻣ"
 
 msgid "UV Test"
 msgstr "UV ﺺﺤﻓ"
-
-
-msgid "Render Result"
-msgstr "ﺮﻴﻴﺼﺘﻟﺍ ﺔﺠﻴﺘﻧ"
 
 
 msgid "Compositing"
@@ -14031,10 +14035,6 @@ msgid "Color Management"
 msgstr "ﻥﺍﻮﻟﻷ﻿ﺍ ﺓﺭﺍﺩﺇ"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "ﺎﻔﻟﻷ﻿ﺍ ﻭ ﻕﺭﺯﻷ﻿ﺍ ،ﺮﻀﺧﻷ﻿ﺍ ،ﺮﻤﺣﻷ﻿ﺍ ﺕﺍﻮﻨﻗ ﻆﻔﺤﻟ RGBA ﻭ،ﻕﺭﺯﻷ﻿ﺍ ﻭ ﺮﻀﺧﻷ﻿ﺍ،ﺮﻤﺣﻷ﻿ﺍ ﺕﺍﻮﻨﻗ ﻆﻔﺤﻟ RGB ،ﻱﺩﺎﻣﺮﻟﺍ ﻦﻣ ﺔﺟﺭﺪﺘﻤﻟﺍ ﺭﻮﺼﻟﺍ ﻆﻔﺤﻟ ﺩﻮﺳﻷ﻿ﺍ ﻭ ﺾﻴﺑﻷ﻿ﺍ ﻡﺪﺨﺘﺳﺇ"
-
-
 msgid "Images are saved with RGB (color) data"
 msgstr "ﻥﺍﻮﻟﻷ﻿ﺍ ﺕﺎﻧﺎﻴﺑ ﻊﻣ ﺭﻮﺼﻟﺍ ﻞﺠﺴﺗ"
 
@@ -14077,6 +14077,10 @@ msgstr "ﻲﻤﺘﻳﺭﺎﻏﻮﻟ ﻥﺍﻮﻟﺃ ءﺎﻀﻓ ﻰﻟﺇ ﻝﻮ
 
 msgid "When rendering animations, save JPG preview images in same directory"
 msgstr "ﺪﻠﺠﻤﻟﺍ ﺲﻔﻧ ﻲﻓ JPG ﺔﻨﻳﺎﻌﻣ ﺭﻮﺻ ﻞﺠﺳ ،ﺕﺎﻜﻳﺮﺤﺘﻟﺍ ﺮﻴﻴﺼﺗ ﺪﻨﻋ"
+
+
+msgid "Passes"
+msgstr "ﺕﺍﺮﻤﻣ"
 
 
 msgid "Icon Pixels"
@@ -15616,24 +15620,48 @@ msgid "Material slot name"
 msgstr "ﺔﻣﺎﺨﻟﺍ ﺔﺤﺘﻓ ﻢﺳﺇ"
 
 
+msgid "Select More/Less"
+msgstr "ﻞﻗﺍ/ﺮﺜﻛﺍ ﺭﺎﻴﺘﺧﺍ"
+
+
 msgid "Metaball"
 msgstr "ﺔﻠﻋﺎﻔﺘﻣ ﺓﺮﻛ"
 
 
-msgid "Names"
-msgstr "ءﺎﻤﺳﺃ"
+msgid "Light"
+msgstr "ءﻮﺿ"
 
 
-msgid "Bone Roll"
-msgstr "ﺔﻤﻈﻌﻟﺍ ءﺍﻮﺘﻟﺍ"
+msgid "Relations"
+msgstr "ﺕﺎﻗﻼ﻿ﻌﻟﺍ"
+
+
+msgid "Rigid Body"
+msgstr "ﻞﻋﺎﻔﺘﻣ ﻢﺴﺟ"
+
+
+msgid "Apply"
+msgstr "ﻖﺒﻃ"
+
+
+msgid "Track"
+msgstr "ﺐﻘّﻌﺗ"
 
 
 msgid "Import"
 msgstr "ﺩﺭﻮﺘﺳﺇ"
 
 
-msgid "Stroke"
-msgstr "ﺔﺒﻄﺷ"
+msgid "Quick Effects"
+msgstr "ﺔﻌﻳﺮﺳ ﺕﺍﺮﻴﺛﺄﺗ"
+
+
+msgid "Make Single User"
+msgstr "ﻡﺪﺨﺘﺴﻤﻟﺍ ﺪﻴﺣﻭ ﻪﻠﻌﺟﺍ"
+
+
+msgid "Hooks"
+msgstr "ﺕﺎﻓﺎﻄﺧ"
 
 
 msgid "Math"
@@ -15642,6 +15670,50 @@ msgstr "ﺏﺎﺴﺣ"
 
 msgid "UV"
 msgstr "ﺭﻭﺎﺤﻣ"
+
+
+msgid "In-Betweens"
+msgstr "ﻦﻴﺑ ﺎﻣ"
+
+
+msgid "Propagate"
+msgstr "ﻢﻤﻋ"
+
+
+msgid "Names"
+msgstr "ءﺎﻤﺳﺃ"
+
+
+msgid "Face Data"
+msgstr "ﻪﺟﻮﻟﺍ ﺕﺎﻧﺎﻴﺑ"
+
+
+msgid "Merge"
+msgstr "ﺞﻣﺩﺇ"
+
+
+msgid "Layout"
+msgstr "ﻖﻴﺴﻨﺗ"
+
+
+msgid "Special Characters"
+msgstr "ﺔﺻﺎﺧ ﻑﺮﺣﺃ"
+
+
+msgid "Bone Roll"
+msgstr "ﺔﻤﻈﻌﻟﺍ ءﺍﻮﺘﻟﺍ"
+
+
+msgid "Stroke"
+msgstr "ﺔﺒﻄﺷ"
+
+
+msgid "Keying"
+msgstr "ﺺﺤﻔﻟﺍ"
+
+
+msgid "Tracking"
+msgstr "ﺔﻘﺣﻼ﻿ﻤﻟﺍ"
 
 
 msgid "Snap"
@@ -15672,10 +15744,6 @@ msgid "Align View to Active"
 msgstr "ﻝﺎﻌّﻔﻠﻟ ﺮﻈﻨﻤﻟﺍ ﻱﺫﺎﺣ"
 
 
-msgid "Select More/Less"
-msgstr "ﻞﻗﺍ/ﺮﺜﻛﺍ ﺭﺎﻴﺘﺧﺍ"
-
-
 msgid "Select Similar"
 msgstr "ﻞﺛﺎﻤﻤﻟﺍ ﺮﺘﺧﺇ"
 
@@ -15686,70 +15754,6 @@ msgstr "ﺔﻤﺴﻟﺍ ﺐﺴﺣ ﻞﻛ ﺭﺎﻴﺘﺧﺍ"
 
 msgid "Select Linked"
 msgstr "ﺔﻄﺒﺗﺮﻤﻟﺍ ﺭﺎﺘﺧﺇ"
-
-
-msgid "Layout"
-msgstr "ﻖﻴﺴﻨﺗ"
-
-
-msgid "Keying"
-msgstr "ﺺﺤﻔﻟﺍ"
-
-
-msgid "Tracking"
-msgstr "ﺔﻘﺣﻼ﻿ﻤﻟﺍ"
-
-
-msgid "Light"
-msgstr "ءﻮﺿ"
-
-
-msgid "Relations"
-msgstr "ﺕﺎﻗﻼ﻿ﻌﻟﺍ"
-
-
-msgid "Rigid Body"
-msgstr "ﻞﻋﺎﻔﺘﻣ ﻢﺴﺟ"
-
-
-msgid "Apply"
-msgstr "ﻖﺒﻃ"
-
-
-msgid "Track"
-msgstr "ﺐﻘّﻌﺗ"
-
-
-msgid "Quick Effects"
-msgstr "ﺔﻌﻳﺮﺳ ﺕﺍﺮﻴﺛﺄﺗ"
-
-
-msgid "Make Single User"
-msgstr "ﻡﺪﺨﺘﺴﻤﻟﺍ ﺪﻴﺣﻭ ﻪﻠﻌﺟﺍ"
-
-
-msgid "Hooks"
-msgstr "ﺕﺎﻓﺎﻄﺧ"
-
-
-msgid "In-Betweens"
-msgstr "ﻦﻴﺑ ﺎﻣ"
-
-
-msgid "Propagate"
-msgstr "ﻢﻤﻋ"
-
-
-msgid "Face Data"
-msgstr "ﻪﺟﻮﻟﺍ ﺕﺎﻧﺎﻴﺑ"
-
-
-msgid "Merge"
-msgstr "ﺞﻣﺩﺇ"
-
-
-msgid "Special Characters"
-msgstr "ﺔﺻﺎﺧ ﻑﺮﺣﺃ"
 
 
 msgctxt "MovieClip"
@@ -18824,6 +18828,10 @@ msgid "Tangent Space"
 msgstr "ﻑﺪﻬﻟﺍ ءﺎﻀﻔﻟﺍ"
 
 
+msgid "Vector Curves"
+msgstr "ﺔﻋﺮﺴﻟﺍ ﻰﻨﺤﻨﻣ"
+
+
 msgid "Label Font Size"
 msgstr "ﻖﺼﻠﻤﻟﺍ ﻂﺧ ﻢﺠﺣ"
 
@@ -19116,10 +19124,6 @@ msgid "UV coordinates to be used for mapping"
 msgstr "ءﺎﺴﻛﻺ﻿ﻟ ﺔﻣﺪﺨﺘﺴﻤﻟﺍ UV ﺕﺎﻴﺛﺍﺪﺣﺇ"
 
 
-msgid "Vector Curves"
-msgstr "ﺔﻋﺮﺴﻟﺍ ﻰﻨﺤﻨﻣ"
-
-
 msgid "X Axis"
 msgstr "X ﺭﻮﺤﻣ"
 
@@ -19258,6 +19262,10 @@ msgstr "ﺺﻧ ﺓﺪﻘﻋ ﺔﺤﺘﻓ"
 
 msgid "Vector Node Socket"
 msgstr "ﻪﺠﺘﻣ ﺓﺪﻘﻋ ﺔﺤﺘﻓ"
+
+
+msgid "Generated"
+msgstr "ﺪﻟﻮﺘﻣ"
 
 
 msgid "Boolean Node Socket Interface"
@@ -20008,10 +20016,6 @@ msgstr "ﻲﺋﺪﺒﻣ"
 
 msgid "Extreme"
 msgstr "ﻲﺋﺎﻬﻧ"
-
-
-msgid "Generated"
-msgstr "ﺪﻟﻮﺘﻣ"
 
 
 msgctxt "Operator"
@@ -22288,6 +22292,10 @@ msgstr "ﻱﺩﻮﻣﺎﻋ ﺭﻮﺤﻣ ﺔﻳﺎﻬﻧ"
 
 msgid "Y Start"
 msgstr "ﻱﺩﻮﻣﺎﻋ ﺭﻮﺤﻣ ﺔﻳﺍﺪﺑ"
+
+
+msgid "Alpha Threshold"
+msgstr "ﺎﻔﻟﺃ ﺔﺒﺘﻋ"
 
 
 msgctxt "Operator"
@@ -25688,16 +25696,6 @@ msgid "Round"
 msgstr "ﺓﺭﻭﺪﻟﺍ"
 
 
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "ﺮﻴﻴﺼﺘﻟﺍ ﺮﻈﻨﻣ ﻲﻐﻟﺍ"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "ﺮﻴﻴﺼﺘﻟﺍ ﺮﻈﻨﻣ ﻒﺧﺇ/ﺮﻬﻇﺍ"
-
-
 msgid "Type of generated constraint"
 msgstr "ﺪﻴﻘﻟﺍ ﻉﻮﻧ"
 
@@ -27758,10 +27756,6 @@ msgstr "ءﻮﻀﻟﺍ ﺕﺍﺭﺎﺴﻣ"
 
 msgid "Max Bounces"
 msgstr "ﺕﺍﺩﺍﺪﺗﺭﺇ ﺮﺜﻛﺍ"
-
-
-msgid "Passes"
-msgstr "ﺕﺍﺮﻤﻣ"
 
 
 msgid "Performance"
@@ -30584,10 +30578,6 @@ msgid "Render Slot"
 msgstr "ﺮﻴﻴﺼﺗ ﺬﻔﻨﻣ"
 
 
-msgid "Render slot name"
-msgstr "ﺮﻴﻴﺼﺘﻟﺍ ﺔﺤﺘﻓ ﻢﺳﺇ"
-
-
 msgid "Render View"
 msgstr "ﺮﻴﻴﺼﺘﻟﺍ ﺮﻈﻨﻣ"
 
@@ -31767,10 +31757,6 @@ msgid "Has Texture Angle Source"
 msgstr "ﺞﻴﺴﻨﻟﺍ ﺔﻳﻭﺍﺯ ﺭﺪﺼﻣ ﻪﻳﺪﻟ"
 
 
-msgid "Random Angle"
-msgstr "ﺔﻴﺋﺍﻮﺸﻋ ﺔﻳﻭﺍﺯ"
-
-
 msgid "Brush texture random angle"
 msgstr "ﺔﻴﺋﺍﻮﺸﻌﻟﺍ ﺓﺎﺷﺮﻔﻟﺍ ﺞﻴﺴﻧ ﺔﻳﻭﺍﺯ"
 
@@ -32845,10 +32831,6 @@ msgstr "ﻥﺍﺯﻭﻷ﻿ﺍ ﺮﻬﻇﺃ"
 
 msgid "Background Color"
 msgstr "ﺔﻴﻔﻠﺨﻟﺍ ﻥﻮﻟ"
-
-
-msgid "Alpha Threshold"
-msgstr "ﺎﻔﻟﺃ ﺔﺒﺘﻋ"
 
 
 msgid "Render stylized strokes in this Layer"
@@ -34861,10 +34843,6 @@ msgid "True Normal"
 msgstr "ﻲﻘﻴﻘﺣ ﻢﻇﺎﻧ"
 
 
-msgid "Slot %d"
-msgstr "‬%d‪ ﺔﺤﺘﻓ"
-
-
 msgid "Did not write, no Multilayer Image"
 msgstr "ﺕﺎﻘﺒﻄﻟﺍ ﺓﺩﺪﻌﺘﻤﻟﺍ ﺓﺭﻮﺼﻟﺍ ﻲﻓ ﺔﻘﺒﻄﻟﺍ"
 
@@ -35985,14 +35963,6 @@ msgstr "ﻑﺪﻬﻟﺍ ﻞﻜﻴﻬﻟﺍ ﻦﻣ ﺕﺎﺤﻴﺤﺼﺘﻟﺍ �
 
 msgid "No F-Modifiers to paste"
 msgstr "ﺮﻴﻐﻤﻟﺍ ﺔﻟﺎﺣ"
-
-
-msgid "Composite"
-msgstr "ﺐﻴﻛﺮﺗ"
-
-
-msgid "Select Slot"
-msgstr "ﺓﺭﺄﻔﻟﺍ ﺮﺘﺧﺍ"
 
 
 msgid "Select Layer"

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-11-02 21:33+0000\n"
 "Last-Translator: Dominic Iastrebschi <domjotebit@gmail.com>\n"
 "Language-Team: Romanian <https://translate.blender.org/projects/blender-ui/ui/ro/>\n"
@@ -2211,18 +2211,6 @@ msgid "Sampling"
 msgstr "Eșantionare"
 
 
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Layout"
-msgstr "Aspect"
-
-
-msgid "Tracking"
-msgstr "Urmărire"
-
-
 msgid "Light"
 msgstr "Lumină"
 
@@ -2237,6 +2225,18 @@ msgstr "Aplicare"
 
 msgid "Convert"
 msgstr "Convertire"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Layout"
+msgstr "Aspect"
+
+
+msgid "Tracking"
+msgstr "Urmărire"
 
 
 msgid "Marker"
@@ -3653,14 +3653,6 @@ msgstr "Format audio neacceptat"
 
 msgid "No F-Modifiers to paste"
 msgstr "Niciun F-Modificator de lipit"
-
-
-msgid "Composite"
-msgstr "Compozit"
-
-
-msgid "Select Slot"
-msgstr "Selectare Slot"
 
 
 msgid "Select Layer"

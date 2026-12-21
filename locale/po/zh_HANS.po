@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
-"PO-Revision-Date: 2026-12-06 12:09+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
+"PO-Revision-Date: 2026-12-21 10:30+0000\n"
 "Last-Translator: Ye Gui <ziweidao@foxmail.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.blender.org/projects/blender-ui/ui/zh_Hans/>\n"
 "Language: zh_HANS\n"
@@ -4258,7 +4258,7 @@ msgstr "该项表示一个 ID，也用作库重写的依赖项 (直接作为库�
 
 
 msgid "That item represents an ID only used as liboverride dependency (either directly or indirectly, see `LIBOVERRIDE_DEPENDENCY` for precisions). It should not be considered during the 'make local' (append) process, and remain purely linked data. Mutually exclusive with `LIBOVERRIDE_DEPENDENCY`"
-msgstr "该项表示一个 ID，也用作库重写的依赖项（直接或间接，查看 `LIBOVERRIDE_DEPENDENCY` 更详细），在 “本地化”（追加）过程中不应考虑它，它仍然是纯链接数据，与 `LIBOVERRIDE_DEPENDENCY` 互斥"
+msgstr "该项表示一个 ID，也用作库重写的依赖项（直接或间接，查看 `LIBOVERRIDE_DEPENDENCY` 更详细），在 “转为本地项”（追加）过程中不应考虑它，它仍然是纯链接数据，与 `LIBOVERRIDE_DEPENDENCY` 互斥"
 
 
 msgid "Library Overridden ID"
@@ -5444,7 +5444,7 @@ msgstr "编号"
 
 
 msgid "Index of this bone collection in the armature.collections_all array. Note that finding this index requires a scan of all the bone collections, so do access this with care."
-msgstr "该骨骼集合在 armature.collections_all 阵列中的编号。需注意，搜寻此编号需要扫描所有骨骼集合，因此访问时应慎重。"
+msgstr "该骨骼集合在 armature.collections_all 数组中的编号。需注意，搜寻此编号需要扫描所有骨骼集合，因此访问时应慎重。"
 
 
 msgid "This collection is owned by a local Armature, or was added via a library override in the current blend file"
@@ -6712,6 +6712,14 @@ msgid "Painting affects both strokes and fills"
 msgstr "绘制同时影响描边笔画与填充"
 
 
+msgid "Random Angle"
+msgstr "随机角"
+
+
+msgid "Rake"
+msgstr "梳理"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "字节颜色属性值"
 
@@ -6936,6 +6944,14 @@ msgid "Movie Clip"
 msgstr "影片剪辑"
 
 
+msgid "Render Result"
+msgstr "渲染结果"
+
+
+msgid "Viewer Node"
+msgstr "预览器节点"
+
+
 msgid "Camera Clip"
 msgstr "摄像机剪辑"
 
@@ -7137,7 +7153,7 @@ msgstr "子粒子"
 
 
 msgid "Child particle interpolated from simulated or edited particles"
-msgstr "子粒子从编辑的粒子中插值"
+msgstr "由模拟或编辑过的粒子插值得到的子粒子"
 
 
 msgid "Cloth Collision Settings"
@@ -8927,7 +8943,7 @@ msgstr "支持仿真"
 
 
 msgid "The display and view transform supports automatic emulation for another display device, using the display color spaces mechanism in OpenColorIO v2 configurations"
-msgstr "该显示与视图变换支持使用 OpenColorIO v2 配置中的“显示器颜色空间”机制，自动仿真另一台显示设备"
+msgstr "该显示与视图变换支持使用 OpenColorIO v2 配置中的“显示器色彩空间”机制，自动仿真另一台显示设备"
 
 
 msgid "Use Curves"
@@ -10022,7 +10038,7 @@ msgstr "目标物体 (仅曲线)"
 
 
 msgid "Treat curve as cyclic curve (no clamping to curve bounding box)"
-msgstr "将曲线视作闭环曲线 (不钳制在曲线的边界盒)"
+msgstr "将曲线视作闭合曲线 (不钳制在曲线的边界盒)"
 
 
 msgid "Copy Location Constraint"
@@ -12294,7 +12310,7 @@ msgstr "依赖关系图物体实例"
 
 
 msgid "Extended information about dependency graph object iterator (Warning: All data here is 'evaluated' one, not original .blend IDs)"
-msgstr "关于依赖关系图物体迭代器的扩展信息 (警告: 这里的所有数据都是 '计算过的', 而不是原始的.blend ID)"
+msgstr "关于依赖关系图物体迭代器的扩展信息 (警告: 这里的所有数据都是 '已计算的', 而不是原始的.blend ID)"
 
 
 msgid "Instance Object"
@@ -12789,6 +12805,14 @@ msgid "Invert filter search"
 msgstr "反向过滤查找"
 
 
+msgid "Minimal Grouping"
+msgstr "最简分组"
+
+
+msgid "Don't show channel groups with a single child"
+msgstr "不显示只有一个子项的通道组"
+
+
 msgid "Multi-Word Fuzzy Filter"
 msgstr "多词模糊过滤"
 
@@ -13039,6 +13063,14 @@ msgstr "两个骨骼或物体的间距"
 
 msgid "Use the value from some RNA property within the current evaluation context"
 msgstr "在当前评估上下文中使用某些 RNA 属性的值"
+
+
+msgid "Muted"
+msgstr "屏蔽"
+
+
+msgid "RNA Path"
+msgstr "RNA 路径"
 
 
 msgid "Brush Settings"
@@ -14075,6 +14107,10 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "如果曲线由于缺少关键帧或有用的修改器而没有动画，则为真，否则会被删除"
 
 
+msgid "Deprecated, always true (resolve the data path to check if it is valid)"
+msgstr "已弃用，始终为真（解算数据路径以检查其是否有效）"
+
+
 msgid "Keyframes"
 msgstr "关键帧"
 
@@ -14095,10 +14131,6 @@ msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "影响函数曲线形状的修改器"
 
 
-msgid "Muted"
-msgstr "屏蔽"
-
-
 msgid "Disable F-Curve evaluation"
 msgstr "禁用函数曲线解算"
 
@@ -14113,6 +14145,14 @@ msgstr "采样的动画数据"
 
 msgid "F-Curve is selected for editing"
 msgstr "选择可编辑的函数曲线"
+
+
+msgid "Use Modifiers"
+msgstr "使用修改器"
+
+
+msgid "Enable F-Curve modifier evaluation for the whole F-Curve"
+msgstr "为整条函数曲线启用修改器解算"
 
 
 msgid "Keyframe Points"
@@ -20677,12 +20717,28 @@ msgid "Mask Texture Overlay Alpha"
 msgstr "遮罩纹理图的叠加 Alpha"
 
 
+msgid "Pressure Area Radius Mapping"
+msgstr "压力区域半径映射"
+
+
+msgid "Curve used to map pressure to area radius"
+msgstr "用于将压力映射到区域半径的曲线"
+
+
 msgid "Pressure Auto-Smooth Mapping"
 msgstr "压力自动平滑映射"
 
 
 msgid "Curve used to map pressure to brush auto-smooth"
 msgstr "用于将压力映射到笔刷自动平滑的曲线"
+
+
+msgid "Pressure Density Mapping"
+msgstr "压力密度映射"
+
+
+msgid "Curve used to map pressure to brush density"
+msgstr "用于将压力映射到笔刷密度的曲线"
 
 
 msgid "Falloff Curve"
@@ -20748,6 +20804,14 @@ msgid "Constant"
 msgstr "常值"
 
 
+msgid "Pressure Flow Mapping"
+msgstr "压力流量映射"
+
+
+msgid "Curve used to map pressure to brush flow"
+msgstr "用于将压力映射到笔刷流量的曲线"
+
+
 msgid "Pressure Hardness Mapping"
 msgstr "压力硬度映射"
 
@@ -20762,6 +20826,14 @@ msgstr "压力抖动映射"
 
 msgid "Curve used to map pressure to brush jitter"
 msgstr "用于将压力映射到笔刷抖动的曲线"
+
+
+msgid "Pressure Plane Offset Mapping"
+msgstr "压力平面偏移映射"
+
+
+msgid "Curve used to map pressure to plane offset"
+msgstr "用于将压力映射到平面偏移的曲线"
 
 
 msgid "Pressure Size Mapping"
@@ -20786,6 +20858,22 @@ msgstr "压力强度映射"
 
 msgid "Curve used to map pressure to brush strength"
 msgstr "用于将压力映射到笔刷强度的曲线"
+
+
+msgid "Pressure Wet Mix Mapping"
+msgstr "压力湿润混合映射"
+
+
+msgid "Curve used to map pressure to wet mix"
+msgstr "用于将压力映射到湿润混合的曲线"
+
+
+msgid "Pressure Wet Persistence Mapping"
+msgstr "压力湿润持久映射"
+
+
+msgid "Curve used to map pressure to wet persistence"
+msgstr "用于将压力映射到湿润持久的曲线"
 
 
 msgctxt "Curves"
@@ -21517,10 +21605,6 @@ msgstr "平面法线"
 
 msgid "Project the vertices along the plane normal."
 msgstr "沿平面法向投影顶点。"
-
-
-msgid "Rake"
-msgstr "梳理"
 
 
 msgid "How much grab will follow cursor rotation"
@@ -23732,7 +23816,7 @@ msgstr "物体字体"
 
 
 msgid "Use objects as font characters (give font objects a common name followed by the character they represent, eg. 'family-a', 'family-b', etc, set this setting to 'family-', and turn on Vertex Instancing)"
-msgstr "将 Blender 物体用作字符 (为文字物体赋予通用名称, 其后包含它们所代表的字符, 如 family-a, family-b 等, 将其归类至 'family-', 并启用顶点实例)"
+msgstr "将 Blender 物体用作字符 (为文字物体赋予通用名称, 其后包含它们所代表的字符, 如 'family-a', 'family-b' 等, 将其归类至 'family-', 并启用顶点实例)"
 
 
 msgid "Text on Curve"
@@ -25088,10 +25172,6 @@ msgid "UV Test"
 msgstr "UV 测试栅格"
 
 
-msgid "Render Result"
-msgstr "渲染结果"
-
-
 msgid "Compositing"
 msgstr "合成处理"
 
@@ -26031,7 +26111,7 @@ msgstr "混合模式"
 
 
 msgid "Blend Mode for Transparent Faces (Deprecated: use 'surface_render_method')"
-msgstr "透明面的混合模式（不推荐：请改用 “surface_render_method 表面渲染方式”）"
+msgstr "透明面的混合模式（已弃用：请改用 'surface_render_method' 表面渲染方式）"
 
 
 msgctxt "Material"
@@ -26279,7 +26359,7 @@ msgstr "显示背面"
 
 
 msgid "Render multiple transparent layers (may introduce transparency sorting problems) (Deprecated: use 'use_tranparency_overlap')"
-msgstr "渲染多个透明图层（可能会引入透明度排序问题）（已弃用：请改用 “use_tranparency_overlap 使用透明重叠”）"
+msgstr "渲染多个透明图层（可能会引入透明度排序问题）（已弃用：请改用 'use_tranparency_overlap' 使用透明重叠）"
 
 
 msgid "Specular Color"
@@ -26699,7 +26779,7 @@ msgstr "保留属性"
 
 
 msgid "Transfer all attributes to the new mesh"
-msgstr "将所有属性传输到新网格"
+msgstr "将所有属性传递到新网格"
 
 
 msgid "Projects the mesh to preserve the volume and details of the original mesh"
@@ -27043,7 +27123,7 @@ msgstr "预览器区域"
 
 
 msgid "Unused but kept for compatibility reasons. Use boundaries for viewer nodes and composite backdrop"
-msgstr "未使用但保留来兼容旧版。为预览器节点和合成背景图使用边界"
+msgstr "未使用但保留来兼容旧版。为预览器节点与合成背景图使用边界"
 
 
 msgid "Geometry Node Tree"
@@ -27207,7 +27287,7 @@ msgstr "添加静置位置"
 
 
 msgid "Add a \"rest_position\" attribute that is a copy of the position attribute before shape keys and modifiers are evaluated"
-msgstr "添加一个 \"rest_position\" 属性，该属性是位置属性的副本，并计算形态键和修改器"
+msgstr "添加一个 \"rest_position\" 属性，该属性是形态键和修改器被计算之前位置属性的副本"
 
 
 msgid "Bounding Box"
@@ -27651,7 +27731,7 @@ msgstr "矩阵世界"
 
 
 msgid "Worldspace transformation matrix"
-msgstr "世界坐标系的变换矩阵"
+msgstr "世界空间变换矩阵"
 
 
 msgid "Object interaction mode"
@@ -31905,10 +31985,6 @@ msgid "List of overriding operations for a property"
 msgstr "属性的重载操作符的列表"
 
 
-msgid "RNA Path"
-msgstr "RNA 路径"
-
-
 msgid "RNA path leading to that property, from owning ID"
 msgstr "从所属 ID 出发、指向该属性的 RNA 路径"
 
@@ -32289,16 +32365,8 @@ msgid "Follow Scene"
 msgstr "跟随场景"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "使用黑白色来保存灰度图像, RGB 保存红, 绿和蓝色通道, RGBA 保存红, 绿, 蓝色和透明通道"
-
-
 msgid "BW"
 msgstr "BW"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "图像以 8 位灰度格式保存 (仅支持PNG, JPEG, TGA, TIF)"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -32527,6 +32595,14 @@ msgstr "多视图"
 
 msgid "Single file with all the views"
 msgstr "包含所有视图的单个文件"
+
+
+msgid "Name of the layer"
+msgstr "层的名称"
+
+
+msgid "Passes"
+msgstr "通道"
 
 
 msgid "Tile Number"
@@ -34439,7 +34515,7 @@ msgstr "回弹"
 
 
 msgid "Amount of overshoot for 'back' easing"
-msgstr "“后” 缓动的过冲稳定数量"
+msgstr "“回弹” 缓动的过冲稳定数量"
 
 
 msgid "Coordinates of the control point. Note: Changing this value also updates the handles similar to using the graph editor transform operator"
@@ -34982,11 +35058,11 @@ msgstr "为插帧集插入关键帧的ID块的目标添加位置 (仅用于绝�
 
 
 msgid "Entire Array"
-msgstr "全部阵列"
+msgstr "整个数组"
 
 
 msgid "When an 'array/vector' type is chosen (Location, Rotation, Color, etc.), entire array is to be used"
-msgstr "当选择了一个 '阵列/矢量' 类型 (位置、旋转、颜色等) 时, 将使用整个阵列"
+msgstr "当选择了一个 '数组/矢量' 类型 (位置、旋转、颜色等) 时, 将使用整个数组"
 
 
 msgid "Keying set paths"
@@ -35150,7 +35226,7 @@ msgstr "ID 名称"
 
 
 msgid "Full ID name in the library .blend file (including the two leading 'id type' chars)"
-msgstr "库.blend 文件中的完整 ID 名称 (包括两个打头的 'ID类型' 字符)"
+msgstr "库.blend 文件中的完整 ID 名称 (包括开头两个 'ID 类型' 字符)"
 
 
 msgid "Light Group"
@@ -36729,180 +36805,32 @@ msgid "Editor menu containing buttons"
 msgstr "包含按钮的编辑器菜单"
 
 
-msgid "Gizmo"
-msgstr "操控器"
-
-
-msgid "Metaball"
-msgstr "融球"
-
-
-msgid "Instances"
-msgstr "实例"
-
-
-msgid "Show/Hide"
-msgstr "显示 / 隐藏"
-
-
-msgid "Read"
-msgstr "读取"
-
-
-msgid "Sample"
-msgstr "采样"
-
-
-msgid "Names"
-msgstr "名称"
-
-
-msgid "Write"
-msgstr "写入"
-
-
-msgid "Bone Roll"
-msgstr "骨骼扭转"
-
-
-msgid "Primitives"
-msgstr "基本体"
-
-
-msgid "Import"
-msgstr "导入"
-
-
-msgid "Clean Up"
-msgstr "清理"
-
-
-msgid "Stroke"
-msgstr "笔画"
-
-
-msgid "Utilities"
-msgstr "实用工具"
-
-
-msgid "Deprecated"
-msgstr "已弃用"
-
-
-msgid "Math"
-msgstr "运算"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Pivot Point"
-msgstr "轴心点"
-
-
-msgid "Snap"
-msgstr "吸附"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "衰减编辑的衰减方式"
-
-
-msgid "Mask Edit"
-msgstr "遮罩编辑"
-
-
-msgid "Render Preview"
-msgstr "渲染预览"
-
-
-msgid "Automasking"
-msgstr "自动遮罩"
-
-
-msgid "Face Sets Edit"
-msgstr "面组编辑"
-
-
-msgid "Vertex Group Locks"
-msgstr "顶点组锁"
-
-
-msgid "Mirror"
-msgstr "镜像"
-
-
-msgid "UV Mapping"
-msgstr "UV 映射"
-
-
-msgid "Local View"
-msgstr "局部视图"
-
-
-msgid "Viewpoint"
-msgstr "视图"
-
-
-msgid "Navigation"
-msgstr "视图导航"
-
-
-msgid "Align View"
-msgstr "对齐视图"
-
-
-msgid "Align View to Active"
-msgstr "视图对齐活动项"
-
-
-msgid "View Regions"
-msgstr "视图区域"
+msgid "Assign Material"
+msgstr "指定材质"
 
 
 msgid "Select More/Less"
 msgstr "扩展/缩减选择"
 
 
-msgid "Select Similar"
-msgstr "选择相似"
+msgid "Read"
+msgstr "读取"
 
 
-msgid "Select All by Trait"
-msgstr "按特征全选"
+msgid "Metaball"
+msgstr "融球"
 
 
-msgid "Select Linked"
-msgstr "选择相连元素"
+msgid "Sample"
+msgstr "采样"
 
 
-msgid "Select Loops"
-msgstr "选择循环"
+msgid "Write"
+msgstr "写入"
 
 
-msgid "Linked"
-msgstr "关联"
-
-
-msgid "Layout"
-msgstr "布局"
-
-
-msgid "Assign Material"
-msgstr "指定材质"
-
-
-msgid "Adjust"
-msgstr "校正"
-
-
-msgid "Keying"
-msgstr "抠像"
-
-
-msgid "Tracking"
-msgstr "追踪"
+msgid "Primitives"
+msgstr "基本体"
 
 
 msgid "Light"
@@ -36911,10 +36839,6 @@ msgstr "灯光"
 
 msgid "Light Probe"
 msgstr "光照探头"
-
-
-msgid "Creative"
-msgstr "创意"
 
 
 msgid "Add Image"
@@ -36929,6 +36853,14 @@ msgid "Rigid Body"
 msgstr "刚体"
 
 
+msgid "Gizmo"
+msgstr "操控器"
+
+
+msgid "Instances"
+msgstr "实例"
+
+
 msgid "Apply"
 msgstr "应用"
 
@@ -36937,8 +36869,20 @@ msgid "Track"
 msgstr "追踪"
 
 
+msgid "Import"
+msgstr "导入"
+
+
 msgid "Quick Effects"
 msgstr "快速效果"
+
+
+msgid "Show/Hide"
+msgstr "显示 / 隐藏"
+
+
+msgid "Clean Up"
+msgstr "清理"
 
 
 msgid "Asset"
@@ -36957,12 +36901,32 @@ msgid "Link/Transfer Data"
 msgstr "关联/传递数据"
 
 
+msgid "Utilities"
+msgstr "实用工具"
+
+
 msgid "Hooks"
 msgstr "钩挂"
 
 
+msgid "Deprecated"
+msgstr "已弃用"
+
+
+msgid "Vertex Group Locks"
+msgstr "顶点组锁"
+
+
+msgid "Math"
+msgstr "运算"
+
+
 msgid "Trim/Add"
 msgstr "修剪 / 添加"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Sculpt Set Pivot"
@@ -36975,6 +36939,10 @@ msgstr "面组初始化"
 
 msgid "Random Mask"
 msgstr "随机遮罩"
+
+
+msgid "Render Preview"
+msgstr "渲染预览"
 
 
 msgid "Clear Transform"
@@ -36991,6 +36959,10 @@ msgstr "传导"
 
 msgid "Bone Collections"
 msgstr "骨骼集合"
+
+
+msgid "Names"
+msgstr "名称"
 
 
 msgid "Toggle Bone Options"
@@ -37025,12 +36997,116 @@ msgid "Merge"
 msgstr "合并"
 
 
+msgid "Linked"
+msgstr "关联"
+
+
+msgid "Layout"
+msgstr "布局"
+
+
 msgid "Special Characters"
 msgstr "特殊字符"
 
 
 msgid "Kerning"
 msgstr "字距"
+
+
+msgid "Bone Roll"
+msgstr "骨骼扭转"
+
+
+msgid "Adjust"
+msgstr "校正"
+
+
+msgid "Stroke"
+msgstr "笔画"
+
+
+msgid "Keying"
+msgstr "抠像"
+
+
+msgid "Tracking"
+msgstr "追踪"
+
+
+msgid "Pivot Point"
+msgstr "轴心点"
+
+
+msgid "Snap"
+msgstr "吸附"
+
+
+msgid "Creative"
+msgstr "创意"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "衰减编辑的衰减方式"
+
+
+msgid "Mask Edit"
+msgstr "遮罩编辑"
+
+
+msgid "Automasking"
+msgstr "自动遮罩"
+
+
+msgid "Face Sets Edit"
+msgstr "面组编辑"
+
+
+msgid "Mirror"
+msgstr "镜像"
+
+
+msgid "UV Mapping"
+msgstr "UV 映射"
+
+
+msgid "Local View"
+msgstr "局部视图"
+
+
+msgid "Viewpoint"
+msgstr "视图"
+
+
+msgid "Navigation"
+msgstr "视图导航"
+
+
+msgid "Align View"
+msgstr "对齐视图"
+
+
+msgid "Align View to Active"
+msgstr "视图对齐活动项"
+
+
+msgid "View Regions"
+msgstr "视图区域"
+
+
+msgid "Select Similar"
+msgstr "选择相似"
+
+
+msgid "Select All by Trait"
+msgstr "按特征全选"
+
+
+msgid "Select Linked"
+msgstr "选择相连元素"
+
+
+msgid "Select Loops"
+msgstr "选择循环"
 
 
 msgid "Keyframe Insert Pie"
@@ -37804,7 +37880,7 @@ msgstr "锐边"
 
 
 msgid "Sharp edge for shading"
-msgstr "锐化阴影的边缘"
+msgstr "用于着色的锐边"
 
 
 msgid "Seam"
@@ -38985,7 +39061,7 @@ msgstr "恒定偏移置换"
 
 
 msgid "Value for the distance between arrayed items"
-msgstr "阵列项目的间距值"
+msgstr "阵列项的间距值"
 
 
 msgid "Number of duplicates to make"
@@ -39057,7 +39133,7 @@ msgstr "U向偏移"
 
 
 msgid "Amount to offset array UVs on the U axis"
-msgstr "在 U 轴上偏移排列 UV 的量"
+msgstr "在 U 轴上偏移阵列 UV 的量"
 
 
 msgid "V Offset"
@@ -39065,7 +39141,7 @@ msgstr "V向偏移"
 
 
 msgid "Amount to offset array UVs on the V axis"
-msgstr "在 V 轴上偏移排列 UV 的量"
+msgstr "在 V 轴上偏移阵列 UV 的量"
 
 
 msgid "Relative Offset Displacement"
@@ -39817,7 +39893,7 @@ msgstr "传递自定义法向"
 
 
 msgid "Transfer color attributes"
-msgstr "传输颜色属性"
+msgstr "传递颜色属性"
 
 
 msgid "UVs"
@@ -39833,7 +39909,7 @@ msgstr "多边形数据类型"
 
 
 msgid "Which face data layers to transfer"
-msgstr "要传输的面数据层"
+msgstr "要传递的面数据层"
 
 
 msgid "Transfer flat/smooth mark"
@@ -40361,7 +40437,7 @@ msgstr "使用纹理强度值进行 Z 向的置换"
 
 
 msgid "Use the texture's intensity value to displace along the vertex normal"
-msgstr "在顶点法向方向上使用纹理强度值进行置换"
+msgstr "在顶点法线方向上使用纹理强度值进行置换"
 
 
 msgid "Custom Normal"
@@ -40815,7 +40891,7 @@ msgstr "添加"
 
 
 msgid "Builds only new strokes (assuming 'additive' drawing)"
-msgstr "仅构建新笔画 (假设为\"累加\" 绘图)"
+msgstr "仅构建新笔画 (假设为 \"添加\" 绘图)"
 
 
 msgid "Object used as build starting position"
@@ -41358,7 +41434,7 @@ msgstr "阴影摄像机尺寸"
 
 
 msgid "Represents the \"Orthographic Scale\" of an orthographic camera. If the camera is positioned at the light's location with this scale, it will represent the coverage of the shadow \"camera\"."
-msgstr "此值表示正交摄像机的 “正交缩放”。如果将此缩放值的摄像机放在灯光位置，它将表示阴影 “摄像机” 的覆盖范围。"
+msgstr "此值表示正交摄像机的 “正交比例”。如果将此缩放值的摄像机放在灯光位置，它将表示阴影 “摄像机” 的覆盖范围。"
 
 
 msgctxt "GPencil"
@@ -42177,7 +42253,7 @@ msgstr "应用的平滑量"
 
 
 msgid "Number of times to apply smooth (high numbers can reduce fps)"
-msgstr "应用平滑的次数 (数字越大帧数越低)"
+msgstr "应用平滑的次数 (数字越大帧率越低)"
 
 
 msgid "The modifier affects the position of the point"
@@ -44596,7 +44672,7 @@ msgstr "规格化权重"
 
 
 msgid "Normalize the resulting weights (otherwise they are only clamped within 0.0 to 1.0 range)"
-msgstr "规格化生成的权重 (即将其钳制在 0.0 到 1.0 范围内)"
+msgstr "规格化生成的权重 (否则它们只会被钳制在 0.0 到 1.0 范围内)"
 
 
 msgid "Remove Threshold"
@@ -45785,7 +45861,7 @@ msgstr "拐角"
 
 
 msgid "Array of coordinates which represents UI rectangle corners in frame normalized coordinates"
-msgstr "代表UI矩形角的坐标数组, 以框架标准化坐标表示UI矩形角的坐标数组"
+msgstr "表示 UI 矩形各角点的坐标数组，单位为帧规格化坐标"
 
 
 msgid "Movie Tracking Plane Markers"
@@ -47688,7 +47764,7 @@ msgstr "消除镜头失真，使用运动追踪相机镜头设置"
 
 
 msgid "Input normalized normal values to other nodes in the tree"
-msgstr "将规格化常规数值输入到节点树中的其他节点"
+msgstr "将规格化的法向值输入到节点树中的其他节点"
 
 
 msgid "Map values to 0 to 1 range, based on the minimum and maximum pixel values"
@@ -49751,6 +49827,14 @@ msgid "Retrieves attribute names as a list of strings"
 msgstr "以字符串列表的形式检索属性名称"
 
 
+msgid "Get Bone Names"
+msgstr "获取骨骼名称"
+
+
+msgid "Retrieves armature bone names as a list of strings"
+msgstr "以字符串列表的形式检索骨架骨骼名称"
+
+
 msgid "Get Geometry Bundle"
 msgstr "获取几何体捆包"
 
@@ -51393,7 +51477,7 @@ msgstr "设置着色平滑"
 
 
 msgid "Control the smoothness of mesh normals around each face by changing the \"shade smooth\" attribute"
-msgstr "通过更改 “着色平滑” 属性来控制每个面周围网格法线的平滑度"
+msgstr "通过更改 \"shade smooth\" 属性来控制每个面周围网格法线的平滑度"
 
 
 msgid "Set Spline Cyclic"
@@ -51401,7 +51485,7 @@ msgstr "设置样条线闭合"
 
 
 msgid "Control whether each spline loops back on itself by changing the \"cyclic\" attribute"
-msgstr "通过更改 “闭合” 属性来控制每个样条是否循环回到自身"
+msgstr "通过更改 \"cyclic\" 属性来控制每个样条是否循环回到自身"
 
 
 msgid "Set Spline Resolution"
@@ -51900,6 +51984,14 @@ msgid "Execute a given closure"
 msgstr "执行指定的闭包"
 
 
+msgid "Float Curve"
+msgstr "浮点曲线"
+
+
+msgid "Vector Curves"
+msgstr "矢量曲线"
+
+
 msgid "This node defines a closure signature that should be used by other nodes"
 msgstr "此节点限定了一个闭包签名，由其他节点引用"
 
@@ -52041,7 +52133,7 @@ msgid ""
 "Compute how much the hemisphere above the shading point is occluded, for example to add weathering effects to corners.\n"
 "Note: For Cycles, this may slow down renders significantly"
 msgstr ""
-"计算阴影点上方的半球的受遮挡程度，例如，为角落添加风化效果。\n"
+"计算着色点上方的半球的受遮挡程度，例如，为角落添加风化效果。\n"
 "注意：对于 Cycles，这可能会显著减慢渲染速度"
 
 
@@ -52523,10 +52615,6 @@ msgstr "与原理化BSDF节点类似，但使用高光反射工作流而不是�
 
 msgid "Lambertian emission shader"
 msgstr "Lambertian自发光着色器"
-
-
-msgid "Float Curve"
-msgstr "浮点曲线"
 
 
 msgid "Map an input float to a curve and outputs a float value"
@@ -54042,10 +54130,6 @@ msgid "Input numerical values to other nodes in the tree"
 msgstr "将数值输入到节点树中的其他节点"
 
 
-msgid "Vector Curves"
-msgstr "矢量曲线"
-
-
 msgid "Map input vector components with curves"
 msgstr "使用曲线映射输入矢量分量"
 
@@ -55269,10 +55353,6 @@ msgid "Default Input"
 msgstr "默认输入"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "接口未连接时使用的输入接口，需要 “隐藏值”。"
-
-
 msgid "Default Value"
 msgstr "默认值"
 
@@ -55331,6 +55411,10 @@ msgstr "合成空间的统一图像坐标"
 
 msgid "The object that contains the geometry nodes modifier currently being executed"
 msgstr "包含当前正在执行的几何节点修改器的物体"
+
+
+msgid "Generated"
+msgstr "生成"
 
 
 msgid "Socket description"
@@ -58457,7 +58541,7 @@ msgstr "设置一个上下文数组值 (适用于活动网格的编辑模式的�
 
 msgctxt "Operator"
 msgid "Context Array Cycle"
-msgstr "上下文阵列循环"
+msgstr "上下文数组循环"
 
 
 msgid "Toggle a context value"
@@ -59126,10 +59210,6 @@ msgstr "极端"
 
 msgid "Jitter"
 msgstr "抖动"
-
-
-msgid "Generated"
-msgstr "生成"
 
 
 msgctxt "Operator"
@@ -59963,7 +60043,7 @@ msgstr "为高亮按钮所表示的关联属性移除驱动器"
 
 
 msgid "Delete drivers for all elements of the array"
-msgstr "删除所有阵列元素的驱动器"
+msgstr "删除所有数组元素的驱动器"
 
 
 msgctxt "Operator"
@@ -59985,7 +60065,7 @@ msgstr "清空当前活动属性中的所有关键帧"
 
 
 msgid "Clear keyframes from all elements of the array"
-msgstr "清除阵列所有元素中的关键帧"
+msgstr "清除数组所有元素中的关键帧"
 
 
 msgctxt "Operator"
@@ -60024,7 +60104,7 @@ msgstr "删除当前激活 UI 属性的关键帧"
 
 
 msgid "Delete keyframes from all elements of the array"
-msgstr "从阵列的所有元素中删除关键帧"
+msgstr "从数组的所有元素中删除关键帧"
 
 
 msgctxt "Operator"
@@ -60068,7 +60148,7 @@ msgstr "在当前活动 UI 属性中插入关键帧"
 
 
 msgid "Insert a keyframe for all element of the array"
-msgstr "为阵列中的所有元素插入关键帧"
+msgstr "为数组中的所有元素插入关键帧"
 
 
 msgctxt "Operator"
@@ -60160,7 +60240,7 @@ msgstr "将当前界面的活动属性添加到当前插帧集中"
 
 
 msgid "Add all elements of the array to a Keying Set"
-msgstr "向一个插帧集中添加阵列的所有元素"
+msgstr "向一个插帧集中添加数组的所有元素"
 
 
 msgctxt "Operator"
@@ -61004,10 +61084,6 @@ msgstr "切换所有骨骼的选择状态"
 msgctxt "Operator"
 msgid "Select Deform Bones"
 msgstr "选择形变骨骼"
-
-
-msgid "Select bones the have the deform option enabled (or disabled)"
-msgstr "选择启用（或禁用）形变选项的骨骼"
 
 
 msgid "Select bones that have the 'deform' option disabled"
@@ -65999,7 +66075,7 @@ msgstr "导出动画指针（实验性）"
 
 
 msgid "Export material, Light & Camera animation as Animation Pointer. Available only for baked animation mode 'NLA Tracks' and 'Scene'"
-msgstr "导出材质、灯光和摄像机动画作为动画指针，仅用于烘焙的动画模式 'NLA Tracks' (NLA轨道) 和 'Scene' (场景)"
+msgstr "导出材质、灯光和摄像机动画作为动画指针，仅用于烘焙的动画模式 'NLA 轨道' 和 '场景'"
 
 
 msgid "Reset Pose Bones Between Actions"
@@ -68953,7 +69029,7 @@ msgstr "生成的插值帧之间的帧数"
 
 
 msgid "Interpolation method to use the next time 'Interpolate Sequence' is run"
-msgstr "下次 '插值序列' 使用的插值方法在运行"
+msgstr "下次运行 '插值序列' 时要使用的插值方法"
 
 
 msgctxt "GPencil"
@@ -69210,10 +69286,6 @@ msgstr "添加新遮罩层"
 
 msgid "Add new layer as masking"
 msgstr "添加用于遮罩的新层"
-
-
-msgid "Name of the layer"
-msgstr "层的名称"
 
 
 msgctxt "Operator"
@@ -70073,6 +70145,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "从图像提取蜡笔笔画"
 
 
+msgid "Alpha Threshold"
+msgstr "Alpha 阈值"
+
+
 msgid "Trace Frame"
 msgstr "描摹帧"
 
@@ -70321,15 +70397,6 @@ msgstr "进入/退出蜡笔笔画的权重绘制模式"
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "添加渲染槽"
-
-
-msgid "Add a new render slot"
-msgstr "添加一个新的渲染槽"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "清除渲染区域"
 
@@ -70481,10 +70548,6 @@ msgstr "采样尺寸"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "循环渲染槽"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "在所有非空渲染槽中循环渲染"
 
 
 msgid "Cycle in Reverse"
@@ -70849,10 +70912,6 @@ msgid "Remove Render Slot"
 msgstr "删除渲染槽"
 
 
-msgid "Remove the current render slot"
-msgstr "删除当前渲染槽"
-
-
 msgctxt "Operator"
 msgid "Render Region"
 msgstr "渲染区域"
@@ -71159,7 +71218,7 @@ msgstr "更新场景FPS"
 
 
 msgid "Set the scene frame-rate to that of the BVH file (note that this nullifies the 'Scale FPS' option, as the scale will be 1:1)"
-msgstr "将场景帧率设为 BVH 文件的帧率 (请注意，由于比例将为 1:1，这将使 '缩放 FPS' 选项失效)"
+msgstr "将场景帧率设为 BVH 文件的帧率 (请注意，由于比例将为 1:1，这将使 '缩放帧速率' 选项失效)"
 
 
 msgid "Loop the animation playback"
@@ -74107,6 +74166,10 @@ msgid "Base Fill Type"
 msgstr "底盖类型"
 
 
+msgid "Fill Segments"
+msgstr "填充段"
+
+
 msgid "Radius 1"
 msgstr "半径 1"
 
@@ -74669,7 +74732,7 @@ msgstr "切换选择模式"
 
 
 msgid "Vertex selection mode"
-msgstr "点选择模式"
+msgstr "顶点选择模式"
 
 
 msgid "Edge selection mode"
@@ -79300,7 +79363,7 @@ msgstr "清除并保持变换结果"
 
 
 msgid "As 'Clear Parent', but keep the current visual transformations of the object"
-msgstr "如同 '清除父级'，但保留物体的当前可视变换"
+msgstr "如同 '清空父级'，但保留物体的当前可视变换"
 
 
 msgid "Clear Parent Inverse"
@@ -80403,15 +80466,15 @@ msgstr "传递模式"
 
 
 msgid "Switches the active object and assigns the same mode to a new one under the mouse cursor, leaving the active mode in the current one"
-msgstr "切换活动物体并将相同的模式分配给鼠标光标下的新物体，使活动模式处于当前模式"
+msgstr "切换活动物体，把当前模式换给鼠标光标下的新物体，原物体退出该模式"
 
 
 msgid "Flash On Transfer"
-msgstr "切换时闪烁"
+msgstr "传递时闪烁"
 
 
 msgid "Flash the target object when transferring the mode"
-msgstr "目标物体切换模式时闪烁"
+msgstr "目标物体传递模式时闪烁"
 
 
 msgctxt "Operator"
@@ -80466,7 +80529,7 @@ msgstr "吸附选中项到鼠标位置"
 
 
 msgid "Object name to place (uses the active object when this and 'session_uid' are unset)"
-msgstr "要放置的物体名称 (如果未设置此名称和 'session_uid'，则使用活动物体)"
+msgstr "要放置的物体名称 (如果未设置此名称和 'session_uid', 则使用活动物体)"
 
 
 msgid "Session UUID"
@@ -80474,7 +80537,7 @@ msgstr "会话UUID"
 
 
 msgid "Session UUID of the object to place (uses the active object when this and 'name' are unset)"
-msgstr "要放置的物体的会话 UUID (如果未设置此物体和 “名称” 时，使用活动物体)"
+msgstr "要放置的物体的会话 UUID (如果未设置此项和 'name', 则使用活动物体)"
 
 
 msgid "Which transforms to transfer"
@@ -84133,6 +84196,14 @@ msgid "Skip check to prevent unsaved changes from being lost"
 msgstr "跳过检查，以防止未保存的更改丢失"
 
 
+msgid "Factory Startup"
+msgstr "初始启动"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "加载默认 (\"初始启动\") blend 文件。它独立于用户可以保存的正常启动文件"
+
+
 msgctxt "Operator"
 msgid "Save Project Config"
 msgstr "保存项目配置"
@@ -84473,24 +84544,6 @@ msgstr "球形"
 
 msgid "Flip X and Y resolutions"
 msgstr "翻转 X 与 Y 分辨率"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "关闭渲染窗口"
-
-
-msgid "Cancel showing the render view"
-msgstr "关闭当前打开的渲染窗口"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "显示 / 隐藏渲染窗口"
-
-
-msgid "Toggle show render view"
-msgstr "渲染窗口显示切换"
 
 
 msgid "Type of generated constraint"
@@ -87150,10 +87203,6 @@ msgid "Ignore Selection"
 msgstr "忽略选中项"
 
 
-msgid "Deprecated, will be removed in 6.0. Use only_selected instead"
-msgstr "已弃用，将在 6.0 版中移除。改用 only_selected"
-
-
 msgid "Only split selected strips"
 msgstr "仅分离选中的片段"
 
@@ -87940,11 +87989,11 @@ msgstr "添加重定时关键帧"
 
 
 msgid "Timeline Frame"
-msgstr "时间区间"
+msgstr "时间线帧"
 
 
 msgid "Frame where key will be added"
-msgstr "添加关键帧的区间"
+msgstr "将在此帧添加关键帧"
 
 
 msgctxt "Operator"
@@ -90103,7 +90152,7 @@ msgstr "如果存在相同的属性，则将属性的驱动器从活动项复制
 
 
 msgid "Copy to selected the drivers of all elements of the array"
-msgstr "复制到所有元素选择的驱动器"
+msgstr "复制到数组所有元素选择的驱动器"
 
 
 msgctxt "Operator"
@@ -90125,7 +90174,7 @@ msgstr "如果存在同一属性，则将属性的值从活动项复制到所有
 
 
 msgid "Copy to selected all elements of the array"
-msgstr "复制到所选全部阵列元素"
+msgstr "复制到所选全部数组元素"
 
 
 msgctxt "Operator"
@@ -90157,6 +90206,10 @@ msgstr "将名称拖放到按钮上"
 
 msgid "The string value to drop into the button"
 msgstr "拖动到按钮的字符串"
+
+
+msgid "Add overrides for all elements of the array"
+msgstr "为所有数组元素添加重写"
 
 
 msgctxt "Operator"
@@ -90334,7 +90387,7 @@ msgstr "反选"
 
 
 msgid "Inverse selection (overrides 'Select All' when True)"
-msgstr "反转选区 (若为真, 则重写 ‘全选’)"
+msgstr "反转选区 (若为真, 则覆盖 ‘全选’)"
 
 
 msgid "Select All"
@@ -90380,10 +90433,6 @@ msgid "Create an override operation"
 msgstr "创建重写操作"
 
 
-msgid "Add overrides for all elements of the array"
-msgstr "为所有阵列元素添加重写"
-
-
 msgid "Delete the selected local override and relink its usages to the linked data-block if possible, else reset it and mark it as non editable"
 msgstr "如果可能，请删除被选中的本地重写，并将其重新关联到已关联的数据块，否则将其重置并标记为不可编辑"
 
@@ -90406,7 +90455,7 @@ msgstr "删除重写操作"
 
 
 msgid "Reset to default values all elements of the array"
-msgstr "将阵列中的所有元素恢复到默认值"
+msgstr "将数组中的所有元素恢复到默认值"
 
 
 msgctxt "Operator"
@@ -91793,7 +91842,7 @@ msgstr "清除缝合边的缝痕"
 
 
 msgid "Limit distance in normalized coordinates"
-msgstr "规格化坐标中的限定间隔"
+msgstr "规格化坐标中的限制距离"
 
 
 msgid "Snap at Midpoint"
@@ -93577,6 +93626,18 @@ msgid "Auto Bone Orientation"
 msgstr "自动骨骼坐标系"
 
 
+msgid "Rotate bones to point along the skeleton"
+msgstr "旋转骨骼使其沿骨架方向对齐"
+
+
+msgid "Bake Space Transform"
+msgstr "烘焙空间变换"
+
+
+msgid "Apply unit, scale and axis conversion to geometry and bones, instead of root transforms"
+msgstr "将单位、缩放和轴向转换应用到几何体与骨骼，而非根变换"
+
+
 msgid "Positive X axis"
 msgstr "正X轴"
 
@@ -93619,6 +93680,10 @@ msgstr "枚举作为字符串"
 
 msgid "Store custom property enumeration values as strings"
 msgstr "将自定义属性枚举值存储为字符串"
+
+
+msgid "Specify FBX file orientation, instead of using the one stored in the file"
+msgstr "指定 FBX 文件方向，而非使用文件中的方向"
 
 
 msgctxt "Operator"
@@ -93901,7 +93966,7 @@ msgstr "导出三角化网格"
 
 
 msgid "All ngons with four or more vertices will be triangulated. Meshes in the scene will not be affected. Behaves like Triangulate Modifier with ngon-method: \"Beauty\", quad-method: \"Shortest Diagonal\", min vertices: 4"
-msgstr "所有具有四个或更多顶点的多边形都将进行三角化。场景中的网格不受影响。行为类似于三角化修改器，多边形拆分法：\"布线优化\"，四边型拆分法：\"最短对角线\"，最少顶点：4"
+msgstr "所有具有四个或更多顶点的多边形都将进行三角化。场景中的网格不受影响。行为类似于三角化修改器，多边形拆分方法：\"布线优化\"，四边形拆分方法：\"最短对角线\"，最少顶点：4"
 
 
 msgid "Export UVs"
@@ -94258,7 +94323,7 @@ msgstr "确保数据块预览可用且为最新状态 (与.blend文件一起保�
 
 
 msgid "Property Edit"
-msgstr "编辑属性"
+msgstr "属性编辑"
 
 
 msgid "Property data_path edit"
@@ -94294,11 +94359,11 @@ msgstr "单个浮点数值"
 
 
 msgid "Float Array"
-msgstr "浮点数列"
+msgstr "浮点数组"
 
 
 msgid "An array of floating-point values"
-msgstr "一个浮点值数列"
+msgstr "一个浮点值数组"
 
 
 msgid "A single integer"
@@ -94306,11 +94371,11 @@ msgstr "单个整数"
 
 
 msgid "Integer Array"
-msgstr "整数数列"
+msgstr "整数数组"
 
 
 msgid "An array of integers"
-msgstr "一个整数数列"
+msgstr "一个整数数组"
 
 
 msgid "A true or false value"
@@ -94318,11 +94383,11 @@ msgstr "真值或假值"
 
 
 msgid "Boolean Array"
-msgstr "布尔数列"
+msgstr "布尔数组"
 
 
 msgid "An array of true or false values"
-msgstr "真值或假值的数列"
+msgstr "真值或假值的数组"
 
 
 msgid "A string value"
@@ -94513,14 +94578,6 @@ msgstr "替代启动文件的路径"
 
 msgid "Load user interface setup from the .blend file"
 msgstr "从.blend 工程文件中加载用户界面设置"
-
-
-msgid "Factory Startup"
-msgstr "初始启动"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "加载默认 (\"初始启动\") blend 文件。它独立于用户可以保存的正常启动文件"
 
 
 msgctxt "Operator"
@@ -96206,6 +96263,10 @@ msgid "Active Palette"
 msgstr "活动调色板"
 
 
+msgid "Show Area Radius Curve"
+msgstr "显示区域半径曲线"
+
+
 msgid "Show Auto-Smooth Curve"
 msgstr "显示自动平滑曲线"
 
@@ -96226,6 +96287,14 @@ msgid "Show the underlying BVH nodes as differently colored faces"
 msgstr "将底层 BVH 节点显示为不同颜色的面"
 
 
+msgid "Show Density Curve"
+msgstr "显示密度曲线"
+
+
+msgid "Show Flow Curve"
+msgstr "显示流量曲线"
+
+
 msgid "Show Hardness Curve"
 msgstr "显示硬度曲线"
 
@@ -96242,6 +96311,10 @@ msgid "For multires, show low resolution while navigating the view"
 msgstr "对于多级精度, 在操纵视图时显示低精度"
 
 
+msgid "Show Plane Offset Curve"
+msgstr "显示平面偏移曲线"
+
+
 msgid "Show Size Curve"
 msgstr "显示尺寸曲线"
 
@@ -96252,6 +96325,14 @@ msgstr "显示间隔曲线"
 
 msgid "Show Strength Curve"
 msgstr "显示强度曲线"
+
+
+msgid "Show Wet Mix Curve"
+msgstr "显示湿润混合曲线"
+
+
+msgid "Show Wet Persistence Curve"
+msgstr "显示湿润持久曲线"
 
 
 msgid "Tiling offset for the X Axis"
@@ -96722,6 +96803,38 @@ msgid "Panel containing UI elements"
 msgstr "面板包含用户界面元素"
 
 
+msgid "Auto-Masking"
+msgstr "自动遮罩"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "曲线雕刻 添加曲线选项"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "曲线雕刻衰减参数"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "曲线生长/收缩缩放"
+
+
+msgid "Viewport Debug"
+msgstr "视口调试"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "VR 信息"
+
+
+msgid "glTF Variants"
+msgstr "glTF 变体"
+
+
 msgid "glTF Material Variants"
 msgstr "glTF 材质变体"
 
@@ -96768,10 +96881,6 @@ msgstr "叠加"
 
 msgid "Guides"
 msgstr "引导"
-
-
-msgid "Viewer Node"
-msgstr "预览器节点"
 
 
 msgid "Motion Tracking"
@@ -96824,38 +96933,6 @@ msgstr "立体视法"
 
 msgid "Multi Frame"
 msgstr "多帧"
-
-
-msgid "Auto-Masking"
-msgstr "自动遮罩"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "曲线雕刻 添加曲线选项"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "曲线雕刻衰减参数"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "曲线生长/收缩缩放"
-
-
-msgid "Viewport Debug"
-msgstr "视口调试"
-
-
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "VR 信息"
-
-
-msgid "glTF Variants"
-msgstr "glTF 变体"
 
 
 msgid "Import Settings"
@@ -97074,10 +97151,6 @@ msgstr "最多反弹次数"
 
 msgid "Shutter Curve"
 msgstr "快门曲线"
-
-
-msgid "Passes"
-msgstr "通道"
 
 
 msgid "Light Groups"
@@ -98837,7 +98910,7 @@ msgstr "编辑毛发"
 
 
 msgid "The edited object"
-msgstr "可编辑物体"
+msgstr "编辑中的物体"
 
 
 msgid "Selection Mode"
@@ -100058,7 +100131,7 @@ msgstr "蜡笔擦除半径"
 
 
 msgid "Radius of eraser 'brush'"
-msgstr "笔刷橡皮擦的半径"
+msgstr "橡皮擦笔刷的半径"
 
 
 msgid "Grease Pencil Euclidean Distance"
@@ -100536,6 +100609,14 @@ msgstr "扩展调试"
 
 msgid "Extra debugging information & developer support utilities for extensions"
 msgstr "针对扩展的额外调试信息与开发者支持工具"
+
+
+msgid "New Animfilter"
+msgstr "新版 Animfilter"
+
+
+msgid "Switches between the new/legacy animfilter system"
+msgstr "在新版/旧版 Animfilter 系统之间切换"
 
 
 msgid "New Curves Tools"
@@ -102292,6 +102373,10 @@ msgid "Azerbaijani - Azərbaycan dili"
 msgstr "阿塞拜疆语 - Azərbaycan dili"
 
 
+msgid "Locale code: az. Translation progress: 99%"
+msgstr "区域代码: az. 翻译进度: 99%"
+
+
 msgid "Basque - Euskara"
 msgstr "巴斯克语 - Euskara"
 
@@ -102342,10 +102427,6 @@ msgstr "区域代码: zh_HANT. 翻译进度: 58%"
 
 msgid "Croatian - Hrvatski"
 msgstr "克罗地亚语 - Hrvatski"
-
-
-msgid "Locale code: hr. Translation progress: 2%"
-msgstr "区域代码: hr. 翻译进度: 2%"
 
 
 msgid "Czech - Čeština"
@@ -102406,6 +102487,10 @@ msgstr "区域代码: fi_FI. 翻译进度: 12%"
 
 msgid "French - Français"
 msgstr "法语 - Français"
+
+
+msgid "Locale code: fr_FR. Translation progress: 99%"
+msgstr "区域代码: fr_FR. 翻译进度: 99%"
 
 
 msgid "Georgian - ქართული"
@@ -102476,6 +102561,10 @@ msgid "Japanese - 日本語"
 msgstr "日语 - 日本語"
 
 
+msgid "Locale code: ja_JP. Translation progress: 99%"
+msgstr "区域代码: ja_JP. 翻译进度: 99%"
+
+
 msgid "Korean - 한국어"
 msgstr "韩语 - 한국어"
 
@@ -102512,16 +102601,8 @@ msgid "Norwegian (Bokmål) - Norsk bokmål"
 msgstr "挪威语 (书面) - Norsk bokmål"
 
 
-msgid "Locale code: nb. Translation progress: 4%"
-msgstr "区域代码: nb. 翻译进度: 4%"
-
-
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "波斯语 - ﯽﺳﺭﺎﻓ"
-
-
-msgid "Locale code: fa_IR. Translation progress: 100%"
-msgstr "区域代码: fa_IR. 翻译进度: 100%"
 
 
 msgid "Polish - Polski"
@@ -102542,10 +102623,6 @@ msgstr "区域代码: pt_BR. 翻译进度: 40%"
 
 msgid "Portuguese (Portugal) - Português europeu"
 msgstr "葡萄牙语 (葡萄牙) - Português europeu"
-
-
-msgid "Locale code: pt_PT. Translation progress: 83%"
-msgstr "区域代码: pt_PT. 翻译进度: 83%"
 
 
 msgid "Romanian - Român"
@@ -102616,6 +102693,10 @@ msgid "Swedish - Svenska"
 msgstr "瑞典语 - Svenska"
 
 
+msgid "Locale code: sv_SE. Translation progress: 99%"
+msgstr "区域代码: sv_SE. 翻译进度: 99%"
+
+
 msgid "Tamil - தமிழ்"
 msgstr "泰米尔语 - தமிழ்"
 
@@ -102652,12 +102733,12 @@ msgid "Urdu - وُدرُا"
 msgstr "乌尔都语 - وُدرُا"
 
 
+msgid "Locale code: ur. Translation progress: 79%"
+msgstr "区域代码: ur. 翻译进度: 79%"
+
+
 msgid "Vietnamese - Tiếng Việt"
 msgstr "越南语 - Tiếng Việt"
-
-
-msgid "Locale code: vi_VN. Translation progress: 98%"
-msgstr "区域代码: vi_VN. 翻译进度: 98%"
 
 
 msgid "Reference Sphere Size"
@@ -103280,6 +103361,26 @@ msgid "A floating point variable"
 msgstr "一个浮点数变量"
 
 
+msgid "Subtype"
+msgstr "子类型"
+
+
+msgid "The string variable's subtype"
+msgstr "字符串变量子类型"
+
+
+msgid "A standard string"
+msgstr "一个标准字符串"
+
+
+msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
+msgstr "一个被解释为文件路径的字符串。在替换到文件路径的某一部分时，将按原样（不进行转义）使用"
+
+
+msgid "The variable's string/path value"
+msgstr "变量的字符串/路径值"
+
+
 msgid "Float Project Variable"
 msgstr "浮点数项目变量"
 
@@ -103310,26 +103411,6 @@ msgstr "字符串项目变量"
 
 msgid "A project variable of type string"
 msgstr "一个字符串类型的项目变量"
-
-
-msgid "Subtype"
-msgstr "子类型"
-
-
-msgid "The string variable's subtype"
-msgstr "字符串变量子类型"
-
-
-msgid "A standard string"
-msgstr "一个标准字符串"
-
-
-msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
-msgstr "一个被解释为文件路径的字符串。在替换到文件路径的某一部分时，将按原样（不进行转义）使用"
-
-
-msgid "The variable's string/path value"
-msgstr "变量的字符串/路径值"
 
 
 msgid "Collection of project variables"
@@ -105282,7 +105363,7 @@ msgstr "灯光树"
 
 
 msgid "Sample multiple lights more efficiently based on estimated contribution at every shading point"
-msgstr "根据在每个阴影点的预估贡献更有效地对多个光源进行采样"
+msgstr "根据在每个着色点的预估贡献更有效地对多个光源进行采样"
 
 
 msgid "Use Pixel Jitter"
@@ -106966,7 +107047,7 @@ msgstr "是否轴对齐"
 
 
 msgid "Whether the current view is aligned to an axis (does not check whether the view is orthographic, use \"is_perspective\" for that). Setting this will rotate the view to the closest axis"
-msgstr "当前视图是否与轴对齐（不检查视图是否为正交视图，请使用 \"is_perspective/是否透视\"）。设置此选项将使视图旋转到最近的轴"
+msgstr "当前视图是否与轴对齐（不检查视图是否为正交视图，请使用 \"is_perspective\"）。设置此选项将使视图旋转到最近的轴"
 
 
 msgid "Is Perspective"
@@ -107795,7 +107876,7 @@ msgstr "视图中体积物体的分辨率百分比"
 
 
 msgid "Color to use behind stamp text"
-msgstr "戳记文本的背景色彩"
+msgstr "戳记文本的背景颜色"
 
 
 msgid "Size of the font used when rendering stamp text"
@@ -108130,10 +108211,6 @@ msgid "Parameters defining the render slot"
 msgstr "用于定义渲染槽的参数"
 
 
-msgid "Render slot name"
-msgstr "渲染槽名称"
-
-
 msgid "Collection of render layers"
 msgstr "渲染层集合"
 
@@ -108159,7 +108236,7 @@ msgstr "活动视图编号"
 
 
 msgid "Active index in render view array"
-msgstr "渲染视图阵列中的活动编号"
+msgstr "渲染视图数组中的活动编号"
 
 
 msgid "Repeat Item"
@@ -109066,6 +109143,14 @@ msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "渲染 3D 视口时的抗锯齿方法"
 
 
+msgid "Wireframe Threshold"
+msgstr "线框阈值"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "调整线框显示的角度阈值 (1显示全部线条)"
+
+
 msgid "Max Size"
 msgstr "最大尺寸"
 
@@ -109965,10 +110050,6 @@ msgid "Show F-Curves"
 msgstr "显示函数曲线"
 
 
-msgid "Display strip opacity/volume curve"
-msgstr "显示片段不透明度/体积曲线"
-
-
 msgid "Show Grid"
 msgstr "显示栅格"
 
@@ -110450,7 +110531,7 @@ msgstr "阴影的比例"
 
 
 msgid "Shadow Color"
-msgstr "阴影色彩"
+msgstr "阴影颜色"
 
 
 msgid "Color used for Shadow"
@@ -111695,7 +111776,7 @@ msgstr "使用 RGB 颜色和 Alpha 透明度来显示图像"
 
 
 msgid "Display image with RGB colors"
-msgstr "标准 RGB 色彩显示图像"
+msgstr "使用 RGB 颜色来显示图像"
 
 
 msgid "Display alpha transparency channel"
@@ -115396,6 +115477,11 @@ msgid "Echo"
 msgstr "回声"
 
 
+msgctxt "Sequence"
+msgid "Compressor"
+msgstr "压缩器"
+
+
 msgid "Bright/contrast modifier data for sequence strip"
 msgstr "序列片段的亮度/对比度修改器数据"
 
@@ -115416,8 +115502,48 @@ msgid "Multiply the intensity of each pixel"
 msgstr "将每一像素的强度相乘"
 
 
+msgid "Compress the dynamic range of audio"
+msgstr "压缩音频的动态范围"
+
+
+msgid "Attack"
+msgstr "起音"
+
+
+msgid "Time in ms for compression to apply once threshold is exceeded"
+msgstr "超过阈值后压缩生效所需的时间（毫秒）"
+
+
+msgid "Knee"
+msgstr "拐点"
+
+
+msgid "Transition width in dB around the threshold (0 dB for hard knee)"
+msgstr "阈值附近的过渡宽度（dB，0 dB 为硬拐点）"
+
+
+msgid "Makeup Gain"
+msgstr "补偿增益"
+
+
+msgid "Gain in dB added to compensate for compressed volume"
+msgstr "补偿压缩后音量所增加的增益（dB）"
+
+
+msgid "Ratio by which the signal is reduced once it exceeds the threshold"
+msgstr "信号超出阈值后的衰减比率"
+
+
 msgid "Release"
 msgstr "松开"
+
+
+msgid "Time in ms for compression to stop after signal drops below threshold"
+msgstr "信号降至阈值以下后停止压缩所需的时间（毫秒）"
+
+
+msgid "Signal level in dB above which compression starts"
+msgstr "超过该信号电平（dB）即开始压缩"
 
 
 msgid "RGB curves modifier for sequence strip"
@@ -115941,10 +116067,6 @@ msgid "Stencil"
 msgstr "镂版"
 
 
-msgid "Random Angle"
-msgstr "随机角"
-
-
 msgid "Brush texture random angle"
 msgstr "笔刷纹理随机角度"
 
@@ -116140,7 +116262,7 @@ msgstr "发股 / 粒子"
 
 
 msgid "Use normalized strand texture coordinate (1D) or particle age (X) and trail position (Y)"
-msgstr "使用标准发股纹理坐标(1D)或粒子寿命(X)和拖尾位置(Y)"
+msgstr "使用规格化的发股纹理坐标(1D)或粒子寿命(X)和拖尾位置(Y)"
 
 
 msgid "Emission Time Factor"
@@ -116508,7 +116630,7 @@ msgstr "选中的抖动关键帧"
 
 
 msgid "Color of selected jitter keyframe"
-msgstr "用于所选抖动关键帧的色彩"
+msgstr "用于所选抖动关键帧的颜色"
 
 
 msgid "Moving Hold Keyframe"
@@ -117172,7 +117294,7 @@ msgstr "活动项高亮"
 
 
 msgid "Edited Object"
-msgstr "已编辑物体"
+msgstr "编辑中的物体"
 
 
 msgid "Filter Match"
@@ -117564,7 +117686,7 @@ msgstr "面板标题"
 
 
 msgid "Text Shadow Color"
-msgstr "文本阴影色彩"
+msgstr "文本阴影颜色"
 
 
 msgid "Color of the shadow underlying text"
@@ -117640,7 +117762,7 @@ msgstr "菜单部件的颜色"
 
 
 msgid "Menu Backdrop Colors"
-msgstr "菜单阴影的颜色"
+msgstr "菜单背景的颜色"
 
 
 msgid "Menu Item Colors"
@@ -118807,7 +118929,7 @@ msgstr "吸附至相同目标"
 
 
 msgid "Snap only to target that source was initially near (\"Face Nearest\" only)"
-msgstr "仅吸附到最先靠近源的目标 (仅面最近)"
+msgstr "仅吸附到最先靠近源的目标 (仅限 \"面最近\")"
 
 
 msgid "Use Snap for Translation"
@@ -119573,7 +119695,7 @@ msgstr "活动顶点组编号"
 
 
 msgid "Active index in vertex group array"
-msgstr "顶点组中阵列的活动编号"
+msgstr "顶点组数组中的活动编号"
 
 
 msgid "Scroll and zoom for a 2D region"
@@ -120238,14 +120360,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "边线显示的不透明度 (不透明为 1.0)"
 
 
-msgid "Wireframe Threshold"
-msgstr "线框阈值"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "调整线框显示的角度阈值 (1显示全部线条)"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "所选骨骼的不透明度"
 
@@ -120774,7 +120888,7 @@ msgstr "此视图层中至少一个集合有一个导出器"
 
 
 msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
-msgstr "此视图层的集合层次结构的根级，其 \"集合\" 指针属性与场景的主集合相同"
+msgstr "此视图层的集合层次结构的根级，其 'collection' 指针属性与场景的主集合相同"
 
 
 msgid "Material Override"
@@ -120787,10 +120901,6 @@ msgstr "此视图层中的所有材质使用此材质覆盖"
 
 msgid "All the objects in this layer"
 msgstr "该层中的所有物体"
-
-
-msgid "Alpha Threshold"
-msgstr "Alpha 阈值"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -121964,7 +122074,7 @@ msgstr "位置追踪"
 
 
 msgid "Allow VR headsets to affect the location in virtual space, in addition to the rotation"
-msgstr "允许VR头戴设备影响虚拟环境中的位置和旋转"
+msgstr "允许VR头显除了旋转之外，还能改变在虚拟空间中的位置"
 
 
 msgid "View Scale"
@@ -125598,11 +125708,6 @@ msgstr "通用操控器"
 
 
 msgctxt "WindowManager"
-msgid "Generic Gizmo Drag"
-msgstr "通用操控器拖动"
-
-
-msgctxt "WindowManager"
 msgid "Generic Gizmo Click Drag"
 msgstr "通用操控器点击拖动"
 
@@ -126787,7 +126892,7 @@ msgstr "无法延长场景时长，BVH文件动画部分不包含任何帧数"
 
 
 msgid "Invalid target %r (must be 'ARMATURE' or 'OBJECT')"
-msgstr "无效目标 %r (必须为骨架或物体)"
+msgstr "无效目标 %r (必须为 'ARMATURE' 或 'OBJECT')"
 
 
 msgctxt "Operator"
@@ -128100,7 +128205,7 @@ msgstr "升级元骨骼"
 
 
 msgid "WARNING: This metarig contains deprecated Rigify rig-types and cannot be upgraded automatically."
-msgstr "警告：此元骨骼包含不推荐使用的 Rigify 绑定类型，无法自动升级。"
+msgstr "警告：此元骨骼包含已弃用的 Rigify 绑定类型，无法自动升级。"
 
 
 msgctxt "Operator"
@@ -131797,7 +131902,7 @@ msgstr "目标 ID 块"
 
 
 msgid "Array All Items"
-msgstr "阵列全部项"
+msgstr "数组全部项"
 
 
 msgid "F-Curve Grouping"
@@ -132898,6 +133003,11 @@ msgstr "框选已钉固项"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "替换..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "外部编辑"
 
@@ -133069,16 +133179,6 @@ msgstr "向前循环滚动渲染槽"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "替换..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "保存副本..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "打包"
 
@@ -133096,6 +133196,11 @@ msgstr "Y 轴"
 msgctxt "Image"
 msgid "Mix"
 msgstr "混合"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "保存副本..."
 
 
 msgctxt "Operator"
@@ -138390,10 +138495,6 @@ msgid "Socket_3"
 msgstr "接口3"
 
 
-msgid "Slot %d"
-msgstr "槽 %d"
-
-
 msgid "images"
 msgstr "图像"
 
@@ -138553,6 +138654,10 @@ msgstr "融球"
 
 msgid "meshes"
 msgstr "网格"
+
+
+msgid "Corrected invalid mesh data in '%s'"
+msgstr "已修正 '%s' 中的无效网格数据"
 
 
 msgid "Modifier requires original data, bad stack position"
@@ -139962,6 +140067,11 @@ msgid "Active object isn't animated"
 msgstr "活动物体不带动画"
 
 
+msgctxt "Operator"
+msgid "Rename Animation Channel"
+msgstr "重命名动画通道"
+
+
 msgid "<invalid>"
 msgstr "<无效>"
 
@@ -140787,6 +140897,10 @@ msgstr "无法读取资产 Blender 版本，'bl_versions.min' 字段未设置"
 
 msgid "could not read asset Blender versions, 'bl_versions.min' field not in X.Y notation"
 msgstr "无法读取资产 Blender 版本，'bl_versions.min' 字段未采用 X.Y 格式"
+
+
+msgid "could not read asset Blender versions, 'bl_versions.until' field not in X.Y notation"
+msgstr "无法读取资产 Blender 版本，'bl_versions.until' 字段未采用 X.Y 格式"
 
 
 msgid "could not read asset name, 'name' field not set"
@@ -142802,10 +142916,6 @@ msgid "Packed library data-block, click to unpack and make local"
 msgstr "打包的库数据块，点击解包以本地化"
 
 
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "间接库数据块，无法转为本地项，Shift+单击创建库重写层级"
-
-
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
 msgstr "直接关联的库数据块，单击转为本地项，Shift+单击创建库重写"
 
@@ -143854,7 +143964,7 @@ msgstr "需要具有顶点或边选择模式的编辑网格"
 
 
 msgid "Must be in vertex selection mode"
-msgstr "必须处于点选择模式"
+msgstr "必须处于顶点选择模式"
 
 
 msgid "No weights/vertex groups on object"
@@ -144292,10 +144402,6 @@ msgstr "无法在编辑模式下创建骨架"
 
 msgid "Image objects can only be added in Object Mode"
 msgstr "图像物体只能在物体模式下添加"
-
-
-msgid "Light probe baking canceled because a volume light probe was deleted"
-msgstr "由于删除了一个体积光照探头，光照探头烘焙已被取消"
 
 
 msgid "No editable objects to convert"
@@ -144995,11 +145101,11 @@ msgstr "'%s' %s 数据块已关联且不可编辑。使用“转为本地项”�
 
 
 msgid "No target object to transfer the mode to"
-msgstr "没有目标物体要转换模式到"
+msgstr "没有可传递该模式的目标物体"
 
 
 msgid "Unable to transfer mode, the source and/or target objects are not editable"
-msgstr "无法转换模式，源物体 和/或 目标物体不可编辑"
+msgstr "无法传递模式，源物体和/或目标物体不可编辑"
 
 
 msgid "Current mode of source object '%s' is not compatible with target liboverride object '%s'"
@@ -145565,6 +145671,10 @@ msgstr "|%i 个链接的库物体"
 
 msgid "|%i multiuser armature object(s)"
 msgstr "|%i 个多用户的骨架物体"
+
+
+msgid "Light probe baking canceled because a volume light probe was deleted"
+msgstr "由于删除了一个体积光照探头，光照探头烘焙已被取消"
 
 
 msgid "Lock all vertex groups of the active object"
@@ -147228,16 +147338,16 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "在遮罩模式下无法使用关键帧粘贴"
 
 
+msgid "No selected F-Curves to paste into"
+msgstr "没有用于粘贴的选中的函数曲线"
+
+
 msgid "No data in the internal clipboard to paste"
 msgstr "内部剪贴板没有数据用于粘贴"
 
 
 msgid "Keyframe pasting is not available for Grease Pencil or mask mode"
 msgstr "在蜡笔或遮罩模式下无法使用关键帧粘贴"
-
-
-msgid "No selected F-Curves to paste into"
-msgstr "没有用于粘贴的选中的函数曲线"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -147558,6 +147668,10 @@ msgstr "将资产从任何目录中移出"
 
 msgid "Move asset out of any catalog"
 msgstr "将资产从任何目录中移出"
+
+
+msgid "Catalogs cannot be moved between asset libraries"
+msgstr "目录不能在资产库之间移动"
 
 
 msgid "Catalog cannot be dropped into itself"
@@ -148118,16 +148232,8 @@ msgid "There is no animation data to operate on"
 msgstr "没有要操作的动画数据"
 
 
-msgid "Composite"
-msgstr "合成"
-
-
 msgid "Discard"
 msgstr "丢弃"
-
-
-msgid "Select Slot"
-msgstr "选择槽"
 
 
 msgid "Select Layer"
@@ -149589,6 +149695,14 @@ msgstr "无效的旧/新 ID 对 ('%s' / '%s')"
 
 msgid "Old ID '%s' is linked from a library, indirect usages of this data-block will not be remapped"
 msgstr "旧 ID '%s' 关联自库，数据块的间接使用不会重新映射"
+
+
+msgid "Id '%s' can't be remapped to one of it's parents ('%s')"
+msgstr "ID '%s' 无法重新映射到其某一父级 ('%s')"
+
+
+msgid "Id '%s' can't be remapped to one of it's children ('%s')"
+msgstr "ID '%s' 无法重新映射到其某一子级 ('%s')"
 
 
 msgid "Cannot copy the linked data-block '%s' to the internal clipboard"
@@ -151258,7 +151372,7 @@ msgstr " 沿%s Z 轴"
 
 
 msgid "Cannot change Pose when 'Rest Position' is enabled"
-msgstr "当 '静置位置' 启动时无法改变姿态"
+msgstr "当 '静置位置' 启用时无法改变姿态"
 
 
 msgid "Bone selection count error"
@@ -151538,7 +151652,7 @@ msgstr "自动偏移方向: %s"
 
 
 msgid "Use 'Time_Translate' transform mode instead of 'Translation' mode for translating keyframes in Dope Sheet Editor"
-msgstr "在摄影表编辑器中，使用 “时间平移” 变换模式来代替 “移动” 模式来变换关键帧"
+msgstr "在摄影表编辑器中，使用 'Time_Translate' 变换模式来代替 'Translation' 模式来变换关键帧"
 
 
 msgid "Vertex Slide: "
@@ -151799,7 +151913,7 @@ msgstr "只能在顶点模式下选择已钉固顶点"
 
 
 msgid "Cannot split selection with \"Sync Select\" and \"Shared Vertex\" selection enabled"
-msgstr "启用 “同步选择” 和 “共享顶点” 选择时无法拆分选择项"
+msgstr "启用 “同步选区” 和 “共享顶点” 选择时无法拆分选择项"
 
 
 msgid "Switch Island"
@@ -151808,10 +151922,6 @@ msgstr "切换孤岛"
 
 msgid "Midpoints"
 msgstr "中点"
-
-
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "缝合仅在选定物体少于 %i 个时有效 (已选中 %i 个)"
 
 
 msgid "Minimize Stretch. Blend %.2f"
@@ -152323,10 +152433,6 @@ msgid "STL Import: Cannot open file '%s'"
 msgstr "STL 导入: 无法打开文件 '%s'"
 
 
-msgid "STL Import: Failed to read file '%s'"
-msgstr "STL 导入: 读取文件 '%s' 失败"
-
-
 msgid "STL Import: Failed to import mesh from file '%s'"
 msgstr "STL 导入: 从文件 '%s' 导入网格失败"
 
@@ -152625,7 +152731,7 @@ msgstr "在相同曲线物体中无法导出不同的曲线类型"
 
 
 msgid "Cannot export mixed cyclic and non-cyclic curves in the same Curves object"
-msgstr "无法在同一曲线物体中导出混合闭环和非闭环曲线"
+msgstr "无法在同一曲线物体中导出混合闭合和非闭合曲线"
 
 
 msgid "Attribute '%s' (Blender domain %d, type %d) cannot be converted to USD"
@@ -152690,10 +152796,6 @@ msgstr "OBJ 导出: 无法找到集合 '%s'"
 
 msgid "OBJ Import: Cannot open file '%s'"
 msgstr "OBJ 导入: 不能打开文件 '%s'"
-
-
-msgid "OBJ Import: Cannot mmap file '%s'"
-msgstr "OBJ 导入: 无法内存映射文件 '%s'"
 
 
 msgid "Cannot edit data on non-original data"
@@ -152764,6 +152866,10 @@ msgid "Registering id property class: '%s' is too long, maximum length is %d"
 msgstr "注册 ID 属性类: '%s' 过长, 最大长度是 %d"
 
 
+msgid "'%s' data-blocks do not support copying"
+msgstr "'%s' 数据块不支持复制"
+
+
 msgid "'%s' is of a type that cannot be an asset"
 msgstr "'%s' 类型不能用作资产"
 
@@ -152829,7 +152935,7 @@ msgstr "%s: 无法分配一个嵌入的ID到一个ID属性"
 
 
 msgid "Array length mismatch (expected %d, got %d)"
-msgstr "阵列长度不匹配 (预期 %d, 实际上 %d)"
+msgstr "数组长度不匹配 (预期 %d, 实际上 %d)"
 
 
 msgid "Property named '%s' not found"
@@ -152837,7 +152943,7 @@ msgstr "未找到名为 '%s' 的属性"
 
 
 msgid "Array length mismatch (got %d, expected more)"
-msgstr "阵列长度不匹配 (已有 %d, 需要更多)"
+msgstr "数组长度不匹配 (已有 %d, 需要更多)"
 
 
 msgid "This slot does not belong to this Action"
@@ -154654,7 +154760,7 @@ msgstr "属性值为非枚举值"
 
 
 msgid "context \"window\" is None"
-msgstr "上下文 \"窗口\" 为空"
+msgstr "上下文 \"window\" 为空"
 
 
 msgid "Not running with '--enable-event-simulate' enabled"
@@ -154662,19 +154768,19 @@ msgstr "没有启用 '--enable-event-simulate' 选项"
 
 
 msgid "Value: only 'PRESS/RELEASE/NOTHING' are supported"
-msgstr "值：仅支持 '按下/松开/无'"
+msgstr "值：仅支持 'PRESS/RELEASE/NOTHING'"
 
 
 msgid "Value: must be 'PRESS/RELEASE' for keyboard/buttons"
-msgstr "值：必须是键盘/鼠标的 '按下/松开'"
+msgstr "值：必须是键盘/鼠标的 'PRESS/RELEASE'"
 
 
 msgid "Value: must be 'NOTHING' for motion"
-msgstr "值：用于运动的话必须为 '无'"
+msgstr "值：用于运动的话必须为 'NOTHING'"
 
 
 msgid "Value: must be 'PRESS' when unicode is set"
-msgstr "值: 当设置 unicode 时, 此值必须为 '按下'"
+msgstr "值: 当设置 unicode 时, 此值必须为 'PRESS'"
 
 
 msgid "Only a single character supported"
@@ -154686,7 +154792,7 @@ msgstr "未找到操控器组类型 '%s'!"
 
 
 msgid "Gizmo group '%s' has 'PERSISTENT' option set!"
-msgstr "操控器组 '%s' 已设置了 '持续' 选项!"
+msgstr "操控器组 '%s' 已设置了 'PERSISTENT' 选项!"
 
 
 msgid "KeyMapItem '%s' not found in KeyMap '%s'"
@@ -155435,7 +155541,7 @@ msgstr "内部错误：面数组大小错误：%u 而非 %u"
 
 
 msgid "Internal Error: loops array wrong size: %u instead of %u"
-msgstr "内部错误：循环组大小错误：%u 而非 %u"
+msgstr "内部错误：循环数组大小错误：%u 而非 %u"
 
 
 msgid "Adaptive Subdivision"
@@ -155873,11 +155979,11 @@ msgstr "关键色彩"
 
 
 msgid "If the angle between the color and the key color in CrCb space is less than this minimum angle, it is keyed"
-msgstr "如果颜色与 CrCb 空间中的关键色彩之间的角度小于这个最小角度，则抠像"
+msgstr "如果颜色与 CrCb 空间中的关键颜色之间的角度小于这个最小角度，则抠像"
 
 
 msgid "If the angle between the color and the key color in CrCb space is larger than this maximum angle, it is not keyed"
-msgstr "如果颜色与 CrCb 空间中的关键色彩之间的角度大于这个最大角度，则不抠像"
+msgstr "如果颜色与 CrCb 空间中的关键颜色之间的角度大于这个最大角度，则不抠像"
 
 
 msgid "Controls the falloff between keyed and non-keyed values. 0 means completely sharp and 1 means completely smooth"
@@ -156037,15 +156143,15 @@ msgstr "色调范围"
 
 
 msgid "If the difference in hue between the color and key color is less than this threshold, it is keyed"
-msgstr "如果颜色与关键色彩的色相差异小于这个阈值，则会被抠像"
+msgstr "如果颜色与关键颜色的色相差异小于这个阈值，则会被抠像"
 
 
 msgid "If the difference in saturation between the color and key color is less than this threshold, it is keyed"
-msgstr "如果颜色与关键色彩的饱和度差异小于这个阈值，则会被抠像"
+msgstr "如果颜色与关键颜色的饱和度差异小于这个阈值，则会被抠像"
 
 
 msgid "If the difference in value between the color and key color is less than this threshold, it is keyed"
-msgstr "如果颜色与关键色彩的明度差异小于这个阈值，则会被抠像"
+msgstr "如果颜色与关键颜色的明度差异小于这个阈值，则会被抠像"
 
 
 msgid "Limit by a single channel"
@@ -156323,11 +156429,11 @@ msgstr "YCbCr 色彩空间"
 
 
 msgid "If the distance between the color and the key color in the given color space is less than this threshold, it is keyed"
-msgstr "如果给定颜色空间中颜色和关键色彩之间的色距小于此阈值，则进行抠像"
+msgstr "如果给定色彩空间中颜色和关键颜色之间的色距小于此阈值，则进行抠像"
 
 
 msgid "If the distance between the color and the key color in the given color space is less than this threshold, it is partially keyed, otherwise, it is not keyed"
-msgstr "如果给定颜色空间中颜色和关键色彩之间的色距小于此阈值，则部分抠像，否则不抠像"
+msgstr "如果给定色彩空间中颜色和关键颜色之间的色距小于此阈值，则部分抠像，否则不抠像"
 
 
 msgid "Outer Mask"
@@ -156882,7 +156988,7 @@ msgstr "场景尺寸"
 
 
 msgid "Frame Type"
-msgstr "框类型"
+msgstr "边框类型"
 
 
 msgid "Apply Mask"
@@ -157554,6 +157660,10 @@ msgid "Radius Tail"
 msgstr "半径 尾端"
 
 
+msgid "Parent Name"
+msgstr "父级名称"
+
+
 msgid "Object is not an armature"
 msgstr "物体不是骨架"
 
@@ -157588,6 +157698,10 @@ msgstr "在编辑模式下定义的骨架空间中骨骼的原始变换"
 
 msgid "Original length of the bone"
 msgstr "骨骼的原始长度"
+
+
+msgid "Name of the parent bone"
+msgstr "父级骨骼的名称"
 
 
 msgid "Whether the bone exists in the armature"
@@ -158389,7 +158503,7 @@ msgstr "原始表面缺少UV映射: \"{}\""
 
 
 msgid "Evaluated surface missing attribute: \"rest_position\""
-msgstr "被解算的表面缺失属性: \"rest_position/静置位置\""
+msgstr "被解算的表面缺失属性: \"rest_position\""
 
 
 msgid "Curves are not attached to any UV map"
@@ -159864,10 +159978,6 @@ msgstr "填充段必须至少为1个"
 
 msgid "Side Segments"
 msgstr "侧段"
-
-
-msgid "Fill Segments"
-msgstr "填充段"
 
 
 msgid "Radius Top"
@@ -162268,7 +162378,7 @@ msgstr "基础层的着色法向"
 
 
 msgid "Tangent direction of the anisotropy on the base layer"
-msgstr "基础层各向异性的切向方向"
+msgstr "基础层各向异性的切线方向"
 
 
 msgid "Shading normal of the coat layer"
@@ -162276,7 +162386,7 @@ msgstr "涂层的着色法向"
 
 
 msgid "Tangent direction of the anisotropy on the coat layer"
-msgstr "涂层各向异性的切向方向"
+msgstr "涂层各向异性的切线方向"
 
 
 msgid "Subsurface"
@@ -162436,11 +162546,11 @@ msgstr "边缘光泽层的强度，模拟表面的细小纤维质感"
 
 
 msgid "Roughness of the sheen layer. Low and high roughness values produce fuzzy or dusty appearance, respectively"
-msgstr "边缘光泽层的粗糙度，低粗糙度和高粗糙度分别会产生模糊和多尘的效果"
+msgstr "边缘光泽层的粗糙度，低粗糙度和高粗糙度分别会产生毛绒和多尘的效果"
 
 
 msgid "Color of the sheen reflection"
-msgstr "边缘反射的颜色"
+msgstr "边缘光泽反射的颜色"
 
 
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
@@ -163499,7 +163609,7 @@ msgstr "资产 '%s' 仍在下载中"
 
 
 msgid "Missing 'window' in context"
-msgstr "上下文中缺少 '窗口'"
+msgstr "上下文中缺少 'window'"
 
 
 msgid "Overwrite Startup File"
@@ -165638,7 +165748,7 @@ msgstr "屏幕空间中位于 [0, 1] 范围内的二维坐标"
 
 
 msgid "Input 3D coordinates in world space"
-msgstr "输入世界坐标系中的三维坐标"
+msgstr "输入世界空间中的三维坐标"
 
 
 msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
@@ -167907,6 +168017,10 @@ msgstr "元素到选择中心的最大距离"
 
 msgid "Selection of elements within a sphere"
 msgstr "对球内元素的选择"
+
+
+msgid "Number of segments around the sphere"
+msgstr "球体环绕分段数"
 
 
 msgid "Geometry Principal Components"

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-03-19 19:12+0000\n"
 "Last-Translator: Tamás Máté <royalpython132@gmail.com>\n"
 "Language-Team: Hungarian <https://translate.blender.org/projects/blender-ui/ui/hu/>\n"
@@ -5565,10 +5565,6 @@ msgid "Color Management"
 msgstr "Színkezelés"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "BW választása szürkeárnyalatos kép mentéséhez, RGB a vörös, zöld és kék színcsatorában való mentéshez és RGBA a vörös, zöld, kék és alfa csatorában való mentéshez"
-
-
 msgid "Images are saved with RGB (color) data"
 msgstr "Képek mentése RGB szín adattal"
 
@@ -5603,6 +5599,10 @@ msgstr "Log"
 
 msgid "Convert to logarithmic color space"
 msgstr "Konvertálás logaritmikus színtérbe"
+
+
+msgid "Passes"
+msgstr "Vezetékek"
 
 
 msgid "Auto Refresh"
@@ -6586,46 +6586,6 @@ msgid "Metaball"
 msgstr "Meta test"
 
 
-msgid "Show/Hide"
-msgstr "Mutat/Rejt"
-
-
-msgid "Import"
-msgstr "Importálás"
-
-
-msgid "Clean Up"
-msgstr "Tisztítás"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Mirror"
-msgstr "Tükrözés"
-
-
-msgid "Local View"
-msgstr "Helyi nézet"
-
-
-msgid "Navigation"
-msgstr "Navigáció"
-
-
-msgid "Align View"
-msgstr "Nézet igazítása"
-
-
-msgid "Keying"
-msgstr "Kulcsozás"
-
-
-msgid "Tracking"
-msgstr "Követés"
-
-
 msgid "Light"
 msgstr "Fényforrás"
 
@@ -6646,8 +6606,48 @@ msgid "Track"
 msgstr "Nyom"
 
 
+msgid "Import"
+msgstr "Importálás"
+
+
+msgid "Show/Hide"
+msgstr "Mutat/Rejt"
+
+
+msgid "Clean Up"
+msgstr "Tisztítás"
+
+
+msgid "UV"
+msgstr "UV"
+
+
 msgid "Merge"
 msgstr "Összefésülés"
+
+
+msgid "Keying"
+msgstr "Kulcsozás"
+
+
+msgid "Tracking"
+msgstr "Követés"
+
+
+msgid "Mirror"
+msgstr "Tükrözés"
+
+
+msgid "Local View"
+msgstr "Helyi nézet"
+
+
+msgid "Navigation"
+msgstr "Navigáció"
+
+
+msgid "Align View"
+msgstr "Nézet igazítása"
 
 
 msgctxt "MovieClip"
@@ -9364,6 +9364,10 @@ msgid "Tooltip"
 msgstr "Helyi súgó"
 
 
+msgid "Generated"
+msgstr "Generált"
+
+
 msgid "Object Constraints"
 msgstr "Objektum kényszerítők"
 
@@ -9586,10 +9590,6 @@ msgstr "Csak a kiválasztott csatornák"
 
 msgid "Jitter"
 msgstr "Elszórás"
-
-
-msgid "Generated"
-msgstr "Generált"
 
 
 msgctxt "Operator"
@@ -11455,20 +11455,6 @@ msgid "Line"
 msgstr "Vonal"
 
 
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Render nézet visszavonása"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Render nézet megjelenítése/elrejtése"
-
-
-msgid "Toggle show render view"
-msgstr "Rendernézet ki- bekapcsolása"
-
-
 msgid "Hinge"
 msgstr "Zsanér"
 
@@ -12773,10 +12759,6 @@ msgstr "Pixel szűrő"
 
 msgid "Transparent"
 msgstr "Átlátszó"
-
-
-msgid "Passes"
-msgstr "Vezetékek"
 
 
 msgid "Performance"
@@ -15443,6 +15425,11 @@ msgstr "A kép színeinek invertálása"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Csere..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Szerkesztés külső alkalmazással"
 
@@ -15480,11 +15467,6 @@ msgstr "Csúcspont"
 msgctxt "Operator"
 msgid "Face"
 msgstr "Oldallap"
-
-
-msgctxt "Operator"
-msgid "Replace..."
-msgstr "Csere..."
 
 
 msgctxt "Operator"

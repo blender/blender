@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-07-08 11:12+0000\n"
 "Last-Translator: Timo Hoetmer <timo@timohoetmer.nl>\n"
 "Language-Team: Dutch <https://translate.blender.org/projects/blender-ui/ui/nl/>\n"
@@ -5760,16 +5760,56 @@ msgid "Dots"
 msgstr "Stippen"
 
 
+msgid "Light"
+msgstr "Licht"
+
+
+msgid "Add Image"
+msgstr "Voeg Afbeelding Toe"
+
+
+msgid "Relations"
+msgstr "Relaties"
+
+
+msgid "Rigid Body"
+msgstr "Star Lichaam"
+
+
+msgid "Import"
+msgstr "Importeren"
+
+
+msgid "Quick Effects"
+msgstr "Snelle Effecten"
+
+
 msgid "Show/Hide"
 msgstr "Toon/Verberg"
+
+
+msgid "Convert"
+msgstr "Converteer"
+
+
+msgid "Hooks"
+msgstr "Haken"
+
+
+msgid "Clear Transform"
+msgstr "Maak Transformatie Leeg"
 
 
 msgid "Names"
 msgstr "Namen"
 
 
-msgid "Import"
-msgstr "Importeren"
+msgid "Linked"
+msgstr "Gekoppeld"
+
+
+msgid "Layout"
+msgstr "Indeling"
 
 
 msgid "Mirror"
@@ -5790,46 +5830,6 @@ msgstr "Selecteer Vergelijkbaar"
 
 msgid "Select Linked"
 msgstr "Selecteer Aaneengesloten"
-
-
-msgid "Linked"
-msgstr "Gekoppeld"
-
-
-msgid "Layout"
-msgstr "Indeling"
-
-
-msgid "Light"
-msgstr "Licht"
-
-
-msgid "Add Image"
-msgstr "Voeg Afbeelding Toe"
-
-
-msgid "Relations"
-msgstr "Relaties"
-
-
-msgid "Rigid Body"
-msgstr "Star Lichaam"
-
-
-msgid "Quick Effects"
-msgstr "Snelle Effecten"
-
-
-msgid "Convert"
-msgstr "Converteer"
-
-
-msgid "Hooks"
-msgstr "Haken"
-
-
-msgid "Clear Transform"
-msgstr "Maak Transformatie Leeg"
 
 
 msgctxt "MovieClip"
@@ -6299,6 +6299,10 @@ msgid "Default Value"
 msgstr "Standaardwaarde"
 
 
+msgid "Generated"
+msgstr "Gegenereerd"
+
+
 msgid "Active Node"
 msgstr "Actieve Node"
 
@@ -6516,10 +6520,6 @@ msgstr "Zet Type Sleutelframe"
 
 msgid "Breakdown"
 msgstr "Afbreken"
-
-
-msgid "Generated"
-msgstr "Gegenereerd"
 
 
 msgctxt "Operator"
@@ -8482,15 +8482,6 @@ msgstr "Lijn"
 msgctxt "Curve"
 msgid "Round"
 msgstr "Rond"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Render scherm weergeven/verbergen"
-
-
-msgid "Toggle show render view"
-msgstr "Render scherm aan/uit"
 
 
 msgctxt "Operator"
@@ -10995,6 +10986,11 @@ msgstr "Eiland"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Vervangen..."
+
+
+msgctxt "Operator"
 msgid "Save As..."
 msgstr "Opslaan Als..."
 
@@ -11024,16 +11020,6 @@ msgstr "Herhaal Afbeelding"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Vervangen..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Sla een Kopie op..."
-
-
-msgctxt "Operator"
 msgid "X Axis"
 msgstr "X As"
 
@@ -11041,6 +11027,11 @@ msgstr "X As"
 msgctxt "Operator"
 msgid "Y Axis"
 msgstr "Y As"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Sla een Kopie op..."
 
 
 msgctxt "Operator"

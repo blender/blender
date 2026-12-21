@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-03-19 12:41+0000\n"
 "Last-Translator: Banditer1483 <pleum.wongvarit@gmail.com>\n"
 "Language-Team: Thai <https://translate.blender.org/projects/blender-ui/ui/th/>\n"
@@ -3751,6 +3751,10 @@ msgid "Scale"
 msgstr "ขนาด"
 
 
+msgid "Render Result"
+msgstr "ผลลัพธ์การเรนเดอร์"
+
+
 msgid "Ratio"
 msgstr "อัตราส่วน"
 
@@ -4402,10 +4406,6 @@ msgid "Pixels"
 msgstr "พิกเซล"
 
 
-msgid "Render Result"
-msgstr "ผลลัพธ์การเรนเดอร์"
-
-
 msgid "Compositing"
 msgstr "เปรียบเทียบ"
 
@@ -4897,12 +4897,28 @@ msgid "Metaball"
 msgstr "เมตาบอล"
 
 
-msgid "Names"
-msgstr "ชื่อ"
+msgid "Light"
+msgstr "แสง"
+
+
+msgid "Add Image"
+msgstr "เพิ่มภาพ"
+
+
+msgid "Apply"
+msgstr "นำไปใช้"
+
+
+msgid "Track"
+msgstr "แทร็ค"
 
 
 msgid "Import"
 msgstr "นำเข้า"
+
+
+msgid "Hooks"
+msgstr "ตะขอ"
 
 
 msgid "Math"
@@ -4911,6 +4927,26 @@ msgstr "คณิตศาสตร์"
 
 msgid "UV"
 msgstr "UV"
+
+
+msgid "Names"
+msgstr "ชื่อ"
+
+
+msgid "Face Data"
+msgstr "ข้อมูลด้าน"
+
+
+msgid "Merge"
+msgstr "ผสาน"
+
+
+msgid "Layout"
+msgstr "เค้าโครง"
+
+
+msgid "Keying"
+msgstr "คีย์"
 
 
 msgid "Pivot Point"
@@ -4955,42 +4991,6 @@ msgstr "จัดมุมมองไปยังที่วัตถุใช
 
 msgid "View Regions"
 msgstr "ขอบเขตมุมมอง"
-
-
-msgid "Layout"
-msgstr "เค้าโครง"
-
-
-msgid "Keying"
-msgstr "คีย์"
-
-
-msgid "Light"
-msgstr "แสง"
-
-
-msgid "Add Image"
-msgstr "เพิ่มภาพ"
-
-
-msgid "Apply"
-msgstr "นำไปใช้"
-
-
-msgid "Track"
-msgstr "แทร็ค"
-
-
-msgid "Hooks"
-msgstr "ตะขอ"
-
-
-msgid "Face Data"
-msgstr "ข้อมูลด้าน"
-
-
-msgid "Merge"
-msgstr "ผสาน"
 
 
 msgid "Zoom"
@@ -7099,6 +7099,11 @@ msgstr "โดยระยะทาง"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "แทนที่..."
+
+
+msgctxt "Operator"
 msgid "Save As..."
 msgstr "บันทึกเป็น..."
 
@@ -7125,11 +7130,6 @@ msgstr "แผ่นผิว"
 
 msgid "Repeat Image"
 msgstr "วนภาพ"
-
-
-msgctxt "Operator"
-msgid "Replace..."
-msgstr "แทนที่..."
 
 
 msgctxt "Operator"

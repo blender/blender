@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2025-07-23 15:12+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Urdu <https://translate.blender.org/projects/blender-ui/ui/ur/>\n"
@@ -5602,6 +5602,14 @@ msgid "Defines how vertex color affect to the strokes"
 msgstr "ﮯﮨ ﺎﺗﻮﮨ ﺯﺍﺪﻧﺍ ﺮﺛﺍ ﺮﭘ ﮎﻭﺮﭩﺳﺍ ﮓﻧﺭ ﯼﺩﻮﻤﻋ ﺡﺮﻃ ﺲﮐ ﮧﮐ ﮯﮨ ﺎﺗﺮﮐ ﺖﺣﺎﺿﻭ ﯽﮐ ﺱﺍ"
 
 
+msgid "Random Angle"
+msgstr "ﮧﯾﻭﺍﺯ ﺐﯿﺗﺮﺗ ﮯﺑ"
+
+
+msgid "Rake"
+msgstr "ﮏﯾﺭ"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "ﺭﺪﻗ ﯽﮐ ﺏﺎﺴﺘﻧﺍ ﮓﻧﺭ ﭧﺋﺎﺑ"
 
@@ -5824,6 +5832,14 @@ msgstr "ﺬﺧﺎﻣ ﺎﭩﯾﮈ ﻻ﻿ﺍﻭ ﮯﻧﻮﮨ ﻝﺎﻤﻌﺘﺳ�
 
 msgid "Movie Clip"
 msgstr "ﭗﻠﮐ ﯼﻭﻮﻣ"
+
+
+msgid "Render Result"
+msgstr "ﮟﯾﺮﮐ ﺶﯿﭘ ﮧﺠﯿﺘﻧ"
+
+
+msgid "Viewer Node"
+msgstr "ﮈﻮﻧ ﺮﻇﺎﻧ"
 
 
 msgid "Camera Clip"
@@ -10841,6 +10857,14 @@ msgid "Use the value from some RNA property within the current evaluation contex
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﺎﮐ ﺖﻤﯿﻗ ﮯﺳ ﯽﭨﺮﭘﺍﺮﭘ RNA ﮫﭽﮐ ﺭﺪﻧﺍ ﮯﮐ ﻕﺎﺒﺳ ﻭ ﻕﺎﯿﺳ ﯽﺼﯿﺨﺸﺗ ﮦﺩﻮﺟﻮﻣ"
 
 
+msgid "Muted"
+msgstr "ﺵﻮﻣﺎﺧ"
+
+
+msgid "RNA Path"
+msgstr "ﮫﺗﺎﭘ ﮮﺍ ﻦﯾﺍ ﺭﺁ"
+
+
 msgid "Brush Settings"
 msgstr "ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﺵﺮﺑ"
 
@@ -11889,10 +11913,6 @@ msgstr "ﮯﻟﺍﻭ ﮯﻧﺮﮐ ﻢﯿﻣﺮﺗ"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "ﺭﺎﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮯﻟﺍﻭ ﮯﻧﺮﮐ ﺮﺛﺎﺘﻣ ﻮﮐ ﻞﮑﺷ ﯽﮐ ﻢﺧ-ﻒﯾﺍ"
-
-
-msgid "Muted"
-msgstr "ﺵﻮﻣﺎﺧ"
 
 
 msgid "Disable F-Curve evaluation"
@@ -18409,10 +18429,6 @@ msgid "Plane Normal"
 msgstr "ﻞﻣﺭﺎﻧ ﻦﯿﻠﭘ"
 
 
-msgid "Rake"
-msgstr "ﮏﯾﺭ"
-
-
 msgid "How much grab will follow cursor rotation"
 msgstr "ﺎﮔ ﮮﺮﮐ ﯼﻭﺮﯿﭘ ﯽﮐ ﺵﺩﺮﮔ ﯽﮐ ﺮﺳﺮﮐ ﺏﺍﺮﮔ ﺎﻨﺘﮐ"
 
@@ -21591,10 +21607,6 @@ msgstr "ﺕﺮﭘ  ﯽﭩﻠﻣ"
 
 msgid "UV Test"
 msgstr "ﭧﺴﯿﭨ ﯼﻭﻮﯾ"
-
-
-msgid "Render Result"
-msgstr "ﮟﯾﺮﮐ ﺶﯿﭘ ﮧﺠﯿﺘﻧ"
 
 
 msgid "Compositing"
@@ -27803,10 +27815,6 @@ msgid "List of overriding operations for a property"
 msgstr "ﺖﺳﺮﮩﻓ ﯽﮐ ﺰﻨﺸﯾﺮﭘﺁ ﮓﻧﮉﯿﺋﺍﺭ ﺭﻭﻭﺍ ﮯﯿﻟ ﮯﮐ ﯽﭨﺮﭘﺍﺮﭘ"
 
 
-msgid "RNA Path"
-msgstr "ﮫﺗﺎﭘ ﮮﺍ ﻦﯾﺍ ﺭﺁ"
-
-
 msgid "RNA path leading to that property, from owning ID"
 msgstr "ﮧﺘﺳﺍﺭ RNA ﻻ﻿ﺍﻭ ﮯﻧﺎﺟ ﻑﺮﻃ ﯽﮐ ﯽﭨﺮﭘﺍﺮﭘ ﺱﺍ ﺮﮐ ﮯﻟ ﮯﺳ ID ﮏﻟﺎﻣ"
 
@@ -28167,16 +28175,8 @@ msgid "Follow Scene"
 msgstr "ﮟﯾﺮﮐ ﻮﻟﺎﻓ ﻮﮐ ﺮﻈﻨﻣ"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "ﮟﯾﺮﮐ ﺏﺎﺨﺘﻧﺍ ﺎﮐ  ﮮﺍ ﯽﺑ ﯽﺟ ﺭﺁ  ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﭽﺑ ﻮﮐ ﺰﻠﻨﯿﭼ ﺎﻔﻟﺍ ﺭﻭﺍ ﮯﻠﯿﻧ ،ﺰﺒﺳ ،ﺥﺮﺳ ﺭﻭﺍ ، ﯽﺑ ﯽﺟ ﺭﺁ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﭽﺑ ﻮﮐ ﺰﻠﻨﯿﭼ ﮯﻠﯿﻧ ﺭﻭﺍ ﺰﺒﺳ ،ﺥﺮﺳ ،BW ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻅﻮﻔﺤﻣ ﻮﮐ ﺰﺠﯿﻣﺍ ﮧﻧﺎﻤﯿﭘ  ﮮﺮﮔ"
-
-
 msgid "BW"
 msgstr "ﻮﯿﻠﺑﮈ ﯽﺑ"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "(PNG، JPEG، TGA، TIF ﻑﺮﺻ) ﮟﯿﮨ ﯽﺗﺎﺟ ﻮﮨ ﻅﻮﻔﺤﻣ ﮟﯿﻣ ﮧﻧﺎﻤﯿﭘ  ﮮﺮﮔ ﭧﺑ 8 ﺮﯾﻭﺎﺼﺗ"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -28325,6 +28325,14 @@ msgstr "ﻮﯾﻭ ﯽﭩﻠﻣ"
 
 msgid "Single file with all the views"
 msgstr "ﻞﺋﺎﻓ ﮏﯾﺍ ﮫﺗﺎﺳ ﮯﮐ ءﺍﺭﺁ ﻡﺎﻤﺗ"
+
+
+msgid "Name of the layer"
+msgstr "ﻡﺎﻧ ﺎﮐ ﺕﺮﭘ"
+
+
+msgid "Passes"
+msgstr "ﮯﮨ ﺎﺗﺭﺰﮔ"
 
 
 msgid "Tile Number"
@@ -32251,176 +32259,32 @@ msgid "Editor menu containing buttons"
 msgstr "ﻮﻨﯿﻣ ﺮﭩﯾﮉﯾﺍ ﻞﻤﺘﺸﻣ ﺮﭘ ﮞﻮﻨﭩﺑ"
 
 
-msgid "Gizmo"
-msgstr "ﻮﻣﺰﯿﮔ"
-
-
-msgid "Metaball"
-msgstr "ﻝﺎﺑ ﺎﭩﯿﻣ"
-
-
-msgid "Instances"
-msgstr "ﮟﯿﻟﺎﺜﻣ"
-
-
-msgid "Show/Hide"
-msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ"
-
-
-msgid "Read"
-msgstr "ﮟﯿﮬﮍﭘ"
-
-
-msgid "Sample"
-msgstr "ﮧﻧﻮﻤﻧ"
-
-
-msgid "Names"
-msgstr "ﻡﺎﻧ"
-
-
-msgid "Write"
-msgstr "ﮟﯿﮭﮑﻟ"
-
-
-msgid "Bone Roll"
-msgstr "ﻝﻭﺭ ﻥﻮﺑ"
-
-
-msgid "Primitives"
-msgstr "ﻢﯾﺪﻗ"
-
-
-msgid "Import"
-msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺭﺩ"
-
-
-msgid "Clean Up"
-msgstr "ﯽﺋﺎﻔﺻ"
-
-
-msgid "Stroke"
-msgstr "ﮎﻭﺮﭩﺳﺍ"
-
-
-msgid "Utilities"
-msgstr "ﺖﯾﺩﺎﻓﺍ"
-
-
-msgid "Deprecated"
-msgstr "ﮦﺩﻮﺳﺮﻓ"
-
-
-msgid "Math"
-msgstr "ﯽﺿﺎﯾﺭ"
-
-
-msgid "UV"
-msgstr "ﯼﻭﻮﯾ"
-
-
-msgid "Pivot Point"
-msgstr "ﭧﻨﺋﺍﻮﭘ ﭦﻮﯿﭘ"
-
-
-msgid "Snap"
-msgstr "ﭗﯿﻨﺳ"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "ﻑﺁ ﻝﺎﻓ ﺮﺋﺎﻔﯾﮈﻮﻣ ﺐﺳﺎﻨﺘﻣ"
-
-
-msgid "Mask Edit"
-msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﮏﺳﺎﻣ"
-
-
-msgid "Automasking"
-msgstr "ﮓﻨﮑﺳﺎﻣﻮﭨﺁ"
-
-
-msgid "Face Sets Edit"
-msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﭧﯿﺳ ﮯﮐ ﮮﺮﮩﭼ"
-
-
-msgid "Vertex Group Locks"
-msgstr "ﮎﻻ﻿ ﮦﻭﺮﮔ ﺲﮑﯿﭨﺭﻭ"
-
-
-msgid "Mirror"
-msgstr "ﮧﻨﯿﺋﺁ"
-
-
-msgid "UV Mapping"
-msgstr "ﮓﻨﭙﯿﻣ ﯼﻭﻮﯾ"
-
-
-msgid "Local View"
-msgstr "ﺮﻈﻨﻣ ﯽﻣﺎﻘﻣ"
-
-
-msgid "Viewpoint"
-msgstr "ﺮﻈﻧ ﮧﻄﻘﻧ"
-
-
-msgid "Navigation"
-msgstr "ﻦﺸﯿﮕﯾﻮﯿﻧ"
-
-
-msgid "Align View"
-msgstr "ﮟﯿﮭﮑﯾﺩ ﮟﯿﻣ ﮪﺪﯿﺳ"
-
-
-msgid "Align View to Active"
-msgstr "ﮟﯾﺮﮐ ﮪﺪﯿﺳ ﮟﯿﻣ ﻝﺎﻌﻓ ﻮﮐ ﺮﻈﻨﻣ"
-
-
-msgid "View Regions"
-msgstr "ﮟﯿﮭﮑﯾﺩ ﻮﮐ ﮞﻮﻗﻼ﻿ﻋ"
+msgid "Assign Material"
+msgstr "ﮟﯾﺮﮐ ﺾﯾﻮﻔﺗ ﺩﺍﻮﻣ"
 
 
 msgid "Select More/Less"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻢﮐ/ﮦﺩﺎﯾﺯ"
 
 
-msgid "Select Similar"
-msgstr "ﮟﯾﺮﮐ ﺏﺎﺨﺘﻧﺍ ﺎﮐ ﺡﺮﻃ ﯽﺳﺍ"
+msgid "Read"
+msgstr "ﮟﯿﮬﮍﭘ"
 
 
-msgid "Select All by Trait"
-msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﯽﮭﺒﺳ ﮯﺳ ﻅﺎﺤﻟ ﮯﮐ ﺖﯿﺻﻮﺼﺧ"
+msgid "Metaball"
+msgstr "ﻝﺎﺑ ﺎﭩﯿﻣ"
 
 
-msgid "Select Linked"
-msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﮉﮑﻨﻟ"
+msgid "Sample"
+msgstr "ﮧﻧﻮﻤﻧ"
 
 
-msgid "Select Loops"
-msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﺲﭘﻮﻟ"
+msgid "Write"
+msgstr "ﮟﯿﮭﮑﻟ"
 
 
-msgid "Linked"
-msgstr "ﮏﻠﺴﻨﻣ"
-
-
-msgid "Layout"
-msgstr "ﭦﺅﺁ ﮯﻟ"
-
-
-msgid "Assign Material"
-msgstr "ﮟﯾﺮﮐ ﺾﯾﻮﻔﺗ ﺩﺍﻮﻣ"
-
-
-msgid "Adjust"
-msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
-
-
-msgid "Keying"
-msgstr "ﮓﻨﯿﻠﮐ"
-
-
-msgid "Tracking"
-msgstr "ﮓﻨﮑﯾﺮﭨ"
+msgid "Primitives"
+msgstr "ﻢﯾﺪﻗ"
 
 
 msgid "Light"
@@ -32443,6 +32307,14 @@ msgid "Rigid Body"
 msgstr "ﻢﺴﺟ ﺖﺨﺳ"
 
 
+msgid "Gizmo"
+msgstr "ﻮﻣﺰﯿﮔ"
+
+
+msgid "Instances"
+msgstr "ﮟﯿﻟﺎﺜﻣ"
+
+
 msgid "Apply"
 msgstr "ﮟﯿﺋﺎﮕﻟ"
 
@@ -32451,8 +32323,20 @@ msgid "Track"
 msgstr "ﮏﯾﺮﭨ"
 
 
+msgid "Import"
+msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺭﺩ"
+
+
 msgid "Quick Effects"
 msgstr "ﺕﺍﺮﺛﺍ ﯼﺭﻮﻓ"
+
+
+msgid "Show/Hide"
+msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ"
+
+
+msgid "Clean Up"
+msgstr "ﯽﺋﺎﻔﺻ"
 
 
 msgid "Asset"
@@ -32471,12 +32355,32 @@ msgid "Link/Transfer Data"
 msgstr "ﮟﯾﺮﮐ ﻞﻘﺘﻨﻣ/ﮏﻨﻟ ﻮﮐ ﺎﭩﯾﮈ"
 
 
+msgid "Utilities"
+msgstr "ﺖﯾﺩﺎﻓﺍ"
+
+
 msgid "Hooks"
 msgstr "ﮯﭩﻧﺎﮐ"
 
 
+msgid "Deprecated"
+msgstr "ﮦﺩﻮﺳﺮﻓ"
+
+
+msgid "Vertex Group Locks"
+msgstr "ﮎﻻ﻿ ﮦﻭﺮﮔ ﺲﮑﯿﭨﺭﻭ"
+
+
+msgid "Math"
+msgstr "ﯽﺿﺎﯾﺭ"
+
+
 msgid "Trim/Add"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ/ﻡﺮﭨ"
+
+
+msgid "UV"
+msgstr "ﯼﻭﻮﯾ"
 
 
 msgid "Sculpt Set Pivot"
@@ -32505,6 +32409,10 @@ msgstr "ﺎﻧﺮﮐ ﻎﯿﻠﺒﺗ"
 
 msgid "Bone Collections"
 msgstr "ﮧﻋﻮﻤﺠﻣ ﺎﮐ ﮞﻮﯾﮉﮨ"
+
+
+msgid "Names"
+msgstr "ﻡﺎﻧ"
 
 
 msgid "Toggle Bone Options"
@@ -32539,12 +32447,112 @@ msgid "Merge"
 msgstr "ﺎﻧﺮﮐ ﻢﺿ"
 
 
+msgid "Linked"
+msgstr "ﮏﻠﺴﻨﻣ"
+
+
+msgid "Layout"
+msgstr "ﭦﺅﺁ ﮯﻟ"
+
+
 msgid "Special Characters"
 msgstr "ﺭﺍﺩﺮﮐ ﯽﺻﻮﺼﺧ"
 
 
 msgid "Kerning"
 msgstr "ﮓﻨﻧﺮﮐ"
+
+
+msgid "Bone Roll"
+msgstr "ﻝﻭﺭ ﻥﻮﺑ"
+
+
+msgid "Adjust"
+msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
+
+
+msgid "Stroke"
+msgstr "ﮎﻭﺮﭩﺳﺍ"
+
+
+msgid "Keying"
+msgstr "ﮓﻨﯿﻠﮐ"
+
+
+msgid "Tracking"
+msgstr "ﮓﻨﮑﯾﺮﭨ"
+
+
+msgid "Pivot Point"
+msgstr "ﭧﻨﺋﺍﻮﭘ ﭦﻮﯿﭘ"
+
+
+msgid "Snap"
+msgstr "ﭗﯿﻨﺳ"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "ﻑﺁ ﻝﺎﻓ ﺮﺋﺎﻔﯾﮈﻮﻣ ﺐﺳﺎﻨﺘﻣ"
+
+
+msgid "Mask Edit"
+msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﮏﺳﺎﻣ"
+
+
+msgid "Automasking"
+msgstr "ﮓﻨﮑﺳﺎﻣﻮﭨﺁ"
+
+
+msgid "Face Sets Edit"
+msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﭧﯿﺳ ﮯﮐ ﮮﺮﮩﭼ"
+
+
+msgid "Mirror"
+msgstr "ﮧﻨﯿﺋﺁ"
+
+
+msgid "UV Mapping"
+msgstr "ﮓﻨﭙﯿﻣ ﯼﻭﻮﯾ"
+
+
+msgid "Local View"
+msgstr "ﺮﻈﻨﻣ ﯽﻣﺎﻘﻣ"
+
+
+msgid "Viewpoint"
+msgstr "ﺮﻈﻧ ﮧﻄﻘﻧ"
+
+
+msgid "Navigation"
+msgstr "ﻦﺸﯿﮕﯾﻮﯿﻧ"
+
+
+msgid "Align View"
+msgstr "ﮟﯿﮭﮑﯾﺩ ﮟﯿﻣ ﮪﺪﯿﺳ"
+
+
+msgid "Align View to Active"
+msgstr "ﮟﯾﺮﮐ ﮪﺪﯿﺳ ﮟﯿﻣ ﻝﺎﻌﻓ ﻮﮐ ﺮﻈﻨﻣ"
+
+
+msgid "View Regions"
+msgstr "ﮟﯿﮭﮑﯾﺩ ﻮﮐ ﮞﻮﻗﻼ﻿ﻋ"
+
+
+msgid "Select Similar"
+msgstr "ﮟﯾﺮﮐ ﺏﺎﺨﺘﻧﺍ ﺎﮐ ﺡﺮﻃ ﯽﺳﺍ"
+
+
+msgid "Select All by Trait"
+msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﯽﮭﺒﺳ ﮯﺳ ﻅﺎﺤﻟ ﮯﮐ ﺖﯿﺻﻮﺼﺧ"
+
+
+msgid "Select Linked"
+msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﮉﮑﻨﻟ"
+
+
+msgid "Select Loops"
+msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﺲﭘﻮﻟ"
 
 
 msgid "Keyframe Insert Pie"
@@ -45337,6 +45345,14 @@ msgid "Comment"
 msgstr "ﮦﺮﺼﺒﺗ"
 
 
+msgid "Float Curve"
+msgstr "ﻢﺧ ﭦﻮﻠﻓ"
+
+
+msgid "Vector Curves"
+msgstr "ﺭﺎﺗ  ﮟﯿﻤﺧ ﺮﭩﮑﯾﻭ"
+
+
 msgctxt "NodeTree"
 msgid "Frame"
 msgstr "ﻢﯾﺮﻓ"
@@ -45874,10 +45890,6 @@ msgstr "ﮯﮨ ﺎﺘﮑﺳﻮﮨ ﮟﯿﮩﻧ ﺖﺳﺭﺩ ﺮﭘ ﺭﻮﻃ ﯽ
 
 msgid "Lambertian emission shader"
 msgstr "ﺭﮉﯿﺷ ﻦﺸﯿﻤﯾﺍ ﻦﯿﭨﺮﺒﻤﯿﻟ"
-
-
-msgid "Float Curve"
-msgstr "ﻢﺧ ﭦﻮﻠﻓ"
 
 
 msgid "Map an input float to a curve and outputs a float value"
@@ -47177,10 +47189,6 @@ msgid "Input numerical values to other nodes in the tree"
 msgstr "ﮟﯾﺮﮐ ﻞﺧﺍﺩ ﺭﺍﺪﻗﺍ ﯼﺩﺪﻋ ﮟﯿﻣ ﺱﮈﻮﻧ ﮮﺮﺳﻭﺩ ﮟﯿﻣ ﺖﺧﺭﺩ"
 
 
-msgid "Vector Curves"
-msgstr "ﺭﺎﺗ  ﮟﯿﻤﺧ ﺮﭩﮑﯾﻭ"
-
-
 msgid "Map input vector components with curves"
 msgstr "ﮟﯿﺋﺎﻨﺑ ﮧﺸﻘﻧ ﺎﮐ ءﺍﺰﺟﺍ ﺮﭩﮑﯾﻭ ﭧﭘ ﻥﺍ ﮫﺗﺎﺳ ﮯﮐ  ﺭﺍﺩ ﻢﺧ"
 
@@ -48062,10 +48070,6 @@ msgid "Default Input"
 msgstr "ﭧﭘ ﻥﺍ ﮦﺪﺷ ﮯﻃ"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "\"ﺭﺪﻗﮯﮨ ﺕﺭﻭﺮﺿ ﯽﮐ \"ﮟﯿﺋﺎﭙﮭﭼ\" ﭧﭘ ﻥﺍ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﺮﭘ ﮯﻧﻮﮨ ﮏﻠﺴﻨﻣ ﺮﯿﻏ ﮯﮐ ﭧﮐﺎﺳ"
-
-
 msgid "Default Value"
 msgstr "ﺭﺪﻗ ﭧﻟﺎﻔﯾﮈ"
 
@@ -48096,6 +48100,10 @@ msgstr "ﻦﺸﯾﺯﻮﭘ ﮯﺳ ﻕﺎﺒﺳ ﻭ ﻕﺎﯿﺳ"
 
 msgid "Transformation of each instance from the geometry context"
 msgstr "ﯽﻠﯾﺪﺒﺗ ﯽﮐ ﻝﺎﺜﻣ ﮏﯾﺍ ﺮﮨ ﮯﺳ ﻕﺎﺒﺳ ﻭ ﻕﺎﯿﺳ ﯼﺮﭩﯿﻣﻮﯿﺟ"
+
+
+msgid "Generated"
+msgstr "ﺎﯿﮐ ﺍﺪﯿﭘ"
 
 
 msgid "Socket description"
@@ -51331,10 +51339,6 @@ msgstr "ﯽﺋﺎﮩﺘﻧﺍ"
 
 msgid "Jitter"
 msgstr "ﺮﯿﺒﻤﮭﮔ"
-
-
-msgid "Generated"
-msgstr "ﺎﯿﮐ ﺍﺪﯿﭘ"
 
 
 msgctxt "Operator"
@@ -60131,10 +60135,6 @@ msgid "Add new layer as masking"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﺕﺮﭘ ﯽﺌﻧ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﮓﻨﮑﺳﺎﻣ"
 
 
-msgid "Name of the layer"
-msgstr "ﻡﺎﻧ ﺎﮐ ﺕﺮﭘ"
-
-
 msgctxt "Operator"
 msgid "Remove Mask Layer"
 msgstr "ﮟﯾﺩ ﺎﭩﮨ ﻮﮐ ﺕﺮﭘ ﯽﮐ ﮏﺳﺎﻣ"
@@ -60756,6 +60756,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "ﮟﯿﻟﺎﮑﻧ ﮎﻭﺮﭩﺳﺍ ﻞﺴﻨﭘ ﺲﯾﺮﮔ ﮯﺳ ﺮﯾﻮﺼﺗ"
 
 
+msgid "Alpha Threshold"
+msgstr "ﮉﻟﻮﺸﯾﺮﮭﺗ ﺎﻔﻟﺍ"
+
+
 msgid "Trace Frame"
 msgstr "ﻢﯾﺮﻓ ﺲﯾﺮﭨ"
 
@@ -60996,15 +61000,6 @@ msgstr "ﮟﯿﻠﮑﻧ ﺮﮨﺎﺑ/ﻞﺧﺍﺩ ﮟﯿﻣ ﮈﻮﻣ ﭧﻨﯿ�
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ"
-
-
-msgid "Add a new render slot"
-msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ ﺎﯿﻧ ﮏﯾﺍ"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "ﮟﯾﺮﮐ ﻑﺎﺻ ﻮﮐ ﻦﺠﯾﺭ ﺭﮉﻨﯾﺭ"
 
@@ -61152,10 +61147,6 @@ msgstr "ﺰﺋﺎﺳ ﮧﻧﻮﻤﻧ"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ ﻞﮑﯿﺋﺎﺳ"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "ﮟﯾﺮﮐ ﻞﮑﯿﺋﺎﺳ ﮯﻌﯾﺭﺫ ﮯﮐ ﺲﭨﻼ﻿ﺳ ﺭﮉﻨﯾﺭ ﻞﻃﺎﺑ ﺮﯿﻏ ﻡﺎﻤﺗ"
 
 
 msgid "Cycle in Reverse"
@@ -61506,10 +61497,6 @@ msgstr "ﮟﯾﺮﮐ ﮈﻮﻟ ﮦﺭﺎﺑﻭﺩ ﮯﺳ ﮏﺳﮈ ﻮﮐ ﺮﯾ
 msgctxt "Operator"
 msgid "Remove Render Slot"
 msgstr "ﮟﯾﺩ ﺎﭩﮨ ﻮﮐ ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ"
-
-
-msgid "Remove the current render slot"
-msgstr "ﮟﯾﺩ ﺎﭩﮨ ﻮﮐ ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ ﮦﺩﻮﺟﻮﻣ"
 
 
 msgctxt "Operator"
@@ -64235,6 +64222,10 @@ msgstr "ﮟﯿﺋﺎﻨﺑ ﻝﺎﺟ ﯽﻃﻭﺮﺨﻣ ﮏﯾﺍ"
 
 msgid "Base Fill Type"
 msgstr "ﻢﺴﻗ ﯽﮐ ﻞﻓ ﺲﯿﺑ"
+
+
+msgid "Fill Segments"
+msgstr "ﮟﯾﺮﮭﺑ ﻮﮐ ﮞﻮﺼﺣ"
 
 
 msgid "Radius 1"
@@ -72906,6 +72897,14 @@ msgid "Remove this installation's associations with .blend files"
 msgstr ".blend ﮟﯾﺩ ﺎﭩﮨ ﻮﮐ ﮞﻮﯿﮕﺘﺴﺑﺍﻭ ﯽﮐ ﻦﺸﯿﻟﺎﭩﺴﻧﺍ ﺱﺍ ﮫﺗﺎﺳ ﮯﮐ ﮞﻮﻠﺋﺎﻓ"
 
 
+msgid "Factory Startup"
+msgstr "ﭖﺍ ﭦﺭﺎﭩﺳﺍ ﯼﺮﭩﮑﯿﻓ"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "ﮯﮨ ﺎﺘﮑﺳ ﺮﮐ ﻅﻮﻔﺤﻣ ﻑﺭﺎﺻ ﮯﺴﺟ ﮯﮨ ﺩﺍﺯﺁ ﮯﺳ ﻞﺋﺎﻓ ﭖﺍ ﭦﺭﺎﭩﺳ ﻡﺎﻋ ﮧﯾ ﮟﯾﺮﮐ ﮈﻮﻟ ﻞﺋﺎﻓ ﮉﻨﯿﻠﺑ ('ﭖﺍ ﭦﺭﺎﭩﺳﺍ ﯼﺮﭩﮑﯿﻓ') ﮦﺪﺷ ﮯﻃ ﮯﺳ ﮯﻠﮩﭘ"
+
+
 msgctxt "Operator"
 msgid "Add New Cache"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﮯﺸﯿﮐ ﺎﯿﻧ"
@@ -73050,20 +73049,6 @@ msgstr "ﻦﺋﻻ﻿"
 msgctxt "Curve"
 msgid "Round"
 msgstr "ﻝﻮﮔ"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "ﮟﯾﺮﮐ ﺥﻮﺴﻨﻣ ﻮﮐ ﻮﯾﻭ ﺭﮉﻨﯾﺭ"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ ﻮﯾﻭ ﺭﮉﻨﯾﺭ"
-
-
-msgid "Toggle show render view"
-msgstr "ﮟﯾﺮﮐ ﻞﮔﻮﭨ ﻮﮐﻮﯾﻭ ﺭﮉﻨﯾﺭ ﻮﺷ"
 
 
 msgid "Type of generated constraint"
@@ -81192,14 +81177,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr ".blend ﮟﯾﺮﮐ ﮈﻮﻟ ﭖﺍ ﭧﯿﺳ ﺲﯿﻓﺮﭩﻧﺍ ﺭﺯﻮﯾ ﮯﺳ ﻞﺋﺎﻓ"
 
 
-msgid "Factory Startup"
-msgstr "ﭖﺍ ﭦﺭﺎﭩﺳﺍ ﯼﺮﭩﮑﯿﻓ"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "ﮯﮨ ﺎﺘﮑﺳ ﺮﮐ ﻅﻮﻔﺤﻣ ﻑﺭﺎﺻ ﮯﺴﺟ ﮯﮨ ﺩﺍﺯﺁ ﮯﺳ ﻞﺋﺎﻓ ﭖﺍ ﭦﺭﺎﭩﺳ ﻡﺎﻋ ﮧﯾ ﮟﯾﺮﮐ ﮈﻮﻟ ﻞﺋﺎﻓ ﮉﻨﯿﻠﺑ ('ﭖﺍ ﭦﺭﺎﭩﺳﺍ ﯼﺮﭩﮑﯿﻓ') ﮦﺪﺷ ﮯﻃ ﮯﺳ ﮯﻠﮩﭘ"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "ﺕﺎﺤﯿﺟﺮﺗ ﮈﻮﻟ"
@@ -82955,6 +82932,34 @@ msgid "Panel containing UI elements"
 msgstr "UI ﻞﻨﯿﭘ ﻞﻤﺘﺸﻣ ﺮﭘ ﺮﺻﺎﻨﻋ"
 
 
+msgid "Auto-Masking"
+msgstr "ﮓﻨﮑﺳﺎﻣ ﻮﭨﺁ"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﺕﺍﺭﺎﯿﺘﺧﺍ ﻢﺴﺠﻣ ﮯﮐ ﻢﺴﺠﻣ ﮟﯿﻤﺧ"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "ﻑﺁ ﻝﺎﻓ ﺮﭩﯿﻣﺍﺮﯿﭘ ﻢﺴﺠﻣ  ﮟﯿﻤﺧ"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "ﺎﻧﮍﮑﺳ/ﺎﻨﮬﮍﺑ  ﮟﯿﻤﺧ"
+
+
+msgid "Viewport Debug"
+msgstr "ﮓﺒﯾﮈ ﭦﺭﻮﭘ ﻮﯾﻭ"
+
+
+msgid "VR"
+msgstr "ﺭﺁ ﯼﻭ"
+
+
+msgid "VR Info"
+msgstr "VR ﺕﺎﻣﻮﻠﻌﻣ"
+
+
 msgid "glTF Material Variants"
 msgstr "glTF ﮟﯿﺘﻟﺎﺣ ﻒﻠﺘﺨﻣ ﯽﮐ ﺩﺍﻮﻣ"
 
@@ -82999,10 +83004,6 @@ msgid "Guides"
 msgstr "ﺯﮉﯿﺋﺎﮔ"
 
 
-msgid "Viewer Node"
-msgstr "ﮈﻮﻧ ﺮﻇﺎﻧ"
-
-
 msgid "Motion Tracking"
 msgstr "ﮓﻨﮑﯾﺮﭨ ﺖﮐﺮﺣ"
 
@@ -83045,34 +83046,6 @@ msgstr "ﯽﭘﻮﮑﺳﻮﯾﺮﯿﭩﺳ"
 
 msgid "Multi Frame"
 msgstr "ﻢﯾﺮﻓ ﯽﭩﻠﻣ"
-
-
-msgid "Auto-Masking"
-msgstr "ﮓﻨﮑﺳﺎﻣ ﻮﭨﺁ"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﺕﺍﺭﺎﯿﺘﺧﺍ ﻢﺴﺠﻣ ﮯﮐ ﻢﺴﺠﻣ ﮟﯿﻤﺧ"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "ﻑﺁ ﻝﺎﻓ ﺮﭩﯿﻣﺍﺮﯿﭘ ﻢﺴﺠﻣ  ﮟﯿﻤﺧ"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "ﺎﻧﮍﮑﺳ/ﺎﻨﮬﮍﺑ  ﮟﯿﻤﺧ"
-
-
-msgid "Viewport Debug"
-msgstr "ﮓﺒﯾﮈ ﭦﺭﻮﭘ ﻮﯾﻭ"
-
-
-msgid "VR"
-msgstr "ﺭﺁ ﯼﻭ"
-
-
-msgid "VR Info"
-msgstr "VR ﺕﺎﻣﻮﻠﻌﻣ"
 
 
 msgid "Chain Scaling"
@@ -83274,10 +83247,6 @@ msgstr "ﻝﺎﮭﭼﺍ ﮦﺩﺎﯾﺯ ﮯﺳ ﮦﺩﺎﯾﺯ"
 
 msgid "Shutter Curve"
 msgstr "ﻢﺧ ﺮﭩﺷ"
-
-
-msgid "Passes"
-msgstr "ﮯﮨ ﺎﺗﺭﺰﮔ"
 
 
 msgid "Light Groups"
@@ -92034,10 +92003,6 @@ msgid "Parameters defining the render slot"
 msgstr "ﺯﺮﭩﯿﻣﺍﺮﯿﭘ ﮯﻟﺍﻭ ﮯﻧﺮﮐ ﺖﺣﺎﺿﻭ ﯽﮐ ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ"
 
 
-msgid "Render slot name"
-msgstr "ﻡﺎﻧ ﺎﮐ ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ"
-
-
 msgid "Collection of render layers"
 msgstr "ﮧﻋﻮﻤﺠﻣ ﺎﮐ ﮞﻮﺗﺮﭘ ﺭﮉﻨﯾﺭ"
 
@@ -92898,6 +92863,14 @@ msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "3d ﮧﻘﯾﺮﻃ ﺎﮐ ﮓﻧﺰﺋﻼ﻿ﯾﺍ ﯽﭩﻨﯾﺍ ﺖﻗﻭ ﮯﺗﺮﮐ ﺶﯿﭘ ﭦﺭﻮﭘ ﻮﯾﻭ"
 
 
+msgid "Wireframe Threshold"
+msgstr "ﮉﻟﻮﺸﯾﺮﮭﺗ ﻢﯾﺮﻓ ﺮﺋﺍﻭ"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "(1.0 ﮯﯿﻟ ﮯﮐ ﺐﺳ) ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ ﻮﮐ ﺪﺣ ﯽﮐ ﮧﯾﻭﺍﺯ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﮭﮐﺩ ﻮﮐ ﮞﻭﺭﺎﻨﮐ"
+
+
 msgid "Max Size"
 msgstr "ﺰﺋﺎﺳ ﮦﺩﺎﯾﺯ ﮯﺳ ﮦﺩﺎﯾﺯ"
 
@@ -93659,10 +93632,6 @@ msgstr "ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﮯﻟﺭﻭﻭﺍ ﻦﺋﻻ﻿ ﻢﺋﺎ�
 
 msgid "Show F-Curves"
 msgstr "ﮟﯿﺋﺎﮭﮐﺩ ﮟﯿﻤﺧ-ﻑ"
-
-
-msgid "Display strip opacity/volume curve"
-msgstr "ﻢﺧ ﻢﺠﺣ/ﻦﭘﻻ﻿ﺪﻨﮬﺩ ﯽﮐ ﯽﭩﭘ ﯽﮐ ﮯﻠﭙﺳﮈ"
 
 
 msgid "Show Grid"
@@ -98652,10 +98621,6 @@ msgid "Stencil"
 msgstr "ﻞﺴﻨﯿﭩﺳ"
 
 
-msgid "Random Angle"
-msgstr "ﮧﯾﻭﺍﺯ ﺐﯿﺗﺮﺗ ﮯﺑ"
-
-
 msgid "Brush texture random angle"
 msgstr "ﮧﯾﻭﺍﺯ ﺐﯿﺗﺮﺗ ﮯﺑ ﺖﺧﺎﺳ ﺵﺮﺑ"
 
@@ -102287,14 +102252,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "(1.0 ﮯﯿﻟ ﮯﮐ ﻢﮩﺒﻣ) ﻦﭘﻻ﻿ﺪﻨﮬﺩ ﯽﮐ ﮞﻭﺭﺎﻨﮐ ﮯﺌﮔ ﮯﺋﺎﮭﮐﺩ"
 
 
-msgid "Wireframe Threshold"
-msgstr "ﮉﻟﻮﺸﯾﺮﮭﺗ ﻢﯾﺮﻓ ﺮﺋﺍﻭ"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "(1.0 ﮯﯿﻟ ﮯﮐ ﺐﺳ) ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ ﻮﮐ ﺪﺣ ﯽﮐ ﮧﯾﻭﺍﺯ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﮭﮐﺩ ﻮﮐ ﮞﻭﺭﺎﻨﮐ"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "ﻦﭘﻻ﻿ﺪﻨﮬﺩ ﯽﮐ ﻝﺎﻤﻌﺘﺳﺍ ﮯﯿﻟ ﮯﮐ ﺏﺎﺨﺘﻧﺍ ﮯﮐ ﮞﻮﯾﮉﮨ"
 
@@ -102695,10 +102652,6 @@ msgstr "ﺩﺍﻮﻣ ﻻ﻿ﺍﻭ ﮯﻧﺮﮐ ﮉﯿﺋﺍﺭ ﺭﻭﻭﺍ ﻮ�
 
 msgid "All the objects in this layer"
 msgstr "ءﺎﯿﺷﺍ ﻡﺎﻤﺗ ﺩﻮﺟﻮﻣ ﮟﯿﻣ ﺕﺮﭘ ﺱﺍ"
-
-
-msgid "Alpha Threshold"
-msgstr "ﮉﻟﻮﺸﯾﺮﮭﺗ ﺎﻔﻟﺍ"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -112069,6 +112022,11 @@ msgstr "ﮦﺪﺷ ﻦﭘ ﭧﮑﯿﻠﺳ ﺲﮐﺎﺑ"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "...ﮟﯾﺩ ﻝﺪﺑ"
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﺮﭘ ﺭﻮﻃ ﯽﻧﻭﺮﯿﺑ"
 
@@ -112216,16 +112174,6 @@ msgstr "ﻼ﻿ﮭﭽﭘ ﻞﮑﯿﺋﺎﺳ ﭦﻼ﻿ﺳ ﺭﮉﻨﯾﺭ"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "...ﮟﯾﺩ ﻝﺪﺑ"
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "...ﮟﯾﺮﮐ ﻅﻮﻔﺤﻣ ﯽﭘﺎﮐ ﮏﯾﺍ"
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "ﮏﯿﭘ"
 
@@ -112243,6 +112191,11 @@ msgstr "Y ﺭﻮﺤﻣ"
 msgctxt "Image"
 msgid "Mix"
 msgstr "ﺲﮑﻣ"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "...ﮟﯾﺮﮐ ﻅﻮﻔﺤﻣ ﯽﭘﺎﮐ ﮏﯾﺍ"
 
 
 msgctxt "Operator"
@@ -116466,10 +116419,6 @@ msgid "Socket_3"
 msgstr "3_ﭧﮐﺎﺳ"
 
 
-msgid "Slot %d"
-msgstr "‬%d‪ ﭦﻼ﻿ﺳ"
-
-
 msgid "Cannot pack multiview images from raw data currently..."
 msgstr "...ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﮟﯿﮩﻧ ﮏﯿﭘ ﻮﮐ ﺰﺠﯿﻣﺍ ﻮﯾﻭ ﯽﭩﻠﻣ ﮯﺳ ﺎﭩﯾﮈ ﻡﺎﺧ ﻝﺎﺤﻟﺍ ﯽﻓ"
 
@@ -119133,10 +119082,6 @@ msgstr "ﻻ﻿ﺍﻭ ﮯﻧﺁ ﺮﻈﻧ or not ﻞﻔﻘﻣ is ﮦﻭﺮﮔ ﮧ
 
 msgid "ID-Block:"
 msgstr "ID-Block:"
-
-
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "ﮟﯾﺮﮐ ﮏﻠﮐ + Shift ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﻨﺑ ﯼﺪﻨﺑ ﮧﺟﺭﺩ ﮉﯿﺋﺍﺭ ﺭﻭﻭﺍ ﯼﺮﯾﺮﺒﺋﻻ﻿ ،ﺎﺘﮑﺳ ﺎﺟ ﺎﯾﺎﻨﺑ ﮟﯿﮩﻧ ﯽﻣﺎﻘﻣ ،ﮎﻼ﻿ﺑ ﺎﭩﯾﮈ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﮧﻄﺳﺍﻮﻟﺎﺑ"
 
 
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
@@ -122110,12 +122055,12 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "ﮯﮨ ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﮯﯿﻟ ﮯﮐ ﻊﺿﻭ ﮏﺳﺎﻣ ﺎﻧﺮﮐ ﭧﺴﯿﭘ ﻢﯾﺮﻓ ﯽﮐ"
 
 
-msgid "No data in the internal clipboard to paste"
-msgstr "ﮯﮨ ﮟﯿﮩﻧ ﺎﭩﯾﮈ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﭧﺴﯿﭘ ﮟﯿﻣ ﮈﺭﻮﺑ ﭗﻠﮐ ﯽﻠﺧﺍﺩ"
-
-
 msgid "No selected F-Curves to paste into"
 msgstr "ﮯﮨ ﮟﯿﮩﻧ ﮟﯿﻤﺧ-ﻑ ﺐﺨﺘﻨﻣ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﭧﺴﯿﭘ"
+
+
+msgid "No data in the internal clipboard to paste"
+msgstr "ﮯﮨ ﮟﯿﮩﻧ ﺎﭩﯾﮈ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﭧﺴﯿﭘ ﮟﯿﻣ ﮈﺭﻮﺑ ﭗﻠﮐ ﯽﻠﺧﺍﺩ"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -122827,16 +122772,8 @@ msgid "There is no animation data to operate on"
 msgstr "ﮯﮨ ﮟﯿﮩﻧ ﺎﭩﯾﮈ ﺕﺎﯿﮐﺮﺣ  ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻡﺎﮐ"
 
 
-msgid "Composite"
-msgstr "ﻊﻣﺎﺟ"
-
-
 msgid "Discard"
 msgstr "ﮟﯾﺩ ﺮﮐ ﺩﺭ"
-
-
-msgid "Select Slot"
-msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﭦﻼ﻿ﺳ"
 
 
 msgid "Select Layer"
@@ -125006,10 +124943,6 @@ msgid "Pinned vertices can be selected in Vertex Mode only"
 msgstr "ﮯﮨ ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﺐﺨﺘﻨﻣ ﮟﯿﻣ ﮈﻮﻣ ﮯﻧﻮﮐ ﻑﺮﺻ ﻮﮐ ﮞﻮﯿﭨﻮﭼ ﯽﺋﻮﮨ ﯽﮐ ﻦﭘ"
 
 
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "(ﺐﺨﺘﻨﻣ %i‬‪) ﮯﮨ ﯽﺗﺮﮐ ﻡﺎﮐ ﮫﺗﺎﺳ ﮯﮐ ءﺎﯿﺷﺍ ﮦﺩﺮﮐ ﺐﺨﺘﻨﻣ ﻢﮐ ﮯﺳ %i‬‪ ﻑﺮﺻ ﯽﺋﻼ﻿ﺳ"
-
-
 msgid "Minimize Stretch. Blend %.2f"
 msgstr "‬%.2f‪ ﮉﻨﯿﻠﺑ ﮟﯾﺮﮐ ﻢﮐ ﮯﺳ ﻢﮐ ﻮﮐ ﭻﯾﺮﭩﺳﺍ"
 
@@ -125216,10 +125149,6 @@ msgstr "STL ﮧﻋﻮﻤﺠﻣ :ﺪﻣﺁﺮﺑ ‪'%s'‬ ﺮﺻﺎﻗ ﮯﺳ �
 
 msgid "STL Import: Cannot open file '%s'"
 msgstr "STL ﻞﺋﺎﻓ :ﺪﻣﺁﺭﺩ ‪'%s'‬ ﺎﺘﮑﺳ ﺎﺟ ﻻ﻿ﻮﮭﮐ ﮟﯿﮩﻧ ﻮﮐ"
-
-
-msgid "STL Import: Failed to read file '%s'"
-msgstr "STL ﻞﺋﺎﻓ :ﺪﻣﺁﺭﺩ ‪'%s'‬ ﻡﺎﮐﺎﻧ ﮟﯿﻣ ﮯﻨﮬﮍﭘ"
 
 
 msgid "STL Import: Failed to import mesh from file '%s'"
@@ -129338,10 +129267,6 @@ msgstr "ﮟﯿﺌﮨﺎﭼ ﮯﻧﻮﮨ 1 ﻢﮐ ﺯﺍ ﻢﮐ ﮯﺼﺣ ﮯﻟ�
 
 msgid "Side Segments"
 msgstr "ﺲﭩﻨﻤﮕﯿﺳ ﮉﯿﺋﺎﺳ"
-
-
-msgid "Fill Segments"
-msgstr "ﮟﯾﺮﮭﺑ ﻮﮐ ﮞﻮﺼﺣ"
 
 
 msgid "Radius Top"

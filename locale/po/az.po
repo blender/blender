@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-11-07 23:26+0000\n"
 "Last-Translator: Ramal Rahimov <jhonaluman@gmail.com>\n"
 "Language-Team: Azerbaijani <https://translate.blender.org/projects/blender-ui/ui/az/>\n"
@@ -6680,6 +6680,14 @@ msgid "Painting affects both strokes and fills"
 msgstr "Boyama həm cizgilərə, həm də doldurmalara təsir edir."
 
 
+msgid "Random Angle"
+msgstr "Təsadüfi bucaq"
+
+
+msgid "Rake"
+msgstr "Tırmıq"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "Bayt rəngi atribut dəyəri"
 
@@ -6902,6 +6910,14 @@ msgstr "Fon üçün istifadə olunan məlumat mənbəyi"
 
 msgid "Movie Clip"
 msgstr "Film klipi"
+
+
+msgid "Render Result"
+msgstr "Render nəticəsi"
+
+
+msgid "Viewer Node"
+msgstr "Baxıcı düyünü"
 
 
 msgid "Camera Clip"
@@ -13009,6 +13025,14 @@ msgid "Use the value from some RNA property within the current evaluation contex
 msgstr "Cari qiymətləndirmə kontekstində müəyyən RNA xüsusiyyətinin dəyərindən istifadə edir"
 
 
+msgid "Muted"
+msgstr "Səssiz"
+
+
+msgid "RNA Path"
+msgstr "RNA yolu"
+
+
 msgid "Brush Settings"
 msgstr "Fırça tənzimləmələri"
 
@@ -14061,10 +14085,6 @@ msgstr "Modifikatorlar"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "F-əyrinin formasına təsir edən modifikatorlar"
-
-
-msgid "Muted"
-msgstr "Səssiz"
 
 
 msgid "Disable F-Curve evaluation"
@@ -21447,10 +21467,6 @@ msgid "Project the vertices along the plane normal."
 msgstr "Təpə nöqtələrini müstəvi normalı boyunca proyeksiya edir."
 
 
-msgid "Rake"
-msgstr "Tırmıq"
-
-
 msgid "How much grab will follow cursor rotation"
 msgstr "Tutma hərəkəti kursorun fırlanmasını nə qədər izləyəcək"
 
@@ -25014,10 +25030,6 @@ msgstr "Çoxtəbəqəli"
 
 msgid "UV Test"
 msgstr "UV testi"
-
-
-msgid "Render Result"
-msgstr "Render nəticəsi"
 
 
 msgid "Compositing"
@@ -31813,10 +31825,6 @@ msgid "List of overriding operations for a property"
 msgstr "Xüsusiyyət üçün əvəzləmə əməliyyatlarının siyahısı"
 
 
-msgid "RNA Path"
-msgstr "RNA yolu"
-
-
 msgid "RNA path leading to that property, from owning ID"
 msgstr "Sahib olunan ID-dən həmin xüsusiyyətə aparan RNA yolu"
 
@@ -32197,16 +32205,8 @@ msgid "Follow Scene"
 msgstr "Səhnəni izlə"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "Boz tonlu şəkilləri saxlamaq üçün BW, qırmızı, yaşıl və mavi kanallar üçün RGB, qırmızı, yaşıl, mavi və alfa kanalları üçün RGBA seçin"
-
-
 msgid "BW"
 msgstr "Ağ-qara"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Şəkillər 8 bitlik boz tonda saxlanılır (yalnız PNG, JPEG, TGA, TIF)"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -32435,6 +32435,14 @@ msgstr "Çoxlu görünüş"
 
 msgid "Single file with all the views"
 msgstr "Bütün görünüşləri olan tək fayl"
+
+
+msgid "Name of the layer"
+msgstr "Təbəqənin adı"
+
+
+msgid "Passes"
+msgstr "Keçidlər"
 
 
 msgid "Tile Number"
@@ -36617,180 +36625,32 @@ msgid "Editor menu containing buttons"
 msgstr "Düymələri ehtiva edən redaktor menyusu"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Metaball"
-msgstr "Metabol"
-
-
-msgid "Instances"
-msgstr "Nüsxələr"
-
-
-msgid "Show/Hide"
-msgstr "Göstər/Gizlət"
-
-
-msgid "Read"
-msgstr "Oxu"
-
-
-msgid "Sample"
-msgstr "Nümunə"
-
-
-msgid "Names"
-msgstr "Adlar"
-
-
-msgid "Write"
-msgstr "Yaz"
-
-
-msgid "Bone Roll"
-msgstr "Sümük rulosu"
-
-
-msgid "Primitives"
-msgstr "İlkellər"
-
-
-msgid "Import"
-msgstr "İdxal"
-
-
-msgid "Clean Up"
-msgstr "Təmizlə"
-
-
-msgid "Stroke"
-msgstr "Cizgi"
-
-
-msgid "Utilities"
-msgstr "Köməkçi"
-
-
-msgid "Deprecated"
-msgstr "Köhnəlmiş"
-
-
-msgid "Math"
-msgstr "Riyaziyyat"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Pivot Point"
-msgstr "Fırlanma mərkəzi"
-
-
-msgid "Snap"
-msgstr "Yapışdırma"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "Mütənasib redaktə zəifləməsi"
-
-
-msgid "Mask Edit"
-msgstr "Maska redaktəsi"
-
-
-msgid "Render Preview"
-msgstr "Render önbaxışı"
-
-
-msgid "Automasking"
-msgstr "Avtomatik maskalama"
-
-
-msgid "Face Sets Edit"
-msgstr "Üz dəstlərini redaktə et"
-
-
-msgid "Vertex Group Locks"
-msgstr "Təpə qrupu kilidləri"
-
-
-msgid "Mirror"
-msgstr "Güzgü"
-
-
-msgid "UV Mapping"
-msgstr "UV xəritələmə"
-
-
-msgid "Local View"
-msgstr "Lokal görünüş"
-
-
-msgid "Viewpoint"
-msgstr "Baxış nöqtəsi"
-
-
-msgid "Navigation"
-msgstr "Naviqasiya"
-
-
-msgid "Align View"
-msgstr "Görünüşü düzləndir"
-
-
-msgid "Align View to Active"
-msgstr "Görünüşü aktivə düzləndir"
-
-
-msgid "View Regions"
-msgstr "Bölgələri göstər"
+msgid "Assign Material"
+msgstr "Material təyin et"
 
 
 msgid "Select More/Less"
 msgstr "Daha çox/Daha az seç"
 
 
-msgid "Select Similar"
-msgstr "Oxşar seçimi"
+msgid "Read"
+msgstr "Oxu"
 
 
-msgid "Select All by Trait"
-msgstr "Xüsusiyyətə görə hamısını seç"
+msgid "Metaball"
+msgstr "Metabol"
 
 
-msgid "Select Linked"
-msgstr "Bağlıları seç"
+msgid "Sample"
+msgstr "Nümunə"
 
 
-msgid "Select Loops"
-msgstr "Döngüləri seç"
+msgid "Write"
+msgstr "Yaz"
 
 
-msgid "Linked"
-msgstr "Bağlı"
-
-
-msgid "Layout"
-msgstr "Tərtibat"
-
-
-msgid "Assign Material"
-msgstr "Material təyin et"
-
-
-msgid "Adjust"
-msgstr "Tənzimlə"
-
-
-msgid "Keying"
-msgstr "Açarlama"
-
-
-msgid "Tracking"
-msgstr "İzləmə"
+msgid "Primitives"
+msgstr "İlkellər"
 
 
 msgid "Light"
@@ -36799,10 +36659,6 @@ msgstr "İşıq"
 
 msgid "Light Probe"
 msgstr "İşıq zondu"
-
-
-msgid "Creative"
-msgstr "Yaradıcı"
 
 
 msgid "Add Image"
@@ -36817,6 +36673,14 @@ msgid "Rigid Body"
 msgstr "Sərt cisim"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Instances"
+msgstr "Nüsxələr"
+
+
 msgid "Apply"
 msgstr "Tətbiq et"
 
@@ -36825,8 +36689,20 @@ msgid "Track"
 msgstr "İzləmə"
 
 
+msgid "Import"
+msgstr "İdxal"
+
+
 msgid "Quick Effects"
 msgstr "Sürətli effektlər"
+
+
+msgid "Show/Hide"
+msgstr "Göstər/Gizlət"
+
+
+msgid "Clean Up"
+msgstr "Təmizlə"
 
 
 msgid "Asset"
@@ -36845,12 +36721,32 @@ msgid "Link/Transfer Data"
 msgstr "Məlumatı bağla/ötür"
 
 
+msgid "Utilities"
+msgstr "Köməkçi"
+
+
 msgid "Hooks"
 msgstr "Qarmaqlar"
 
 
+msgid "Deprecated"
+msgstr "Köhnəlmiş"
+
+
+msgid "Vertex Group Locks"
+msgstr "Təpə qrupu kilidləri"
+
+
+msgid "Math"
+msgstr "Riyaziyyat"
+
+
 msgid "Trim/Add"
 msgstr "Kəs/Əlavə et"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Sculpt Set Pivot"
@@ -36863,6 +36759,10 @@ msgstr "Üz dəstlərinin işə salınması"
 
 msgid "Random Mask"
 msgstr "Təsadüfi maska"
+
+
+msgid "Render Preview"
+msgstr "Render önbaxışı"
 
 
 msgid "Clear Transform"
@@ -36879,6 +36779,10 @@ msgstr "Yayılma"
 
 msgid "Bone Collections"
 msgstr "Sümük kolleksiyaları"
+
+
+msgid "Names"
+msgstr "Adlar"
 
 
 msgid "Toggle Bone Options"
@@ -36913,12 +36817,116 @@ msgid "Merge"
 msgstr "Birləşdir"
 
 
+msgid "Linked"
+msgstr "Bağlı"
+
+
+msgid "Layout"
+msgstr "Tərtibat"
+
+
 msgid "Special Characters"
 msgstr "Xüsusi simvollar"
 
 
 msgid "Kerning"
 msgstr "Hərf aralığı"
+
+
+msgid "Bone Roll"
+msgstr "Sümük rulosu"
+
+
+msgid "Adjust"
+msgstr "Tənzimlə"
+
+
+msgid "Stroke"
+msgstr "Cizgi"
+
+
+msgid "Keying"
+msgstr "Açarlama"
+
+
+msgid "Tracking"
+msgstr "İzləmə"
+
+
+msgid "Pivot Point"
+msgstr "Fırlanma mərkəzi"
+
+
+msgid "Snap"
+msgstr "Yapışdırma"
+
+
+msgid "Creative"
+msgstr "Yaradıcı"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "Mütənasib redaktə zəifləməsi"
+
+
+msgid "Mask Edit"
+msgstr "Maska redaktəsi"
+
+
+msgid "Automasking"
+msgstr "Avtomatik maskalama"
+
+
+msgid "Face Sets Edit"
+msgstr "Üz dəstlərini redaktə et"
+
+
+msgid "Mirror"
+msgstr "Güzgü"
+
+
+msgid "UV Mapping"
+msgstr "UV xəritələmə"
+
+
+msgid "Local View"
+msgstr "Lokal görünüş"
+
+
+msgid "Viewpoint"
+msgstr "Baxış nöqtəsi"
+
+
+msgid "Navigation"
+msgstr "Naviqasiya"
+
+
+msgid "Align View"
+msgstr "Görünüşü düzləndir"
+
+
+msgid "Align View to Active"
+msgstr "Görünüşü aktivə düzləndir"
+
+
+msgid "View Regions"
+msgstr "Bölgələri göstər"
+
+
+msgid "Select Similar"
+msgstr "Oxşar seçimi"
+
+
+msgid "Select All by Trait"
+msgstr "Xüsusiyyətə görə hamısını seç"
+
+
+msgid "Select Linked"
+msgstr "Bağlıları seç"
+
+
+msgid "Select Loops"
+msgstr "Döngüləri seç"
 
 
 msgid "Keyframe Insert Pie"
@@ -51743,6 +51751,14 @@ msgid "Execute a given closure"
 msgstr "Verilmiş qapanmanı icra et"
 
 
+msgid "Float Curve"
+msgstr "Float əyrisi"
+
+
+msgid "Vector Curves"
+msgstr "Vektor əyriləri"
+
+
 msgid "This node defines a closure signature that should be used by other nodes"
 msgstr "Bu düyün digər düyünlər tərəfindən istifadə olunmalı olan qapanma imzasını təyin edir"
 
@@ -52358,10 +52374,6 @@ msgstr "Principled BSDF düyününə oxşardır, lakin metallik əvəzinə speku
 
 msgid "Lambertian emission shader"
 msgstr "Lambert emissiya şeyderi"
-
-
-msgid "Float Curve"
-msgstr "Float əyrisi"
 
 
 msgid "Map an input float to a curve and outputs a float value"
@@ -53877,10 +53889,6 @@ msgid "Input numerical values to other nodes in the tree"
 msgstr "Ağacdakı digər düyünlərə ədədi dəyərlər daxil edir"
 
 
-msgid "Vector Curves"
-msgstr "Vektor əyriləri"
-
-
 msgid "Map input vector components with curves"
 msgstr "Giriş vektor komponentlərini əyrilərlə xəritələyir"
 
@@ -55096,10 +55104,6 @@ msgid "Default Input"
 msgstr "Standart giriş"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "Yuva qoşulmadıqda istifadə olunacaq giriş. \"Dəyəri gizlət\" tələb edir."
-
-
 msgid "Default Value"
 msgstr "Standart dəyər"
 
@@ -55158,6 +55162,10 @@ msgstr "Kompozisiya fəzasının vahid şəkil koordinatları"
 
 msgid "The object that contains the geometry nodes modifier currently being executed"
 msgstr "Hazırda icra olunan həndəsə düyünləri modifikatorunu ehtiva edən obyekt"
+
+
+msgid "Generated"
+msgstr "Yaradılmış"
 
 
 msgid "Socket description"
@@ -58941,10 +58949,6 @@ msgstr "Ekstremal"
 
 msgid "Jitter"
 msgstr "Titrəmə"
-
-
-msgid "Generated"
-msgstr "Yaradılmış"
 
 
 msgctxt "Operator"
@@ -68998,10 +69002,6 @@ msgid "Add new layer as masking"
 msgstr "Yeni təbəqəni maska kimi əlavə et"
 
 
-msgid "Name of the layer"
-msgstr "Təbəqənin adı"
-
-
 msgctxt "Operator"
 msgid "Remove Mask Layer"
 msgstr "Maska təbəqəsini çıxar"
@@ -69851,6 +69851,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "Şəkildən Grease Pencil cizgilərini çıxar"
 
 
+msgid "Alpha Threshold"
+msgstr "Alfa həddi"
+
+
 msgid "Trace Frame"
 msgstr "İz kadrı"
 
@@ -70099,15 +70103,6 @@ msgstr "Grease Pencil cizgiləri üçün çəki boyama rejiminə daxil ol/çıx"
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "Render yuvası əlavə et"
-
-
-msgid "Add a new render slot"
-msgstr "Yeni render yuvası əlavə edir"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "Render bölgəsini təmizlə"
 
@@ -70259,10 +70254,6 @@ msgstr "Nümunə ölçüsü"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "Render yuvasını dövrələ"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "Boş olmayan bütün render yuvaları arasında keçid et"
 
 
 msgid "Cycle in Reverse"
@@ -70625,10 +70616,6 @@ msgstr "Cari şəkli diskdən yenidən yüklə"
 msgctxt "Operator"
 msgid "Remove Render Slot"
 msgstr "Render yuvasını çıxar"
-
-
-msgid "Remove the current render slot"
-msgstr "Cari render yuvasını çıxar"
 
 
 msgctxt "Operator"
@@ -73852,6 +73839,10 @@ msgstr "Konus formalı mesh yaradır"
 
 msgid "Base Fill Type"
 msgstr "Əsas doldurma növü"
+
+
+msgid "Fill Segments"
+msgstr "Seqmentləri doldur"
 
 
 msgid "Radius 1"
@@ -83814,6 +83805,14 @@ msgid "Skip check to prevent unsaved changes from being lost"
 msgstr "Saxlanmamış dəyişikliklərin itməsinin qarşısını almaq üçün yoxlamanı ötürür"
 
 
+msgid "Factory Startup"
+msgstr "Fabrika başlanğıcı"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "Standart ('zavod başlanğıcı') blend faylını yükləyir. Bu, istifadəçinin saxlaya biləcəyi normal başlanğıc faylından asılı deyil"
+
+
 msgctxt "Operator"
 msgid "Save Project Config"
 msgstr "Layihə konfiqurasiyasını saxla"
@@ -84154,24 +84153,6 @@ msgstr "Dəyirmi"
 
 msgid "Flip X and Y resolutions"
 msgstr "X və Y ayırdetmələrini çevir"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Render görünüşünü ləğv et"
-
-
-msgid "Cancel showing the render view"
-msgstr "Render görünüşünün göstərilməsini ləğv et"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Render görünüşünü göstər/gizlət"
-
-
-msgid "Toggle show render view"
-msgstr "Render görünüşünü göstər/gizlət"
 
 
 msgid "Type of generated constraint"
@@ -86829,10 +86810,6 @@ msgstr "Bölünməni bağlı zolaqlara yaymır"
 
 msgid "Ignore Selection"
 msgstr "Seçimi nəzərə alma"
-
-
-msgid "Deprecated, will be removed in 6.0. Use only_selected instead"
-msgstr "Köhnəlmiş, 6.0-da silinəcək. Bunun əvəzinə only_selected istifadə edin"
 
 
 msgid "Only split selected strips"
@@ -89808,6 +89785,10 @@ msgid "The string value to drop into the button"
 msgstr "Düyməyə buraxılacaq sətir dəyəri"
 
 
+msgid "Add overrides for all elements of the array"
+msgstr "Massivin bütün elementləri üçün override-ları əlavə et"
+
+
 msgctxt "Operator"
 msgid "Edit Source"
 msgstr "Mənbəni redaktə et"
@@ -90027,10 +90008,6 @@ msgstr "Override əlavə et"
 
 msgid "Create an override operation"
 msgstr "Üstələmə əməliyyatı yaradır"
-
-
-msgid "Add overrides for all elements of the array"
-msgstr "Massivin bütün elementləri üçün override-ları əlavə et"
 
 
 msgid "Delete the selected local override and relink its usages to the linked data-block if possible, else reset it and mark it as non editable"
@@ -94152,14 +94129,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr "İstifadəçi interfeysinin quruluşunu .blend faylından yükləyir"
 
 
-msgid "Factory Startup"
-msgstr "Fabrika başlanğıcı"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "Standart ('zavod başlanğıcı') blend faylını yükləyir. Bu, istifadəçinin saxlaya biləcəyi normal başlanğıc faylından asılı deyil"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "Seçimləri yüklə"
@@ -96342,6 +96311,38 @@ msgid "Panel containing UI elements"
 msgstr "UI elementlərini ehtiva edən panel"
 
 
+msgid "Auto-Masking"
+msgstr "Avtomatik maskalama"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "Əyri heykəltəraşlığı: əyri əlavə etmə seçimləri"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "Əyri heykəltəraşlığı: parametr zəifləməsi"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "Əyrilərin böyütmə/kiçiltmə miqyası"
+
+
+msgid "Viewport Debug"
+msgstr "Görünüş sahəsi sazlaması"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "VR məlumatı"
+
+
+msgid "glTF Variants"
+msgstr "glTF variantları"
+
+
 msgid "glTF Material Variants"
 msgstr "glTF material variantları"
 
@@ -96388,10 +96389,6 @@ msgstr "Örtüklər"
 
 msgid "Guides"
 msgstr "Bələdçilər"
-
-
-msgid "Viewer Node"
-msgstr "Baxıcı düyünü"
 
 
 msgid "Motion Tracking"
@@ -96444,38 +96441,6 @@ msgstr "Stereoskopiya"
 
 msgid "Multi Frame"
 msgstr "Çoxlu kadr"
-
-
-msgid "Auto-Masking"
-msgstr "Avtomatik maskalama"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "Əyri heykəltəraşlığı: əyri əlavə etmə seçimləri"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "Əyri heykəltəraşlığı: parametr zəifləməsi"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "Əyrilərin böyütmə/kiçiltmə miqyası"
-
-
-msgid "Viewport Debug"
-msgstr "Görünüş sahəsi sazlaması"
-
-
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "VR məlumatı"
-
-
-msgid "glTF Variants"
-msgstr "glTF variantları"
 
 
 msgid "Import Settings"
@@ -96694,10 +96659,6 @@ msgstr "Maksimum sıçrayışlar"
 
 msgid "Shutter Curve"
 msgstr "Deklanşör əyrisi"
-
-
-msgid "Passes"
-msgstr "Keçidlər"
 
 
 msgid "Light Groups"
@@ -101948,10 +101909,6 @@ msgid "Croatian - Hrvatski"
 msgstr "Xorvatca - Hrvatski"
 
 
-msgid "Locale code: hr. Translation progress: 2%"
-msgstr "Lokal kod: hr. Tərcümə irəliləyişi: 2%"
-
-
 msgid "Czech - Čeština"
 msgstr "Çex - Čeština"
 
@@ -102090,10 +102047,6 @@ msgstr "Lokal kod: ml. Tərcümə irəliləyişi: 0%"
 
 msgid "Norwegian (Bokmål) - Norsk bokmål"
 msgstr "Norveçcə (Bokmål) - Norsk bokmål"
-
-
-msgid "Locale code: nb. Translation progress: 4%"
-msgstr "Lokal kod: nb. Tərcümə irəliləyişi: 4%"
 
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
@@ -102844,6 +102797,26 @@ msgid "A floating point variable"
 msgstr "Üzən nöqtəli dəyişən"
 
 
+msgid "Subtype"
+msgstr "Alt növ"
+
+
+msgid "The string variable's subtype"
+msgstr "Sətir dəyişəninin alt növü"
+
+
+msgid "A standard string"
+msgstr "Standart sətir"
+
+
+msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
+msgstr "Fayl yolu kimi şərh edilən sətir. Fayl yolunun bir hissəsinə daxil ediləndə olduğu kimi (emal edilmədən) istifadə olunacaq"
+
+
+msgid "The variable's string/path value"
+msgstr "Dəyişənin sətir/yol dəyəri"
+
+
 msgid "Float Project Variable"
 msgstr "Float layihə dəyişəni"
 
@@ -102874,26 +102847,6 @@ msgstr "Sətir layihə dəyişəni"
 
 msgid "A project variable of type string"
 msgstr "Sətir növündə layihə dəyişəni"
-
-
-msgid "Subtype"
-msgstr "Alt növ"
-
-
-msgid "The string variable's subtype"
-msgstr "Sətir dəyişəninin alt növü"
-
-
-msgid "A standard string"
-msgstr "Standart sətir"
-
-
-msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
-msgstr "Fayl yolu kimi şərh edilən sətir. Fayl yolunun bir hissəsinə daxil ediləndə olduğu kimi (emal edilmədən) istifadə olunacaq"
-
-
-msgid "The variable's string/path value"
-msgstr "Dəyişənin sətir/yol dəyəri"
 
 
 msgid "Collection of project variables"
@@ -107660,10 +107613,6 @@ msgid "Parameters defining the render slot"
 msgstr "Render yuvasını təyin edən parametrlər"
 
 
-msgid "Render slot name"
-msgstr "Render slotunun adı"
-
-
 msgid "Collection of render layers"
 msgstr "Render təbəqələrinin kolleksiyası"
 
@@ -108596,6 +108545,14 @@ msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "3D görünüş sahəsi render edilərkən kənar hamarlaması üsulu"
 
 
+msgid "Wireframe Threshold"
+msgstr "Məftil çərçivə həddi"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "Kənarların göstərilməsi üçün bucaq həddini tənzimləyin (hamısı üçün 1.0)"
+
+
 msgid "Max Size"
 msgstr "Maks ölçü"
 
@@ -109493,10 +109450,6 @@ msgstr "Zaman xətti örtük tənzimləmələri"
 
 msgid "Show F-Curves"
 msgstr "F-əyriləri göstər"
-
-
-msgid "Display strip opacity/volume curve"
-msgstr "Zolağın qeyri-şəffaflıq/həcm əyrisini göstərir"
 
 
 msgid "Show Grid"
@@ -115467,10 +115420,6 @@ msgid "Stencil"
 msgstr "Şablon"
 
 
-msgid "Random Angle"
-msgstr "Təsadüfi bucaq"
-
-
 msgid "Brush texture random angle"
 msgstr "Fırça teksturasının təsadüfi bucağı"
 
@@ -119724,14 +119673,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "Göstərilən kənarların qeyri-şəffaflığı (şəffaf olmayanlar üçün 1.0)"
 
 
-msgid "Wireframe Threshold"
-msgstr "Məftil çərçivə həddi"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "Kənarların göstərilməsi üçün bucaq həddini tənzimləyin (hamısı üçün 1.0)"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "Sümük seçimi üçün istifadə olunacaq qeyri-şəffaflıq"
 
@@ -120273,10 +120214,6 @@ msgstr "Bu görünüş təbəqəsindəki bütün digər materialları əvəz ed�
 
 msgid "All the objects in this layer"
 msgstr "Bu təbəqədəki bütün obyektlər"
-
-
-msgid "Alpha Threshold"
-msgstr "Alfa həddi"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -125073,11 +125010,6 @@ msgstr "Azalt"
 msgctxt "WindowManager"
 msgid "Generic Gizmo"
 msgstr "Ümumi gizmo"
-
-
-msgctxt "WindowManager"
-msgid "Generic Gizmo Drag"
-msgstr "Ümumi gizmo sürüklə"
 
 
 msgctxt "WindowManager"
@@ -132344,6 +132276,11 @@ msgstr "Sabitlənmiş qutu seçimi"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Əvəz et..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Xaricdə redaktə et"
 
@@ -132510,16 +132447,6 @@ msgstr "Render slotunu əvvəlkinə dövrlə"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Əvəz et..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Kopyanı saxla..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Paketlə"
 
@@ -132537,6 +132464,11 @@ msgstr "Y oxu"
 msgctxt "Image"
 msgid "Mix"
 msgstr "Qarışdır"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Kopyanı saxla..."
 
 
 msgctxt "Operator"
@@ -137720,10 +137652,6 @@ msgid "Socket_3"
 msgstr "Yuva_3"
 
 
-msgid "Slot %d"
-msgstr "Slot %d"
-
-
 msgid "images"
 msgstr "şəkillər"
 
@@ -142076,10 +142004,6 @@ msgid "Packed library data-block, click to unpack and make local"
 msgstr "Paketlənmiş kitabxana verilən bloku, açmaq və yerli etmək üçün klikləyin"
 
 
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "Dolayı kitabxana məlumat bloku, lokal edilə bilməz; kitabxana override iyerarxiyası yaratmaq üçün Shift + Klikləyin"
-
-
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
 msgstr "Birbaşa bağlanmış kitabxana data-bloku; lokal etmək üçün klikləyin, kitabxana override yaratmaq üçün Shift + Klik"
 
@@ -143512,10 +143436,6 @@ msgid "Image objects can only be added in Object Mode"
 msgstr "Şəkil obyektləri yalnız Obyekt rejimində əlavə edilə bilər"
 
 
-msgid "Light probe baking canceled because a volume light probe was deleted"
-msgstr "Həcm işıq zondu silindiyi üçün işıq zondunun bişirilməsi ləğv edildi"
-
-
 msgid "No editable objects to convert"
 msgstr "Çevriləcək redaktə olunan obyekt yoxdur"
 
@@ -144763,6 +144683,10 @@ msgstr "|%i bağlı kitabxana obyekti"
 
 msgid "|%i multiuser armature object(s)"
 msgstr "|%i çoxistifadəçili armatur obyekt(lər)"
+
+
+msgid "Light probe baking canceled because a volume light probe was deleted"
+msgstr "Həcm işıq zondu silindiyi üçün işıq zondunun bişirilməsi ləğv edildi"
 
 
 msgid "Lock all vertex groups of the active object"
@@ -146398,16 +146322,16 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "Maska rejimi üçün açar kadr yapışdırılması mövcud deyil"
 
 
+msgid "No selected F-Curves to paste into"
+msgstr "Yapışdırılacaq seçilmiş F-əyri yoxdur"
+
+
 msgid "No data in the internal clipboard to paste"
 msgstr "Yapışdırmaq üçün daxili buferdə məlumat yoxdur"
 
 
 msgid "Keyframe pasting is not available for Grease Pencil or mask mode"
 msgstr "Grease Pencil və ya maska rejimi üçün açar kadr yapışdırma mövcud deyil"
-
-
-msgid "No selected F-Curves to paste into"
-msgstr "Yapışdırılacaq seçilmiş F-əyri yoxdur"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -147276,16 +147200,8 @@ msgid "There is no animation data to operate on"
 msgstr "Üzərində əməliyyat aparılacaq animasiya məlumatı yoxdur"
 
 
-msgid "Composite"
-msgstr "Kompozit"
-
-
 msgid "Discard"
 msgstr "Rədd et"
-
-
-msgid "Select Slot"
-msgstr "Yuvanı seç"
 
 
 msgid "Select Layer"
@@ -150952,10 +150868,6 @@ msgid "Midpoints"
 msgstr "Orta nöqtələr"
 
 
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "Tikiş yalnız %i obyektdən az seçildikdə işləyir (%i seçilib)"
-
-
 msgid "Minimize Stretch. Blend %.2f"
 msgstr "Uzanmanı minimuma endir. Qarışıq %.2f"
 
@@ -151441,10 +151353,6 @@ msgid "STL Import: Cannot open file '%s'"
 msgstr "STL idxalı: '%s' faylı açıla bilmir"
 
 
-msgid "STL Import: Failed to read file '%s'"
-msgstr "STL idxalı: '%s' faylını oxumaq mümkün olmadı"
-
-
 msgid "STL Import: Failed to import mesh from file '%s'"
 msgstr "STL idxalı: '%s' faylından mesh idxal edilə bilmədi"
 
@@ -151804,10 +151712,6 @@ msgstr "OBJ İxrac: '%s' kolleksiyası tapılmadı"
 
 msgid "OBJ Import: Cannot open file '%s'"
 msgstr "OBJ idxalı: '%s' faylı açıla bilmir"
-
-
-msgid "OBJ Import: Cannot mmap file '%s'"
-msgstr "OBJ idxalı: '%s' faylı mmap edilə bilmir"
 
 
 msgid "Packed data-blocks cannot be renamed"
@@ -158846,10 +158750,6 @@ msgstr "Doldurma seqmentləri ən azı 1 olmalıdır"
 
 msgid "Side Segments"
 msgstr "Yan seqmentlər"
-
-
-msgid "Fill Segments"
-msgstr "Seqmentləri doldur"
 
 
 msgid "Radius Top"

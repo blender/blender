@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-11-26 23:21+0000\n"
 "Last-Translator: Domspodar <domjotebit@gmail.com>\n"
 "Language-Team: Serbian (Latin script) <https://translate.blender.org/projects/blender-ui/ui/sr_Latn/>\n"
@@ -1554,6 +1554,10 @@ msgid "Cyclic"
 msgstr "Kružno"
 
 
+msgid "Rake"
+msgstr "Grabulje"
+
+
 msgid "Background Image"
 msgstr "Pozadinska slika"
 
@@ -1620,6 +1624,10 @@ msgstr "Prikaži pozadinsku sliku u pogledu spreda"
 
 msgid "Background Source"
 msgstr "Pozadina"
+
+
+msgid "Render Result"
+msgstr "Rezultat renderinga"
 
 
 msgid "Flip Horizontally"
@@ -3308,6 +3316,10 @@ msgid "Distance between two bones or objects"
 msgstr "Rastojanje između dva objekta ili kosti"
 
 
+msgid "Muted"
+msgstr "Utišano"
+
+
 msgid "Brush Settings"
 msgstr "Podešavanje četkice"
 
@@ -3822,10 +3834,6 @@ msgstr "Ključni kadrovi"
 
 msgid "Modifiers"
 msgstr "Modifikatori"
-
-
-msgid "Muted"
-msgstr "Utišano"
 
 
 msgid "Point coordinates"
@@ -5027,10 +5035,6 @@ msgid "Plane Normal"
 msgstr "Normala ploče"
 
 
-msgid "Rake"
-msgstr "Grabulje"
-
-
 msgid "Rate"
 msgstr "Stopa"
 
@@ -5853,10 +5857,6 @@ msgstr "Množilac"
 
 msgid "UV Test"
 msgstr "UV test"
-
-
-msgid "Render Result"
-msgstr "Rezultat renderinga"
 
 
 msgid "Compositing"
@@ -7789,10 +7789,6 @@ msgid "Color Management"
 msgstr "Upravljanje bojama"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "Izaberite BW za čuvanje crno-bele slike, RGB za slike u boji i RGBA za slike u boji sa providnošću (alfa kanalom)"
-
-
 msgid "Images are saved with RGB (color) data"
 msgstr "Slike se upisuju u boji"
 
@@ -7831,6 +7827,10 @@ msgstr "Format datoteke za čuvanje renderovane slike"
 
 msgid "Log"
 msgstr "Dnevnik rada"
+
+
+msgid "Passes"
+msgstr "Prolaza"
 
 
 msgid "Image Preview"
@@ -8474,24 +8474,40 @@ msgid "Metaball"
 msgstr "Meta lopta"
 
 
-msgid "Show/Hide"
-msgstr "Prikaži/sakrij"
+msgid "Light"
+msgstr "Svetlost"
 
 
-msgid "Names"
-msgstr "Imena"
+msgid "Relations"
+msgstr "Odnosi"
 
 
-msgid "Bone Roll"
-msgstr "Rolna kostiju"
+msgid "Rigid Body"
+msgstr "Kruto telo"
+
+
+msgid "Apply"
+msgstr "Primeni"
+
+
+msgid "Track"
+msgstr "Staza"
 
 
 msgid "Import"
 msgstr "Uvoz"
 
 
-msgid "Stroke"
-msgstr "Potez"
+msgid "Quick Effects"
+msgstr "Brzi efekti"
+
+
+msgid "Show/Hide"
+msgstr "Prikaži/sakrij"
+
+
+msgid "Hooks"
+msgstr "Udice"
 
 
 msgid "Math"
@@ -8500,6 +8516,66 @@ msgstr "Matematika"
 
 msgid "UV"
 msgstr "UV"
+
+
+msgid "Clear Transform"
+msgstr "Očisti transformacije"
+
+
+msgid "In-Betweens"
+msgstr "U međuvremenu"
+
+
+msgid "Propagate"
+msgstr "Prenesi"
+
+
+msgid "Names"
+msgstr "Imena"
+
+
+msgid "Toggle Bone Options"
+msgstr "Manje/više informacija"
+
+
+msgid "Enable Bone Options"
+msgstr "Omogući opcije kostiju"
+
+
+msgid "Disable Bone Options"
+msgstr "Onemogući opcije kostiju"
+
+
+msgid "Mesh Select Mode"
+msgstr "Mod izbora mreže"
+
+
+msgid "Merge"
+msgstr "Sjedini"
+
+
+msgid "Linked"
+msgstr "Povezano"
+
+
+msgid "Special Characters"
+msgstr "Specijalni znaci"
+
+
+msgid "Bone Roll"
+msgstr "Rolna kostiju"
+
+
+msgid "Stroke"
+msgstr "Potez"
+
+
+msgid "Keying"
+msgstr "Zbirka tastera"
+
+
+msgid "Tracking"
+msgstr "Praćenje"
 
 
 msgid "Snap"
@@ -8528,82 +8604,6 @@ msgstr "Poravnaj pogled"
 
 msgid "Select Linked"
 msgstr "Izaberi povezano"
-
-
-msgid "Linked"
-msgstr "Povezano"
-
-
-msgid "Keying"
-msgstr "Zbirka tastera"
-
-
-msgid "Tracking"
-msgstr "Praćenje"
-
-
-msgid "Light"
-msgstr "Svetlost"
-
-
-msgid "Relations"
-msgstr "Odnosi"
-
-
-msgid "Rigid Body"
-msgstr "Kruto telo"
-
-
-msgid "Apply"
-msgstr "Primeni"
-
-
-msgid "Track"
-msgstr "Staza"
-
-
-msgid "Quick Effects"
-msgstr "Brzi efekti"
-
-
-msgid "Hooks"
-msgstr "Udice"
-
-
-msgid "Clear Transform"
-msgstr "Očisti transformacije"
-
-
-msgid "In-Betweens"
-msgstr "U međuvremenu"
-
-
-msgid "Propagate"
-msgstr "Prenesi"
-
-
-msgid "Toggle Bone Options"
-msgstr "Manje/više informacija"
-
-
-msgid "Enable Bone Options"
-msgstr "Omogući opcije kostiju"
-
-
-msgid "Disable Bone Options"
-msgstr "Onemogući opcije kostiju"
-
-
-msgid "Mesh Select Mode"
-msgstr "Mod izbora mreže"
-
-
-msgid "Merge"
-msgstr "Sjedini"
-
-
-msgid "Special Characters"
-msgstr "Specijalni znaci"
 
 
 msgid "Basic"
@@ -10774,6 +10774,10 @@ msgid "Warning"
 msgstr "Upozorenje"
 
 
+msgid "Vector Curves"
+msgstr "Vektorska kriva"
+
+
 msgid "Label Font Size"
 msgstr "Veličina fonta oznake"
 
@@ -10974,10 +10978,6 @@ msgid "UV coordinates to be used for mapping"
 msgstr "UV koordinate za mapiranje"
 
 
-msgid "Vector Curves"
-msgstr "Vektorska kriva"
-
-
 msgid "X Axis"
 msgstr "X osa"
 
@@ -11088,6 +11088,10 @@ msgstr "Utičnica čvora senčenja"
 
 msgid "Default Value"
 msgstr "Početna vrednost"
+
+
+msgid "Generated"
+msgstr "Generisano"
 
 
 msgid "Maximum value"
@@ -11561,10 +11565,6 @@ msgstr "Ekstrem"
 
 msgid "Jitter"
 msgstr "Nervozno"
-
-
-msgid "Generated"
-msgstr "Generisano"
 
 
 msgctxt "Operator"
@@ -13960,6 +13960,10 @@ msgstr "Y kraj"
 
 msgid "Y Start"
 msgstr "Y početak"
+
+
+msgid "Alpha Threshold"
+msgstr "Prag providnosti"
 
 
 msgctxt "Operator"
@@ -16962,16 +16966,6 @@ msgid "Round"
 msgstr "Okruglo"
 
 
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Prikaži/sakrij pogled"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Prikaži/sakrij prozor renderinga"
-
-
 msgid "Type of generated constraint"
 msgstr "Vrsta generisanog ograničenja"
 
@@ -19098,10 +19092,6 @@ msgstr "Zrakova svetlosti"
 
 msgid "Max Bounces"
 msgstr "Maks. odbijanja"
-
-
-msgid "Passes"
-msgstr "Prolaza"
 
 
 msgid "Performance"
@@ -22189,10 +22179,6 @@ msgid "Method to display/shade objects in the 3D View"
 msgstr "Način prikaza/senčenja objekata u 3D pogledu"
 
 
-msgid "Alpha Threshold"
-msgstr "Prag providnosti"
-
-
 msgid "Jump Height"
 msgstr "Visina skakanja"
 
@@ -23723,10 +23709,6 @@ msgid "True Normal"
 msgstr "Stvarna normala"
 
 
-msgid "Slot %d"
-msgstr "Slot %d"
-
-
 msgid "Basis"
 msgstr "Osnova"
 
@@ -24619,14 +24601,6 @@ msgstr "Modifikator vrednosti F-krive"
 
 msgid "Unsupported audio format"
 msgstr "Nepodržan fotmat zvuka"
-
-
-msgid "Composite"
-msgstr "Spojeno"
-
-
-msgid "Select Slot"
-msgstr "Izaberi slot"
 
 
 msgid "Select Layer"

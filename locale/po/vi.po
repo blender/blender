@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
-"PO-Revision-Date: 2026-12-04 07:29+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
+"PO-Revision-Date: 2026-12-11 06:29+0000\n"
 "Last-Translator: Hoang Duy Tran <hoangduytran1960@googlemail.com>\n"
 "Language-Team: Vietnamese <https://translate.blender.org/projects/blender-ui/ui/vi/>\n"
 "Language: vi\n"
@@ -348,7 +348,7 @@ msgstr ""
 
 
 msgid "Slot Identifier"
-msgstr "Định Danh của Khe"
+msgstr "ID của Khe"
 
 
 msgid "Used when connecting an Action to a data-block, to find the correct slot handle. This is the display name, prefixed by two characters determined by the slot's ID type"
@@ -641,7 +641,7 @@ msgstr "Mô-Đun"
 
 
 msgid "Module name"
-msgstr "Tên mô đun"
+msgstr "Tên mô-đun"
 
 
 msgid "Add-on Preferences"
@@ -1049,11 +1049,11 @@ msgstr "Điều Vận/Biểu Thức cho khối dữ liệu này"
 
 
 msgid "Last Action Slot Identifier"
-msgstr "Định Danh của Khe Hành Động được Sử Dụng Sau Cùng"
+msgstr "ID Khe của Hành Động Trước Đây"
 
 
 msgid "The identifier of the most recently assigned action slot. The slot identifies which sub-set of the Action is considered to be for this data-block, and its identifier is used to find the right slot when assigning an Action."
-msgstr "Định danh của khe hành động được chỉ định sau cùng. Khe xác định tập hợp con nào của Hành Động được coi là dành cho khối dữ liệu này, và định danh của khe được sử dụng để tìm khe thích hợp khi chỉ định một Hành Động."
+msgstr "ID của khe hành động được ấn định gần đây nhất. ID này xác định tập con nào của Hành Động sẽ được coi là dành cho khối dữ liệu này, và ID của nó được sử dụng để tìm đúng khe khi ấn định Hành Động."
 
 
 msgid "NLA Tracks"
@@ -1917,7 +1917,7 @@ msgstr "Thư Viện Người Dùng"
 
 
 msgid "The preferences entry defining this library, if there is one"
-msgstr "Mục cài đặt sở thích sẽ xác định thư viện này, nếu có"
+msgstr "Mục cài đặt sở thích xác định thư viện này, nếu có"
 
 
 msgid "User Asset Libraries"
@@ -2021,7 +2021,7 @@ msgstr "Nhập khẩu tài sản dưới dạng khối dữ liệu kết nối"
 
 
 msgid "Append"
-msgstr "Bổ Sung"
+msgstr "Bổ Sung Thêm"
 
 
 msgid "Import the assets as copied data-block, with no link to the original asset data-block"
@@ -2606,7 +2606,7 @@ msgstr "Ma trận số thực dấu phẩy động"
 
 
 msgid "String"
-msgstr "Chuỗi Ký Tự/String"
+msgstr "Chuỗi Ký Tự"
 
 
 msgid "Text string"
@@ -2730,7 +2730,7 @@ msgstr "Là Bắt Buộc"
 
 
 msgid "Whether the attribute can be removed or renamed"
-msgstr "Liệu thuộc tính có thể bị xóa đi hoặc đổi tên được hay không"
+msgstr "Liệu thuộc tính có thể xóa đi hoặc đổi tên được hay không"
 
 
 msgid "Name of the Attribute"
@@ -3305,7 +3305,7 @@ msgstr "Phía Trên Bề Mặt"
 
 
 msgid "Cast rays from above the surface"
-msgstr "Phóng các tia từ phía trên bề mặt"
+msgstr "Bắn các tia từ trên bề mặt"
 
 
 msgid "Active Camera"
@@ -3313,7 +3313,7 @@ msgstr "Máy Quay Phim đang Hoạt Động"
 
 
 msgid "Use the active camera's position to cast rays"
-msgstr "Sử dụng vị trí của máy quay phim đang hoạt động để chiếu tia sáng"
+msgstr "Sử dụng vị trí của máy quay phim đang hoạt động để bắn tia"
 
 
 msgid "Horizontal dimension of the baking map"
@@ -5034,7 +5034,7 @@ msgstr "Tỷ Lệ của Tay Cầm Kết Thúc"
 
 
 msgid "Multiply B-Bone Scale Out channels by the local scale values of the end handle. This is done after the Scale Easing option and isn't affected by it."
-msgstr "Nhân các kênh Đổi Tỷ Lệ Ra của Xương-Dẻo với các giá trị tỷ lệ cục bộ của tay cầm đuôi. Cái này sẽ được thực hiện sau tùy chọn Đổi Tỷ Lệ Nắn Mềm và sẽ không bị ảnh hưởng bởi nó."
+msgstr "Nhân các kênh Đổi Tỷ Lệ Đuôi của Xương-Dẻo với các giá trị tỷ lệ cục bộ của tay cầm đuôi. Cái này sẽ được thực hiện sau tùy chọn Đổi Tỷ Lệ Nắn Mềm và sẽ không bị ảnh hưởng bởi nó."
 
 
 msgid "Start Handle Scale"
@@ -5042,7 +5042,7 @@ msgstr "Tỷ Lệ của Tay Cầm Khởi Đầu"
 
 
 msgid "Multiply B-Bone Scale In channels by the local scale values of the start handle. This is done after the Scale Easing option and isn't affected by it."
-msgstr "Nhân các kênh Đổi Tỷ Lệ Vào của Xương-Dẻo với các giá trị tỷ lệ cục bộ của tay cầm đầu. Cái này được làm sau tùy chọn Đổi Tỷ Lệ Nắn Mềm và sẽ không bị ảnh hưởng bởi nó."
+msgstr "Nhân các kênh Đổi Tỷ Lệ Đầu của Xương-Dẻo với các giá trị tỷ lệ cục bộ của tay cầm đầu. Cái này được làm sau tùy chọn Đổi Tỷ Lệ Nắn Mềm và sẽ không bị ảnh hưởng bởi nó."
 
 
 msgid "B-Bone Vertex Mapping Mode"
@@ -5070,7 +5070,7 @@ msgstr "Ánh xạ chậm hơn cho biến dạng tốt hơn đối với Xương-
 
 
 msgid "Roll In"
-msgstr "Lăn Đầu Vào"
+msgstr "Lăn Đầu"
 
 
 msgid "Roll offset for the start of the B-Bone, adjusts twist"
@@ -5078,7 +5078,7 @@ msgstr "Dịch chuyển về độ lăn cho đầu Xương-Dẻo, chỉnh độ 
 
 
 msgid "Roll Out"
-msgstr "Lăn Đầu Ra"
+msgstr "Lăn Đuôi"
 
 
 msgid "Roll offset for the end of the B-Bone, adjusts twist"
@@ -5086,7 +5086,7 @@ msgstr "Dịch chuyển về độ lăn cho đoạn cuối của Xương-Dẻo, 
 
 
 msgid "Scale In"
-msgstr "Đổi Tỷ Lệ Vào"
+msgstr "Đổi Tỷ Lệ Đầu"
 
 
 msgid "Scale factors for the start of the B-Bone, adjusts thickness (for tapering effects)"
@@ -5094,7 +5094,7 @@ msgstr "Hệ số tỷ lệ cho đầu Xương-Dẻo, nhằm điều chỉnh đ�
 
 
 msgid "Scale Out"
-msgstr "Đổi Tỷ Lệ Ra"
+msgstr "Đổi Tỷ Lệ Đuôi"
 
 
 msgid "Scale factors for the end of the B-Bone, adjusts thickness (for tapering effects)"
@@ -5166,7 +5166,7 @@ msgstr "Hiển thị xương như các đường 2D đơn giản với các dấ
 
 
 msgid "B-Bone"
-msgstr "Xương-Dẻo"
+msgstr "Xương Dẻo"
 
 
 msgid "Display bones as boxes, showing subdivision and B-Splines"
@@ -5374,7 +5374,7 @@ msgstr "Thừa Kế Độ Lăn ở Đuôi"
 
 
 msgid "Add Roll Out of the Start Handle bone to the Roll In value"
-msgstr "Thêm Độ Lăn Đầu Ra của xương Tay Cầm Khởi Đầu vào giá trị Độ Lăn ở Đầu Vào"
+msgstr "Thêm Độ Lăn Đuôi của xương Tay Cầm Khởi Đầu vào giá trị Độ Lăn Đầu"
 
 
 msgid "Multiply Vertex Group with Envelope"
@@ -5414,7 +5414,7 @@ msgstr "Đổi Tỷ Lệ Nắn Mềm"
 
 
 msgid "Multiply the final easing values by the Scale In/Out Y factors"
-msgstr "Nhân các giá trị nắn mềm kết quả với hệ số Đổi Tỷ Lệ Vào/Ra Y"
+msgstr "Nhân các giá trị nắn mềm kết quả với hệ số Đổi Tỷ Lệ Đầu/Đuôi Y"
 
 
 msgid "Bone collection in an Armature data-block"
@@ -5798,7 +5798,7 @@ msgstr "Chiều dài của các đường cong mới được thêm vào khi nó
 
 
 msgid "Curve Parameter Falloff"
-msgstr "Suy Giảm Dần theo Tham Số Đường Cong"
+msgstr "Suy Giảm Dần Tham Số Đường Cong"
 
 
 msgid "Falloff that is applied from the tip to the root of each curve"
@@ -5823,7 +5823,7 @@ msgstr "Số lần đầu bút Mật Độ sẽ thử cho thêm một đường 
 
 msgctxt "Operator"
 msgid "Density Mode"
-msgstr "Chế Độ Dày Đặc"
+msgstr "Chế Độ Mật Độ"
 
 
 msgid "Determines whether the brush adds or removes curves"
@@ -6348,7 +6348,7 @@ msgstr "Nguyên vật liệu sử dụng cho các nét vẽ dùng đầu bút n�
 
 
 msgid "Material used for secondary uses for this brush"
-msgstr "Nguyên vật liệu sử dụng làm nguồn bổ sung thứ cấp cho đầu bút này"
+msgstr "Nguyên vật liệu sử dụng cho mục đích dùng làm nguồn bổ sung thứ cấp cho đầu bút này"
 
 
 msgid "Thickness of the outline stroke relative to current brush thickness"
@@ -6383,7 +6383,7 @@ msgstr "Số lần làm mịn/trơn tru những nét vẽ mới"
 
 msgctxt "GPencil"
 msgid "Strength"
-msgstr "Cường Độ"
+msgstr "Cường Độ/Độ Đậm"
 
 
 msgid "Color strength for new strokes (affect alpha factor of color)"
@@ -6582,7 +6582,7 @@ msgstr "Dùng áp lực của bảng vẽ để điều khiển mức ngẫu đ�
 
 
 msgid "Keep Caps"
-msgstr "Giữ Nắp Đầu"
+msgstr "Giữ Đầu Nét"
 
 
 msgid "Keep the caps as they are and don't flatten them when erasing"
@@ -6710,6 +6710,14 @@ msgid "Painting affects both strokes and fills"
 msgstr "Hiệu ứng sơn ảnh hưởng đến cả nét vẽ và vùng tô"
 
 
+msgid "Random Angle"
+msgstr "Góc Ngẫu Nhiên"
+
+
+msgid "Rake"
+msgstr "Nghiêng Góc"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "Giá Trị Thuộc Tính Màu Byte"
 
@@ -6835,7 +6843,7 @@ msgstr "Sau"
 
 msgctxt "Camera"
 msgid "Front"
-msgstr "Phía Trước"
+msgstr "Trước"
 
 
 msgid "Frame Method"
@@ -6932,6 +6940,14 @@ msgstr "Nguồn dữ liệu dùng cho nền sau"
 
 msgid "Movie Clip"
 msgstr "Đoạn Phim"
+
+
+msgid "Render Result"
+msgstr "Kết Quả Kết Xuất"
+
+
+msgid "Viewer Node"
+msgstr "Nút Quan Sát"
 
 
 msgid "Camera Clip"
@@ -8105,7 +8121,7 @@ msgstr "FilmLight E-Gamut Tuyến Tính"
 
 
 msgid "Non-Color"
-msgstr "Phi Sắc Tính (Non-Color)"
+msgstr "Phi Sắc Tính"
 
 
 msgid "Gamma 1.8 Encoded Rec.709"
@@ -8745,11 +8761,11 @@ msgstr "Không gian đầu vào máy quay RED sử dụng hàm truyền REDLog3G
 
 msgctxt "Color Management"
 msgid "Non-Color"
-msgstr "Phi Sắc Tính (Non-Color)"
+msgstr "Phi Sắc Tính"
 
 
 msgid "Generic data that is not color, will not apply any color transform (e.g. normal maps)"
-msgstr "Dữ liệu thông thường không phải là dữ liệu màu, không áp dụng bất kỳ phép biến hóa màu nào (ví dụ: ánh xạ pháp tuyến)"
+msgstr "Dữ liệu phổ thông mà không phải là dữ liệu màu, sẽ không áp dụng bất kỳ biến hóa màu nào cả (ví dụ, ánh xạ pháp tuyến)"
 
 
 msgctxt "Color Management"
@@ -9179,7 +9195,7 @@ msgstr "Đặt phép nội suy giữa các mốc dừng màu"
 
 
 msgid "Ease"
-msgstr "Mượt Dần/Nắn Mềm"
+msgstr "Gia Giảm Tốc/Mượt Dần"
 
 
 msgid "Cardinal"
@@ -9203,7 +9219,7 @@ msgstr "Phần tử chỉ định màu tại một vị trí trong dốc màu"
 
 
 msgid "Alpha"
-msgstr "Độ Đục"
+msgstr "Alpha"
 
 
 msgid "Set alpha of selected color stop"
@@ -12787,6 +12803,14 @@ msgid "Invert filter search"
 msgstr "Đảo nghịch thanh lọc tìm kiếm"
 
 
+msgid "Minimal Grouping"
+msgstr "Phân Nhóm Tối Giản"
+
+
+msgid "Don't show channel groups with a single child"
+msgstr "Không hiển thị các nhóm kênh chỉ có một phần tử con cái duy nhất"
+
+
 msgid "Multi-Word Fuzzy Filter"
 msgstr "Thanh Lọc Đa-Từ Mờ Ảo"
 
@@ -13037,6 +13061,14 @@ msgstr "Khoảng cách giữa hai xương hay đối tượng"
 
 msgid "Use the value from some RNA property within the current evaluation context"
 msgstr "Sử dụng giá trị từ một số tính chất RNA trong bối cảnh tính toán hiện tại"
+
+
+msgid "Muted"
+msgstr "Giải Hoạt"
+
+
+msgid "RNA Path"
+msgstr "Đường Dẫn RNA"
 
 
 msgid "Brush Settings"
@@ -14073,6 +14105,10 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "Đúng nếu đường cong không đóng góp gì về hoạt họa cả, do thiếu các khung khóa, hoặc các bộ điều chỉnh có ích, và đáng phải được xóa đi"
 
 
+msgid "Deprecated, always true (resolve the data path to check if it is valid)"
+msgstr "Đã lỗi thời, luôn có giá trị là đúng (phân giải đường dẫn dữ liệu để kiểm tra xem nó có hợp lệ hay không)"
+
+
 msgid "Keyframes"
 msgstr "Khung Khóa"
 
@@ -14093,10 +14129,6 @@ msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "Bộ điều chỉnh ảnh hưởng hình dạng của Đường Cong-F"
 
 
-msgid "Muted"
-msgstr "Giải Hoạt"
-
-
 msgid "Disable F-Curve evaluation"
 msgstr "Tắt sự đánh giá Đường Cong-F"
 
@@ -14111,6 +14143,14 @@ msgstr "Dữ liệu hoạt họa đã lấy mẫu"
 
 msgid "F-Curve is selected for editing"
 msgstr "Đường Cong-F đã được chọn để biên soạn"
+
+
+msgid "Use Modifiers"
+msgstr "Sử Dụng các Bộ Điều Chỉnh"
+
+
+msgid "Enable F-Curve modifier evaluation for the whole F-Curve"
+msgstr "Bật tính năng tính toán các bộ điều chỉnh Đường Cong-F cho toàn bộ Đường Cong-F"
 
 
 msgid "Keyframe Points"
@@ -15298,7 +15338,7 @@ msgstr "Bím Tóc"
 
 msgctxt "ParticleSettings"
 msgid "Curl"
-msgstr "Uốn Cong"
+msgstr "Xoáy"
 
 
 msgctxt "ParticleSettings"
@@ -15466,7 +15506,7 @@ msgstr "Cách tính ảnh hưởng của chất liệu (RGB và Uốn Quăn (Cur
 
 
 msgid "Curl"
-msgstr "Uốn Quăn"
+msgstr "Độ Xoáy"
 
 
 msgid "Gradient"
@@ -18750,7 +18790,7 @@ msgstr "Ổ cắm kỳ vọng một đơn giá trị"
 
 
 msgid "Items"
-msgstr "Mục/Phần Tử"
+msgstr "Phần Tử"
 
 
 msgid "Collection of closure to list items"
@@ -20107,7 +20147,7 @@ msgstr "Rigify Tên Giàn Điều Khiển"
 
 
 msgid "If specified, this name will be used for the newly generated armature object, widget collection and script. Otherwise, a name is generated based on the name of the metarig object by either replacing... - 'metarig' with 'rig'- 'META' with 'RIG'- or prefixing with 'RIG-' When updating an already generated rig its name is never changed"
-msgstr "Nếu được chỉ định, tên này sẽ được sử dụng cho đối tượng khung rối mới sinh tạo, bộ sưu tập thành tố điều khiển và tập lệnh. Nếu không, một tên sẽ được sinh tạo dựa trên tên của đối tượng giàn siêu bằng cách thay 'metarig' [giàn siêu] bằng 'rig' [giàn điều khiển], thay 'META' [Siêu] bằng 'RIG' [Giàn Điều Khiển], hoặc thêm tiền tố 'RIG-'. Khi cập nhật một giàn điều khiển đã được sinh tạo thì tên của nó không bao giờ bị thay đổi"
+msgstr "Nếu được chỉ định, tên này sẽ được sử dụng cho đối tượng khung rối mới sinh tạo, bộ sưu tập thành tố điều khiển và tập lệnh. Nếu không, một tên sẽ được sinh tạo dựa trên tên của đối tượng giàn điều khiển mẫu bằng cách thay 'metarig' [giàn điều khiển mẫu] bằng 'rig' [giàn điều khiển], thay 'META' [Mẫu] bằng 'RIG' [Giàn Điều Khiển], hoặc thêm tiền tố 'RIG-'. Khi cập nhật một giàn điều khiển đã được sinh tạo thì tên của nó không bao giờ bị thay đổi"
 
 
 msgid "Rigify Target Rig UI"
@@ -20123,7 +20163,7 @@ msgstr "Rigify Giàn Điều Khiển Mục Tiêu"
 
 
 msgid "Defines which armature object to overwrite. If unset, a new one will be created with a name based on the Rig Name option or the name of the metarig"
-msgstr "Xác định đối tượng khung rối nào sẽ được ghi đè. Nếu không đặt thì một đối tượng mới sẽ được tạo ra với tên dựa trên tùy chọn Tên Giàn Điều Khiển hoặc tên của metarig [giàn siêu]"
+msgstr "Xác định đối tượng khung rối nào sẽ được ghi đè. Nếu không đặt thì một đối tượng mới sẽ được tạo ra với tên dựa trên tùy chọn Tên Giàn Điều Khiển hoặc tên của metarig [giàn điều khiển mẫu]"
 
 
 msgid "Theme"
@@ -20421,7 +20461,7 @@ msgstr "Xóa alpha trong khi sơn"
 
 msgctxt "Color"
 msgid "Add Alpha"
-msgstr "Thêm Alpha"
+msgstr "Cộng Alpha"
 
 
 msgid "Add alpha while painting"
@@ -20558,17 +20598,17 @@ msgstr "Đẩy"
 
 msgctxt "Brush"
 msgid "Pinch Point"
-msgstr "Túm Điểm"
+msgstr "Nhúm Điểm"
 
 
 msgctxt "Brush"
 msgid "Pinch Perpendicular"
-msgstr "Túm Vuông Góc"
+msgstr "Nhúm Vuông Góc"
 
 
 msgctxt "Brush"
 msgid "Snake Hook"
-msgstr "Móc Uốn Lượn Hình Rắn"
+msgstr "Móc Hình Rắn"
 
 
 msgid "Force Falloff"
@@ -20675,12 +20715,28 @@ msgid "Mask Texture Overlay Alpha"
 msgstr "Alpha của Vẽ Lồng Chất Liệu Chắn Lọc"
 
 
+msgid "Pressure Area Radius Mapping"
+msgstr "Ánh Xạ Áp Lực sang Bán Kính Vùng"
+
+
+msgid "Curve used to map pressure to area radius"
+msgstr "Đường cong được sử dụng để ánh xạ áp lực sang bán kính vùng"
+
+
 msgid "Pressure Auto-Smooth Mapping"
 msgstr "Bản đồ làm mịn tự động theo áp lực"
 
 
 msgid "Curve used to map pressure to brush auto-smooth"
 msgstr "Đường cong được sử dụng để ánh xạ áp lực sang tính năng tự động làm mịn đầu bút"
+
+
+msgid "Pressure Density Mapping"
+msgstr "Ánh Xạ Áp Lực sang Mật Độ"
+
+
+msgid "Curve used to map pressure to brush density"
+msgstr "Đường cong được sử dụng để ánh xạ áp lực sang mật độ của đầu bút"
 
 
 msgid "Falloff Curve"
@@ -20746,6 +20802,14 @@ msgid "Constant"
 msgstr "Bất Biến"
 
 
+msgid "Pressure Flow Mapping"
+msgstr "Ánh Xạ Áp Lực sang Lưu Lượng"
+
+
+msgid "Curve used to map pressure to brush flow"
+msgstr "Đường cong được sử dụng để ánh xạ áp lực sang lưu lượng của đầu bút"
+
+
 msgid "Pressure Hardness Mapping"
 msgstr "Ánh xạ độ cứng theo áp lực"
 
@@ -20760,6 +20824,14 @@ msgstr "Ánh Xạ Áp Lực sang Ngẫu Động"
 
 msgid "Curve used to map pressure to brush jitter"
 msgstr "Đường cong dùng để ánh xạ áp lực sang mức ngẫu động của đầu bút"
+
+
+msgid "Pressure Plane Offset Mapping"
+msgstr "Ánh Xạ Áp Lực sang Độ Dịch Chuyển Mặt Phẳng"
+
+
+msgid "Curve used to map pressure to plane offset"
+msgstr "Đường cong được sử dụng để ánh xạ áp lực sang độ dịch chuyển mặt phẳng"
 
 
 msgid "Pressure Size Mapping"
@@ -20784,6 +20856,22 @@ msgstr "Ánh Xạ Cường Độ Áp Lực"
 
 msgid "Curve used to map pressure to brush strength"
 msgstr "Đường cong sử dụng để ánh xạ áp lực sang thành cường độ đầu bút"
+
+
+msgid "Pressure Wet Mix Mapping"
+msgstr "Ánh Xạ Áp Lực sang Độ Pha Trộn Ướt"
+
+
+msgid "Curve used to map pressure to wet mix"
+msgstr "Đường cong được sử dụng để ánh xạ áp lực sang độ pha trộn ướt"
+
+
+msgid "Pressure Wet Persistence Mapping"
+msgstr "Ánh Xạ Áp Lực sang Mức Duy Trì Độ Ướt"
+
+
+msgid "Curve used to map pressure to wet persistence"
+msgstr "Đường cong được sử dụng để ánh xạ áp lực sang mức duy trì độ ướt"
 
 
 msgctxt "Curves"
@@ -20818,7 +20906,7 @@ msgstr "Chải Lược"
 
 msgctxt "Curves"
 msgid "Snake Hook"
-msgstr "Móc Uốn Lượn Hình Rắn (Snake Hook)"
+msgstr "Móc Hình Rắn"
 
 
 msgctxt "Curves"
@@ -21517,10 +21605,6 @@ msgid "Project the vertices along the plane normal."
 msgstr "Phóng chiếu các điểm đỉnh dọc theo pháp tuyến mặt phẳng."
 
 
-msgid "Rake"
-msgstr "Nghiêng Góc"
-
-
 msgid "How much grab will follow cursor rotation"
 msgstr "Lượng túm nắm sẽ đi theo chiều xoay của con trỏ"
 
@@ -21553,7 +21637,7 @@ msgstr "Đất Sét"
 
 msgctxt "Brush"
 msgid "Clay Strips"
-msgstr "Dải Đất Sét"
+msgstr "Thỏi Đất Sét"
 
 
 msgctxt "Brush"
@@ -21814,7 +21898,7 @@ msgstr "Tô sơn trên mỗi bước di chuyển của chuột"
 
 msgctxt "GPencil"
 msgid "Drag Dot"
-msgstr "Kéo Rê Chấm"
+msgstr "Kéo Dấu Chấm"
 
 
 msgid "Allows a single dot to be carefully positioned"
@@ -21832,7 +21916,7 @@ msgstr "Giới hạn sự áp dụng đầu bút ở khoảng cách chỉ địn
 
 msgctxt "GPencil"
 msgid "Airbrush"
-msgstr "Phun Sơn"
+msgstr "Đầu Phun Sơn"
 
 
 msgid "Keep applying paint effect while holding mouse (spray)"
@@ -22203,7 +22287,7 @@ msgstr "Duy Trì Điểm Neo Chốt"
 
 
 msgid "Keep the position of the last segment in the IK chain fixed"
-msgstr "Giữ cho vị trí của phân đoạn cuối trong chuỗi IK cố định"
+msgstr "Giữ cho vị trí của phân đoạn cuối trong dây chuyền IK cố định"
 
 
 msgid "Lock Rotation When Scaling"
@@ -22239,7 +22323,7 @@ msgstr "Áp lực của bút làm giảm ảnh hưởng của chất liệu"
 
 
 msgid "Ramp"
-msgstr "Nâng/Dốc Màu"
+msgstr "Dốc"
 
 
 msgid "Cutoff"
@@ -24014,7 +24098,7 @@ msgstr "Góc 2D tối thiểu để tách phân các dây chuyền"
 
 
 msgid "Caps"
-msgstr "Đầu Nét"
+msgstr "Nắp Đậy/Đầu Nét"
 
 
 msgid "Select the shape of both ends of strokes"
@@ -24174,7 +24258,7 @@ msgstr "Giá trị tính cho dây chuyền là giá trị tối đa của các g
 
 
 msgid "First"
-msgstr "Đầu Tiên/Thứ Nhất"
+msgstr "Đầu Tiên"
 
 
 msgid "The value computed for the chain is the value obtained for the first chain vertex"
@@ -25086,10 +25170,6 @@ msgid "UV Test"
 msgstr "Thử UV"
 
 
-msgid "Render Result"
-msgstr "Kết Quả Kết Xuất"
-
-
 msgid "Compositing"
 msgstr "Tổng Hợp"
 
@@ -25519,7 +25599,7 @@ msgstr "Hình Chữ Nhật"
 
 
 msgid "Disk"
-msgstr "Hình Đĩa"
+msgstr "Hình Đĩa/Ổ Đĩa"
 
 
 msgid "Ellipse"
@@ -29148,7 +29228,7 @@ msgstr "Đặt bán kính ở ngọn bằng không"
 
 
 msgid "Use Clump Curve"
-msgstr "Sử Dụng Đường Cong cho Khóm"
+msgstr "Dùng Đường Cong cho Khóm"
 
 
 msgid "Use a curve to define clump tapering"
@@ -29220,7 +29300,7 @@ msgstr "Nội suy tóc bằng các đường cong Chốt Trục Cơ Sở"
 
 
 msgid "Use Modifier Stack"
-msgstr "Sử Dụng Ngăn Xếp của Bộ Điều Chỉnh"
+msgstr "Dùng Ngăn Xếp của Bộ Điều Chỉnh"
 
 
 msgid "Emit particles from mesh with modifiers applied (must use same subdivision surface level for viewport and render for correct results)"
@@ -29289,7 +29369,7 @@ msgstr "Tính toán xoay chiều của hạt"
 
 
 msgid "Use Roughness Curve"
-msgstr "Sử Dụng Đường Cong cho Độ Thô Ráp"
+msgstr "Dùng Đường Cong cho Độ Thô Ráp"
 
 
 msgid "Use a curve to define roughness"
@@ -29529,7 +29609,7 @@ msgstr "Trả về và thiết lập nhóm nút của hiệu ứng trình tổng
 
 
 msgid "Scene Effects"
-msgstr "Hiệu ứng cảnh"
+msgstr "Hiệu Ứng Cảnh"
 
 
 msgid "Compositor effects for this scene"
@@ -31903,10 +31983,6 @@ msgid "List of overriding operations for a property"
 msgstr "Danh sách các thao tác vượt quyền cho một tính chất"
 
 
-msgid "RNA Path"
-msgstr "Đường Dẫn RNA"
-
-
 msgid "RNA path leading to that property, from owning ID"
 msgstr "Đường dẫn RNA đưa đến tính chất đó, từ ID sở hữu"
 
@@ -32287,16 +32363,8 @@ msgid "Follow Scene"
 msgstr "Đi Theo Cảnh"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "Chọn Đen Trắng để lưu những hình ảnh ở gam màu xám, RGB để lưu các kênh đỏ, lục, lam, và RGBA để lưu các kênh đỏ, lục, lam và alpha"
-
-
 msgid "BW"
 msgstr "Đen Trắng"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Hình ảnh được lưu trong thang độ xám 8-bit (chỉ PNG, JPEG, TGA, TIF mà thôi)"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -32525,6 +32593,14 @@ msgstr "Đa Góc Nhìn"
 
 msgid "Single file with all the views"
 msgstr "Đơn tập tin với toàn bộ các góc nhìn"
+
+
+msgid "Name of the layer"
+msgstr "Tên của tầng lớp"
+
+
+msgid "Passes"
+msgstr "Các Lượt"
 
 
 msgid "Tile Number"
@@ -34457,7 +34533,7 @@ msgstr "Tự động chọn kiểu chuyển tiếp dựa trên kiểu nội suy 
 
 
 msgid "Ease In"
-msgstr "Chuyển Tiếp Đầu/Nắn Mềm Đầu"
+msgstr "Chuyển Tiếp Đầu"
 
 
 msgid "Only on the end closest to the next keyframe"
@@ -34465,7 +34541,7 @@ msgstr "Chỉ ở đầu gần nhất với khung khóa tiếp theo mà thôi"
 
 
 msgid "Ease Out"
-msgstr "Chuyển Tiếp Đuôi/Nắn Mềm Đuôi"
+msgstr "Chuyển Tiếp Đuôi"
 
 
 msgid "Only on the end closest to the first keyframe"
@@ -36727,180 +36803,32 @@ msgid "Editor menu containing buttons"
 msgstr "Trình đơn của trình biên soạn có chứa các nút"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Metaball"
-msgstr "Siêu Cầu"
-
-
-msgid "Instances"
-msgstr "Thực Thể"
-
-
-msgid "Show/Hide"
-msgstr "Hiện/Ẩn Giấu"
-
-
-msgid "Read"
-msgstr "Đọc"
-
-
-msgid "Sample"
-msgstr "Lấy Mẫu Vật"
-
-
-msgid "Names"
-msgstr "Tên"
-
-
-msgid "Write"
-msgstr "Ghi"
-
-
-msgid "Bone Roll"
-msgstr "Lăn Xương"
-
-
-msgid "Primitives"
-msgstr "Hình Cơ Bản"
-
-
-msgid "Import"
-msgstr "Nhập Khẩu"
-
-
-msgid "Clean Up"
-msgstr "Dọn Dẹp"
-
-
-msgid "Stroke"
-msgstr "Nét Vẽ"
-
-
-msgid "Utilities"
-msgstr "Tiện Ích"
-
-
-msgid "Deprecated"
-msgstr "Lỗi Thời"
-
-
-msgid "Math"
-msgstr "Toán"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Pivot Point"
-msgstr "Điểm Tựa"
-
-
-msgid "Snap"
-msgstr "Bắt Dính"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "Suy Giảm Dần trong Biên Soạn Cân Đối"
-
-
-msgid "Mask Edit"
-msgstr "Biên Soạn Màn Chắn Lọc"
-
-
-msgid "Render Preview"
-msgstr "Kết Xuất Bản Duyệt Trước"
-
-
-msgid "Automasking"
-msgstr "Tự Động Chắn Lọc"
-
-
-msgid "Face Sets Edit"
-msgstr "Biên Soạn các Tập Hợp Mặt"
-
-
-msgid "Vertex Group Locks"
-msgstr "Khóa của Nhóm Điểm Đỉnh"
-
-
-msgid "Mirror"
-msgstr "Phản Chiếu Đối Xứng"
-
-
-msgid "UV Mapping"
-msgstr "Ánh Xạ UV"
-
-
-msgid "Local View"
-msgstr "Góc Nhìn Cục Bộ"
-
-
-msgid "Viewpoint"
-msgstr "Điểm Nhìn"
-
-
-msgid "Navigation"
-msgstr "Điều Hướng"
-
-
-msgid "Align View"
-msgstr "Căn Chỉnh Góc Nhìn"
-
-
-msgid "Align View to Active"
-msgstr "Căn Chỉnh Góc Nhìn vào cái đang Hoạt Động"
-
-
-msgid "View Regions"
-msgstr "Vùng Góc Nhìn"
+msgid "Assign Material"
+msgstr "Ấn Định Nguyên Vật Liệu"
 
 
 msgid "Select More/Less"
 msgstr "Mở Rộng/Thu Hẹp Vùng Chọn"
 
 
-msgid "Select Similar"
-msgstr "Chọn Tương Tự"
+msgid "Read"
+msgstr "Đọc"
 
 
-msgid "Select All by Trait"
-msgstr "Chọn Toàn Bộ theo Đặc Điểm"
+msgid "Metaball"
+msgstr "Siêu Cầu"
 
 
-msgid "Select Linked"
-msgstr "Chọn cái Kết Nối"
+msgid "Sample"
+msgstr "Lấy Mẫu Vật"
 
 
-msgid "Select Loops"
-msgstr "Chọn Vòng Cạnh"
+msgid "Write"
+msgstr "Ghi"
 
 
-msgid "Linked"
-msgstr "Kết Nối"
-
-
-msgid "Layout"
-msgstr "Bố Trí"
-
-
-msgid "Assign Material"
-msgstr "Ấn Định Nguyên Vật Liệu"
-
-
-msgid "Adjust"
-msgstr "Điều Chỉnh"
-
-
-msgid "Keying"
-msgstr "Khóa Hóa"
-
-
-msgid "Tracking"
-msgstr "Giám Sát"
+msgid "Primitives"
+msgstr "Hình Cơ Bản"
 
 
 msgid "Light"
@@ -36909,10 +36837,6 @@ msgstr "Nguồn/Ánh Sáng/Đèn"
 
 msgid "Light Probe"
 msgstr "Đầu Dò Ánh Sáng"
-
-
-msgid "Creative"
-msgstr "Sáng Tạo"
 
 
 msgid "Add Image"
@@ -36927,6 +36851,14 @@ msgid "Rigid Body"
 msgstr "Thân Cứng"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Instances"
+msgstr "Thực Thể"
+
+
 msgid "Apply"
 msgstr "Áp Dụng"
 
@@ -36935,8 +36867,20 @@ msgid "Track"
 msgstr "Giám Sát"
 
 
+msgid "Import"
+msgstr "Nhập Khẩu"
+
+
 msgid "Quick Effects"
 msgstr "Hiệu Ứng Nhanh"
+
+
+msgid "Show/Hide"
+msgstr "Hiện/Ẩn Giấu"
+
+
+msgid "Clean Up"
+msgstr "Dọn Dẹp"
 
 
 msgid "Asset"
@@ -36955,12 +36899,32 @@ msgid "Link/Transfer Data"
 msgstr "Kết Nối/Thuyên Chuyển Dữ Liệu"
 
 
+msgid "Utilities"
+msgstr "Tiện Ích"
+
+
 msgid "Hooks"
 msgstr "Móc"
 
 
+msgid "Deprecated"
+msgstr "Lỗi Thời"
+
+
+msgid "Vertex Group Locks"
+msgstr "Khóa của Nhóm Điểm Đỉnh"
+
+
+msgid "Math"
+msgstr "Toán"
+
+
 msgid "Trim/Add"
 msgstr "Cắt Xén/Thêm"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Sculpt Set Pivot"
@@ -36973,6 +36937,10 @@ msgstr "Khởi Thủy các Tập Hợp Mặt"
 
 msgid "Random Mask"
 msgstr "Màn Chắn Lọc Ngẫu Nhiên"
+
+
+msgid "Render Preview"
+msgstr "Kết Xuất Bản Duyệt Trước"
 
 
 msgid "Clear Transform"
@@ -36989,6 +36957,10 @@ msgstr "Lan Truyền"
 
 msgid "Bone Collections"
 msgstr "Bộ Sưu Tập Xương"
+
+
+msgid "Names"
+msgstr "Tên"
 
 
 msgid "Toggle Bone Options"
@@ -37023,12 +36995,116 @@ msgid "Merge"
 msgstr "Hợp Nhất"
 
 
+msgid "Linked"
+msgstr "Kết Nối"
+
+
+msgid "Layout"
+msgstr "Bố Trí"
+
+
 msgid "Special Characters"
 msgstr "Các Ký Tự Đặc Biệt"
 
 
 msgid "Kerning"
 msgstr "Tinh Chỉnh Khoảng Cách Ký Tự"
+
+
+msgid "Bone Roll"
+msgstr "Lăn Xương"
+
+
+msgid "Adjust"
+msgstr "Điều Chỉnh"
+
+
+msgid "Stroke"
+msgstr "Nét Vẽ"
+
+
+msgid "Keying"
+msgstr "Khóa Hóa"
+
+
+msgid "Tracking"
+msgstr "Giám Sát"
+
+
+msgid "Pivot Point"
+msgstr "Điểm Tựa"
+
+
+msgid "Snap"
+msgstr "Bắt Dính"
+
+
+msgid "Creative"
+msgstr "Sáng Tạo"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "Suy Giảm Dần trong Biên Soạn Cân Đối"
+
+
+msgid "Mask Edit"
+msgstr "Biên Soạn Màn Chắn Lọc"
+
+
+msgid "Automasking"
+msgstr "Tự Động Chắn Lọc"
+
+
+msgid "Face Sets Edit"
+msgstr "Biên Soạn các Tập Hợp Mặt"
+
+
+msgid "Mirror"
+msgstr "Phản Chiếu Đối Xứng"
+
+
+msgid "UV Mapping"
+msgstr "Ánh Xạ UV"
+
+
+msgid "Local View"
+msgstr "Góc Nhìn Cục Bộ"
+
+
+msgid "Viewpoint"
+msgstr "Điểm Nhìn"
+
+
+msgid "Navigation"
+msgstr "Điều Hướng"
+
+
+msgid "Align View"
+msgstr "Căn Chỉnh Góc Nhìn"
+
+
+msgid "Align View to Active"
+msgstr "Căn Chỉnh Góc Nhìn vào cái đang Hoạt Động"
+
+
+msgid "View Regions"
+msgstr "Vùng Góc Nhìn"
+
+
+msgid "Select Similar"
+msgstr "Chọn Tương Tự"
+
+
+msgid "Select All by Trait"
+msgstr "Chọn Toàn Bộ theo Đặc Điểm"
+
+
+msgid "Select Linked"
+msgstr "Chọn cái Kết Nối"
+
+
+msgid "Select Loops"
+msgstr "Chọn Vòng Cạnh"
 
 
 msgid "Keyframe Insert Pie"
@@ -37048,11 +37124,11 @@ msgstr "Bộ Sưu Tập Xương Đặc Biệt"
 
 
 msgid "Add -> Armature -> Rigify Meta-Rigs."
-msgstr "Thêm -> Khung Rối -> Rigify Giàn Điều Khiển Siêu."
+msgstr "Thêm -> Khung Rối -> Rigify các Giàn Điều Khiển Mẫu."
 
 
 msgid "Rigify Meta-Rigs"
-msgstr "Rigify các Giàn Điều Khiển Siêu"
+msgstr "Rigify các Giàn Điều Khiển Mẫu"
 
 
 msgid "Rename Asset"
@@ -37454,7 +37530,7 @@ msgstr "Chọn Tay Cầm"
 
 
 msgid "Change Effect Type"
-msgstr "Đổi Kiểu Hiệu Ứng"
+msgstr "Đổi Thể Loại Hiệu Ứng"
 
 
 msgid "Inputs"
@@ -41397,7 +41473,7 @@ msgstr "Chỉ chọn các đường nét từ các vùng tối mà thôi"
 
 msgctxt "GPencil"
 msgid "Illuminated (Enclosed Shapes)"
-msgstr "Được Chiếu Sáng (các Hình Khép Kín)"
+msgstr "Được Chiếu Sáng (Hình Dạng Khép Kín)"
 
 
 msgid "Selecting lines from lit regions, and make the combination of contour, light contour and shadow lines into enclosed shapes"
@@ -42507,7 +42583,7 @@ msgstr "Chỉ Số Điểm Đỉnh"
 
 
 msgid "Indices of vertices bound to the modifier. For Bézier curves, handles count as additional vertices."
-msgstr "Chỉ số các điểm đỉnh được kết buộc vào bộ điều chỉnh. Với đường cong Bezier, các tay cầm được tính là các điểm đỉnh bổ sung."
+msgstr "Chỉ số các điểm đỉnh được kết buộc vào bộ điều chỉnh. Với đường cong Bezier, các tay cầm được tính là các điểm đỉnh bổ sung"
 
 
 msgid "Laplacian Deform Modifier"
@@ -43078,7 +43154,7 @@ msgstr "Đóng gói dữ liệu nướng vào tập tin .blend"
 
 msgctxt "CacheFile"
 msgid "Disk"
-msgstr "Đĩa"
+msgstr "Ổ Đĩa"
 
 
 msgid "Store the baked data in a directory on disk"
@@ -44570,7 +44646,7 @@ msgstr "Lam"
 
 msgctxt "Color"
 msgid "Alpha"
-msgstr "Độ Đục"
+msgstr "Alpha"
 
 
 msgid "Masking Tex"
@@ -49749,6 +49825,14 @@ msgid "Retrieves attribute names as a list of strings"
 msgstr "Lấy các tên thuộc tính dưới dạng danh sách các chuỗi ký tự"
 
 
+msgid "Get Bone Names"
+msgstr "Lấy Tên các Xương"
+
+
+msgid "Retrieves armature bone names as a list of strings"
+msgstr "Truy xuất tên các xương của khung rối dưới dạng một danh sách các chuỗi ký tự"
+
+
 msgid "Get Geometry Bundle"
 msgstr "Lấy Gói Dữ Liệu Hình Học"
 
@@ -51867,7 +51951,7 @@ msgstr "Kết hợp nhiều giá trị ổ cắm thành một."
 
 
 msgid "This node defines a bundle signature that should be used by other nodes"
-msgstr "Nút này định nghĩa một chữ ký gói mà các nút khác nên sử dụng"
+msgstr "Nút này định nghĩa một chữ ký gói dữ liệu mà các nút khác nên sử dụng"
 
 
 msgid "Comment"
@@ -51896,6 +51980,14 @@ msgstr "Tính Toán Hàm Bao"
 
 msgid "Execute a given closure"
 msgstr "Thực thi một hàm bao đã cho"
+
+
+msgid "Float Curve"
+msgstr "Đường Cong Số Thực"
+
+
+msgid "Vector Curves"
+msgstr "Đường Cong Véctơ"
 
 
 msgid "This node defines a closure signature that should be used by other nodes"
@@ -51944,7 +52036,7 @@ msgstr "Lấy các Đường Dẫn Gói Dữ Liệu Lồng Nhau"
 
 
 msgid "Get paths to items in a nested bundle with a filter"
-msgstr "Lấy các đường dẫn đến các mục trong một gói lồng nhau với bộ lọc"
+msgstr "Lấy các đường dẫn đến các mục trong một gói dữ liệu lồng nhau với bộ lọc"
 
 
 msgid "Group Input"
@@ -52012,7 +52104,7 @@ msgstr "Lưu Trữ Mục của Gói Dữ Liệu"
 
 
 msgid "Store a bundle item by path and data type."
-msgstr "Lưu trữ một mục trong gói theo đường dẫn và kiểu dữ liệu."
+msgstr "Lưu trữ một mục trong gói dữ liệu theo đường dẫn và kiểu dữ liệu."
 
 
 msgid "Shader Node"
@@ -52523,10 +52615,6 @@ msgid "Lambertian emission shader"
 msgstr "Bộ tô bóng phát xạ Lambert"
 
 
-msgid "Float Curve"
-msgstr "Đường Cong Số Thực"
-
-
 msgid "Map an input float to a curve and outputs a float value"
 msgstr "Ánh xạ một số thực float cung cấp ở đầu vào tới một đường cong và xuất ra một giá trị số thực float"
 
@@ -52580,7 +52668,7 @@ msgstr ""
 
 
 msgid "Light Accumulation"
-msgstr "Tích lũy ánh sáng"
+msgstr "Tích Lũy Ánh Sáng"
 
 
 msgid ""
@@ -53981,7 +54069,7 @@ msgstr "Sử dụng mặt cắt hình tam giác"
 
 
 msgid "Wave Type"
-msgstr "Loại Sóng"
+msgstr "Thể Loại Sóng"
 
 
 msgid "Bands"
@@ -54038,10 +54126,6 @@ msgstr "Ánh xạ các giá trị thành màu sắc bằng cách sử dụng m�
 
 msgid "Input numerical values to other nodes in the tree"
 msgstr "Giá trị số đầu vào cho các nút khác trong cây"
-
-
-msgid "Vector Curves"
-msgstr "Đường Cong Véctơ"
 
 
 msgid "Map input vector components with curves"
@@ -55267,10 +55351,6 @@ msgid "Default Input"
 msgstr "Đầu Vào Mặc Định"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "Đầu vào để sử dụng khi ổ cắm không kết nối. Đòi hỏi \"Ẩn Giấu Giá Trị\"."
-
-
 msgid "Default Value"
 msgstr "Giá Trị Mặc Định"
 
@@ -55329,6 +55409,10 @@ msgstr "Tọa độ hình ảnh đồng nhất của không gian tổng hợp"
 
 msgid "The object that contains the geometry nodes modifier currently being executed"
 msgstr "Đối tượng chứa bộ điều chỉnh nút hình học hiện đang được thực thi"
+
+
+msgid "Generated"
+msgstr "Do Máy Sinh Tạo"
 
 
 msgid "Socket description"
@@ -55966,12 +56050,12 @@ msgstr "Sao Chép Màu sang cái đã Chọn"
 
 
 msgid "Create a sample metarig to be modified before generating the final rig"
-msgstr "Tạo một giàn siêu mẫu để sửa đổi trước khi sinh tạo giàn điều khiển cuối cùng"
+msgstr "Tạo một bản mẫu của giàn điều khiển mẫu để sửa đổi trước khi sinh tạo giàn điều khiển cuối cùng"
 
 
 msgctxt "Operator"
 msgid "Add Metarig Sample"
-msgstr "Thêm Giàn Siêu Mẫu"
+msgstr "Thêm Bản Mẫu của Giàn Điều Khiển Mẫu"
 
 
 msgctxt "Operator"
@@ -56020,30 +56104,30 @@ msgstr "Rigify Xóa Toàn Bộ các Bộ Màu"
 
 
 msgid "Create Python code that will generate the selected metarig"
-msgstr "Tạo mã Python để sinh tạo ra giàn siêu (metarig) đã chọn"
+msgstr "Tạo mã Python để sinh tạo ra giàn điều khiển mẫu (metarig) đã chọn"
 
 
 msgctxt "Operator"
 msgid "Rigify Encode Metarig"
-msgstr "Rigify Mã Hóa Giàn Siêu"
+msgstr "Rigify Mã Hóa Giàn Điều Khiển Mẫu"
 
 
 msgid "Create Python code that will generate the selected metarig as a sample"
-msgstr "Tạo mã Python để sinh tạo giàn siêu (metarig) đã chọn làm một bản mẫu"
+msgstr "Tạo mã Python để sinh tạo giàn điều khiển mẫu (metarig) đã chọn làm một bản mẫu"
 
 
 msgctxt "Operator"
 msgid "Rigify Encode Metarig Sample"
-msgstr "Rigify Mã Hóa Giàn Siêu Mẫu"
+msgstr "Rigify Mã Hóa Bản Mẫu của Giàn Điều Khiển Mẫu"
 
 
 msgid "Upgrades the metarig from bone layers to bone collections"
-msgstr "Nâng cấp giàn siêu từ các tầng lớp xương thành các bộ sưu tập xương"
+msgstr "Nâng cấp giàn điều khiển mẫu từ các tầng lớp xương thành các bộ sưu tập xương"
 
 
 msgctxt "Operator"
 msgid "Rigify Upgrade Metarig Layers"
-msgstr "Rigify Nâng Cấp Tầng Lớp Giàn Siêu"
+msgstr "Rigify Nâng Cấp Tầng Lớp Giàn Điều Khiển Mẫu"
 
 
 msgctxt "Operator"
@@ -57128,7 +57212,7 @@ msgstr "Hoán Đổi Nút"
 
 msgctxt "Operator"
 msgid "Swap Typed Bundle"
-msgstr "Hoán Đổi Gói Dữ Liệu Định Thể Loại"
+msgstr "Hoán Đổi Gói Dữ Liệu có Thể Loại"
 
 
 msgctxt "Operator"
@@ -57183,42 +57267,42 @@ msgstr "Biến Hóa Hoạt Họa sang Delta"
 
 msgctxt "Operator"
 msgid "Add Basic human (metarig)"
-msgstr "Thêm giàn xương người Cơ Bản (giàn siêu)"
+msgstr "Thêm giàn xương người Cơ Bản (giàn điều khiển mẫu)"
 
 
 msgctxt "Operator"
 msgid "Add Basic quadruped (metarig)"
-msgstr "Thêm giàn tứ chi Cơ Bản (giàn siêu)"
+msgstr "Thêm giàn tứ chi Cơ Bản (giàn điều khiển mẫu)"
 
 
 msgctxt "Operator"
 msgid "Add Bird (metarig)"
-msgstr "Thêm Giàn Chim (giàn siêu)"
+msgstr "Thêm Giàn Chim (giàn điều khiển mẫu)"
 
 
 msgctxt "Operator"
 msgid "Add Cat (metarig)"
-msgstr "Thêm Giàn Xương Mèo (giàn siêu)"
+msgstr "Thêm Giàn Xương Mèo (giàn điều khiển mẫu)"
 
 
 msgctxt "Operator"
 msgid "Add Horse (metarig)"
-msgstr "Thêm Giàn Xương Ngựa (giàn siêu)"
+msgstr "Thêm Giàn Xương Ngựa (giàn điều khiển mẫu)"
 
 
 msgctxt "Operator"
 msgid "Add Human (metarig)"
-msgstr "Thêm Giàn Xương Người (giàn siêu)"
+msgstr "Thêm Giàn Xương Người (giàn điều khiển mẫu)"
 
 
 msgctxt "Operator"
 msgid "Add Shark (metarig)"
-msgstr "Thêm Giàn Xương Cá Mập (giàn siêu)"
+msgstr "Thêm Giàn Xương Cá Mập (giàn điều khiển mẫu)"
 
 
 msgctxt "Operator"
 msgid "Add Wolf (metarig)"
-msgstr "Thêm Giàn Xương Chó Sói (giàn siêu)"
+msgstr "Thêm Giàn Xương Chó Sói (giàn điều khiển mẫu)"
 
 
 msgid "Assign the current values of custom properties as their defaults, for use as part of the rest pose state in NLA track mixing"
@@ -57536,7 +57620,7 @@ msgstr "Nâng Cấp Giàn Điều Khiển Mặt"
 
 msgctxt "Operator"
 msgid "Rigify Upgrade Metarig Types"
-msgstr "Rigify Nâng Cấp các Loại Giàn Siêu"
+msgstr "Rigify Nâng Cấp các Thể Loại Giàn Điều Khiển Mẫu"
 
 
 msgctxt "Operator"
@@ -59126,13 +59210,9 @@ msgid "Jitter"
 msgstr "Ngẫu Động"
 
 
-msgid "Generated"
-msgstr "Do Máy Sinh Tạo"
-
-
 msgctxt "Operator"
 msgid "Convert to Pose Markers"
-msgstr "Chuyển đổi thành điểm đánh dấu tư thế"
+msgstr "Chuyển Đổi thành Điểm Đánh Dấu Tư Thế"
 
 
 msgid "Move selected scene markers to the active action as pose markers"
@@ -60251,7 +60331,7 @@ msgstr "Chuyển toàn bộ người dùng của một hành động sang một 
 
 msgctxt "Operator"
 msgid "Convert Rotation Mode"
-msgstr "Chuyển đổi chế độ xoay"
+msgstr "Chuyển Đổi Chế Độ Xoay Chiều"
 
 
 msgid "On all selected, change the rotation mode and convert any existing animation into that new mode"
@@ -60966,7 +61046,7 @@ msgstr "Xóa Toàn Bộ các Bộ Màu"
 
 
 msgid "Upgrade the metarig from bone layers to bone collections"
-msgstr "Nâng cấp giàn siêu từ các tầng lớp xương lên các bộ sưu tập xương"
+msgstr "Nâng cấp giàn điều khiển mẫu từ các tầng lớp xương lên các bộ sưu tập xương"
 
 
 msgid "Set the color palette to match Blender's active theme for selected and active bones"
@@ -61002,10 +61082,6 @@ msgstr "Bật/tắt trạng thái lựa chọn của toàn bộ các xương"
 msgctxt "Operator"
 msgid "Select Deform Bones"
 msgstr "Chọn Xương Biến Dạng"
-
-
-msgid "Select bones the have the deform option enabled (or disabled)"
-msgstr "Chọn các xương có tùy chọn biến dạng được bật (hoặc tắt)"
 
 
 msgid "Select bones that have the 'deform' option disabled"
@@ -63567,7 +63643,7 @@ msgstr "Cân nhắc đến thông tin tay cầm trong quá trình chuyển đổ
 
 msgctxt "Operator"
 msgid "Toggle Cyclic"
-msgstr "Bật/Tắt Tuần Hoàn"
+msgstr "Bật/Tắt Tính Tuần Hoàn"
 
 
 msgid "Make active curve closed/open loop"
@@ -64010,7 +64086,7 @@ msgstr "Thu Nhỏ/Phình To"
 
 
 msgid "Trackball"
-msgstr "Trackball (Chuột Bi Lăn)"
+msgstr "Chuột Bi Lăn"
 
 
 msgid "Push/Pull"
@@ -67588,7 +67664,7 @@ msgstr "Pha trộn các khung khóa từ trạng thái hiện tại sang đườ
 
 
 msgid "Favor either original data or ease curve"
-msgstr "Ưu tiên dữ liệu gốc hoặc đường cong chậm rãi"
+msgstr "Ưu tiên dữ liệu gốc hoặc đường cong gia giảm tốc"
 
 
 msgctxt "Operator"
@@ -67774,7 +67850,7 @@ msgstr "Gia Giảm Tốc các Khung Khóa"
 
 
 msgid "Align keyframes on a ease-in or ease-out curve"
-msgstr "Căn chỉnh các khung khóa trên đường cong chậm rãi-vào hoặc chậm rãi-ra"
+msgstr "Căn chỉnh các khung khóa trên đường cong gia tốc hoặc giảm tốc"
 
 
 msgid "Curve Bend"
@@ -67782,7 +67858,7 @@ msgstr "Độ Uốn của Đường Cong"
 
 
 msgid "Defines if the keys should be aligned on an ease-in or ease-out curve"
-msgstr "Xác định xem các khóa có nên được căn chỉnh theo đường cong chậm rãi-vào hoặc chậm rãi-ra hay không"
+msgstr "Xác định xem các khóa có nên được căn chỉnh theo đường cong gia tốc hoặc giảm tốc hay không"
 
 
 msgid "Higher values make the change more abrupt"
@@ -68735,7 +68811,7 @@ msgstr "Hòa tan các điểm nằm giữa các điểm được chọn"
 
 msgctxt "GPencil"
 msgid "Dissolve Unselect"
-msgstr "Hòa Tan cái Không Chọn"
+msgstr "Hòa Tan các Điểm Chưa Chọn"
 
 
 msgid "Dissolve all unselected points"
@@ -68923,7 +68999,7 @@ msgstr "Kiểu Chuyển Tiếp"
 
 
 msgid "Which ends of the segment between the preceding and following Grease Pencil frames easing interpolation is applied to"
-msgstr "Đầu nào của phân đoạn giữa các khung hình Bút Chì Dầu đứng trước và đứng sau sẽ được nội suy chậm rãi"
+msgstr "Đầu nào của phân đoạn giữa các khung hình Bút Chì Dầu đứng trước và đứng sau sẽ được áp dụng kiểu chuyển tiếp của nội suy"
 
 
 msgctxt "GPencil"
@@ -69208,10 +69284,6 @@ msgstr "Thêm Tầng Lớp Màn Chắn Lọc Mới"
 
 msgid "Add new layer as masking"
 msgstr "Thêm tầng lớp mới làm màn chắn lọc"
-
-
-msgid "Name of the layer"
-msgstr "Tên của tầng lớp"
 
 
 msgctxt "Operator"
@@ -70071,6 +70143,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "Trích xuất các nét Bút Chì Dầu từ hình ảnh"
 
 
+msgid "Alpha Threshold"
+msgstr "Ngưỡng Alpha"
+
+
 msgid "Trace Frame"
 msgstr "Can Khung Hình"
 
@@ -70319,15 +70395,6 @@ msgstr "Bước vào/thoát khỏi chế độ sơn trọng số cho các nét v
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "Thêm Khe Kết Xuất"
-
-
-msgid "Add a new render slot"
-msgstr "Thêm một khe kết xuất mới"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "Xóa Sạch Vùng Kết Xuất"
 
@@ -70479,10 +70546,6 @@ msgstr "Kích Thước Mẫu"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "Luân Chuyển Khe Kết Xuất"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "Luân chuyển qua toàn bộ các khe kết xuất không trống"
 
 
 msgid "Cycle in Reverse"
@@ -70845,10 +70908,6 @@ msgstr "Nạp lại hình ảnh hiện tại từ đĩa"
 msgctxt "Operator"
 msgid "Remove Render Slot"
 msgstr "Xóa Khe Kết Xuất"
-
-
-msgid "Remove the current render slot"
-msgstr "Xóa khe kết xuất hiện tại"
 
 
 msgctxt "Operator"
@@ -74105,6 +74164,10 @@ msgid "Base Fill Type"
 msgstr "Kiểu Lấp Đáy"
 
 
+msgid "Fill Segments"
+msgstr "Số Phân Vòng Bịt Đầu"
+
+
 msgid "Radius 1"
 msgstr "Bán Kính 1"
 
@@ -74197,7 +74260,7 @@ msgstr "Ánh xạ từ hình lập phương lên hình cầu"
 
 
 msgid "Even Area"
-msgstr "Diện tích đều"
+msgstr "Diện Tích Đều"
 
 
 msgid "Distribute the area evenly between faces"
@@ -74205,7 +74268,7 @@ msgstr "Phân bổ diện tích đều giữa các mặt"
 
 
 msgid "Even Angle"
-msgstr "Góc đều"
+msgstr "Góc Đều"
 
 
 msgid "Distribute vertices at an even angle, spacing each axis as an exact circle"
@@ -74827,7 +74890,7 @@ msgstr "Chu Vi"
 
 msgctxt "Mesh"
 msgid "Coplanar"
-msgstr "Đồng Bề Diện"
+msgstr "Cùng Mặt Phẳng"
 
 
 msgctxt "Mesh"
@@ -76007,7 +76070,7 @@ msgstr "Thêm một nút đổi tuyến"
 
 
 msgid "Add a Combine Bundle node with a type input"
-msgstr "Thêm một nút Kết Hợp Gói Dữ Liệu với một đầu vào phân thể loại"
+msgstr "Thêm một nút Kết Hợp Gói Dữ Liệu với một đầu vào thể loại"
 
 
 msgid "Add Geometry Link"
@@ -77260,7 +77323,7 @@ msgstr "Hoán đổi các nút đã chọn với tài sản nhóm nút chỉ đ�
 
 
 msgid "Swap existing node with a Combine Bundle node with a type input"
-msgstr "Hoán đổi nút hiện có với một nút Kết Hợp Gói Dữ Liệu có đầu vào phân thể loại"
+msgstr "Hoán đổi nút hiện có với một nút Kết Hợp Gói Dữ Liệu có đầu vào thể loại"
 
 
 msgctxt "Operator"
@@ -79410,7 +79473,7 @@ msgstr "Dán ma trận từ bảng nhớ tạm vào xương tư thế hoặc đ�
 
 
 msgid "Only used for baking. Step=1 creates a key on every frame, step=2 bakes on 2s, etc"
-msgstr "Chỉ sử dụng để nướng mà thôi. Bước=1 tạo một khóa trên mỗi khung hình, bước=2 nướng cách 2 khung hình một lần, vân vân"
+msgstr "Chỉ sử dụng để nướng mà thôi. Bước=1 tạo một khóa trên mỗi khung hình, bước=2 nướng cách 2 khung hình một lần, v.v."
 
 
 msgid "Paste Method"
@@ -83586,7 +83649,7 @@ msgstr "Tên Mô-Đun"
 
 
 msgid "Generate a rig from the active metarig armature"
-msgstr "Tạo ra một giàn điều khiển từ khung rối giàn siêu đang hoạt động"
+msgstr "Sinh tạo một giàn điều khiển từ khung rối của giàn điều khiển mẫu đang hoạt động"
 
 
 msgid "Upgrades the legacy super_face rig type to the new modular face. This preserves compatibility with existing weight painting, but not animation"
@@ -83594,7 +83657,7 @@ msgstr "Nâng cấp loại giàn super_face [mặt cao cấp] cũ lên mặt mô
 
 
 msgid "Upgrade the Rigify types on the active metarig armature"
-msgstr "Nâng cấp các kiểu giàn điều khiển Rigify trên khung rối giàn siêu đang hoạt động"
+msgstr "Nâng cấp các thể loại giàn điều khiển Rigify trên khung rối của giàn điều khiển mẫu đang hoạt động"
 
 
 msgctxt "Operator"
@@ -84131,6 +84194,14 @@ msgid "Skip check to prevent unsaved changes from being lost"
 msgstr "Bỏ qua bước kiểm tra nhằm ngăn ngừa sự mất mát của những thay đổi chưa được lưu"
 
 
+msgid "Factory Startup"
+msgstr "Khởi Động với Sắp Đặt của Xưởng Sản Xuất"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "Tải tập tin blend mặc định ('khởi động dùng cài đặt của xưởng sản xuất'). Việc làm này độc lập với tập tin khởi động thông thường mà người dùng có thể lưu lại"
+
+
 msgctxt "Operator"
 msgid "Save Project Config"
 msgstr "Lưu Cấu Hình Dự Án"
@@ -84473,24 +84544,6 @@ msgid "Flip X and Y resolutions"
 msgstr "Hoán đổi độ phân giải X và Y"
 
 
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Hủy Khung Nhìn Kết Xuất"
-
-
-msgid "Cancel showing the render view"
-msgstr "Hủy hiển thị chế độ xem kết xuất"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Hiển Thị/Ẩn Giấu Cảnh Kết Xuất"
-
-
-msgid "Toggle show render view"
-msgstr "Bật/tắt hiển thị cảnh kết xuất"
-
-
 msgid "Type of generated constraint"
 msgstr "Thể loại ràng buộc sinh tạo"
 
@@ -84746,7 +84799,7 @@ msgstr "Bắt dính chi thể IK vào FK"
 
 
 msgid "Toggles IK chain between rotation and pole target"
-msgstr "Bật/tắt chuỗi IK giữa xoay chiều và sử dụng cực mục tiêu"
+msgstr "Bật/tắt dây chuyền IK giữa xoay chiều và sử dụng cực mục tiêu"
 
 
 msgid "Transfer FK animation to IK bones"
@@ -87148,10 +87201,6 @@ msgid "Ignore Selection"
 msgstr "Bỏ Qua Lựa Chọn"
 
 
-msgid "Deprecated, will be removed in 6.0. Use only_selected instead"
-msgstr "Đã lỗi thời, sẽ bị loại bỏ trong phiên bản 6.0. Hãy sử dụng only_selected [duy những cái đã chọn] thay vì nhé"
-
-
 msgid "Only split selected strips"
 msgstr "Chỉ cắt các dải đã chọn"
 
@@ -87165,7 +87214,7 @@ msgstr "Trong chế độ dao cắt hình hộp, lấp kín các khoảng trốn
 
 
 msgid "The type of split operation to perform on strips"
-msgstr "Chọn Cắt Hờ hoặc Cắt Thẳng. Chỉ với Cắt Hờ mới có thể kéo các đầu mút của dải vượt qua điểm cắt"
+msgstr "Chọn Cắt Hờ hoặc Cắt Thẳng. Chỉ với Cắt Hờ mới có thể kéo các đầu mút của dải vượt qua điểm cắt."
 
 
 msgctxt "Operator"
@@ -88208,7 +88257,7 @@ msgstr "Chọn các dải là đầu vào cho cùng loại hiệu ứng với d�
 
 
 msgid "Time Overlap"
-msgstr "Sự chồng chéo thời gian"
+msgstr "Chồng Chéo Thời Gian"
 
 
 msgid "Select strips on any channel whose time range overlaps the active strip"
@@ -88216,7 +88265,7 @@ msgstr "Chọn các dải trên bất kỳ kênh nào có phạm vi thời gian 
 
 
 msgid "Visual Overlap"
-msgstr "Chồng chéo trực quan"
+msgstr "Chồng Chéo Trực Quan"
 
 
 msgid "Select strips on channels below the active strip's channel whose time range overlaps, plus their full effect chains"
@@ -88413,7 +88462,7 @@ msgstr "Hợp nhất toàn bộ các kênh âm thanh thành một kênh"
 
 
 msgid "Split the selected strips in two"
-msgstr "Cắt các dải đã chọn thành hai phần bằng Cắt Hờ hoặc Cắt Thẳng. Chỉ với Cắt Hờ mới có thể kéo các đầu mút của dải vượt qua điểm cắt"
+msgstr "Cắt các dải đã chọn thành hai phần bằng Cắt Hờ hoặc Cắt Thẳng. Chỉ với Cắt Hờ mới có thể kéo các đầu mút của dải vượt qua điểm cắt."
 
 
 msgid "Split strips in all channels at the split frame, not only the one under the cursor"
@@ -89918,7 +89967,7 @@ msgstr "Di chuyển các phần tử được chọn ra phía ngoài theo hình 
 
 msgctxt "Operator"
 msgid "Trackball"
-msgstr "Trackball (Chuột Bi Lăn)"
+msgstr "Chuột Bi Lăn"
 
 
 msgid "Trackball style rotation of selected items"
@@ -90157,6 +90206,10 @@ msgid "The string value to drop into the button"
 msgstr "Giá trị chuỗi văn bản (dòng chữ) để thả vào nút"
 
 
+msgid "Add overrides for all elements of the array"
+msgstr "Thêm vượt quyền cho toàn bộ các phần tử trong mảng"
+
+
 msgctxt "Operator"
 msgid "Edit Source"
 msgstr "Biên Soạn Mã Nguồn"
@@ -90376,10 +90429,6 @@ msgstr "Thêm Vượt Quyền"
 
 msgid "Create an override operation"
 msgstr "Kiến tạo một thao tác vượt quyền"
-
-
-msgid "Add overrides for all elements of the array"
-msgstr "Thêm vượt quyền cho toàn bộ các phần tử trong mảng"
 
 
 msgid "Delete the selected local override and relink its usages to the linked data-block if possible, else reset it and mark it as non editable"
@@ -91694,7 +91743,7 @@ msgstr "Chỉ chọn các mặt vốn được chọn hoàn toàn mà thôi"
 
 msgctxt "Operator"
 msgid "Select Tile"
-msgstr "Chọn Ô (Tile)"
+msgstr "Chọn Ô"
 
 
 msgid "Select UVs in specified tile"
@@ -92661,7 +92710,7 @@ msgstr "Trung tâm hóa góc nhìn theo vị trí chiều sâu-Z nằm dưới c
 
 msgctxt "Operator"
 msgid "Flip View"
-msgstr "Lật chế độ xem"
+msgstr "Lật Chế Độ Xem"
 
 
 msgid "Flip the camera view along the given direction"
@@ -93178,7 +93227,7 @@ msgstr "Đảm bảo dữ liệu là hợp lệ (khi tắt đi thì dữ liệu 
 
 msgctxt "Operator"
 msgid "Append"
-msgstr "Bổ Sung"
+msgstr "Bổ Sung Thêm"
 
 
 msgid "Append from a Library .blend file"
@@ -93575,6 +93624,18 @@ msgid "Auto Bone Orientation"
 msgstr "Tự Động Định Hướng Xương"
 
 
+msgid "Rotate bones to point along the skeleton"
+msgstr "Xoay chiều các xương để chúng hướng dọc theo bộ xương"
+
+
+msgid "Bake Space Transform"
+msgstr "Nướng Phép Biến Hóa Không Gian"
+
+
+msgid "Apply unit, scale and axis conversion to geometry and bones, instead of root transforms"
+msgstr "Áp dụng phép chuyển đổi đơn vị, tỷ lệ và trục vào hình học và các xương, thay vì vào các phép biến hóa ở gốc"
+
+
 msgid "Positive X axis"
 msgstr "Trục X dương"
 
@@ -93617,6 +93678,10 @@ msgstr "Enum như các Chuỗi Ký Tự"
 
 msgid "Store custom property enumeration values as strings"
 msgstr "Lưu trữ các giá trị liệt kê của tính chất tùy chỉnh dưới dạng chuỗi ký tự"
+
+
+msgid "Specify FBX file orientation, instead of using the one stored in the file"
+msgstr "Chỉ định định hướng của tập tin FBX, thay vì sử dụng định hướng đã được lưu trữ trong tập tin"
 
 
 msgctxt "Operator"
@@ -93875,7 +93940,7 @@ msgstr "Xuất Khẩu Nguyên Vật Liệu với các Mở Rộng PBR"
 
 
 msgid "Export MTL library using PBR extensions (roughness, metallic, sheen, coat, anisotropy, transmission)"
-msgstr "Xuất khẩu thư viện MTL bằng cách sử dụng các mở rộng PBR (độ thô ráp, tính kim loại, độ láng bóng, lớp tráng, dị hướng, truyền xạ)"
+msgstr "Xuất khẩu thư viện MTL bằng cách sử dụng các mở rộng PBR (độ thô ráp, tính kim loại, độ bóng, lớp tráng, dị hướng, truyền xạ)"
 
 
 msgid "Export Selected Objects"
@@ -94513,14 +94578,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr "Nạp sắp đặt về giao diện người dùng từ tập tin .blend"
 
 
-msgid "Factory Startup"
-msgstr "Khởi Động với Sắp Đặt của Xưởng Sản Xuất"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "Tải tập tin blend mặc định ('khởi động dùng cài đặt của xưởng sản xuất'). Việc làm này độc lập với tập tin khởi động thông thường mà người dùng có thể lưu lại"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "Nạp Cài Đặt Sở Thích"
@@ -94635,11 +94692,11 @@ msgstr "Tái nạp tập tin đã lưu"
 
 
 msgid "Add external feature set (rigs, metarigs, ui templates)"
-msgstr "Thêm bộ chức năng ở bên ngoài (các giàn điều khiển, giàn siêu, mẫu giao diện người dùng)"
+msgstr "Thêm bộ chức năng ở bên ngoài (các giàn điều khiển, giàn điều khiển mẫu, mẫu giao diện người dùng)"
 
 
 msgid "Remove external feature set (rigs, metarigs, ui templates)"
-msgstr "Xóa bộ tính năng bên ngoài (các giàn điều khiển, giàn siêu, mẫu giao diện người dùng)"
+msgstr "Xóa bộ tính năng bên ngoài (các giàn điều khiển, giàn điều khiển mẫu, mẫu giao diện người dùng)"
 
 
 msgid "Save the current file in the desired location"
@@ -96204,6 +96261,10 @@ msgid "Active Palette"
 msgstr "Bảng Pha Màu đang Hoạt Động"
 
 
+msgid "Show Area Radius Curve"
+msgstr "Hiển Thị Đường Cong Bán Kính Vùng"
+
+
 msgid "Show Auto-Smooth Curve"
 msgstr "Hiển thị đường cong tự động làm mịn"
 
@@ -96224,6 +96285,14 @@ msgid "Show the underlying BVH nodes as differently colored faces"
 msgstr "Hiển thị các nút BVH bên dưới ở dạng các mặt có màu khác nhau"
 
 
+msgid "Show Density Curve"
+msgstr "Hiển Thị Đường Cong Mật Độ"
+
+
+msgid "Show Flow Curve"
+msgstr "Hiển Thị Đường Cong Lưu Lượng"
+
+
 msgid "Show Hardness Curve"
 msgstr "Hiển thị đường cong độ cứng"
 
@@ -96240,6 +96309,10 @@ msgid "For multires, show low resolution while navigating the view"
 msgstr "Dành cho đa phân giải, hiển thị độ phân giải thấp trong khi điều hướng góc nhìn"
 
 
+msgid "Show Plane Offset Curve"
+msgstr "Hiển Thị Đường Cong Dịch Chuyển Mặt Phẳng"
+
+
 msgid "Show Size Curve"
 msgstr "Hiển Thị Đường Cong Kích Thước"
 
@@ -96250,6 +96323,14 @@ msgstr "Hiển thị đường cong khoảng cách"
 
 msgid "Show Strength Curve"
 msgstr "Hiển Thị Đường Cong Cường Độ"
+
+
+msgid "Show Wet Mix Curve"
+msgstr "Hiển Thị Đường Cong Pha Trộn Ướt"
+
+
+msgid "Show Wet Persistence Curve"
+msgstr "Hiển Thị Đường Cong Duy Trì Độ Ướt"
 
 
 msgid "Tiling offset for the X Axis"
@@ -96720,6 +96801,38 @@ msgid "Panel containing UI elements"
 msgstr "Bảng có chứa các phần tử giao diện người dùng (UI)"
 
 
+msgid "Auto-Masking"
+msgstr "Tự Động Chắn Lọc"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "Điêu Khắc Đường Cong: Các Tùy Chọn về Thêm Đường Cong"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "Điêu Khắc Đường Cong Tham Số Suy Giảm Dần"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "Tỷ Lệ Phình Ra/Thu Lại của Đường Cong"
+
+
+msgid "Viewport Debug"
+msgstr "Điều Tra Lỗi Cổng Nhìn"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "Thông Tin VR"
+
+
+msgid "glTF Variants"
+msgstr "Biến Thể glTF"
+
+
 msgid "glTF Material Variants"
 msgstr "Biến Thể Nguyên Vật Liệu glTF"
 
@@ -96766,10 +96879,6 @@ msgstr "Lớp Vẽ Lồng"
 
 msgid "Guides"
 msgstr "Dẫn Hướng"
-
-
-msgid "Viewer Node"
-msgstr "Nút Quan Sát"
 
 
 msgid "Motion Tracking"
@@ -96822,38 +96931,6 @@ msgstr "Lập Thể"
 
 msgid "Multi Frame"
 msgstr "Đa Khung Hình"
-
-
-msgid "Auto-Masking"
-msgstr "Tự Động Chắn Lọc"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "Điêu Khắc Đường Cong: Các Tùy Chọn về Thêm Đường Cong"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "Điêu Khắc Đường Cong Tham Số Suy Giảm Dần"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "Tỷ Lệ Phình Ra/Thu Lại của Đường Cong"
-
-
-msgid "Viewport Debug"
-msgstr "Điều Tra Lỗi Cổng Nhìn"
-
-
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "Thông Tin VR"
-
-
-msgid "glTF Variants"
-msgstr "Biến Thể glTF"
 
 
 msgid "Import Settings"
@@ -97072,10 +97149,6 @@ msgstr "Số Lần Bật Nẩy Tối Đa"
 
 msgid "Shutter Curve"
 msgstr "Đường Cong của Cửa Chập"
-
-
-msgid "Passes"
-msgstr "Các Lượt"
 
 
 msgid "Light Groups"
@@ -97654,7 +97727,7 @@ msgstr "Cường Độ"
 
 
 msgid "Diagnostics"
-msgstr "Điều Tra/Kiểm Nghiệm"
+msgstr "Chẩn Đoán"
 
 
 msgid "Helpers"
@@ -97913,7 +97986,7 @@ msgstr "Đối Tượng Mới"
 
 
 msgid "New Strips"
-msgstr "Dải mới"
+msgstr "Dải Mới"
 
 
 msgid "New Features"
@@ -98206,7 +98279,7 @@ msgstr "Rigify Công Cụ Hoạt Họa"
 
 
 msgid "Stencil Mask"
-msgstr "Khuôn In Chắn Lọc"
+msgstr "Màn Chắn Lọc Khuôn In"
 
 
 msgctxt "Operator"
@@ -98532,7 +98605,7 @@ msgstr "Đường Cong"
 
 msgctxt "Operator"
 msgid "Trim"
-msgstr "Cắt Xén"
+msgstr "Xén"
 
 
 msgctxt "Operator"
@@ -98996,7 +99069,7 @@ msgstr "Chỉ Số của Mục Tiêu Hạt đang Hoạt Động"
 
 
 msgid "Child Particles"
-msgstr "Các Hạt Con Cái"
+msgstr "Số Hạt Con Cái"
 
 
 msgid "Child particles generated by the particle system"
@@ -99516,7 +99589,7 @@ msgstr "Tham số cho giải nghiệm IK"
 
 
 msgid "Selection of IK solver for IK chain"
-msgstr "Lựa chọn giải nghiệm IK cho chuỗi IK"
+msgstr "Lựa chọn giải nghiệm IK cho dây chuyền IK"
 
 
 msgid "Auto IK"
@@ -99696,7 +99769,7 @@ msgstr "Có IK"
 
 
 msgid "Is part of an IK chain"
-msgstr "Là một phần của chuỗi IK"
+msgstr "Là một phần của dây chuyền IK"
 
 
 msgid "IK X Lock"
@@ -99996,7 +100069,7 @@ msgstr "Thêm/Thay Thế"
 
 
 msgid "Clamp Strips by Default"
-msgstr "Giới hạn dải theo mặc định"
+msgstr "Giới Hạn Dải theo Mặc Định"
 
 
 msgid "When slipping or adjusting handles, clamp movement to the underlying content bounds by default to avoid producing extra hold frames or silence"
@@ -100536,6 +100609,14 @@ msgid "Extra debugging information & developer support utilities for extensions"
 msgstr "Thông tin điều tra gỡ lỗi bổ sung & các tiện ích hỗ trợ nhà phát triển cho trình mở rộng"
 
 
+msgid "New Animfilter"
+msgstr "Bộ Lọc Hoạt Họa Mới"
+
+
+msgid "Switches between the new/legacy animfilter system"
+msgstr "Chuyển đổi giữa hệ thống thanh lọc hoạt họa mới và hệ thống thanh lọc hoạt họa đời cũ"
+
+
 msgid "New Curves Tools"
 msgstr "Các Công Cụ Đường Cong Mới"
 
@@ -100569,7 +100650,7 @@ msgstr "Tính lại toàn bộ số lượng người dùng của các ID trư�
 
 
 msgid "Remote Asset Libraries"
-msgstr "Thư Viện Tài Sản Từ Xa"
+msgstr "Thư Viện Tài Sản từ Xa"
 
 
 msgid "Enable asset libraries served over HTTP/HTTPS"
@@ -101399,7 +101480,7 @@ msgstr "Phong cách sử dụng để thay đổi tỷ lệ cổng nhìn"
 
 
 msgid "Continue"
-msgstr "Tiếp/Liên Tục"
+msgstr "Liên Tục"
 
 
 msgid "Continuous zooming. The zoom direction and speed depends on how far along the set Zoom Axis the mouse has moved."
@@ -102290,6 +102371,10 @@ msgid "Azerbaijani - Azərbaycan dili"
 msgstr "Tiếng Azerbaijan (Azərbaycan dili)"
 
 
+msgid "Locale code: az. Translation progress: 99%"
+msgstr "Mã ngôn ngữ: az. Tiến độ phiên dịch: 99%"
+
+
 msgid "Basque - Euskara"
 msgstr "Tiếng Euskara (Euskara)"
 
@@ -102340,10 +102425,6 @@ msgstr "Mã vùng: zh_HANT. Tiến độ dịch: 58%"
 
 msgid "Croatian - Hrvatski"
 msgstr "Tiếng Croatia - Hrvatski"
-
-
-msgid "Locale code: hr. Translation progress: 2%"
-msgstr "Mã ngôn ngữ: hr. Tiến độ dịch thuật: 2%"
 
 
 msgid "Czech - Čeština"
@@ -102404,6 +102485,10 @@ msgstr "Mã ngôn ngữ: fi_FI. Tiến độ dịch: 12%"
 
 msgid "French - Français"
 msgstr "Tiếng Pháp (Français)"
+
+
+msgid "Locale code: fr_FR. Translation progress: 99%"
+msgstr "Mã ngôn ngữ: fr_FR. Tiến độ dịch thuật: 99%"
 
 
 msgid "Georgian - ქართული"
@@ -102474,6 +102559,10 @@ msgid "Japanese - 日本語"
 msgstr "Tiếng Nhật (日本語)"
 
 
+msgid "Locale code: ja_JP. Translation progress: 99%"
+msgstr "Mã ngôn ngữ: ja_JP. Tiến độ dịch thuật: 99%"
+
+
 msgid "Korean - 한국어"
 msgstr "Tiếng Hàn Quốc (한국어)"
 
@@ -102510,16 +102599,8 @@ msgid "Norwegian (Bokmål) - Norsk bokmål"
 msgstr "Tiếng Na Uy (Bokmål) - Norsk bokmål"
 
 
-msgid "Locale code: nb. Translation progress: 4%"
-msgstr "Mã ngôn ngữ: nb. Tiến độ dịch thuật: 4%"
-
-
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Tiếng Ba Tư (ﯽﺳﺭﺎﻓ)"
-
-
-msgid "Locale code: fa_IR. Translation progress: 100%"
-msgstr "Mã ngôn ngữ: fa_IR. Tiến độ dịch: 100%"
 
 
 msgid "Polish - Polski"
@@ -102540,10 +102621,6 @@ msgstr "Mã ngôn ngữ: pt_BR. Tiến độ dịch: 40%"
 
 msgid "Portuguese (Portugal) - Português europeu"
 msgstr "Tiếng Bồ Đào Nha (Bồ Đào Nha) - Português europeu"
-
-
-msgid "Locale code: pt_PT. Translation progress: 83%"
-msgstr "Mã ngôn ngữ: pt_PT. Tiến độ dịch: 83%"
 
 
 msgid "Romanian - Român"
@@ -102614,6 +102691,10 @@ msgid "Swedish - Svenska"
 msgstr "Tiếng Thụy Điển (Svenska)"
 
 
+msgid "Locale code: sv_SE. Translation progress: 99%"
+msgstr "Mã ngôn ngữ: sv_SE. Tiến độ dịch: 99%"
+
+
 msgid "Tamil - தமிழ்"
 msgstr "Tiếng Tamil (தமிழ்)"
 
@@ -102650,12 +102731,12 @@ msgid "Urdu - وُدرُا"
 msgstr "Tiếng Urdu (وُدرُا)"
 
 
+msgid "Locale code: ur. Translation progress: 79%"
+msgstr "Mã ngôn ngữ: ur. Tiến độ dịch thuật: 79%"
+
+
 msgid "Vietnamese - Tiếng Việt"
 msgstr "Tiếng Việt"
-
-
-msgid "Locale code: vi_VN. Translation progress: 98%"
-msgstr "Mã vùng: vi_VN. Tiến độ dịch: 98%"
 
 
 msgid "Reference Sphere Size"
@@ -103278,6 +103359,26 @@ msgid "A floating point variable"
 msgstr "Một biến số thực"
 
 
+msgid "Subtype"
+msgstr "Kiểu Thứ"
+
+
+msgid "The string variable's subtype"
+msgstr "Loại con của biến chuỗi"
+
+
+msgid "A standard string"
+msgstr "Một chuỗi ký tự tiêu chuẩn"
+
+
+msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
+msgstr "Một chuỗi được hiểu là đường dẫn tập tin. Sẽ được sử dụng nguyên trạng (không thoát ký tự) khi được thay thế vào một phần của đường dẫn tập tin"
+
+
+msgid "The variable's string/path value"
+msgstr "Giá trị chuỗi/đường dẫn của biến"
+
+
 msgid "Float Project Variable"
 msgstr "Biến dự án kiểu số thực"
 
@@ -103308,26 +103409,6 @@ msgstr "Biến dự án dạng chuỗi"
 
 msgid "A project variable of type string"
 msgstr "Một biến dự án có kiểu chuỗi"
-
-
-msgid "Subtype"
-msgstr "Kiểu Thứ"
-
-
-msgid "The string variable's subtype"
-msgstr "Loại con của biến chuỗi"
-
-
-msgid "A standard string"
-msgstr "Một chuỗi ký tự tiêu chuẩn"
-
-
-msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
-msgstr "Một chuỗi được hiểu là đường dẫn tập tin. Sẽ được sử dụng nguyên trạng (không thoát ký tự) khi được thay thế vào một phần của đường dẫn tập tin"
-
-
-msgid "The variable's string/path value"
-msgstr "Giá trị chuỗi/đường dẫn của biến"
 
 
 msgid "Collection of project variables"
@@ -103855,7 +103936,7 @@ msgstr "Khe của Hành Động sử dụng cho các Ràng Buộc Hành Động"
 
 
 msgid "Create constraints for this action on the generated rig"
-msgstr "Tạo ràng buộc cho hành động này trên giàn điều khiển đã sinh tạo"
+msgstr "Tạo ràng buộc cho hành động này trên giàn điều khiển sinh tạo"
 
 
 msgid "Last frame of the action's timeline"
@@ -103883,7 +103964,7 @@ msgstr "Xương Điều Khiển"
 
 
 msgid "Select a bone on the generated rig which will drive this action"
-msgstr "Chọn một xương trên giàn sinh tạo, tức cái sẽ điều vận hành động này"
+msgstr "Chọn một xương trên giàn điều khiển sinh tạo, tức cái sẽ điều vận hành động này"
 
 
 msgid "Symmetrical"
@@ -104960,7 +105041,7 @@ msgstr "Cung cấp mức tăng hiệu suất cao hơn so với chế độ cân 
 
 
 msgid "Ultra Performance"
-msgstr "Hiệu suất cực cao"
+msgstr "Hiệu Suất Cực Cao"
 
 
 msgid "Offers the highest performance boost"
@@ -105900,11 +105981,11 @@ msgstr "Phân cụm các điều khiển ở cùng một vị trí"
 
 
 msgid "Connect chain"
-msgstr "Kết nối chuỗi"
+msgstr "Kết nối dây chuyền"
 
 
 msgid "Connect the B-Bone chain to the parent rig"
-msgstr "Kết nối chuỗi Xương-Dẻo với giàn phụ huynh"
+msgstr "Kết nối dây chuyền Xương-Dẻo với giàn phụ huynh"
 
 
 msgid "Convergence bone"
@@ -106036,7 +106117,7 @@ msgstr "Ảnh Hưởng Môi Dưới"
 
 
 msgid "Influence of the jaw on the bottom lip chains"
-msgstr "Ảnh hưởng của hàm đến các chuỗi môi dưới"
+msgstr "Ảnh hưởng của hàm đến các dây chuyền môi dưới"
 
 
 msgid "Secondary Influence Falloff"
@@ -106132,7 +106213,7 @@ msgstr "Các Điều Khiển FK"
 
 
 msgid "Generate an FK control chain"
-msgstr "Tạo một chuỗi các điều khiển FK"
+msgstr "Tạo một dây chuyền các điều khiển FK"
 
 
 msgid "IK Wrist Pivot"
@@ -106288,7 +106369,7 @@ msgstr "Số điểm điều khiển chốt trục bổ sung được gắn vào
 
 
 msgid "Generate an FK control chain for the tentacle"
-msgstr "Sinh tạo chuỗi điều khiển FK cho xúc tu"
+msgstr "Sinh tạo dây chuyền điều khiển FK cho xúc tu"
 
 
 msgid "Maximum Radius"
@@ -106344,7 +106425,7 @@ msgstr "Điều Khiển Đỉnh Đầu Trực Tiếp"
 
 
 msgid "The last bone of the chain is directly controlled, like the hand in an IK arm, and the middle stretches to reach it"
-msgstr "Xương cuối cùng của chuỗi sẽ được điều khiển trực tiếp, giống như bàn tay trong cánh tay IK, và phần giữa được kéo giãn ra để chạm tới nó"
+msgstr "Xương cuối cùng của dây chuyền sẽ được điều khiển trực tiếp, giống như bàn tay trong cánh tay IK, và phần giữa được kéo giãn ra để chạm tới nó"
 
 
 msgid "Manual Squash & Stretch"
@@ -106368,7 +106449,7 @@ msgstr "Kết Nối các Đầu Xứng Khớp"
 
 
 msgid "Create a smooth B-Bone transition if an end of the chain meets another chain going in the same direction"
-msgstr "Tạo chuyển tiếp Xương-Dẻo mượt mà nếu một đầu của chuỗi gặp một chuỗi khác đi theo cùng chiều hướng"
+msgstr "Tạo chuyển tiếp Xương-Dẻo mượt mà nếu một đầu của dây chuyền gặp một dây chuyền khác đi theo cùng chiều hướng"
 
 
 msgid "Connect With Mirror"
@@ -106376,7 +106457,7 @@ msgstr "Kết Nối Với Đối Xứng"
 
 
 msgid "Create a smooth B-Bone transition if an end of the chain meets its mirror"
-msgstr "Tạo sự chuyển tiếp Xương-Dẻo mượt mà nếu một đầu của chuỗi gặp phần đối xứng của nó"
+msgstr "Tạo sự chuyển tiếp Xương-Dẻo mượt mà nếu một đầu của dây chuyền gặp phần đối xứng của nó"
 
 
 msgid "Sharpen Corner"
@@ -106400,7 +106481,7 @@ msgstr "Suy Giảm Dần Dọc theo Đường Cong Dây Chuyền"
 
 
 msgid "Falloff is computed along the curve of the chain, instead of projecting on the axis connecting the start and end points"
-msgstr "Suy giảm dần được tính toán dọc theo đường cong của chuỗi, thay vì phóng chiếu lên trục kết nối điểm khởi đầu và điểm kết thúc"
+msgstr "Suy giảm dần được tính toán dọc theo đường cong của dây chuyền, thay vì phóng chiếu lên trục kết nối điểm khởi đầu và điểm kết thúc"
 
 
 msgid "Propagate Scale"
@@ -106408,7 +106489,7 @@ msgstr "Lan Truyền Tỷ Lệ"
 
 
 msgid "Propagate scale from main controls throughout the chain"
-msgstr "Lan truyền tỷ lệ từ các điều khiển chính xuyên suốt toàn bộ chuỗi"
+msgstr "Lan truyền tỷ lệ từ các điều khiển chính xuyên suốt toàn bộ dây chuyền"
 
 
 msgid "Spherical Falloff"
@@ -106424,7 +106505,7 @@ msgstr "Lan Truyền đến các Điều Khiển"
 
 
 msgid "Expose scale and/or twist propagated to tweak controls to be seen as parent motion by glue or other chains using Merge Parent Rotation And Scale. Otherwise it is only propagated internally within this chain"
-msgstr "Bộc lộ tỷ lệ và/hoặc độ xoắn lan truyền tới các điều khiển tinh chỉnh, để có thể được xem như chuyển động của đối tượng phụ huynh bởi dính vào hoặc các chuỗi khác sử dụng Hội Nhập Xoay Chiều Và Tỷ Lệ của Phụ Huynh. Nếu không thì nó chỉ được lan truyền nội bộ trong chuỗi này mà thôi"
+msgstr "Bộc lộ tỷ lệ và/hoặc độ xoắn lan truyền tới các điều khiển tinh chỉnh, để có thể được xem như chuyển động của đối tượng phụ huynh bởi dính vào hoặc các dây chuyền khác sử dụng Hội Nhập Xoay Chiều Và Tỷ Lệ của Phụ Huynh. Nếu không thì nó chỉ được lan truyền nội bộ trong dây chuyền này mà thôi"
 
 
 msgid "Propagate Twist"
@@ -106432,7 +106513,7 @@ msgstr "Lan Truyền Độ Xoắn"
 
 
 msgid "Propagate twist from main controls throughout the chain"
-msgstr "Lan truyền độ xoắn từ các điều khiển chính xuyên suốt toàn bộ chuỗi"
+msgstr "Lan truyền độ xoắn từ các điều khiển chính xuyên suốt toàn bộ dây chuyền"
 
 
 msgid "Middle Control Position"
@@ -106444,11 +106525,11 @@ msgstr "Vị trí của điều khiển ở giữa, bị tắt đi nếu bằng 
 
 
 msgid "Chain Priority"
-msgstr "Quyền Ưu Tiên của Chuỗi"
+msgstr "Mức Ưu Tiên của Dây Chuyền"
 
 
 msgid "When merging controls, chains with higher priority always win"
-msgstr "Khi hợp nhất các điều khiển, các chuỗi có mức độ ưu tiên cao hơn sẽ luôn luôn thắng"
+msgstr "Khi hợp nhất các điều khiển, các dây chuyền có mức độ ưu tiên cao hơn sẽ luôn luôn thắng"
 
 
 msgid "Merge Parent Rotation And Scale"
@@ -106456,7 +106537,7 @@ msgstr "Hội Nhập Xoay Chiều và Tỷ Lệ của Phụ Huynh"
 
 
 msgid "When controls are merged into ones owned by other chains, include parent-induced rotation/scale difference into handle motion. Otherwise only local motion of the control bone is used"
-msgstr "Khi các điều khiển được hợp nhất vào các điều khiển do các chuỗi khác sở hữu thì bao gồm sự khác biệt về tỷ lệ/xoay chiều do phụ huynh tạo ra vào chuyển động của tay cầm. Nếu không thì chỉ sử dụng chuyển động cục bộ của xương điều khiển mà thôi"
+msgstr "Khi các điều khiển được hợp nhất vào các điều khiển do các dây chuyền khác sở hữu thì bao gồm sự khác biệt về tỷ lệ/xoay chiều do phụ huynh tạo ra vào chuyển động của tay cầm. Nếu không thì chỉ sử dụng chuyển động cục bộ của xương điều khiển mà thôi"
 
 
 msgid "Use Handle Scale"
@@ -106548,7 +106629,7 @@ msgstr "Cầu Nối Biến Dạng"
 
 
 msgid "Other than adding glue constraints to the control, the rig acts as a one segment basic deform chain"
-msgstr "Ngoài việc thêm các ràng buộc dính vào điều khiển, giàn điều khiển hoạt động như một chuỗi biến dạng cơ bản đơn phân đoạn"
+msgstr "Ngoài việc thêm các ràng buộc dính vào điều khiển, giàn điều khiển hoạt động như một dây chuyền biến dạng cơ bản đơn phân đoạn"
 
 
 msgid "Target Local With Parents"
@@ -108128,10 +108209,6 @@ msgid "Parameters defining the render slot"
 msgstr "Tham số định nghĩa khe kết xuất"
 
 
-msgid "Render slot name"
-msgstr "Tên khe kết xuất"
-
-
 msgid "Collection of render layers"
 msgstr "Bộ sưu tập các tầng kết xuất"
 
@@ -109064,6 +109141,14 @@ msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "Phương pháp khử răng cưa khi kết xuất cổng nhìn 3D"
 
 
+msgid "Wireframe Threshold"
+msgstr "Ngưỡng của Khung Dây"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "Điều chỉnh ngưỡng góc độ để hiển thị các cạnh (1.0 để hiển thị toàn bộ)"
+
+
 msgid "Max Size"
 msgstr "Kích Thước Tối Đa"
 
@@ -109759,7 +109844,7 @@ msgstr "Phương pháp lưu trữ bản đại diện cho đề án này"
 
 msgctxt "Sequence"
 msgid "Per Strip"
-msgstr "Mỗi Dải"
+msgstr "Riêng Từng Dải"
 
 
 msgid "Store proxies using per strip settings"
@@ -109961,10 +110046,6 @@ msgstr "Cài Đặt Vẽ Lồng của Dòng Thời Gian"
 
 msgid "Show F-Curves"
 msgstr "Hiển Thị Đường Cong-F"
-
-
-msgid "Display strip opacity/volume curve"
-msgstr "Hiển thị đường cong về độ đục/âm lượng của dải"
 
 
 msgid "Show Grid"
@@ -112151,7 +112232,7 @@ msgstr "Hiển thị dữ liệu không được sử dụng và/hoặc sẽ b�
 
 
 msgid "Expand on Focus"
-msgstr "Mở rộng khi có tiêu điểm"
+msgstr "Mở Rộng khi Có Tiêu Điểm"
 
 
 msgid "Uncollapse the active item when scrolling it into view"
@@ -113684,7 +113765,7 @@ msgstr "Số đơn vị khung lưới đồ thị trong không gian UV tạo ra 
 
 msgctxt "Mesh"
 msgid "Display Stretch Type"
-msgstr "Hiển Thị Thể Loại Kéo Giãn"
+msgstr "Thể Loại Kéo Giãn Hiển Thị"
 
 
 msgid "Type of stretch to display"
@@ -115394,6 +115475,11 @@ msgid "Echo"
 msgstr "Tiếng Vọng"
 
 
+msgctxt "Sequence"
+msgid "Compressor"
+msgstr "Bộ Nén"
+
+
 msgid "Bright/contrast modifier data for sequence strip"
 msgstr "Dữ liệu của bộ điều chỉnh độ sáng/tương phản cho dải trình tự"
 
@@ -115414,8 +115500,48 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Nhân cường độ của mỗi điểm ảnh"
 
 
+msgid "Compress the dynamic range of audio"
+msgstr "Nén dải động của âm thanh"
+
+
+msgid "Attack"
+msgstr "Thời Gian Khởi Nén"
+
+
+msgid "Time in ms for compression to apply once threshold is exceeded"
+msgstr "Thời gian tính bằng mili giây để phép nén phát huy tác dụng một khi mức tín hiệu vượt quá ngưỡng"
+
+
+msgid "Knee"
+msgstr "Độ Mềm Chuyển Tiếp"
+
+
+msgid "Transition width in dB around the threshold (0 dB for hard knee)"
+msgstr "Độ rộng của vùng chuyển tiếp tính bằng dB quanh ngưỡng (0 dB đối với điểm gập cứng)"
+
+
+msgid "Makeup Gain"
+msgstr "Độ Khuếch Đại Bù Trừ"
+
+
+msgid "Gain in dB added to compensate for compressed volume"
+msgstr "Độ khuếch đại tính bằng dB được cộng thêm để bù trừ cho mức âm lượng bị suy giảm do phép nén"
+
+
+msgid "Ratio by which the signal is reduced once it exceeds the threshold"
+msgstr "Tỷ lệ suy giảm tín hiệu một khi mức tín hiệu vượt quá ngưỡng"
+
+
 msgid "Release"
 msgstr "Thả"
+
+
+msgid "Time in ms for compression to stop after signal drops below threshold"
+msgstr "Thời gian tính bằng mili giây để bộ nén ngừng hoạt động sau khi mức tín hiệu giảm xuống dưới ngưỡng"
+
+
+msgid "Signal level in dB above which compression starts"
+msgstr "Mức tín hiệu tính bằng dB mà khi vượt quá thì phép nén bắt đầu phát huy tác dụng"
 
 
 msgid "RGB curves modifier for sequence strip"
@@ -115937,10 +116063,6 @@ msgstr "Có Nguồn Góc Độ Chất Liệu"
 
 msgid "Stencil"
 msgstr "Khuôn In"
-
-
-msgid "Random Angle"
-msgstr "Góc Ngẫu Nhiên"
 
 
 msgid "Brush texture random angle"
@@ -117927,7 +118049,7 @@ msgstr "Sắp đặt kiểu mẫu cho các bộ màu của thành tố điều k
 
 
 msgid "Inner"
-msgstr "Bên Trong/Nội Tại"
+msgstr "Bên Trong"
 
 
 msgid "Inner Selected"
@@ -120236,14 +120358,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "Độ đục của các cạnh hiển thị (1.0 là đục hoàn toàn)"
 
 
-msgid "Wireframe Threshold"
-msgstr "Ngưỡng của Khung Dây"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "Điều chỉnh ngưỡng góc độ để hiển thị các cạnh (1.0 để hiển thị toàn bộ)"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "Độ đục dùng cho việc lựa chọn xương"
 
@@ -120785,10 +120899,6 @@ msgstr "Nguyên vật liệu dùng để vượt quyền toàn bộ các nguyên
 
 msgid "All the objects in this layer"
 msgstr "Toàn bộ các đối tượng trong tầng lớp này"
-
-
-msgid "Alpha Threshold"
-msgstr "Ngưỡng Alpha"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -121970,7 +122080,7 @@ msgstr "Tỷ Lệ Khung Nhìn"
 
 
 msgid "Scaling factor applied to the VR view for fine adjustments. Modifying this value will keep the viewer at the same world relative position"
-msgstr "Hệ số thu phóng được áp dụng cho khung nhìn VR để điều chỉnh chi tiết. Việc thay đổi giá trị này sẽ giữ cho người xem ở cùng vị trí tương đối trong thế giới"
+msgstr "Hệ số thu phóng được áp dụng cho khung nhìn VR để điều chỉnh chi tiết. Việc thay đổi giá trị này sẽ giữ cho người xem ở cùng vị trí tương đối trong thế giới."
 
 
 msgid "Viewfinder Crosshair Enabled"
@@ -122414,7 +122524,7 @@ msgstr "Điều Hướng Biến Hóa bằng phím Alt"
 
 
 msgid "During transformations, use Alt to navigate in the 3D View. Note that if disabled, hotkeys for Proportional Editing, Automatic Constraints, and Auto IK Chain Length will require holding Alt"
-msgstr "Trong quá trình biến hóa, hãy sử dụng Alt để điều hướng trong Góc Nhìn 3D. Hãy lưu ý rằng nếu bị tắt đi thì các phím nóng để Biên Soạn Cân Đối, Ràng Buộc Tự Động và Độ Dài Chuỗi IK Tự Động sẽ đòi hỏi phải giữ Alt xuống đấy nhé"
+msgstr "Trong quá trình biến hóa, hãy sử dụng Alt để điều hướng trong Góc Nhìn 3D. Hãy lưu ý rằng nếu bị tắt đi thì các phím nóng để Biên Soạn Cân Đối, Ràng Buộc Tự Động và Chiều Dài Dây Chuyền IK Tự Động sẽ đòi hỏi phải giữ Alt xuống đấy nhé"
 
 
 msgid "Alt Tool Access"
@@ -125432,7 +125542,7 @@ msgstr "Trượt Điểm Đỉnh/Cạnh"
 
 msgctxt "WindowManager"
 msgid "Trackball"
-msgstr "Trackball (Chuột Bi Lăn)"
+msgstr "Chuột Bi Lăn"
 
 
 msgctxt "WindowManager"
@@ -125593,11 +125703,6 @@ msgstr "Giảm"
 msgctxt "WindowManager"
 msgid "Generic Gizmo"
 msgstr "Gizmo Tổng Quát"
-
-
-msgctxt "WindowManager"
-msgid "Generic Gizmo Drag"
-msgstr "Gizmo Tổng Quát Kéo Rê"
 
 
 msgctxt "WindowManager"
@@ -126549,7 +126654,7 @@ msgstr "Tự Động Sinh Tạo"
 
 msgctxt "Operator"
 msgid "Generate"
-msgstr "Tạo"
+msgstr "Sinh Tạo"
 
 
 msgctxt "Operator"
@@ -127782,7 +127887,7 @@ msgstr "Kho lưu trữ bộ tính năng phải có chứa một thư mục cơ s
 
 
 msgid "The feature set archive has no rigs or metarigs, or is missing __init__.py"
-msgstr "Kho lưu trữ bộ tính năng không có giàn điều khiển hoặc giàn siêu nào, hoặc thiếu tập tin __init__.py"
+msgstr "Kho lưu trữ bộ tính năng không có giàn điều khiển hoặc giàn điều khiển mẫu nào, hoặc thiếu tập tin __init__.py"
 
 
 msgid "The feature set archive base directory name is not a valid identifier: '{:s}'"
@@ -128089,16 +128194,16 @@ msgstr "Kiểu giàn điều khiển"
 
 
 msgid "This metarig requires upgrading to Bone Collections"
-msgstr "Giàn siêu này đòi hỏi phải được nâng cấp lên dùng các Bộ Sưu Tập Xương (Bone Collections)"
+msgstr "Giàn điều khiển mẫu này đòi hỏi phải được nâng cấp lên dùng các Bộ Sưu Tập Xương (Bone Collections)"
 
 
 msgctxt "Operator"
 msgid "Upgrade Metarig"
-msgstr "Nâng Cấp Giàn Siêu"
+msgstr "Nâng Cấp Giàn Điều Khiển Mẫu"
 
 
 msgid "WARNING: This metarig contains deprecated Rigify rig-types and cannot be upgraded automatically."
-msgstr "CẢNH BÁO: Giàn siêu này chứa các loại giàn điều khiển Rigify đã lỗi thời, và không thể tự động nâng cấp được."
+msgstr "CẢNH BÁO: Giàn điều khiển mẫu này chứa các loại giàn điều khiển Rigify đã lỗi thời, và không thể tự động nâng cấp được."
 
 
 msgctxt "Operator"
@@ -128108,7 +128213,7 @@ msgstr "Tái Tạo Giàn Điều Khiển"
 
 msgctxt "Operator"
 msgid "Generate Rig"
-msgstr "Tạo Giàn Điều Khiển"
+msgstr "Sinh Tạo Giàn Điều Khiển"
 
 
 msgid "Click a button to select a collection:"
@@ -128167,16 +128272,16 @@ msgstr "Bạn phải chọn kiểu giàn điều khiển để tạo một bản
 
 msgctxt "Operator"
 msgid "Encode Metarig"
-msgstr "Mã Hóa Giàn Siêu"
+msgstr "Mã Hóa Giàn Điều Khiển Mẫu"
 
 
 msgctxt "Operator"
 msgid "Encode Metarig Sample"
-msgstr "Mã Hóa Mẫu Giàn Siêu"
+msgstr "Mã Hóa Bản Mẫu của Giàn Điều Khiển Mẫu"
 
 
 msgid "This metarig contains old rig-types that can be automatically upgraded to benefit from new rigify features."
-msgstr "Giàn siêu này chứa các thể loại giàn điều khiển cũ, và có thể nâng cấp tự động lên, để hưởng lợi ích từ các tính năng rigify mới."
+msgstr "Giàn điều khiển mẫu này chứa các thể loại giàn điều khiển cũ, và có thể nâng cấp tự động lên, để hưởng lợi ích từ các tính năng rigify mới."
 
 
 msgid "Click to assign the button here:"
@@ -128185,7 +128290,7 @@ msgstr "Nhấp chuột để ấn định nút ở đây:"
 
 msgctxt "Operator"
 msgid "Encode Metarig to Python"
-msgstr "Mã Hóa Giàn Siêu sang Python"
+msgstr "Mã Hóa Giàn Điều Khiển Mẫu sang Python"
 
 
 msgctxt "Operator"
@@ -128209,11 +128314,11 @@ msgstr "Hủy Hành Động FK"
 
 
 msgid "Metarig written to text datablock {:s}"
-msgstr "Giàn siêu đã được viết thành khối dữ liệu văn bản {:s}"
+msgstr "Giàn điều khiển mẫu đã được viết thành khối dữ liệu văn bản {:s}"
 
 
 msgid "Metarig Sample written to text datablock {:s}"
-msgstr "Mẫu Giàn Siêu đã được viết thành khối dữ liệu văn bản {:s}"
+msgstr "Bản mẫu của giàn điều khiển mẫu đã được viết thành khối dữ liệu văn bản {:s}"
 
 
 msgid "({:s} on bone {:s})"
@@ -128221,7 +128326,7 @@ msgstr "({:s} trên xương {:s})"
 
 
 msgid "This metarig uses the old face rig."
-msgstr "Giàn siêu này sử dụng giàn điều khiển mặt cũ."
+msgstr "Giàn điều khiển mẫu này sử dụng giàn điều khiển mặt cũ."
 
 
 msgid "The '{:s}' collection will be added upon generation"
@@ -129286,7 +129391,7 @@ msgstr "Màu trong không gian màu tuyến tính"
 
 msgctxt "Unit"
 msgid "Gamma-Corrected Color"
-msgstr "Màu đã Hiệu Chỉnh Gamma"
+msgstr "Màu Hiệu Chỉnh Gamma"
 
 
 msgid "Color in the gamma corrected space"
@@ -129766,7 +129871,7 @@ msgstr "Định Thức"
 
 
 msgid "Typed Bundle"
-msgstr "Gói Dữ Liệu phân Thể Loại"
+msgstr "Gói Dữ Liệu có Thể Loại"
 
 
 msgid "CSV (.csv)"
@@ -130006,11 +130111,11 @@ msgstr "Kích Thước Hiển Thị X"
 
 
 msgid "Curve In X"
-msgstr "Cong Vào X"
+msgstr "Độ Cong Đầu X"
 
 
 msgid "Curve Out X"
-msgstr "Cong Ra X"
+msgstr "Độ Cong Đuôi X"
 
 
 msgctxt "Armature"
@@ -131522,7 +131627,7 @@ msgstr "Giới Hạn Trên cho Độ Lõm"
 
 
 msgid "Lower"
-msgstr "Thường/Dưới"
+msgstr "Dưới"
 
 
 msgid "Guide Parent"
@@ -131663,7 +131768,7 @@ msgstr "Giới Hạn Dưới X"
 
 
 msgid "Upper"
-msgstr "Chữ Hoa/Bên Trên"
+msgstr "Trên"
 
 
 msgid "Z Lower"
@@ -132896,6 +133001,11 @@ msgstr "Khoanh Vùng Chọn Hình Hộp các Điểm đã Đính Ghim"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Thay Thế..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Biên Soạn ở Bên Ngoài"
 
@@ -133067,16 +133177,6 @@ msgstr "Luân Chuyển về Khe Kết Xuất Trước"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Thay Thế..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Lưu một Bản Sao..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Đóng Gói"
 
@@ -133094,6 +133194,11 @@ msgstr "Trục Y"
 msgctxt "Image"
 msgid "Mix"
 msgstr "Hòa Trộn"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Lưu một Bản Sao..."
 
 
 msgctxt "Operator"
@@ -133575,12 +133680,12 @@ msgstr "Tạo dự án mới, hoặc mở một dự án hiện có hay một t�
 
 msgctxt "Operator"
 msgid "String"
-msgstr "Chuỗi"
+msgstr "Chuỗi Ký Tự"
 
 
 msgctxt "Operator"
 msgid "Filepath"
-msgstr "Đường dẫn tập tin"
+msgstr "Đường Dẫn Tập Tin"
 
 
 msgctxt "Operator"
@@ -134233,7 +134338,7 @@ msgstr "Khung hình chính mới"
 
 
 msgid "Cycle Aware"
-msgstr "Nhận thức về chu kỳ"
+msgstr "Nhận Thức về Chu Kỳ"
 
 
 msgid "Only Active Keying Set"
@@ -134768,11 +134873,11 @@ msgstr "Độ Phân Giải Duyệt Trước"
 
 
 msgid "Strip Length"
-msgstr "Chiều dài dải"
+msgstr "Chiều Dài Dải"
 
 
 msgid "Connect Movie Strips"
-msgstr "Kết nối các dải phim"
+msgstr "Kết Nối các Dải Phim"
 
 
 msgid "Sculpt Overlay Color"
@@ -135445,7 +135550,7 @@ msgstr "Theo Thể Loại Nét Vẽ"
 
 msgctxt "Operator"
 msgid "First"
-msgstr "Đầu"
+msgstr "Đầu Tiên"
 
 
 msgctxt "Operator"
@@ -135752,7 +135857,7 @@ msgstr "Đảo Nghịch Khóa"
 
 msgctxt "Operator"
 msgid "Normalize All"
-msgstr "Bình Thường Hóa Toàn Bộ"
+msgstr "Chuẩn Hóa Toàn Bộ"
 
 
 msgctxt "Operator"
@@ -136490,7 +136595,7 @@ msgstr "Căn Chỉnh theo Định Hướng Biến Hóa"
 
 msgctxt "Operator"
 msgid "Align to Active Bone or Parent"
-msgstr "Căn chỉnh với xương đang hoạt động hoặc xương cha"
+msgstr "Căn Chỉnh với Xương Đang Hoạt Động hoặc Xương Cha"
 
 
 msgctxt "Operator"
@@ -138388,10 +138493,6 @@ msgid "Socket_3"
 msgstr "Socket_3"
 
 
-msgid "Slot %d"
-msgstr "Khe %d"
-
-
 msgid "images"
 msgstr "Hình Ảnh"
 
@@ -138551,6 +138652,10 @@ msgstr "Siêu Cầu"
 
 msgid "meshes"
 msgstr "Khung Lưới"
+
+
+msgid "Corrected invalid mesh data in '%s'"
+msgstr "Đã sửa chữa dữ liệu khung lưới không hợp lệ trong '%s'"
 
 
 msgid "Modifier requires original data, bad stack position"
@@ -139479,7 +139584,7 @@ msgstr "Điêu Khắc"
 
 
 msgid "VFX"
-msgstr "VFX (Hiệu Ứng Thị Giác)"
+msgstr "Hiệu Ứng Thị Giác"
 
 
 msgid "Video_Editing"
@@ -139958,6 +140063,11 @@ msgstr "Không có đối tượng đang hoạt động"
 
 msgid "Active object isn't animated"
 msgstr "Đối tượng đang hoạt động chưa được hoạt họa"
+
+
+msgctxt "Operator"
+msgid "Rename Animation Channel"
+msgstr "Đổi Tên Kênh Hoạt Họa"
 
 
 msgid "<invalid>"
@@ -140785,6 +140895,10 @@ msgstr "Không thể đọc thông tin phiên bản tài sản Blender, trườn
 
 msgid "could not read asset Blender versions, 'bl_versions.min' field not in X.Y notation"
 msgstr "Không thể đọc thông tin phiên bản tài sản Blender, trường 'bl_versions.min' không được biểu diễn theo định dạng X.Y"
+
+
+msgid "could not read asset Blender versions, 'bl_versions.until' field not in X.Y notation"
+msgstr "không thể đọc các phiên bản Blender của tài sản, trường 'bl_versions.until' không tuân theo ký pháp X.Y"
 
 
 msgid "could not read asset name, 'name' field not set"
@@ -142800,10 +142914,6 @@ msgid "Packed library data-block, click to unpack and make local"
 msgstr "Khối dữ liệu thư viện đã được đóng gói, bấm chuột để mở gói và cục bộ hóa"
 
 
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "Khối dữ liệu thư viện gián tiếp, không thể cục bộ hóa được, Shift + Nhấp Chuột để kiến tạo một hệ thống thứ bậc vượt quyền thư viện"
-
-
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
 msgstr "Khối dữ liệu thư viện kết nối trực tiếp, bấm chuột để cục bộ hóa, Shift + Bấm Chuột để kiến tạo một vượt quyền thư viện"
 
@@ -144292,10 +144402,6 @@ msgid "Image objects can only be added in Object Mode"
 msgstr "Đối tượng hình ảnh chỉ có thể được thêm vào trong Chế Độ Đối Tượng mà thôi"
 
 
-msgid "Light probe baking canceled because a volume light probe was deleted"
-msgstr "Quá trình nướng bằng đầu dò ánh sáng đã bị hủy do đầu dò ánh sáng thể tích đã bị xóa"
-
-
 msgid "No editable objects to convert"
 msgstr "Không có đối tượng nào có thể chỉnh sửa để chuyển đổi cả"
 
@@ -145563,6 +145669,10 @@ msgstr "|%i đối tượng thư viện kết nối"
 
 msgid "|%i multiuser armature object(s)"
 msgstr "|%i đối tượng khung rối đa người dùng"
+
+
+msgid "Light probe baking canceled because a volume light probe was deleted"
+msgstr "Quá trình nướng bằng đầu dò ánh sáng đã bị hủy do đầu dò ánh sáng thể tích đã bị xóa"
 
 
 msgid "Lock all vertex groups of the active object"
@@ -147226,16 +147336,16 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "Không thể dán khung khóa trong chế độ màn chắn lọc"
 
 
+msgid "No selected F-Curves to paste into"
+msgstr "Không có Đường Cong-F nào được chọn để có thể dán vào đó được"
+
+
 msgid "No data in the internal clipboard to paste"
 msgstr "Không có dữ liệu trong khay nhớ tạm nội bộ để dán"
 
 
 msgid "Keyframe pasting is not available for Grease Pencil or mask mode"
 msgstr "Thao tác dán khung khóa không khả dụng trong chế độ Bút Chì Dầu hoặc chế độ chắn lọc"
-
-
-msgid "No selected F-Curves to paste into"
-msgstr "Không có Đường Cong-F nào được chọn để có thể dán vào đó được"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -147556,6 +147666,10 @@ msgstr "Di chuyển tài sản ra khỏi mọi danh mục"
 
 msgid "Move asset out of any catalog"
 msgstr "Di chuyển tài sản ra khỏi mọi danh mục"
+
+
+msgid "Catalogs cannot be moved between asset libraries"
+msgstr "Không thể di chuyển các danh mục giữa các thư viện tài sản"
 
 
 msgid "Catalog cannot be dropped into itself"
@@ -148116,16 +148230,8 @@ msgid "There is no animation data to operate on"
 msgstr "Không có dữ liệu hoạt họa nào để thao tác trên đó cả"
 
 
-msgid "Composite"
-msgstr "Tổng Hợp"
-
-
 msgid "Discard"
 msgstr "Loại Bỏ"
-
-
-msgid "Select Slot"
-msgstr "Chọn Khe"
 
 
 msgid "Select Layer"
@@ -149587,6 +149693,14 @@ msgstr "Đôi chỉ danh ID cũ/mới không hợp lệ ('%s' / '%s')"
 
 msgid "Old ID '%s' is linked from a library, indirect usages of this data-block will not be remapped"
 msgstr "Chỉ danh ID cũ '%s' được kết nối từ một thư viện, sự sử dụng gián tiếp khối dữ liệu này sẽ không được tái ánh xạ"
+
+
+msgid "Id '%s' can't be remapped to one of it's parents ('%s')"
+msgstr "Không thể ánh xạ lại ID '%s' sang một trong các phụ huynh của nó ('%s')"
+
+
+msgid "Id '%s' can't be remapped to one of it's children ('%s')"
+msgstr "Không thể tái ánh xạ Id '%s' sang một trong các phụ huynh của nó ('%s')"
 
 
 msgid "Cannot copy the linked data-block '%s' to the internal clipboard"
@@ -151808,10 +151922,6 @@ msgid "Midpoints"
 msgstr "Điểm Giữa"
 
 
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "Việc khâu đính chỉ hoạt động nếu có ít hơn %i đối tượng được chọn mà thôi (hiện %i đã được chọn)"
-
-
 msgid "Minimize Stretch. Blend %.2f"
 msgstr "Giảm Thiểu Kéo Giãn. Pha Trộn %.2f"
 
@@ -152321,10 +152431,6 @@ msgid "STL Import: Cannot open file '%s'"
 msgstr "Nhập Khẩu STL: Không thể mở tập tin '%s' được"
 
 
-msgid "STL Import: Failed to read file '%s'"
-msgstr "Nhập Khẩu STL: Không đọc tập tin '%s' được"
-
-
 msgid "STL Import: Failed to import mesh from file '%s'"
 msgstr "Nhập Khẩu STL: Không thể nhập khẩu khung lưới từ tập tin '%s' được"
 
@@ -152690,10 +152796,6 @@ msgid "OBJ Import: Cannot open file '%s'"
 msgstr "Nhập Khẩu OBJ: Không thể mở tập tin '%s' được"
 
 
-msgid "OBJ Import: Cannot mmap file '%s'"
-msgstr "Nhập Khẩu OBJ: Không thể mmap [memory mapping: ánh xạ bộ nhớ] tập tin '%s'"
-
-
 msgid "Cannot edit data on non-original data"
 msgstr "Không thể chỉnh sửa dữ liệu trên dữ liệu không phải là bản gốc"
 
@@ -152760,6 +152862,10 @@ msgstr "Không có nguyên vật liệu để xóa"
 
 msgid "Registering id property class: '%s' is too long, maximum length is %d"
 msgstr "Lớp tính chất ID đang đăng ký: '%s' quá dài, chiều dài tối đa là %d"
+
+
+msgid "'%s' data-blocks do not support copying"
+msgstr "Các khối dữ liệu '%s' không hỗ trợ việc sao chép"
 
 
 msgid "'%s' is of a type that cannot be an asset"
@@ -153824,7 +153930,7 @@ msgstr "Sử dụng nội suy Dị Hướng"
 
 msgctxt "NodeTree"
 msgid "Functions"
-msgstr "Các Hàm"
+msgstr "Hàm Số"
 
 
 msgctxt "NodeTree"
@@ -154968,7 +155074,7 @@ msgstr "Trọng Số theo Mức Cận Độ"
 
 
 msgid "Recenter"
-msgstr "Tái Trung Tâm Hóa"
+msgstr "Đặt Lại về Trung Tâm"
 
 
 msgid "LaplacianDeform"
@@ -156069,7 +156175,7 @@ msgstr "Kênh Tràn Vãi"
 
 msgctxt "Color"
 msgid "Limit Channel"
-msgstr "Kênh Giới Hạn"
+msgstr "Kênh Hạn Chế"
 
 
 msgid "Specifies the limiting strength of the limit channel"
@@ -156485,7 +156591,7 @@ msgstr "Điều chỉnh độ bão hòa của tia lóe sáng"
 
 
 msgid "Tints the glare. Consider desaturating the glare for more accurate tinting"
-msgstr "Nhuốm màu tia lóe sáng. Cân nhắc giảm độ bão hòa của tia lóe sáng để nhuốm màu chính xác hơn"
+msgstr "Nhuốm màu tia lóe sáng. Cân nhắc giảm độ bão hòa của tia lóe sáng để nhuốm màu chính xác hơn."
 
 
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
@@ -157537,7 +157643,7 @@ msgstr "Trọng số hòa trộn tương đối của các phần tử lân cậ
 
 
 msgid "Local Pose"
-msgstr "Tư Thế Địa Phương"
+msgstr "Tư Thế Cục Bộ"
 
 
 msgid "Transform Pose"
@@ -157550,6 +157656,10 @@ msgstr "Tư Thế Nghỉ"
 
 msgid "Radius Tail"
 msgstr "Bán Kính của Đuôi"
+
+
+msgid "Parent Name"
+msgstr "Tên Phụ Huynh"
 
 
 msgid "Object is not an armature"
@@ -157586,6 +157696,10 @@ msgstr "Biến hóa ban đầu của xương trong không gian khung rối, đư
 
 msgid "Original length of the bone"
 msgstr "Chiều dài ban đầu của xương"
+
+
+msgid "Name of the parent bone"
+msgstr "Tên của xương phụ huynh"
 
 
 msgid "Whether the bone exists in the armature"
@@ -158745,15 +158859,15 @@ msgstr "Lọc theo Phạm Vi"
 
 
 msgid "Cannot get internal value from bundle"
-msgstr "Không thể lấy giá trị nội bộ từ gói ra được"
+msgstr "Không thể lấy giá trị nội bộ từ gói dữ liệu ra được"
 
 
 msgid "Geometry to get the bundle of"
-msgstr "Hình học để lấy gói ra"
+msgstr "Hình học để lấy gói dữ liệu ra"
 
 
 msgid "Removing the bundle from the geometry can be beneficial to avoid unnecessary data copies"
-msgstr "Việc loại bỏ gói khỏi hình học có thể giúp tránh việc sao chép dữ liệu không cần thiết"
+msgstr "Việc loại bỏ gói dữ liệu khỏi hình học có thể giúp tránh việc sao chép dữ liệu không cần thiết"
 
 
 msgid "The input geometry with optionally the selected component removed"
@@ -158781,7 +158895,7 @@ msgstr "Thể Loại Gói Dữ Liệu"
 
 
 msgid "Find paths to bundles of a specific type"
-msgstr "Tìm các đường dẫn đến các gói thuộc một loại cụ thể"
+msgstr "Tìm các đường dẫn đến các gói dữ liệu thuộc một loại cụ thể"
 
 
 msgid "Find paths to values of a specific data type"
@@ -158801,7 +158915,7 @@ msgstr "Xoay chiều cục bộ của dụng cụ. Chỉ dùng nếu các biến
 
 
 msgid "Creation Time"
-msgstr "Thời gian tạo lập"
+msgstr "Thời Gian Tạo Lập"
 
 
 msgid "Delta Time"
@@ -159665,7 +159779,7 @@ msgstr "Khóa trùng lặp"
 
 
 msgid "Bundles to join together on the top level for each bundle. When there are duplicates, only the first occurrence is used"
-msgstr "Các gói sẽ được hội nhập lại với nhau ở cấp cao nhất, từng gói một. Khi có các bản trùng lặp thì duy bản xuất hiện đầu tiên là được sử dụng mà thôi"
+msgstr "Các gói dữ liệu sẽ được hội nhập lại với nhau ở cấp cao nhất, từng gói dữ liệu một. Khi có các bản trùng lặp thì duy bản xuất hiện đầu tiên là được sử dụng mà thôi"
 
 
 msgid "Geometries to merge together by concatenating their elements"
@@ -159864,10 +159978,6 @@ msgid "Side Segments"
 msgstr "Số Phân Đoạn của Cạnh"
 
 
-msgid "Fill Segments"
-msgstr "Số Phân Vòng Bịt Đầu"
-
-
 msgid "Radius Top"
 msgstr "Bán Kính Đỉnh"
 
@@ -160038,7 +160148,7 @@ msgstr "Khung lưới cần chuyển đổi thành đường cong"
 
 
 msgid "Gradient Width"
-msgstr "Chiều Rộng Dốc Màu"
+msgstr "Chiều Rộng Chuyển Tiếp"
 
 
 msgid "Mesh whose inner volume is converted to a density grid"
@@ -160412,7 +160522,7 @@ msgstr "Độ suy giảm tuyến tính trên phạm vi thể tích tử"
 
 
 msgid "Quadratic B-Spline"
-msgstr "B-Spline bậc hai"
+msgstr "B-Spline Bậc Hai"
 
 
 msgid "Quadratic b-spline kernel over 1.5 voxels"
@@ -160428,7 +160538,7 @@ msgstr "Chế độ biến đổi lưới"
 
 
 msgid "Kernel Type"
-msgstr "Loại nhân"
+msgstr "Kiểu Hàm Nhân"
 
 
 msgid "Method of defining the grid transform"
@@ -160725,15 +160835,15 @@ msgstr "Khoảng cách trong không gian đối tượng để dịch chuyển b
 
 
 msgid "Value not found in bundle: \"{}\""
-msgstr "Không tìm thấy giá trị trong gói: \"{}\""
+msgstr "Không tìm thấy giá trị trong gói dữ liệu: \"{}\""
 
 
 msgid "Implicit type conversion when separating bundle"
-msgstr "Chuyển đổi kiểu một cách ngầm định khi tách biệt gói"
+msgstr "Chuyển đổi kiểu một cách ngầm định khi tách biệt gói dữ liệu"
 
 
 msgid "Conversion not supported when separating bundle"
-msgstr "Không hỗ trợ chuyển đổi khi tách biệt gói"
+msgstr "Không hỗ trợ chuyển đổi khi tách biệt gói dữ liệu"
 
 
 msgid "Geometry to split into separate components"
@@ -160777,7 +160887,7 @@ msgstr "Các đường cong để điều chỉnh độ nghiêng"
 
 
 msgid "Geometry to override the bundle of"
-msgstr "Hình học để vượt quyền gói"
+msgstr "Hình học để vượt quyền gói dữ liệu"
 
 
 msgid "Geometry to override the name of"
@@ -161437,7 +161547,7 @@ msgstr "Số Phân Bước"
 
 
 msgid "Constraint Iterations"
-msgstr "Các Lần Lặp với Ràng Buộc"
+msgstr "Số Lần Lặp Ràng Buộc"
 
 
 msgid "Solver Path"
@@ -161461,7 +161571,7 @@ msgstr "Lọc các tập hợp hình học cần xử lý dựa trên các thẻ
 
 
 msgid "Optional output path in the world bundle for solver data"
-msgstr "Đường dẫn xuất ra tùy chọn trong gói thế giới dành cho dữ liệu bộ giải"
+msgstr "Đường dẫn xuất ra tùy chọn trong gói dữ liệu thế giới dành cho dữ liệu bộ giải"
 
 
 msgid "Interpolation Range"
@@ -161666,7 +161776,7 @@ msgstr "Xóa toàn bộ các thuộc tính xứng khớp với mẫu biểu th�
 
 
 msgid "Update based on linked bundle signature"
-msgstr "Cập nhật dựa trên cấu trúc gói liên kết"
+msgstr "Cập nhật dựa trên cấu trúc gói dữ liệu liên kết"
 
 
 msgid "Add Inputs"
@@ -161706,11 +161816,11 @@ msgstr "Cập nhật dựa trên giao diện hàm bao liên kết"
 
 
 msgid "No bundle signature found"
-msgstr "Không tìm thấy chữ ký gói"
+msgstr "Không tìm thấy chữ ký gói dữ liệu"
 
 
 msgid "Found conflicting bundle signatures"
-msgstr "Phát hiện chữ ký gói mâu thuẫn"
+msgstr "Phát hiện chữ ký gói dữ liệu mâu thuẫn"
 
 
 msgid "No closure signature found"
@@ -161942,7 +162052,7 @@ msgstr "Trọng Số Nền"
 
 
 msgid "Base Metalness"
-msgstr "Độ Kim Loại của Nền"
+msgstr "Tính Kim Loại của Nền"
 
 
 msgid "Base Diffuse Roughness"
@@ -162611,7 +162721,7 @@ msgstr "Ánh Sáng Khuếch Tán"
 
 
 msgid "Glossy Light"
-msgstr "Ánh sáng lấp lánh"
+msgstr "Ánh Sáng Bóng Bẩy"
 
 
 msgid "Transmission Light"
@@ -165542,7 +165652,7 @@ msgstr ""
 
 msgctxt "Color Management"
 msgid "sRGB Encoded AP1"
-msgstr "sRGB mã hóa AP1"
+msgstr "AP1 Mã Hóa theo sRGB"
 
 
 msgid ""
@@ -165856,11 +165966,11 @@ msgstr "Hạt nhiễu độ sáng dày đặc, giảm độ sắc nét và độ
 
 
 msgid "Cinematic Gritty"
-msgstr "Hiệu ứng Điện Ảnh Thô Ráp"
+msgstr "Hiệu Ứng Điện Ảnh Thô Ráp"
 
 
 msgid "Cinematic Soft"
-msgstr "Hiệu ứng Mềm Mại Phong Cách Điện Ảnh"
+msgstr "Hiệu Ứng Mềm Mại Phong Cách Điện Ảnh"
 
 
 msgid "User-defined settings. Be careful."
@@ -166612,7 +166722,7 @@ msgstr "Thực thi bộ tác động lên hình học trước khi hình học �
 
 
 msgid "Pre-Solve"
-msgstr "Tiền Giải Nghiệm"
+msgstr "Trước Khi Giải"
 
 
 msgid "Evaluate the effector before the actual solver runs."
@@ -167905,6 +168015,10 @@ msgstr "Khoảng cách tối đa của phần tử từ tâm của vùng lựa c
 
 msgid "Selection of elements within a sphere"
 msgstr "Lựa chọn các phần tử trong một hình cầu"
+
+
+msgid "Number of segments around the sphere"
+msgstr "Số phân đoạn xung quanh hình cầu"
 
 
 msgid "Geometry Principal Components"

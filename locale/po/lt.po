@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2025-07-23 15:18+0000\n"
 "Last-Translator: Aras Pranckevičius <aras@nesnausk.org>\n"
 "Language-Team: Lithuanian <https://translate.blender.org/projects/blender-ui/ui/lt/>\n"
@@ -1568,6 +1568,10 @@ msgid "Variables"
 msgstr "Kintamieji"
 
 
+msgid "Muted"
+msgstr "Užtildytas"
+
+
 msgctxt "Brush"
 msgid "Falloff"
 msgstr "Silpnėjimas"
@@ -1694,10 +1698,6 @@ msgstr "Grupė"
 
 msgid "Modifiers"
 msgstr "Keitikliai"
-
-
-msgid "Muted"
-msgstr "Užtildytas"
 
 
 msgid "F-Curve Modifiers"
@@ -2781,10 +2781,6 @@ msgid "BW"
 msgstr "Nespalvota"
 
 
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Vaizdas saugomas 8 bitų, nespalvotas (tik PNG, JPEG, TGA, TIF)"
-
-
 msgid "Images are saved with RGB (color) data"
 msgstr "Vaizdas saugomas spalvotai"
 
@@ -3065,24 +3061,24 @@ msgid "Dots"
 msgstr "Taškai"
 
 
-msgid "Show/Hide"
-msgstr "Rodyti/Slėpti"
-
-
-msgid "Import"
-msgstr "Importuoti"
-
-
-msgid "Layout"
-msgstr "Išdėstymas/Maketas"
-
-
 msgid "Apply"
 msgstr "Pritaikyti"
 
 
 msgid "Track"
 msgstr "Sekti"
+
+
+msgid "Import"
+msgstr "Importuoti"
+
+
+msgid "Show/Hide"
+msgstr "Rodyti/Slėpti"
+
+
+msgid "Layout"
+msgstr "Išdėstymas/Maketas"
 
 
 msgid "Animals"

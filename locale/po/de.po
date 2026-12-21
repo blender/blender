@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-08-25 20:13+0000\n"
 "Last-Translator: \"Mattis V.\" <mattis@users.noreply.translate.blender.org>\n"
 "Language-Team: German <https://translate.blender.org/projects/blender-ui/ui/de/>\n"
@@ -4849,6 +4849,14 @@ msgid "Defines how vertex color affect to the strokes"
 msgstr "Definiert, wie sich die Eckpunktfarbe auf die Striche auswirkt"
 
 
+msgid "Random Angle"
+msgstr "Zufälliger Winkel"
+
+
+msgid "Rake"
+msgstr "Rechen"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "Byte-Farbattributwert"
 
@@ -5015,6 +5023,10 @@ msgstr "Für den Hintergrund verwendete Datenquelle"
 
 msgid "Movie Clip"
 msgstr "Filmclip"
+
+
+msgid "Render Result"
+msgstr "Render-Resultat"
 
 
 msgid "Camera Clip"
@@ -8647,6 +8659,14 @@ msgid "Distance between two bones or objects"
 msgstr "Entfernung zwischen zwei Knochen oder Objekten"
 
 
+msgid "Muted"
+msgstr "Stumm"
+
+
+msgid "RNA Path"
+msgstr "RNA Pfad"
+
+
 msgid "Brush Settings"
 msgstr "Pinsel Einstellungen"
 
@@ -9309,10 +9329,6 @@ msgstr "F-Kurven-Einstellungen können nicht bearbeitet werden"
 
 msgid "Modifiers"
 msgstr "Modifikatoren"
-
-
-msgid "Muted"
-msgstr "Stumm"
 
 
 msgid "Disable F-Curve evaluation"
@@ -12471,10 +12487,6 @@ msgid "Plane Normal"
 msgstr "Flächennormale"
 
 
-msgid "Rake"
-msgstr "Rechen"
-
-
 msgid "Rate"
 msgstr "Rate"
 
@@ -13905,10 +13917,6 @@ msgstr "Mehrfachebenen"
 
 msgid "UV Test"
 msgstr "UV-Test"
-
-
-msgid "Render Result"
-msgstr "Render-Resultat"
 
 
 msgid "Compositing"
@@ -16842,10 +16850,6 @@ msgid "Operations"
 msgstr "Operationen"
 
 
-msgid "RNA Path"
-msgstr "RNA Pfad"
-
-
 msgid "Operation"
 msgstr "Operation"
 
@@ -16954,16 +16958,8 @@ msgid "Follow Scene"
 msgstr "Szene folgen"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "S/W zum Speichern von Graustufenbildern, RGB zum Speichern von Rot-, Grün- und Blaukanälen, und RGBA zum Speichern von Rot-, Grün-, Blau- und Alphakanälen wählen"
-
-
 msgid "BW"
 msgstr "SW"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Bilder werden in 8-Bit-Graustufen gespeichert (nur PNG, JPEG, TGA, TIF)"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -17048,6 +17044,14 @@ msgstr "Beim Rendern von Animationen JPG-Vorschaubilder im selben Verzeichnis sp
 
 msgid "Multi-View"
 msgstr "Mehrfachansicht"
+
+
+msgid "Name of the layer"
+msgstr "Name der Ebene"
+
+
+msgid "Passes"
+msgstr "Durchgänge"
 
 
 msgid "View Index"
@@ -19276,28 +19280,24 @@ msgid "Material slot name"
 msgstr "Materialsteckplatzname"
 
 
-msgid "Metaball"
-msgstr "Metaball"
+msgid "Assign Material"
+msgstr "Material zuweisen"
 
 
-msgid "Instances"
-msgstr "Instanzen"
-
-
-msgid "Show/Hide"
-msgstr "Zeigen/Verbergen"
+msgid "Select More/Less"
+msgstr "Mehr/weniger anzeigen"
 
 
 msgid "Read"
 msgstr "Lesen"
 
 
+msgid "Metaball"
+msgstr "Metaball"
+
+
 msgid "Sample"
 msgstr "Beispiel"
-
-
-msgid "Names"
-msgstr "Namen"
 
 
 msgid "Write"
@@ -19308,16 +19308,72 @@ msgid "Primitives"
 msgstr "Grundkörper"
 
 
+msgid "Light"
+msgstr "Licht"
+
+
+msgid "Light Probe"
+msgstr "Lichtsonde"
+
+
+msgid "Add Image"
+msgstr "Bild hinzufügen"
+
+
+msgid "Relations"
+msgstr "Beziehungen"
+
+
+msgid "Rigid Body"
+msgstr "Rigid Body"
+
+
+msgid "Instances"
+msgstr "Instanzen"
+
+
+msgid "Apply"
+msgstr "Anwenden"
+
+
+msgid "Track"
+msgstr "Spur"
+
+
 msgid "Import"
 msgstr "Importieren"
+
+
+msgid "Quick Effects"
+msgstr "Schnelle Effekte"
+
+
+msgid "Show/Hide"
+msgstr "Zeigen/Verbergen"
 
 
 msgid "Clean Up"
 msgstr "Aufräumen"
 
 
-msgid "Stroke"
-msgstr "Pinselstrich"
+msgid "Asset"
+msgstr "Asset"
+
+
+msgid "Make Single User"
+msgstr "Einfachen Benutzer erzeugen"
+
+
+msgid "Convert"
+msgstr "Konvertieren"
+
+
+msgid "Hooks"
+msgstr "Haken"
+
+
+msgid "Vertex Group Locks"
+msgstr "Punktgruppen sperren"
 
 
 msgid "Math"
@@ -19326,6 +19382,74 @@ msgstr "Mathe"
 
 msgid "UV"
 msgstr "UV"
+
+
+msgid "Random Mask"
+msgstr "Zufällige Maske"
+
+
+msgid "Clear Transform"
+msgstr "Transformation löschen"
+
+
+msgid "In-Betweens"
+msgstr "Dazwischen"
+
+
+msgid "Names"
+msgstr "Namen"
+
+
+msgid "Toggle Bone Options"
+msgstr "Knochen-Optionen umschalten"
+
+
+msgid "Enable Bone Options"
+msgstr "Knochen-Optionen einschalten"
+
+
+msgid "Disable Bone Options"
+msgstr "Knochen-Optionen ausschalten"
+
+
+msgid "Mesh Select Mode"
+msgstr "Maschenauswahlmodus"
+
+
+msgid "Face Data"
+msgstr "Flächendaten"
+
+
+msgid "Merge"
+msgstr "Zusammenführen"
+
+
+msgid "Linked"
+msgstr "Verknüpft"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
+msgid "Special Characters"
+msgstr "Sonderzeichen"
+
+
+msgid "Kerning"
+msgstr "Kerning"
+
+
+msgid "Stroke"
+msgstr "Pinselstrich"
+
+
+msgid "Keying"
+msgstr "Schlüsselbilder"
+
+
+msgid "Tracking"
+msgstr "Verfolgen"
 
 
 msgid "Pivot Point"
@@ -19342,10 +19466,6 @@ msgstr "Proportionaler Bearbeitungsabfall"
 
 msgid "Mask Edit"
 msgstr "Maskenbearbeitung"
-
-
-msgid "Vertex Group Locks"
-msgstr "Punktgruppen sperren"
 
 
 msgid "Mirror"
@@ -19376,10 +19496,6 @@ msgid "View Regions"
 msgstr "Vierfenster Ansicht"
 
 
-msgid "Select More/Less"
-msgstr "Mehr/weniger anzeigen"
-
-
 msgid "Select Similar"
 msgstr "Ähnliche auswählen"
 
@@ -19394,118 +19510,6 @@ msgstr "Verknüpfte auswählen"
 
 msgid "Select Loops"
 msgstr "Schleifen auswählen"
-
-
-msgid "Linked"
-msgstr "Verknüpft"
-
-
-msgid "Layout"
-msgstr "Layout"
-
-
-msgid "Assign Material"
-msgstr "Material zuweisen"
-
-
-msgid "Keying"
-msgstr "Schlüsselbilder"
-
-
-msgid "Tracking"
-msgstr "Verfolgen"
-
-
-msgid "Light"
-msgstr "Licht"
-
-
-msgid "Light Probe"
-msgstr "Lichtsonde"
-
-
-msgid "Add Image"
-msgstr "Bild hinzufügen"
-
-
-msgid "Relations"
-msgstr "Beziehungen"
-
-
-msgid "Rigid Body"
-msgstr "Rigid Body"
-
-
-msgid "Apply"
-msgstr "Anwenden"
-
-
-msgid "Track"
-msgstr "Spur"
-
-
-msgid "Quick Effects"
-msgstr "Schnelle Effekte"
-
-
-msgid "Asset"
-msgstr "Asset"
-
-
-msgid "Make Single User"
-msgstr "Einfachen Benutzer erzeugen"
-
-
-msgid "Convert"
-msgstr "Konvertieren"
-
-
-msgid "Hooks"
-msgstr "Haken"
-
-
-msgid "Random Mask"
-msgstr "Zufällige Maske"
-
-
-msgid "Clear Transform"
-msgstr "Transformation löschen"
-
-
-msgid "In-Betweens"
-msgstr "Dazwischen"
-
-
-msgid "Toggle Bone Options"
-msgstr "Knochen-Optionen umschalten"
-
-
-msgid "Enable Bone Options"
-msgstr "Knochen-Optionen einschalten"
-
-
-msgid "Disable Bone Options"
-msgstr "Knochen-Optionen ausschalten"
-
-
-msgid "Mesh Select Mode"
-msgstr "Maschenauswahlmodus"
-
-
-msgid "Face Data"
-msgstr "Flächendaten"
-
-
-msgid "Merge"
-msgstr "Zusammenführen"
-
-
-msgid "Special Characters"
-msgstr "Sonderzeichen"
-
-
-msgid "Kerning"
-msgstr "Kerning"
 
 
 msgid "Assets"
@@ -24216,6 +24220,14 @@ msgid "Comment"
 msgstr "Kommentieren"
 
 
+msgid "Float Curve"
+msgstr "Kurven freigeben"
+
+
+msgid "Vector Curves"
+msgstr "Vektorkurve"
+
+
 msgctxt "NodeTree"
 msgid "Frame"
 msgstr "Einzelbild"
@@ -24371,10 +24383,6 @@ msgstr "Raum der Eingangshöhe"
 
 msgid "Object Space"
 msgstr "Objektraum"
-
-
-msgid "Float Curve"
-msgstr "Kurven freigeben"
 
 
 msgid "Fresnel"
@@ -24848,10 +24856,6 @@ msgid "UV coordinates to be used for mapping"
 msgstr "UV-Koordinaten zur Kartierung"
 
 
-msgid "Vector Curves"
-msgstr "Vektorkurve"
-
-
 msgid "Vector Math"
 msgstr "Vektormathe"
 
@@ -25090,6 +25094,10 @@ msgstr "Standardattribut"
 
 msgid "Default Value"
 msgstr "Vorgabewert"
+
+
+msgid "Generated"
+msgstr "Generieren"
 
 
 msgid "Layer Selection"
@@ -26131,10 +26139,6 @@ msgstr "Extreme"
 
 msgid "Jitter"
 msgstr "Flimmern"
-
-
-msgid "Generated"
-msgstr "Generieren"
 
 
 msgctxt "Operator"
@@ -30013,10 +30017,6 @@ msgid "Add new layer as masking"
 msgstr "Hinzufügen eines neuen Ebene als Maskierung"
 
 
-msgid "Name of the layer"
-msgstr "Name der Ebene"
-
-
 msgctxt "Operator"
 msgid "Remove Mask Layer"
 msgstr "Maskenebene löschen"
@@ -30313,15 +30313,6 @@ msgstr "Anfangen/Beenden vom Malereieinflussmodus für Wachsstiftstriche"
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "Renderslot hinzufügen"
-
-
-msgid "Add a new render slot"
-msgstr "Neuen Renderslot hinzufügen"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "Renderregion bereinigen"
 
@@ -30351,10 +30342,6 @@ msgstr "Beispielgröße"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "Cycle-Renderer Slot"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "Durchlaufen aller nicht leeren Render-Slots"
 
 
 msgid "Cycle in Reverse"
@@ -31720,6 +31707,10 @@ msgstr "Kegelmasche hinzufügen"
 
 msgid "Base Fill Type"
 msgstr "Dateityp"
+
+
+msgid "Fill Segments"
+msgstr "Segmente füllen"
 
 
 msgid "Radius 1"
@@ -35342,6 +35333,10 @@ msgid "Install custom Studio Lights"
 msgstr "Benutzerdefinierte Studiolichter installieren"
 
 
+msgid "Factory Startup"
+msgstr "Werkseinstellungen"
+
+
 msgctxt "Operator"
 msgid "Add New Cache"
 msgstr "Neue Szene hinzufügen"
@@ -35428,20 +35423,6 @@ msgstr "Linie"
 msgctxt "Curve"
 msgid "Round"
 msgstr "Rund/Runden"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Renderansicht zeigen/verbergen"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Renderansicht zeigen/verbergen"
-
-
-msgid "Toggle show render view"
-msgstr "Renderansicht zeigen ein/aus"
 
 
 msgid "Type of generated constraint"
@@ -38723,10 +38704,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr "Lade Benutzeroberflächeneinstellungen von .blend-Datei"
 
 
-msgid "Factory Startup"
-msgstr "Werkseinstellungen"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "Lade Benutzereinstellungen"
@@ -39300,6 +39277,14 @@ msgid "Active Palette Color"
 msgstr "Aktive Farbpalette"
 
 
+msgid "Auto-Masking"
+msgstr "Automatisches Maskieren"
+
+
+msgid "VR"
+msgstr "VR"
+
+
 msgid "Active Tool"
 msgstr "Aktives Werkzeug"
 
@@ -39366,14 +39351,6 @@ msgstr "Zwiebelhaut"
 
 msgid "Stereoscopy"
 msgstr "Stereoskopie"
-
-
-msgid "Auto-Masking"
-msgstr "Automatisches Maskieren"
-
-
-msgid "VR"
-msgstr "VR"
 
 
 msgid "Chain Scaling"
@@ -39518,10 +39495,6 @@ msgstr "Maximaler Aufprall"
 
 msgid "Shutter Curve"
 msgstr "Verschlusskurve"
-
-
-msgid "Passes"
-msgstr "Durchgänge"
 
 
 msgid "Performance"
@@ -43627,10 +43600,6 @@ msgid "Parameters defining the render slot"
 msgstr "Parameter, die den Render-Slot definieren"
 
 
-msgid "Render slot name"
-msgstr "Renderpositionsname"
-
-
 msgid "Collection of render layers"
 msgstr "Sammlung der Renderebenen"
 
@@ -46333,10 +46302,6 @@ msgstr "Hat Texturwinkelquelle"
 
 msgid "Stencil"
 msgstr "Schablone"
-
-
-msgid "Random Angle"
-msgstr "Zufälliger Winkel"
 
 
 msgid "Texture slot for textures in a LineStyle data-block"
@@ -51263,6 +51228,11 @@ msgstr "Boxauswahl verankert"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Ersetzen..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Extern bearbeiten"
 
@@ -51362,16 +51332,6 @@ msgstr "Bild wiederholen"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Ersetzen..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Als Kopie speichern..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Packen"
 
@@ -51384,6 +51344,11 @@ msgstr "X-Achse"
 msgctxt "Operator"
 msgid "Y Axis"
 msgstr "Y-Achse"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Als Kopie speichern..."
 
 
 msgctxt "Operator"
@@ -56184,16 +56149,8 @@ msgid "No F-Modifiers to paste"
 msgstr "Kein F-Modifikator zum Einfügen"
 
 
-msgid "Composite"
-msgstr "Komposition"
-
-
 msgid "Discard"
 msgstr "Verwerfen"
-
-
-msgid "Select Slot"
-msgstr "Slot auswählen"
 
 
 msgid "Select Layer"
@@ -57633,10 +57590,6 @@ msgstr "Skalierung der Instanzen"
 
 msgid "Old"
 msgstr "Alt"
-
-
-msgid "Fill Segments"
-msgstr "Segmente füllen"
 
 
 msgid "Radius Top"

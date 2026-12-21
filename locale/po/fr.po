@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-11-04 01:08+0000\n"
 "Last-Translator: Damien Picard <dam.pic@free.fr>\n"
 "Language-Team: French <https://translate.blender.org/projects/blender-ui/ui/fr/>\n"
@@ -6680,6 +6680,14 @@ msgid "Painting affects both strokes and fills"
 msgstr "La peinture affecte à la fois les traits et les remplissages"
 
 
+msgid "Random Angle"
+msgstr "Angle aléatoire"
+
+
+msgid "Rake"
+msgstr "Ratisser"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "Valeur d’attribut de couleur (octet)"
 
@@ -6902,6 +6910,14 @@ msgstr "Source des données utilisées pour l’arrière-plan"
 
 msgid "Movie Clip"
 msgstr "Clip vidéo"
+
+
+msgid "Render Result"
+msgstr "Résultat de rendu"
+
+
+msgid "Viewer Node"
+msgstr "Nœud visualiseur"
 
 
 msgid "Camera Clip"
@@ -13009,6 +13025,14 @@ msgid "Use the value from some RNA property within the current evaluation contex
 msgstr "Utiliser la valeur d’une propriété RNA dans le contexte d’évaluation actuel"
 
 
+msgid "Muted"
+msgstr "Suspendu(e)"
+
+
+msgid "RNA Path"
+msgstr "Chemin RNA"
+
+
 msgid "Brush Settings"
 msgstr "Réglages de brosse"
 
@@ -14061,10 +14085,6 @@ msgstr "Modificateurs"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "Modificateurs affectant la forme de la F-courbe"
-
-
-msgid "Muted"
-msgstr "Suspendu(e)"
 
 
 msgid "Disable F-Curve evaluation"
@@ -21447,10 +21467,6 @@ msgid "Project the vertices along the plane normal."
 msgstr "Projeter les sommets le long de la normale du plan."
 
 
-msgid "Rake"
-msgstr "Ratisser"
-
-
 msgid "How much grab will follow cursor rotation"
 msgstr "À quel point « attraper » va suivre la rotation du curseur"
 
@@ -25014,10 +25030,6 @@ msgstr "Multicouches"
 
 msgid "UV Test"
 msgstr "Test UV"
-
-
-msgid "Render Result"
-msgstr "Résultat de rendu"
 
 
 msgid "Compositing"
@@ -31813,10 +31825,6 @@ msgid "List of overriding operations for a property"
 msgstr "Liste d’opérations de redéfinition pour une propriété"
 
 
-msgid "RNA Path"
-msgstr "Chemin RNA"
-
-
 msgid "RNA path leading to that property, from owning ID"
 msgstr "Chemin RNA menant à cette propriété, depuis l’ID propriétaire"
 
@@ -32197,16 +32205,8 @@ msgid "Follow Scene"
 msgstr "Comme la scène"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "Choisir N&B pour enregistrer des images en niveaux de gris, RVB pour enregistrer les canaux rouge, vert et bleu, et RVBA pour enregistrer les canaux rouge, vert, bleu et alpha"
-
-
 msgid "BW"
 msgstr "N&B"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Les images sont enregistrées en niveaux de gris 8 bits (PNG, JPEG, TGA et TIF uniquement)"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -32435,6 +32435,14 @@ msgstr "Multivues"
 
 msgid "Single file with all the views"
 msgstr "Un seul fichier avec toutes les vues"
+
+
+msgid "Name of the layer"
+msgstr "Nom du calque"
+
+
+msgid "Passes"
+msgstr "Passes"
 
 
 msgid "Tile Number"
@@ -36617,180 +36625,32 @@ msgid "Editor menu containing buttons"
 msgstr "Menu d’éditeur contenant des boutons"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Metaball"
-msgstr "Métaballe"
-
-
-msgid "Instances"
-msgstr "Instances"
-
-
-msgid "Show/Hide"
-msgstr "Afficher/cacher"
-
-
-msgid "Read"
-msgstr "Lecture"
-
-
-msgid "Sample"
-msgstr "Échantillonner"
-
-
-msgid "Names"
-msgstr "Noms"
-
-
-msgid "Write"
-msgstr "Écriture"
-
-
-msgid "Bone Roll"
-msgstr "Roulis de l’os"
-
-
-msgid "Primitives"
-msgstr "Primitives"
-
-
-msgid "Import"
-msgstr "Importer"
-
-
-msgid "Clean Up"
-msgstr "Nettoyer"
-
-
-msgid "Stroke"
-msgstr "Trait"
-
-
-msgid "Utilities"
-msgstr "Utilitaires"
-
-
-msgid "Deprecated"
-msgstr "Obsolète"
-
-
-msgid "Math"
-msgstr "Maths"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Pivot Point"
-msgstr "Point de pivot"
-
-
-msgid "Snap"
-msgstr "Aimanter"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "Atténuation de l’édition proportionnelle"
-
-
-msgid "Mask Edit"
-msgstr "Édition du masque"
-
-
-msgid "Render Preview"
-msgstr "Rendu de prévisualisation"
-
-
-msgid "Automasking"
-msgstr "Masquage auto"
-
-
-msgid "Face Sets Edit"
-msgstr "Édition des ensembles de faces"
-
-
-msgid "Vertex Group Locks"
-msgstr "Verrouillages des groupes de sommets"
-
-
-msgid "Mirror"
-msgstr "Miroir"
-
-
-msgid "UV Mapping"
-msgstr "Placage UV"
-
-
-msgid "Local View"
-msgstr "Vue locale"
-
-
-msgid "Viewpoint"
-msgstr "Point de vue"
-
-
-msgid "Navigation"
-msgstr "Navigation"
-
-
-msgid "Align View"
-msgstr "Aligner la vue"
-
-
-msgid "Align View to Active"
-msgstr "Aligner la vue sur l’actif"
-
-
-msgid "View Regions"
-msgstr "Régions dans la vue"
+msgid "Assign Material"
+msgstr "Assigner un matériau"
 
 
 msgid "Select More/Less"
 msgstr "Sélectionner plus ou moins"
 
 
-msgid "Select Similar"
-msgstr "Sélectionner similaires"
+msgid "Read"
+msgstr "Lecture"
 
 
-msgid "Select All by Trait"
-msgstr "Tout sélectionner par caractéristiques"
+msgid "Metaball"
+msgstr "Métaballe"
 
 
-msgid "Select Linked"
-msgstr "Sélectionner liés"
+msgid "Sample"
+msgstr "Échantillonner"
 
 
-msgid "Select Loops"
-msgstr "Sélectionner les boucles"
+msgid "Write"
+msgstr "Écriture"
 
 
-msgid "Linked"
-msgstr "Liés"
-
-
-msgid "Layout"
-msgstr "Disposition"
-
-
-msgid "Assign Material"
-msgstr "Assigner un matériau"
-
-
-msgid "Adjust"
-msgstr "Ajuster"
-
-
-msgid "Keying"
-msgstr "Incrustation"
-
-
-msgid "Tracking"
-msgstr "Suivi"
+msgid "Primitives"
+msgstr "Primitives"
 
 
 msgid "Light"
@@ -36799,10 +36659,6 @@ msgstr "Éclairage"
 
 msgid "Light Probe"
 msgstr "Sonde d’éclairage"
-
-
-msgid "Creative"
-msgstr "Créatif"
 
 
 msgid "Add Image"
@@ -36817,6 +36673,14 @@ msgid "Rigid Body"
 msgstr "Corps rigide"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Instances"
+msgstr "Instances"
+
+
 msgid "Apply"
 msgstr "Appliquer"
 
@@ -36825,8 +36689,20 @@ msgid "Track"
 msgstr "Suivi"
 
 
+msgid "Import"
+msgstr "Importer"
+
+
 msgid "Quick Effects"
 msgstr "Effets rapides"
+
+
+msgid "Show/Hide"
+msgstr "Afficher/cacher"
+
+
+msgid "Clean Up"
+msgstr "Nettoyer"
 
 
 msgid "Asset"
@@ -36845,12 +36721,32 @@ msgid "Link/Transfer Data"
 msgstr "Lier/transférer des données"
 
 
+msgid "Utilities"
+msgstr "Utilitaires"
+
+
 msgid "Hooks"
 msgstr "Crochets"
 
 
+msgid "Deprecated"
+msgstr "Obsolète"
+
+
+msgid "Vertex Group Locks"
+msgstr "Verrouillages des groupes de sommets"
+
+
+msgid "Math"
+msgstr "Maths"
+
+
 msgid "Trim/Add"
 msgstr "Découper/Ajouter"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Sculpt Set Pivot"
@@ -36863,6 +36759,10 @@ msgstr "Initialiser les ensembles de faces"
 
 msgid "Random Mask"
 msgstr "Masque aléatoire"
+
+
+msgid "Render Preview"
+msgstr "Rendu de prévisualisation"
 
 
 msgid "Clear Transform"
@@ -36879,6 +36779,10 @@ msgstr "Propager"
 
 msgid "Bone Collections"
 msgstr "Collections d’os"
+
+
+msgid "Names"
+msgstr "Noms"
 
 
 msgid "Toggle Bone Options"
@@ -36913,12 +36817,116 @@ msgid "Merge"
 msgstr "Fusionner"
 
 
+msgid "Linked"
+msgstr "Liés"
+
+
+msgid "Layout"
+msgstr "Disposition"
+
+
 msgid "Special Characters"
 msgstr "Caractères spéciaux"
 
 
 msgid "Kerning"
 msgstr "Approche"
+
+
+msgid "Bone Roll"
+msgstr "Roulis de l’os"
+
+
+msgid "Adjust"
+msgstr "Ajuster"
+
+
+msgid "Stroke"
+msgstr "Trait"
+
+
+msgid "Keying"
+msgstr "Incrustation"
+
+
+msgid "Tracking"
+msgstr "Suivi"
+
+
+msgid "Pivot Point"
+msgstr "Point de pivot"
+
+
+msgid "Snap"
+msgstr "Aimanter"
+
+
+msgid "Creative"
+msgstr "Créatif"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "Atténuation de l’édition proportionnelle"
+
+
+msgid "Mask Edit"
+msgstr "Édition du masque"
+
+
+msgid "Automasking"
+msgstr "Masquage auto"
+
+
+msgid "Face Sets Edit"
+msgstr "Édition des ensembles de faces"
+
+
+msgid "Mirror"
+msgstr "Miroir"
+
+
+msgid "UV Mapping"
+msgstr "Placage UV"
+
+
+msgid "Local View"
+msgstr "Vue locale"
+
+
+msgid "Viewpoint"
+msgstr "Point de vue"
+
+
+msgid "Navigation"
+msgstr "Navigation"
+
+
+msgid "Align View"
+msgstr "Aligner la vue"
+
+
+msgid "Align View to Active"
+msgstr "Aligner la vue sur l’actif"
+
+
+msgid "View Regions"
+msgstr "Régions dans la vue"
+
+
+msgid "Select Similar"
+msgstr "Sélectionner similaires"
+
+
+msgid "Select All by Trait"
+msgstr "Tout sélectionner par caractéristiques"
+
+
+msgid "Select Linked"
+msgstr "Sélectionner liés"
+
+
+msgid "Select Loops"
+msgstr "Sélectionner les boucles"
 
 
 msgid "Keyframe Insert Pie"
@@ -51745,6 +51753,14 @@ msgid "Execute a given closure"
 msgstr "Exécuter une fermeture donnée"
 
 
+msgid "Float Curve"
+msgstr "Courbe de nombre flottant"
+
+
+msgid "Vector Curves"
+msgstr "Courbes vectorielles"
+
+
 msgid "This node defines a closure signature that should be used by other nodes"
 msgstr "Ce nœud définit une signature de fermeture devant être utilisée par d’autres nœuds"
 
@@ -52360,10 +52376,6 @@ msgstr "Similaire au nœud BSDF guidée mais utilise le processus spéculaire au
 
 msgid "Lambertian emission shader"
 msgstr "Shader d’émission lambertienne"
-
-
-msgid "Float Curve"
-msgstr "Courbe de nombre flottant"
 
 
 msgid "Map an input float to a curve and outputs a float value"
@@ -53879,10 +53891,6 @@ msgid "Input numerical values to other nodes in the tree"
 msgstr "Entrer une valeur numérique pour les autres nœuds de l’arborescence"
 
 
-msgid "Vector Curves"
-msgstr "Courbes vectorielles"
-
-
 msgid "Map input vector components with curves"
 msgstr "Correspondance du vecteur en entrée sur une courbe"
 
@@ -55098,10 +55106,6 @@ msgid "Default Input"
 msgstr "Entrée par défaut"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "Entrée à utiliser quand la prise n’est pas connectée. Nécessite « Cacher la valeur »."
-
-
 msgid "Default Value"
 msgstr "Valeur par défaut"
 
@@ -55160,6 +55164,10 @@ msgstr "Coordonnées uniformes de l’image en espace compositing"
 
 msgid "The object that contains the geometry nodes modifier currently being executed"
 msgstr "Objet contenant le modificateur Nœuds de géométrie en cours d’exécution"
+
+
+msgid "Generated"
+msgstr "Générée"
 
 
 msgid "Socket description"
@@ -58944,10 +58952,6 @@ msgstr "Extrême"
 
 msgid "Jitter"
 msgstr "Faux fixe"
-
-
-msgid "Generated"
-msgstr "Générée"
 
 
 msgctxt "Operator"
@@ -69001,10 +69005,6 @@ msgid "Add new layer as masking"
 msgstr "Ajouter un nouveau calque pour le masquage"
 
 
-msgid "Name of the layer"
-msgstr "Nom du calque"
-
-
 msgctxt "Operator"
 msgid "Remove Mask Layer"
 msgstr "Supprimer le calque de masquage"
@@ -69854,6 +69854,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "Extraire les traits de Grease Pencil depuis une image"
 
 
+msgid "Alpha Threshold"
+msgstr "Seuil alpha"
+
+
 msgid "Trace Frame"
 msgstr "Frame à tracer"
 
@@ -70102,15 +70106,6 @@ msgstr "Entrer/sortir du mode de peinture de poids pour les traits de Grease Pen
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "Ajouter un emplacement de rendu"
-
-
-msgid "Add a new render slot"
-msgstr "Ajouter un nouvel emplacement de rendu"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "Effacer la région de rendu"
 
@@ -70262,10 +70257,6 @@ msgstr "Taille d’échantillon"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "Parcourir les emplacements de rendu"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "Parcourir tous les emplacements de rendu non-vides"
 
 
 msgid "Cycle in Reverse"
@@ -70628,10 +70619,6 @@ msgstr "Recharger l’image actuelle depuis le disque"
 msgctxt "Operator"
 msgid "Remove Render Slot"
 msgstr "Supprimer l’emplacement de rendu"
-
-
-msgid "Remove the current render slot"
-msgstr "Supprimer l’emplacement de rendu actuel"
 
 
 msgctxt "Operator"
@@ -73855,6 +73842,10 @@ msgstr "Créer un maillage conique"
 
 msgid "Base Fill Type"
 msgstr "Type de remplissage de base"
+
+
+msgid "Fill Segments"
+msgstr "Segments remplissage"
 
 
 msgid "Radius 1"
@@ -83817,6 +83808,14 @@ msgid "Skip check to prevent unsaved changes from being lost"
 msgstr "Sauter la vérification empêchant la perte des modifications non-enregistrées"
 
 
+msgid "Factory Startup"
+msgstr "Démarrage d’usine"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "Charger le fichier blend par défaut (« démarrage d’usine »). Ce fichier est indépendant du fichier de démarrage ordinaire que l’utilisateur peut enregistrer"
+
+
 msgctxt "Operator"
 msgid "Save Project Config"
 msgstr "Enregistrer la config du projet"
@@ -84157,24 +84156,6 @@ msgstr "Ronde"
 
 msgid "Flip X and Y resolutions"
 msgstr "Intervertir la résolution en X et Y"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Annuler le rendu de la vue"
-
-
-msgid "Cancel showing the render view"
-msgstr "Annuler l’affichage de la vue de rendu"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Afficher/cacher la vue de rendu"
-
-
-msgid "Toggle show render view"
-msgstr "(Dés)activer l’affichage de la vue de rendu"
 
 
 msgid "Type of generated constraint"
@@ -86832,10 +86813,6 @@ msgstr "Ne pas propager la coupe aux bandes connectées"
 
 msgid "Ignore Selection"
 msgstr "Ignorer la sélection"
-
-
-msgid "Deprecated, will be removed in 6.0. Use only_selected instead"
-msgstr "Obsolète, sera supprimé dans 6.0. Utiliser plutot only_selected"
 
 
 msgid "Only split selected strips"
@@ -89811,6 +89788,10 @@ msgid "The string value to drop into the button"
 msgstr "La valeur de texte à déposer dans le bouton"
 
 
+msgid "Add overrides for all elements of the array"
+msgstr "Ajouter des redéfinitions pour tous les éléments du tableau"
+
+
 msgctxt "Operator"
 msgid "Edit Source"
 msgstr "Éditer la source"
@@ -90030,10 +90011,6 @@ msgstr "Ajouter une redéfinition"
 
 msgid "Create an override operation"
 msgstr "Créer une opération de redéfinition"
-
-
-msgid "Add overrides for all elements of the array"
-msgstr "Ajouter des redéfinitions pour tous les éléments du tableau"
 
 
 msgid "Delete the selected local override and relink its usages to the linked data-block if possible, else reset it and mark it as non editable"
@@ -94155,14 +94132,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr "Charger les réglages d’interface utilisateur depuis le fichier .blend"
 
 
-msgid "Factory Startup"
-msgstr "Démarrage d’usine"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "Charger le fichier blend par défaut (« démarrage d’usine »). Ce fichier est indépendant du fichier de démarrage ordinaire que l’utilisateur peut enregistrer"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "Charger les préférences"
@@ -96345,6 +96314,38 @@ msgid "Panel containing UI elements"
 msgstr "Panneau contenant des éléments d’interface"
 
 
+msgid "Auto-Masking"
+msgstr "Masquage auto"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "Sculpture courbes – options d’ajout de courbe"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "Sculpture courbes – atténuation le long de la courbe"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "Courbes – échelle pour grandir/raccourcir"
+
+
+msgid "Viewport Debug"
+msgstr "Débugage vue 3D"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "Infos VR"
+
+
+msgid "glTF Variants"
+msgstr "Variantes glTF"
+
+
 msgid "glTF Material Variants"
 msgstr "Variantes de matériaux glTF"
 
@@ -96391,10 +96392,6 @@ msgstr "Surimpressions"
 
 msgid "Guides"
 msgstr "Guides"
-
-
-msgid "Viewer Node"
-msgstr "Nœud visualiseur"
 
 
 msgid "Motion Tracking"
@@ -96447,38 +96444,6 @@ msgstr "Stéréoscopie"
 
 msgid "Multi Frame"
 msgstr "Multi-frames"
-
-
-msgid "Auto-Masking"
-msgstr "Masquage auto"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "Sculpture courbes – options d’ajout de courbe"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "Sculpture courbes – atténuation le long de la courbe"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "Courbes – échelle pour grandir/raccourcir"
-
-
-msgid "Viewport Debug"
-msgstr "Débugage vue 3D"
-
-
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "Infos VR"
-
-
-msgid "glTF Variants"
-msgstr "Variantes glTF"
 
 
 msgid "Import Settings"
@@ -96697,10 +96662,6 @@ msgstr "Rebonds max"
 
 msgid "Shutter Curve"
 msgstr "Courbe d’obturateur"
-
-
-msgid "Passes"
-msgstr "Passes"
 
 
 msgid "Light Groups"
@@ -101951,10 +101912,6 @@ msgid "Croatian - Hrvatski"
 msgstr "Croate – Hrvatski"
 
 
-msgid "Locale code: hr. Translation progress: 2%"
-msgstr "Identificateur de culture : hr. Progrès de la traduction : 2%"
-
-
 msgid "Czech - Čeština"
 msgstr "Tchèque – Čeština"
 
@@ -102093,10 +102050,6 @@ msgstr "Identificateur de culture : ml. Progrès de la traduction : 0%"
 
 msgid "Norwegian (Bokmål) - Norsk bokmål"
 msgstr "Norvégien (Bokmål) – Norsk bokmål"
-
-
-msgid "Locale code: nb. Translation progress: 4%"
-msgstr "Identificateur de culture : nb. Progrès de la traduction : 4%"
 
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
@@ -102847,6 +102800,26 @@ msgid "A floating point variable"
 msgstr "Variable nombre flottant"
 
 
+msgid "Subtype"
+msgstr "Sous-type"
+
+
+msgid "The string variable's subtype"
+msgstr "Sous-type de la chaîne de caractères"
+
+
+msgid "A standard string"
+msgstr "Chaîne de caractères ordinaire"
+
+
+msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
+msgstr "Chaîne de caractères interprétée comme un chemin de fichier. Sera utilisée telle quelle (sans échappements) quand elle sera substituée vers une partie de chemin"
+
+
+msgid "The variable's string/path value"
+msgstr "Valeur de la chaîne / du chemin"
+
+
 msgid "Float Project Variable"
 msgstr "Variable de projet flottant"
 
@@ -102877,26 +102850,6 @@ msgstr "Variable de projet chaîne de caractère"
 
 msgid "A project variable of type string"
 msgstr "Variable de projet de type chaîne de caractère"
-
-
-msgid "Subtype"
-msgstr "Sous-type"
-
-
-msgid "The string variable's subtype"
-msgstr "Sous-type de la chaîne de caractères"
-
-
-msgid "A standard string"
-msgstr "Chaîne de caractères ordinaire"
-
-
-msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
-msgstr "Chaîne de caractères interprétée comme un chemin de fichier. Sera utilisée telle quelle (sans échappements) quand elle sera substituée vers une partie de chemin"
-
-
-msgid "The variable's string/path value"
-msgstr "Valeur de la chaîne / du chemin"
 
 
 msgid "Collection of project variables"
@@ -107663,10 +107616,6 @@ msgid "Parameters defining the render slot"
 msgstr "Paramètres définissant l’emplacement de rendu"
 
 
-msgid "Render slot name"
-msgstr "Nom de l’emplacement de rendu"
-
-
 msgid "Collection of render layers"
 msgstr "Collection de calques de rendu"
 
@@ -108599,6 +108548,14 @@ msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "Méthode d’anticrénelage pour le rendu des vues 3D"
 
 
+msgid "Wireframe Threshold"
+msgstr "Seuil de filaire"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "Ajuster le seuil angulaire pour l’affichage des arêtes (1.0 pour toutes)"
+
+
 msgid "Max Size"
 msgstr "Taille max"
 
@@ -109496,10 +109453,6 @@ msgstr "Réglages de surimpression dans la timeline"
 
 msgid "Show F-Curves"
 msgstr "Afficher les F-courbes"
-
-
-msgid "Display strip opacity/volume curve"
-msgstr "Afficher la courbe d’opacité ou de volume de la bande"
 
 
 msgid "Show Grid"
@@ -115470,10 +115423,6 @@ msgid "Stencil"
 msgstr "Pochoir"
 
 
-msgid "Random Angle"
-msgstr "Angle aléatoire"
-
-
 msgid "Brush texture random angle"
 msgstr "Angle aléatoire de texture de brosse"
 
@@ -119727,14 +119676,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "Opacité des arêtes affichées (1.0 pour opaques)"
 
 
-msgid "Wireframe Threshold"
-msgstr "Seuil de filaire"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "Ajuster le seuil angulaire pour l’affichage des arêtes (1.0 pour toutes)"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "Opacité à utiliser pour la sélection d’os"
 
@@ -120276,10 +120217,6 @@ msgstr "Matériau à utiliser pour remplacer tous les autres matériaux de ce ca
 
 msgid "All the objects in this layer"
 msgstr "Tous les objets dans ce calque"
-
-
-msgid "Alpha Threshold"
-msgstr "Seuil alpha"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -125076,11 +125013,6 @@ msgstr "Diminuer"
 msgctxt "WindowManager"
 msgid "Generic Gizmo"
 msgstr "Gizmo générique"
-
-
-msgctxt "WindowManager"
-msgid "Generic Gizmo Drag"
-msgstr "Gizmo générique – glisser"
 
 
 msgctxt "WindowManager"
@@ -132347,6 +132279,11 @@ msgstr "Sélectionner par rectangle les épingles"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Remplacer…"
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Éditer avec un autre programme"
 
@@ -132513,16 +132450,6 @@ msgstr "Emplacement de rendu précédent"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Remplacer…"
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Enregistrer une copie…"
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Empaqueter"
 
@@ -132540,6 +132467,11 @@ msgstr "Axe Y"
 msgctxt "Image"
 msgid "Mix"
 msgstr "Mélange"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Enregistrer une copie…"
 
 
 msgctxt "Operator"
@@ -137723,10 +137655,6 @@ msgid "Socket_3"
 msgstr "Prise_3"
 
 
-msgid "Slot %d"
-msgstr "Emplacement %d"
-
-
 msgid "images"
 msgstr "images"
 
@@ -142043,10 +141971,6 @@ msgid "Packed library data-block, click to unpack and make local"
 msgstr "Bloc de données de bibliothèque empaquetée, cliquer pour dépaqueter et rendre local"
 
 
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "Bloc de données de bibliothèque indirect, ne peut être rendu local, Maj + Clic pour créer une hiérarchie de redéfinition de bibliothèque"
-
-
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
 msgstr "Bloc de données de bibliothèque direct, cliquer pour rendre local, Maj + Clic pour créer une hiérarchie de redéfinition de bibliothèque"
 
@@ -143479,10 +143403,6 @@ msgid "Image objects can only be added in Object Mode"
 msgstr "Les objets images ne peuvent être ajoutés qu’en mode objet"
 
 
-msgid "Light probe baking canceled because a volume light probe was deleted"
-msgstr "Précalcul de la sonde lumière annulé car une sonde lumière volumique a été détectée"
-
-
 msgid "No editable objects to convert"
 msgstr "Aucun objet éditable à convertir"
 
@@ -144738,6 +144658,10 @@ msgstr "|%i objet(s) de bibliothèques liées"
 
 msgid "|%i multiuser armature object(s)"
 msgstr "|%i objet(s) armature multiutilisateurs"
+
+
+msgid "Light probe baking canceled because a volume light probe was deleted"
+msgstr "Précalcul de la sonde lumière annulé car une sonde lumière volumique a été détectée"
 
 
 msgid "Lock all vertex groups of the active object"
@@ -146373,16 +146297,16 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "Le collage d’images clés n’est pas disponible en mode masque"
 
 
+msgid "No selected F-Curves to paste into"
+msgstr "Aucune F-courbe sélectionnée dans laquelle coller"
+
+
 msgid "No data in the internal clipboard to paste"
 msgstr "Aucune donnée à coller depuis le presse-papier"
 
 
 msgid "Keyframe pasting is not available for Grease Pencil or mask mode"
 msgstr "Le collage d’images clés n’est pas disponible en mode Grease Pencil ou masque"
-
-
-msgid "No selected F-Curves to paste into"
-msgstr "Aucune F-courbe sélectionnée dans laquelle coller"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -147251,16 +147175,8 @@ msgid "There is no animation data to operate on"
 msgstr "Pas de données d’animation sur lesquelles agir"
 
 
-msgid "Composite"
-msgstr "Composite"
-
-
 msgid "Discard"
 msgstr "Ignorer"
-
-
-msgid "Select Slot"
-msgstr "Sélectionner l’emplacement"
 
 
 msgid "Select Layer"
@@ -150927,10 +150843,6 @@ msgid "Midpoints"
 msgstr "Points milieux"
 
 
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "La couture ne marche que quand moins de %i objets sont sélectionnés (%i sélectionnés)"
-
-
 msgid "Minimize Stretch. Blend %.2f"
 msgstr "Minimiser l’étirement. Mix %.2f"
 
@@ -151416,10 +151328,6 @@ msgid "STL Import: Cannot open file '%s'"
 msgstr "Import STL : impossible d’ouvrir le fichier « %s »"
 
 
-msgid "STL Import: Failed to read file '%s'"
-msgstr "Import STL : échec lors de la lecture du fichier « %s »"
-
-
 msgid "STL Import: Failed to import mesh from file '%s'"
 msgstr "Import STL : échec lors de l’import du maillage depuis le fichier « %s »"
 
@@ -151783,10 +151691,6 @@ msgstr "Export OBJ : collection « %s » introuvable"
 
 msgid "OBJ Import: Cannot open file '%s'"
 msgstr "Import OBJ : impossible d’ouvrir le fichier « %s »"
-
-
-msgid "OBJ Import: Cannot mmap file '%s'"
-msgstr "Import OBJ : mmap impossible sur le fichier « %s »"
 
 
 msgid "Packed data-blocks cannot be renamed"
@@ -158829,10 +158733,6 @@ msgstr "Segments remplissage doit être au moins à 1"
 
 msgid "Side Segments"
 msgstr "Segments côtés"
-
-
-msgid "Fill Segments"
-msgstr "Segments remplissage"
 
 
 msgid "Radius Top"

@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
-"PO-Revision-Date: 2026-11-14 18:34+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
+"PO-Revision-Date: 2026-12-17 12:29+0000\n"
 "Last-Translator: Daniel Nylander <blender@danielnylander.se>\n"
 "Language-Team: Swedish <https://translate.blender.org/projects/blender-ui/ui/sv/>\n"
 "Language: sv\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.6.1"
+"X-Generator: Weblate 2026.12"
 
 
 msgid "Shader AOV"
@@ -240,11 +240,11 @@ msgstr "Actiongruppen är låst"
 
 
 msgid "Mute"
-msgstr "Tysta"
+msgstr "Inaktivera"
 
 
 msgid "Action group is muted"
-msgstr "Actiongruppen är avstängd"
+msgstr "Actiongruppen är inaktiverad"
 
 
 msgid "Select"
@@ -486,7 +486,7 @@ msgstr "Material"
 
 msgctxt "ID"
 msgid "Mesh"
-msgstr "Mesh"
+msgstr "Nät"
 
 
 msgctxt "ID"
@@ -2354,7 +2354,7 @@ msgstr "Visa materialdatablock"
 
 
 msgid "Meshes"
-msgstr "Mesh"
+msgstr "Nät"
 
 
 msgid "Show Mesh data-blocks"
@@ -3834,11 +3834,11 @@ msgstr "Samling av material"
 
 
 msgid "Main Meshes"
-msgstr "Huvudmesh"
+msgstr "Huvudnät"
 
 
 msgid "Collection of meshes"
-msgstr "Samling av mesh"
+msgstr "Samling av nät"
 
 
 msgid "Main Metaballs"
@@ -4021,12 +4021,27 @@ msgid "File path or URI of the OpenColorIO configuration currently in use"
 msgstr "Filsökväg eller URI till OpenColorIO-konfigurationen som används"
 
 
+msgctxt "Preferences"
+msgid "OpenColorIO Configuration Source"
+msgstr "Källa för OpenColorIO-konfiguration"
+
+
 msgid "Where the OpenColorIO configuration came from"
 msgstr "Varifrån OpenColorIO-konfigurationen kommer"
 
 
+msgctxt "Preferences"
+msgid "BLENDER_OCIO environment variable"
+msgstr "Miljövariabeln BLENDER_OCIO"
+
+
 msgid "The BLENDER_OCIO environment variable"
 msgstr "Miljövariabeln BLENDER_OCIO"
+
+
+msgctxt "Preferences"
+msgid "OCIO environment variable"
+msgstr "Miljövariabeln OCIO"
 
 
 msgid "The OCIO environment variable"
@@ -4037,8 +4052,18 @@ msgid "The active project's OpenColorIO configuration setting"
 msgstr "Det aktiva projektets inställning för OpenColorIO-konfiguration"
 
 
+msgctxt "Preferences"
+msgid "Blender"
+msgstr "Blender"
+
+
 msgid "The OpenColorIO configuration bundled with Blender"
 msgstr "OpenColorIO-konfigurationen som medföljer Blender"
+
+
+msgctxt "Preferences"
+msgid "Fallback"
+msgstr "Reserv"
 
 
 msgid "The built-in fallback configuration, if loading other configurations failed"
@@ -6434,7 +6459,7 @@ msgstr "Visa hjälplinjer för fyllning för att se gränser"
 
 
 msgid "Visual Aids"
-msgstr "Visuella hjälpmedel"
+msgstr "Hjälplinjer"
 
 
 msgid "Show help lines for stroke extension"
@@ -6664,6 +6689,11 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "Faktor som används för att blanda hörnpunktsfärgen för att få den slutliga färgen"
 
 
+msgctxt "GPencil"
+msgid "Mode Type"
+msgstr "Typ av läge"
+
+
 msgid "Defines how vertex color affect to the strokes"
 msgstr "Anger hur hörnpunktsfärgen påverkar strecken"
 
@@ -6678,6 +6708,14 @@ msgstr "Målning påverkar endast fyllningar, inte streck"
 
 msgid "Painting affects both strokes and fills"
 msgstr "Målning påverkar både streck och fyllningar"
+
+
+msgid "Random Angle"
+msgstr "Slumpmässig vinkel"
+
+
+msgid "Rake"
+msgstr "Kratta"
 
 
 msgid "Byte Color Attribute Value"
@@ -6902,6 +6940,14 @@ msgstr "Datakälla som används för bakgrund"
 
 msgid "Movie Clip"
 msgstr "Filmklipp"
+
+
+msgid "Render Result"
+msgstr "Renderingsresultat"
+
+
+msgid "Viewer Node"
+msgstr "Visningsnod"
 
 
 msgid "Camera Clip"
@@ -9125,11 +9171,11 @@ msgstr "Ställ in färginterpolering"
 
 
 msgid "Near"
-msgstr "Nära"
+msgstr "Kortaste vägen"
 
 
 msgid "Far"
-msgstr "Långt bort"
+msgstr "Fjärran"
 
 
 msgid "Clockwise"
@@ -12582,7 +12628,7 @@ msgstr "Visa även materialrelaterade animeringsdata"
 
 
 msgid "Display Meshes"
-msgstr "Visa mesh"
+msgstr "Visa nät"
 
 
 msgid "Include visualization of mesh related animation data"
@@ -12755,6 +12801,14 @@ msgstr "Invertera"
 
 msgid "Invert filter search"
 msgstr "Invertera filtersökningen"
+
+
+msgid "Minimal Grouping"
+msgstr "Minimal gruppering"
+
+
+msgid "Don't show channel groups with a single child"
+msgstr "Visa inte kanalgrupper som bara innehåller en underkanal"
 
 
 msgid "Multi-Word Fuzzy Filter"
@@ -12954,7 +13008,7 @@ msgstr "Använd reservvärde"
 
 
 msgid "Use the fallback value if the data path cannot be resolved, instead of failing to evaluate the driver"
-msgstr "Använd reservvärdet om datasökvägen inte kan lösas, i stället för att drivrutinen inte kan utvärderas"
+msgstr "Använd reservvärdet om datasökvägen inte kan lösas, så att utvärderingen av drivrutinen inte misslyckas"
 
 
 msgid "Driver Variable"
@@ -13007,6 +13061,14 @@ msgstr "Avstånd mellan två ben eller objekt"
 
 msgid "Use the value from some RNA property within the current evaluation context"
 msgstr "Använd värdet från en RNA-egenskap i det aktuella utvärderingssammanhanget"
+
+
+msgid "Muted"
+msgstr "Inaktiverad"
+
+
+msgid "RNA Path"
+msgstr "RNA-sökväg"
 
 
 msgid "Brush Settings"
@@ -14043,6 +14105,10 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "Sant om kurvan inte bidrar med någon animation på grund av avsaknad av nyckelbildrutor eller användbara modifierare och därför bör tas bort"
 
 
+msgid "Deprecated, always true (resolve the data path to check if it is valid)"
+msgstr "Utfasad, alltid sann (lös upp datasökvägen för att kontrollera om den är giltig)"
+
+
 msgid "Keyframes"
 msgstr "Nyckelbildrutor"
 
@@ -14063,10 +14129,6 @@ msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "Modifierare som påverkar F-kurvans form"
 
 
-msgid "Muted"
-msgstr "Dämpad"
-
-
 msgid "Disable F-Curve evaluation"
 msgstr "Inaktivera utvärdering av F-kurvan"
 
@@ -14081,6 +14143,14 @@ msgstr "Provtagna animeringsdata"
 
 msgid "F-Curve is selected for editing"
 msgstr "F-kurvan är vald för redigering"
+
+
+msgid "Use Modifiers"
+msgstr "Använd modifierare"
+
+
+msgid "Enable F-Curve modifier evaluation for the whole F-Curve"
+msgstr "Aktivera utvärdering av F-kurvans modifierare för hela F-kurvan"
 
 
 msgid "Keyframe Points"
@@ -14388,6 +14458,30 @@ msgid "A smaller Constant Rate Factor (CRF) results in better video quality but 
 msgstr "Ett lägre CRF-värde ger bättre videokvalitet men större filstorlek. Intervallet för tillåtna CRF-värden beror på kodeken."
 
 
+msgid "Encoder"
+msgstr "Kodare"
+
+
+msgid "Video encoding device"
+msgstr "Enhet för videokodning"
+
+
+msgid "Software"
+msgstr "Programvara"
+
+
+msgid "Encode video on the CPU. This is usually slowest, but can be better quality or smaller file size"
+msgstr "Koda video med processorn. Det går oftast långsammast, men kan ge bättre kvalitet eller mindre filstorlek"
+
+
+msgid "Hardware"
+msgstr "Hårdvara"
+
+
+msgid "Encode video using hardware acceleration when available. This is usually faster, but can result in lower quality or larger file size"
+msgstr "Koda video med hårdvaruacceleration när den är tillgänglig. Det går oftast snabbare, men kan ge sämre kvalitet eller större filer"
+
+
 msgid "Encoding Speed"
 msgstr "Kodningshastighet"
 
@@ -14494,6 +14588,14 @@ msgstr "Nyckelbildruteintervall"
 
 msgid "Distance between key frames, also known as GOP size; influences file size and seekability"
 msgstr "Avstånd mellan nyckelbildrutor, även kallat GOP-storlek; påverkar filstorlek och sökbarhet"
+
+
+msgid "Hardware Encoder Available"
+msgstr "Hårdvarukodare tillgänglig"
+
+
+msgid "Whether hardware video encoding is likely to be available for the current codec, bit depth, quality and resolution settings"
+msgstr "Anger om hårdvarukodning av video sannolikt är tillgänglig med de aktuella inställningarna för kodek, bitdjup, kvalitet och upplösning"
 
 
 msgid "Max B-Frames"
@@ -15404,7 +15506,7 @@ msgstr "Hur textureffekten beräknas (RGB och Curl kräver en RGB-textur, annars
 
 
 msgid "Curl"
-msgstr "Curl"
+msgstr "Rotation"
 
 
 msgid "Gradient"
@@ -15617,6 +15719,14 @@ msgstr "Filhanterartyp"
 
 msgid "Extends functionality to operators that manages files, such as adding drag and drop support"
 msgstr "Utökar funktionerna hos operatörer som hanterar filer, till exempel genom att lägga till stöd för dra och släpp"
+
+
+msgid "Collection Import Enabled"
+msgstr "Import av samling aktiverad"
+
+
+msgid "Can the file handler be used for collection import"
+msgstr "Anger om filhanteraren kan användas för att importera samlingar"
 
 
 msgid "Operator"
@@ -19273,7 +19383,7 @@ msgstr "Tillämpa förskjutning i omvänd animationsriktning"
 
 
 msgid "Ping Pong"
-msgstr "Ping Pong"
+msgstr "Fram och tillbaka"
 
 
 msgid "Loop back and forth"
@@ -20605,12 +20715,28 @@ msgid "Mask Texture Overlay Alpha"
 msgstr "Alfa för masktexturöverlägg"
 
 
+msgid "Pressure Area Radius Mapping"
+msgstr "Tryckmappning för områdesradie"
+
+
+msgid "Curve used to map pressure to area radius"
+msgstr "Kurva för hur penntrycket påverkar områdesradien"
+
+
 msgid "Pressure Auto-Smooth Mapping"
 msgstr "Tryckmappning för automatisk utjämning"
 
 
 msgid "Curve used to map pressure to brush auto-smooth"
 msgstr "Kurva som kartlägger tryck till penselns automatiska utjämning"
+
+
+msgid "Pressure Density Mapping"
+msgstr "Tryckmappning för täthet"
+
+
+msgid "Curve used to map pressure to brush density"
+msgstr "Kurva för hur penntrycket påverkar penseldensiteten"
 
 
 msgid "Falloff Curve"
@@ -20676,6 +20802,14 @@ msgid "Constant"
 msgstr "Konstant"
 
 
+msgid "Pressure Flow Mapping"
+msgstr "Tryckmappning för flöde"
+
+
+msgid "Curve used to map pressure to brush flow"
+msgstr "Kurva för hur penntrycket påverkar penselflödet"
+
+
 msgid "Pressure Hardness Mapping"
 msgstr "Tryckmappning för hårdhet"
 
@@ -20690,6 +20824,14 @@ msgstr "Tryckmappning för variation"
 
 msgid "Curve used to map pressure to brush jitter"
 msgstr "Kurva som kartlägger tryck till penselns variation"
+
+
+msgid "Pressure Plane Offset Mapping"
+msgstr "Tryckmappning för planförskjutning"
+
+
+msgid "Curve used to map pressure to plane offset"
+msgstr "Kurva för hur penntrycket påverkar penselplanets förskjutning"
 
 
 msgid "Pressure Size Mapping"
@@ -20714,6 +20856,22 @@ msgstr "Tryckmappning för styrka"
 
 msgid "Curve used to map pressure to brush strength"
 msgstr "Kurva som kartlägger tryck till penselns styrka"
+
+
+msgid "Pressure Wet Mix Mapping"
+msgstr "Tryckmappning för våtblandning"
+
+
+msgid "Curve used to map pressure to wet mix"
+msgstr "Kurva för hur penntrycket påverkar våtblandningen"
+
+
+msgid "Pressure Wet Persistence Mapping"
+msgstr "Tryckmappning för våtbeständighet"
+
+
+msgid "Curve used to map pressure to wet persistence"
+msgstr "Kurva för hur penntrycket påverkar den våta färgens beständighet"
 
 
 msgctxt "Curves"
@@ -21447,10 +21605,6 @@ msgid "Project the vertices along the plane normal."
 msgstr "Projicera hörnpunkterna längs plannormalen."
 
 
-msgid "Rake"
-msgstr "Kratta"
-
-
 msgid "How much grab will follow cursor rotation"
 msgstr "Hur mycket flyttverktyget följer markörens rotation"
 
@@ -22173,7 +22327,7 @@ msgstr "Ramp"
 
 
 msgid "Cutoff"
-msgstr "Gränsvärde"
+msgstr "Avskärning"
 
 
 msgid "Size Pressure"
@@ -25016,10 +25170,6 @@ msgid "UV Test"
 msgstr "UV-test"
 
 
-msgid "Render Result"
-msgstr "Renderingsresultat"
-
-
 msgid "Compositing"
 msgstr "Kompositering"
 
@@ -25449,7 +25599,7 @@ msgstr "Rektangel"
 
 
 msgid "Disk"
-msgstr "Disk"
+msgstr "Skiva"
 
 
 msgid "Ellipse"
@@ -26606,6 +26756,14 @@ msgid "Vertex selection masking for painting"
 msgstr "Maskering med hörnpunktsmarkering för målning"
 
 
+msgid "Radial Symmetry"
+msgstr "Radiell symmetri"
+
+
+msgid "Mirror brush strokes radially around a central axis."
+msgstr "Spegla penseldrag radiellt runt en central axel."
+
+
 msgid "Fix Poles"
 msgstr "Korrigera poler"
 
@@ -27023,7 +27181,7 @@ msgstr "Nodgruppen används för Grease Pencil"
 
 
 msgid "Mesh"
-msgstr "Mesh"
+msgstr "Nät"
 
 
 msgid "The node group is used for meshes"
@@ -28046,7 +28204,7 @@ msgstr "Redigeringsläge för formnyckel"
 
 
 msgid "Display shape keys in edit mode (for meshes only)"
-msgstr "Visa formnycklar i redigeringsläge (endast för meshar)"
+msgstr "Visa formnycklar i redigeringsläge (endast för nät)"
 
 
 msgid "Use Simulation Cache"
@@ -28662,7 +28820,7 @@ msgstr "Längd på linjens slut"
 
 
 msgid "Boids 2D"
-msgstr "Boids 2D"
+msgstr "Begränsa flockbeteendet till en yta"
 
 
 msgid "Constrain boids to a surface"
@@ -29471,11 +29629,11 @@ msgstr "Cycles-renderingsinställningar"
 
 
 msgid "Cycles Curves Rendering Settings"
-msgstr "Cycles-kurvrenderingsinställningar"
+msgstr "Cycles-renderingsinställningar för kurvor"
 
 
 msgid "Cycles curves rendering settings"
-msgstr "Inställningar för rendering av Cycles-kurvor"
+msgstr "Cycles-renderingsinställningar för kurvor"
 
 
 msgid "Scene Display"
@@ -30022,6 +30180,10 @@ msgstr "Samplingsfrekvens för ljudet i Hz"
 
 msgid "Track Index"
 msgstr "Spårindex"
+
+
+msgid "For files with several audio tracks, use the track with the given index"
+msgstr "Om filen har flera ljudspår används spåret med det angivna indexet"
 
 
 msgid "Caching"
@@ -31653,6 +31815,14 @@ msgid "Set the active scene and time based on the current scene strip"
 msgstr "Ställ in den aktiva scenen och tiden baserat på den aktuella scenremsan"
 
 
+msgid "Limit Playback Range to Scene Strip under playhead"
+msgstr "Begränsa uppspelningen till scenklippet under spelhuvudet"
+
+
+msgid "In the active workspace, limit playback of a scene used as a strip in the sequencer scene to the frame range of the strip under the playhead"
+msgstr "Begränsa uppspelningen i den aktiva arbetsytan till bildruteintervallet för scenklippet under spelhuvudet"
+
+
 msgid "World data-block describing the environment and ambient lighting of a scene"
 msgstr "Världsdatablock som beskriver miljön och den omgivande belysningen i en scen"
 
@@ -31811,10 +31981,6 @@ msgstr "Åtgärder"
 
 msgid "List of overriding operations for a property"
 msgstr "Lista över åsidosättningsåtgärder för en egenskap"
-
-
-msgid "RNA Path"
-msgstr "RNA-sökväg"
 
 
 msgid "RNA path leading to that property, from owning ID"
@@ -32197,16 +32363,8 @@ msgid "Follow Scene"
 msgstr "Följ scenen"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "Välj BW för att spara gråskalebilder, RGB för att spara röda, gröna och blå kanaler och RGBA för att spara röda, gröna, blå och alfakanaler"
-
-
 msgid "BW"
 msgstr "BW"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Bilder sparas i 8-bitars gråskala (endast PNG, JPEG, TGA, TIF)"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -32435,6 +32593,14 @@ msgstr "Flera vyer"
 
 msgid "Single file with all the views"
 msgstr "En enda fil med alla vyer"
+
+
+msgid "Name of the layer"
+msgstr "Namn på lagret"
+
+
+msgid "Passes"
+msgstr "Renderingspass"
 
 
 msgid "Tile Number"
@@ -36303,6 +36469,14 @@ msgid "Color for filling region bounded by each stroke"
 msgstr "Färg för att fylla området som avgränsas av varje streck"
 
 
+msgid "Fill Image User"
+msgstr "Bildanvändare för fyllning"
+
+
+msgid "Parameters defining which layer, pass and frame of the fill image is displayed"
+msgstr "Parametrar som anger vilket lager, pass och vilken bildruta i fyllnadsbilden som visas"
+
+
 msgctxt "GPencil"
 msgid "Fill Style"
 msgstr "Fyllningsstil"
@@ -36488,6 +36662,10 @@ msgid "Scale the noise frequency"
 msgstr "Skala brusfrekvensen"
 
 
+msgid "Seed for the random pattern"
+msgstr "Slumpfrö för mönstret"
+
+
 msgid "Randomize texture rotation"
 msgstr "Variera texturrotation slumpmässigt"
 
@@ -36518,6 +36696,14 @@ msgstr "Visa streck"
 
 msgid "Show stroke lines of this material"
 msgstr "Visa strecklinjer för detta material"
+
+
+msgid "Stroke Image User"
+msgstr "Bildanvändare för streck"
+
+
+msgid "Parameters defining which layer, pass and frame of the stroke image is displayed"
+msgstr "Parametrar som anger vilket lager, pass och vilken bildruta i streckbilden som visas"
 
 
 msgctxt "GPencil"
@@ -36617,180 +36803,32 @@ msgid "Editor menu containing buttons"
 msgstr "Redigerarmeny som innehåller knappar"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Metaball"
-msgstr "Metaklot"
-
-
-msgid "Instances"
-msgstr "Instanser"
-
-
-msgid "Show/Hide"
-msgstr "Visa/Dölj"
-
-
-msgid "Read"
-msgstr "Läs"
-
-
-msgid "Sample"
-msgstr "Prov"
-
-
-msgid "Names"
-msgstr "Namn"
-
-
-msgid "Write"
-msgstr "Skriv"
-
-
-msgid "Bone Roll"
-msgstr "Benrullning"
-
-
-msgid "Primitives"
-msgstr "Primitiv"
-
-
-msgid "Import"
-msgstr "Importera"
-
-
-msgid "Clean Up"
-msgstr "Rensa"
-
-
-msgid "Stroke"
-msgstr "Streck"
-
-
-msgid "Utilities"
-msgstr "Verktyg"
-
-
-msgid "Deprecated"
-msgstr "Föråldrad"
-
-
-msgid "Math"
-msgstr "Matematik"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Pivot Point"
-msgstr "Vridpunkt"
-
-
-msgid "Snap"
-msgstr "Fäst"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "Avtagande vid proportionell redigering"
-
-
-msgid "Mask Edit"
-msgstr "Maskredigering"
-
-
-msgid "Render Preview"
-msgstr "Renderingsförhandsgranskning"
-
-
-msgid "Automasking"
-msgstr "Automatisk maskning"
-
-
-msgid "Face Sets Edit"
-msgstr "Redigera ytuppsättningar"
-
-
-msgid "Vertex Group Locks"
-msgstr "Lås för hörnpunktsgrupper"
-
-
-msgid "Mirror"
-msgstr "Spegel"
-
-
-msgid "UV Mapping"
-msgstr "UV-mappning"
-
-
-msgid "Local View"
-msgstr "Lokal vy"
-
-
-msgid "Viewpoint"
-msgstr "Synpunkt"
-
-
-msgid "Navigation"
-msgstr "Navigering"
-
-
-msgid "Align View"
-msgstr "Justera vy"
-
-
-msgid "Align View to Active"
-msgstr "Justera vy efter aktiv"
-
-
-msgid "View Regions"
-msgstr "Vyregioner"
+msgid "Assign Material"
+msgstr "Tilldela material"
 
 
 msgid "Select More/Less"
 msgstr "Välj fler/färre"
 
 
-msgid "Select Similar"
-msgstr "Välj liknande"
+msgid "Read"
+msgstr "Läs"
 
 
-msgid "Select All by Trait"
-msgstr "Välj alla efter egenskap"
+msgid "Metaball"
+msgstr "Metaklot"
 
 
-msgid "Select Linked"
-msgstr "Välj länkade"
+msgid "Sample"
+msgstr "Prov"
 
 
-msgid "Select Loops"
-msgstr "Välj slingor"
+msgid "Write"
+msgstr "Skriv"
 
 
-msgid "Linked"
-msgstr "Länkad"
-
-
-msgid "Layout"
-msgstr "Layout"
-
-
-msgid "Assign Material"
-msgstr "Tilldela material"
-
-
-msgid "Adjust"
-msgstr "Justera"
-
-
-msgid "Keying"
-msgstr "Nyckling"
-
-
-msgid "Tracking"
-msgstr "Spårning"
+msgid "Primitives"
+msgstr "Primitiv"
 
 
 msgid "Light"
@@ -36799,10 +36837,6 @@ msgstr "Ljus"
 
 msgid "Light Probe"
 msgstr "Ljussond"
-
-
-msgid "Creative"
-msgstr "Kreativ"
 
 
 msgid "Add Image"
@@ -36817,6 +36851,14 @@ msgid "Rigid Body"
 msgstr "Styv kropp"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Instances"
+msgstr "Instanser"
+
+
 msgid "Apply"
 msgstr "Tillämpa"
 
@@ -36825,8 +36867,20 @@ msgid "Track"
 msgstr "Spår"
 
 
+msgid "Import"
+msgstr "Importera"
+
+
 msgid "Quick Effects"
 msgstr "Snabba effekter"
+
+
+msgid "Show/Hide"
+msgstr "Visa/Dölj"
+
+
+msgid "Clean Up"
+msgstr "Rensa"
 
 
 msgid "Asset"
@@ -36845,12 +36899,32 @@ msgid "Link/Transfer Data"
 msgstr "Länka/överför data"
 
 
+msgid "Utilities"
+msgstr "Verktyg"
+
+
 msgid "Hooks"
 msgstr "Krokar"
 
 
+msgid "Deprecated"
+msgstr "Föråldrad"
+
+
+msgid "Vertex Group Locks"
+msgstr "Lås för hörnpunktsgrupper"
+
+
+msgid "Math"
+msgstr "Matematik"
+
+
 msgid "Trim/Add"
 msgstr "Beskär/lägg till"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Sculpt Set Pivot"
@@ -36863,6 +36937,10 @@ msgstr "Initiera ytuppsättningar"
 
 msgid "Random Mask"
 msgstr "Slumpmässig mask"
+
+
+msgid "Render Preview"
+msgstr "Renderingsförhandsgranskning"
 
 
 msgid "Clear Transform"
@@ -36879,6 +36957,10 @@ msgstr "Sprid"
 
 msgid "Bone Collections"
 msgstr "Bensamlingar"
+
+
+msgid "Names"
+msgstr "Namn"
 
 
 msgid "Toggle Bone Options"
@@ -36913,12 +36995,116 @@ msgid "Merge"
 msgstr "Sammanfoga"
 
 
+msgid "Linked"
+msgstr "Länkad"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
 msgid "Special Characters"
 msgstr "Specialtecken"
 
 
 msgid "Kerning"
 msgstr "Kerning"
+
+
+msgid "Bone Roll"
+msgstr "Benrullning"
+
+
+msgid "Adjust"
+msgstr "Justera"
+
+
+msgid "Stroke"
+msgstr "Streck"
+
+
+msgid "Keying"
+msgstr "Nyckling"
+
+
+msgid "Tracking"
+msgstr "Spårning"
+
+
+msgid "Pivot Point"
+msgstr "Vridpunkt"
+
+
+msgid "Snap"
+msgstr "Fäst"
+
+
+msgid "Creative"
+msgstr "Kreativ"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "Avtagande vid proportionell redigering"
+
+
+msgid "Mask Edit"
+msgstr "Maskredigering"
+
+
+msgid "Automasking"
+msgstr "Automatisk maskning"
+
+
+msgid "Face Sets Edit"
+msgstr "Redigera ytuppsättningar"
+
+
+msgid "Mirror"
+msgstr "Spegel"
+
+
+msgid "UV Mapping"
+msgstr "UV-mappning"
+
+
+msgid "Local View"
+msgstr "Lokal vy"
+
+
+msgid "Viewpoint"
+msgstr "Synpunkt"
+
+
+msgid "Navigation"
+msgstr "Navigering"
+
+
+msgid "Align View"
+msgstr "Justera vy"
+
+
+msgid "Align View to Active"
+msgstr "Justera vy efter aktiv"
+
+
+msgid "View Regions"
+msgstr "Vyregioner"
+
+
+msgid "Select Similar"
+msgstr "Välj liknande"
+
+
+msgid "Select All by Trait"
+msgstr "Välj alla efter egenskap"
+
+
+msgid "Select Linked"
+msgstr "Välj länkade"
+
+
+msgid "Select Loops"
+msgstr "Välj slingor"
 
 
 msgid "Keyframe Insert Pie"
@@ -38191,6 +38377,11 @@ msgid "Size Z"
 msgstr "Storlek Z"
 
 
+msgctxt "Metaball"
+msgid "Stiffness"
+msgstr "Styvhet"
+
+
 msgid "Stiffness defines how much of the element to fill"
 msgstr "Styvheten anger hur mycket av elementet som ska fyllas"
 
@@ -39120,7 +39311,7 @@ msgstr "Markera sömmar längs fasade kanter"
 
 
 msgid "Mark Sharp"
-msgstr "Markera skarpa"
+msgstr "Markera kanter som skarpa"
 
 
 msgid "Mark beveled edges as sharp"
@@ -39260,7 +39451,7 @@ msgstr "Attributnamn för hörnpunktsvikt"
 
 
 msgid "Vertex Mesh Method"
-msgstr "Hörnpunktsmetod för mesh"
+msgstr "Metod för nät vid hörnpunkter"
 
 
 msgid "The method to use to create the mesh at intersections"
@@ -39348,7 +39539,7 @@ msgstr "Överföring"
 
 
 msgid "Transfer materials from non-empty slots to the result mesh, adding new materials as necessary. For empty slots, fall back to using the same material index as the operand mesh."
-msgstr "Överför material från icke-tomma materialplatser till resultatmeshen och lägg till nya material vid behov. För tomma materialplatser används samma materialindex som i operandmeshen."
+msgstr "Överför material från icke-tomma materialplatser till resultatnätet och lägg till nya material vid behov. För tomma materialplatser används samma materialindex som i operandnätet."
 
 
 msgid "Mesh object to use for Boolean operation"
@@ -39752,7 +39943,7 @@ msgstr "Metod för att kartlägga källkanter mot målkanter"
 
 
 msgid "Copy from identical topology meshes"
-msgstr "Kopiera från meshar med identisk topologi"
+msgstr "Kopiera från nät med identisk topologi"
 
 
 msgid "Nearest Vertices"
@@ -42588,7 +42779,7 @@ msgstr "MeshDeform-modifierare"
 
 
 msgid "Mesh deformation modifier to deform with other meshes"
-msgstr "Meshdeformeringsmodifierare för deformering med andra meshar"
+msgstr "Meshdeformeringsmodifierare för deformering med andra nät"
 
 
 msgid "Whether geometry has been bound to control cage"
@@ -43617,7 +43808,7 @@ msgstr "Beräkna ordning"
 
 
 msgid "Calculate the order of edges (needed for meshes, but not curves)"
-msgstr "Beräkna ordningen på kanter (behövs för meshar, men inte för kurvor)"
+msgstr "Beräkna ordningen på kanter (behövs för nät, men inte för kurvor)"
 
 
 msgid "Flip normals of lathed faces"
@@ -44054,7 +44245,7 @@ msgstr "Dela upp polygoner för att uppnå en angiven pixelstorlek på skärmen"
 
 
 msgid "Subdivide to reach a specified edge length in object space. This is required to use adaptive subdivision for instanced meshes"
-msgstr "Dela upp för att nå en angiven kantlängd i objektrymden. Detta krävs för att använda adaptiv underindelning för instansierade meshar"
+msgstr "Dela upp för att nå en angiven kantlängd i objektrymden. Detta krävs för att använda adaptiv underindelning för instansierade nät"
 
 
 msgid "Number of subdivisions to perform in the 3D viewport"
@@ -44907,7 +45098,7 @@ msgstr "Modifierare för viktade normaler"
 
 
 msgid "Keep Sharp"
-msgstr "Behåll skarpa"
+msgstr "Behåll skarpa kanter"
 
 
 msgid "Keep sharp edges as computed for default custom normals, instead of setting a single weighted normal for each vertex"
@@ -45535,7 +45726,7 @@ msgstr "Om markörens position är nyckelbildsatt eller spårad"
 
 
 msgid "Is marker muted for current frame"
-msgstr "Är markören avstängd för den aktuella bildrutan"
+msgstr "Är markören inaktiverad för den aktuella bildrutan"
 
 
 msgid "Pattern Bounding Box"
@@ -49306,6 +49497,14 @@ msgid "Translate and rotate curves based on changes between the object's origina
 msgstr "Förskjut och rotera kurvor utifrån förändringar mellan objektets ursprungliga och utvärderade ytmesh"
 
 
+msgid "Delaunay Triangulation"
+msgstr "Delaunay-triangulering"
+
+
+msgid "Generate a triangulated mesh from a set of points in the X-Y plane. Uses edges and faces as triangulation constraints"
+msgstr "Skapa en triangulerad mesh av punkter i X–Y-planet. Kanter och ytor används som begränsningar för trianguleringen"
+
+
 msgid "Delete Geometry"
 msgstr "Ta bort geometri"
 
@@ -49566,6 +49765,10 @@ msgid "For Each Geometry Element Input"
 msgstr "Indata för varje geometrielement"
 
 
+msgid "Input data for the for each geometry element zone"
+msgstr "Indata för zonen som körs för varje geometrielement"
+
+
 msgid "Paired Output"
 msgstr "Parvis utdata"
 
@@ -49576,6 +49779,10 @@ msgstr "Zonutgångsnod som denna ingångsnod är kopplad till"
 
 msgid "For Each Geometry Element Output"
 msgstr "Utdata för varje geometrielement"
+
+
+msgid "Output data from the for each geometry element zone"
+msgstr "Utdata från zonen som körs för varje geometrielement"
 
 
 msgid "Active Main Item Index"
@@ -49616,6 +49823,14 @@ msgstr "Hämta attributnamn"
 
 msgid "Retrieves attribute names as a list of strings"
 msgstr "Hämtar attributnamn som en lista av strängar"
+
+
+msgid "Get Bone Names"
+msgstr "Hämta bennamn"
+
+
+msgid "Retrieves armature bone names as a list of strings"
+msgstr "Hämtar armaturens bennamn som en lista med strängar"
 
 
 msgid "Get Geometry Bundle"
@@ -49760,6 +49975,14 @@ msgstr "Fyllnings-ID för Grease Pencil"
 
 msgid "Retrieve information about the grouping of Grease Pencil fills"
 msgstr "Hämta information om grupperingen av Grease Pencil-fyllningar"
+
+
+msgid "Grease Pencil Material Info"
+msgstr "Information om Grease Pencil-material"
+
+
+msgid "Retrieve information from a Grease Pencil material"
+msgstr "Hämta information från ett Grease Pencil-material"
 
 
 msgid "Grease Pencil Opacity"
@@ -50779,8 +51002,16 @@ msgid "Repeat Input"
 msgstr "Upprepningsindata"
 
 
+msgid "Input data for the repeat zone"
+msgstr "Indata för upprepningszonen"
+
+
 msgid "Repeat Output"
 msgstr "Upprepningsutdata"
+
+
+msgid "Output data from the repeat zone"
+msgstr "Utdata från upprepningszonen"
 
 
 msgid "Replace Material"
@@ -51691,8 +51922,16 @@ msgid "Closure Input"
 msgstr "Closure-indata"
 
 
+msgid "Input data for the closure zone"
+msgstr "Indata för slutningszonen"
+
+
 msgid "Closure Output"
 msgstr "Closure-utdata"
+
+
+msgid "Output data from the closure zone"
+msgstr "Utdata från slutningszonen"
 
 
 msgid "Define Signature"
@@ -51743,6 +51982,14 @@ msgid "Execute a given closure"
 msgstr "Kör en angiven closure"
 
 
+msgid "Float Curve"
+msgstr "Flyttalskurva"
+
+
+msgid "Vector Curves"
+msgstr "Vektorkurvor"
+
+
 msgid "This node defines a closure signature that should be used by other nodes"
 msgstr "Den här noden definierar en closure-signatur som ska användas av andra noder"
 
@@ -51757,7 +52004,7 @@ msgstr "Utdataobjekt"
 
 msgctxt "NodeTree"
 msgid "Frame"
-msgstr "Bildruta"
+msgstr "Ram"
 
 
 msgid "Collect related nodes together in a common area. Useful for organization when the re-usability of a node group is not required"
@@ -52140,6 +52387,14 @@ msgid "An approximation of the Fresnel conductor curve based on the colors at pe
 msgstr "En approximation av Fresnelledarkurvan baserad på färger vid vinkelräta och nästan sneda vinklar (ungefär 82°)"
 
 
+msgid "OpenPBR BSDF"
+msgstr "OpenPBR BSDF"
+
+
+msgid "OpenPBR Surface ueber-shader for general-purpose CG materials (spec v1.1.2)."
+msgstr "OpenPBR Surface-shader för allmänna CG-material (specifikation v1.1.2)."
+
+
 msgid "Principled BSDF"
 msgstr "Principiell BSDF"
 
@@ -52358,10 +52613,6 @@ msgstr "Liknar noden Principiell BSDF men använder det spekulära arbetsflödet
 
 msgid "Lambertian emission shader"
 msgstr "Lambertisk emissionsshader"
-
-
-msgid "Float Curve"
-msgstr "Flyttalskurva"
 
 
 msgid "Map an input float to a curve and outputs a float value"
@@ -53877,10 +54128,6 @@ msgid "Input numerical values to other nodes in the tree"
 msgstr "Mata in numeriska värden till andra noder i trädet"
 
 
-msgid "Vector Curves"
-msgstr "Vektorkurvor"
-
-
 msgid "Map input vector components with curves"
 msgstr "Avbilda indatavektors komponenter med kurvor"
 
@@ -54248,7 +54495,7 @@ msgid ""
 "Note: as meshes are triangulated before being processed by Cycles, topology will always appear triangulated"
 msgstr ""
 "Hämta ett objekts kanter såsom Cycles uppfattar dem.\n"
-"Obs: eftersom meshar trianguleras innan de bearbetas av Cycles visas topologin alltid triangulerad"
+"Obs: eftersom nät trianguleras innan de bearbetas av Cycles visas topologin alltid triangulerad"
 
 
 msgctxt "Unit"
@@ -54477,7 +54724,7 @@ msgstr "Intern nodlänk"
 
 
 msgid "Internal link used by muted nodes to connect input to output sockets"
-msgstr "Intern länk som används av avstängda noder för att ansluta indata- till utdatauttag"
+msgstr "Intern länk som inaktiverade noder använder för att ansluta in- och utdatauttag"
 
 
 msgid "From Socket"
@@ -54529,7 +54776,7 @@ msgstr "Länken är dold på grund av osynliga uttag"
 
 
 msgid "Link is muted and can be ignored"
-msgstr "Länken är avstängd och kan ignoreras"
+msgstr "Länken är inaktiverad och kan ignoreras"
 
 
 msgid "Link is valid"
@@ -54810,6 +55057,14 @@ msgstr "Färgnoduttag"
 
 msgid "RGBA color socket of a node"
 msgstr "RGBA-färguttag för en nod"
+
+
+msgid "Dynamic Node Socket"
+msgstr "Dynamiskt noduttag"
+
+
+msgid "Dynamic socket of a node"
+msgstr "Dynamiskt uttag på en nod"
 
 
 msgid "Float Node Socket"
@@ -55096,10 +55351,6 @@ msgid "Default Input"
 msgstr "Standardindata"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "Indata att använda när uttaget inte är anslutet. Kräver \"Dölj värde\"."
-
-
 msgid "Default Value"
 msgstr "Standardvärde"
 
@@ -55158,6 +55409,10 @@ msgstr "De enhetliga bildkoordinaterna i kompositeringsrymden"
 
 msgid "The object that contains the geometry nodes modifier currently being executed"
 msgstr "Objektet som innehåller geometrinodmodifieraren som körs för närvarande"
+
+
+msgid "Generated"
+msgstr "Genererad"
 
 
 msgid "Socket description"
@@ -55272,6 +55527,10 @@ msgid "Color Node Socket Interface"
 msgstr "Färgnoduttagsgränssnitt"
 
 
+msgid "Dynamic Node Socket Interface"
+msgstr "Gränssnitt för dynamiskt noduttag"
+
+
 msgid "Float Node Socket Interface"
 msgstr "Flyttalsnoduttagsgränssnitt"
 
@@ -55282,6 +55541,14 @@ msgstr "Maximalt värde"
 
 msgid "Minimum value"
 msgstr "Minsta värde"
+
+
+msgid "Number of decimal places to display"
+msgstr "Antal decimaler som ska visas"
+
+
+msgid "Step size for incrementing/decrementing the value"
+msgstr "Steglängd vid ökning eller minskning av värdet"
 
 
 msgctxt "Unit"
@@ -55706,7 +55973,7 @@ msgstr ""
 
 msgctxt "Operator"
 msgid "Unassign Slot"
-msgstr "Ta bort slot-tilldelning"
+msgstr "Ta bort tilldelningen av Action-slot"
 
 
 msgid ""
@@ -57862,7 +58129,7 @@ msgstr "Avfläta alla valda filmkällor"
 
 msgctxt "Operator"
 msgid "Deinterlace Movies"
-msgstr "Avinterlacera filmer"
+msgstr "Avfläta filmer"
 
 
 msgid "Adds or updates a fade animation for either visual or audio strips"
@@ -58941,10 +59208,6 @@ msgstr "Extrem"
 
 msgid "Jitter"
 msgstr "Jitter"
-
-
-msgid "Generated"
-msgstr "Genererad"
 
 
 msgctxt "Operator"
@@ -60814,6 +61077,19 @@ msgstr "(Av)markera alla"
 
 msgid "Toggle selection status of all bones"
 msgstr "Växla valstatus för alla ben"
+
+
+msgctxt "Operator"
+msgid "Select Deform Bones"
+msgstr "Markera deformeringsben"
+
+
+msgid "Select bones that have the 'deform' option disabled"
+msgstr "Markera ben där alternativet Deformera är inaktiverat"
+
+
+msgid "Select bones that have the 'deform' option enabled"
+msgstr "Markera ben där alternativet Deformera är aktiverat"
 
 
 msgid "Select immediate parent/children of selected bones"
@@ -64686,7 +64962,7 @@ msgstr "Tvinga export av minst en animeringsnyckel för varje ben (krävs för v
 
 
 msgid "Export each non-muted NLA strip as a separated FBX's AnimStack, if any, instead of global scene animation"
-msgstr "Exportera varje icke-dämpad NLA-remsa som en separat FBX-AnimStack, om någon finns, i stället för global scenanimering"
+msgstr "Exportera varje aktiv NLA-remsa som en separat FBX-AnimStack, om det finns någon, i stället för scenens globala animation"
 
 
 msgid "Apply Transform"
@@ -64818,7 +65094,7 @@ msgstr "Övrigt"
 
 
 msgid "Other geometry types, like curve, meta-ball, etc. (converted to meshes)"
-msgstr "Andra geometrityper, såsom kurvor, metaklot etc. (konverterade till meshar)"
+msgstr "Andra geometrityper, såsom kurvor, metaklot etc. (konverterade till nät)"
 
 
 msgctxt "File browser"
@@ -64997,7 +65273,7 @@ msgstr "Konvertera alla ytor till trianglar"
 
 
 msgid "Add binormal and tangent vectors, together with normal they form the tangent space (will only work correctly with tris/quads only meshes!)"
-msgstr "Lägg till binormaler och tangentvektorer; tillsammans med normaler bildar de tangentrymden (fungerar endast korrekt med meshar som enbart består av trianglar/fyrhörningar)"
+msgstr "Lägg till binormaler och tangentvektorer; tillsammans med normaler bildar de tangentrymden (fungerar endast korrekt med nät som enbart består av trianglar/fyrhörningar)"
 
 
 msgid "Visible Objects"
@@ -65329,7 +65605,7 @@ msgstr "Behåll namngivna noder"
 
 
 msgid "Restrict some optimization to keep named nodes and meshes attached to named nodes so that named nodes can be transformed externally"
-msgstr "Begränsa viss optimering för att behålla namngivna noder och meshar kopplade till namngivna noder så att namngivna noder kan transformeras externt"
+msgstr "Begränsa viss optimering för att behålla namngivna noder och nät kopplade till namngivna noder så att namngivna noder kan transformeras externt"
 
 
 msgid "Disable Quantization"
@@ -65353,7 +65629,7 @@ msgstr "Meshförenklingsförhållande"
 
 
 msgid "Simplify meshes targeting triangle count ratio"
-msgstr "Förenkla meshar mot ett målförhållande för antalet trianglar"
+msgstr "Förenkla nät mot ett målförhållande för antalet trianglar"
 
 
 msgid "Lock Mesh Border Vertices"
@@ -65361,7 +65637,7 @@ msgstr "Lås meshens gränshörnpunkter"
 
 
 msgid "Lock border vertices during simplification to avoid gaps on connected meshes"
-msgstr "Lås gränshörnpunkter under förenkling för att undvika luckor i sammankopplade meshar"
+msgstr "Lås gränshörnpunkter under förenkling för att undvika luckor i sammankopplade nät"
 
 
 msgid "KTX2 Compression"
@@ -65568,6 +65844,14 @@ msgid "Keep original textures files if possible. WARNING: if you use more than o
 msgstr "Behåll originaltexturfilerna om möjligt. VARNING: om du använder mer än en textur, där PBR-standarden endast kräver en, kommer endast en textur att användas. Detta kan leda till oväntade resultat"
 
 
+msgid "KHR Node Visibility"
+msgstr "KHR-nodsynlighet"
+
+
+msgid "Export node visibility using KHR_node_visibility extension"
+msgstr "Exportera noders synlighet med tillägget KHR_node_visibility"
+
+
 msgid "Zstandard Compression Level"
 msgstr "Zstandard-komprimeringsnivå"
 
@@ -65737,7 +66021,7 @@ msgstr "Namn på enskild glTF-animation som ska exporteras"
 
 
 msgid "Export vertex normals with meshes"
-msgstr "Exportera hörnpunktsnormaler med meshar"
+msgstr "Exportera hörnpunktsnormaler med nät"
 
 
 msgid "Force Keeping Channels for Bones"
@@ -65845,11 +66129,11 @@ msgstr "Tangenter"
 
 
 msgid "Export vertex tangents with meshes"
-msgstr "Exportera hörnpunktstangenter med meshar"
+msgstr "Exportera hörnpunktstangenter med nät"
 
 
 msgid "Export UVs (texture coordinates) with meshes"
-msgstr "Exportera UV-koordinater (texturkoordinater) med meshar"
+msgstr "Exportera UV-koordinater (texturkoordinater) med nät"
 
 
 msgid "Folder to place texture files in. Relative to the .gltf file"
@@ -67283,7 +67567,7 @@ msgstr "Stabiliseringsradie för streck"
 
 
 msgid "Helper to draw smooth and clean lines. Press Shift for an invert effect (even if this option is not active)"
-msgstr "Hjälpmedel för att rita jämna och rena linjer. Tryck på Skift för att invertera effekten (även om detta alternativ inte är aktivt)"
+msgstr "Hjälper till att rita jämna och rena linjer. Håll ned Skift för att invertera effekten (även när alternativet är avstängt)"
 
 
 msgid "Wait for first click instead of painting immediately"
@@ -69002,10 +69286,6 @@ msgid "Add new layer as masking"
 msgstr "Lägg till ett nytt lager som mask"
 
 
-msgid "Name of the layer"
-msgstr "Namn på lagret"
-
-
 msgctxt "Operator"
 msgid "Remove Mask Layer"
 msgstr "Ta bort maskeringslager"
@@ -69503,6 +69783,14 @@ msgid "Select Linked Pick"
 msgstr "Välj länkad med pekning"
 
 
+msgid "Select all points in the stroke under the cursor"
+msgstr "Markera alla punkter i strecket under markören"
+
+
+msgid "Deselect stroke points rather than selecting them"
+msgstr "Avmarkera streckpunkter i stället för att markera dem"
+
+
 msgid "Selects random points from the current strokes selection"
 msgstr "Väljer slumpmässiga punkter från det aktuella streckvalet"
 
@@ -69855,6 +70143,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "Extrahera Grease Pencil-streck från en bild"
 
 
+msgid "Alpha Threshold"
+msgstr "Alfa-tröskelvärde"
+
+
 msgid "Trace Frame"
 msgstr "Spåra bildruta"
 
@@ -70103,15 +70395,6 @@ msgstr "Aktivera/avsluta viktmålningsläge för Grease Pencil-streck"
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "Lägg till renderingsplats"
-
-
-msgid "Add a new render slot"
-msgstr "Lägg till en ny renderingsplats"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "Rensa renderingsområde"
 
@@ -70263,10 +70546,6 @@ msgstr "Samplingsstorlek"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "Växla renderingsplats"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "Bläddra igenom alla icke-tomma renderingsplatser"
 
 
 msgid "Cycle in Reverse"
@@ -70629,10 +70908,6 @@ msgstr "Läs in aktuell bild från disk på nytt"
 msgctxt "Operator"
 msgid "Remove Render Slot"
 msgstr "Ta bort renderingsplats"
-
-
-msgid "Remove the current render slot"
-msgstr "Ta bort den aktuella renderingsplatsen"
 
 
 msgctxt "Operator"
@@ -71169,7 +71444,7 @@ msgstr "Gissa originalbindningsställning"
 
 
 msgid "Try to guess the original bind pose for skinned meshes from the inverse bind matrices. When off, use default/rest pose as bind pose"
-msgstr "Försök att gissa den ursprungliga bindningsställningen för skinnade meshar utifrån inversa bindningsmatriser. När detta är avstängt används standard-/viloställningen som bindningsställning"
+msgstr "Försök att gissa den ursprungliga bindningsställningen för skinnade nät utifrån inversa bindningsmatriser. När detta är avstängt används standard-/viloställningen som bindningsställning"
 
 
 msgid "Import KTX Textures"
@@ -71867,6 +72142,21 @@ msgid "Select similar metaballs by property types"
 msgstr "Markera liknande metaklot efter egenskapstyp"
 
 
+msgctxt "Metaball"
+msgid "Type"
+msgstr "Typ"
+
+
+msgctxt "Metaball"
+msgid "Radius"
+msgstr "Radie"
+
+
+msgctxt "Metaball"
+msgid "Rotation"
+msgstr "Rotation"
+
+
 msgctxt "Operator"
 msgid "Average Normals"
 msgstr "Genomsnittliga normaler"
@@ -71971,7 +72261,7 @@ msgstr "Avstånd för att sprida bågar vid inre båggeringar"
 
 
 msgid "The method to use to create meshes at intersections"
-msgstr "Metod för att skapa meshar vid skärningspunkter"
+msgstr "Metod för att skapa nät vid skärningspunkter"
 
 
 msgid "A cutoff at each profile's end before the intersection"
@@ -72165,6 +72455,22 @@ msgstr "Flytta endast hörnpunkter mot mitten"
 
 msgid "Flatten the circle, instead of projecting it on the mesh"
 msgstr "Platta till cirkeln i stället för att projicera den på meshen"
+
+
+msgid "Inner Falloff"
+msgstr "Inre avtagande"
+
+
+msgid "Falloff curve for inner edge loops based on distance to the center"
+msgstr "Avtagandekurva för de inre kantslingorna, baserad på avståndet till mitten"
+
+
+msgid "Inner Strength"
+msgstr "Inre styrka"
+
+
+msgid "Circularization factor for inner edge loops"
+msgstr "Cirkulariseringsgrad för de inre kantslingorna"
 
 
 msgid "Lock editing of the axis"
@@ -73439,7 +73745,7 @@ msgstr "(Av)markera valda kanter som söm"
 
 msgctxt "Operator"
 msgid "Mark Sharp"
-msgstr "Markera skarpa"
+msgstr "Markera kanter som skarpa"
 
 
 msgid "(Un)mark selected edges as sharp"
@@ -73493,7 +73799,7 @@ msgstr "Sammanfoga normaler"
 
 
 msgid "Merge custom normals of selected vertices"
-msgstr "Slå ihop anpassade normaler för valda hörnpunkter"
+msgstr "Sammanfoga anpassade normaler för markerade hörnpunkter"
 
 
 msgctxt "Operator"
@@ -73671,7 +73977,7 @@ msgstr "Förhållandet mellan sfäriserad normal och ursprunglig normal"
 
 
 msgid "Target location to which normals will point"
-msgstr "Målplats som normalerna ska peka mot"
+msgstr "Position som normalerna ska riktas mot"
 
 
 msgctxt "Operator"
@@ -73856,6 +74162,10 @@ msgstr "Skapa en konisk mesh"
 
 msgid "Base Fill Type"
 msgstr "Basfyllningstyp"
+
+
+msgid "Fill Segments"
+msgstr "Fyllningssegment"
 
 
 msgid "Radius 1"
@@ -74125,6 +74435,18 @@ msgstr "Riv"
 
 msgid "Disconnect vertices or edges from connected geometry"
 msgstr "Koppla bort hörnpunkter eller kanter från sammanhängande geometri"
+
+
+msgid "Ray direction in 3D space at invoke time"
+msgstr "Strålens riktning i 3D-rummet när operatören anropas"
+
+
+msgid "Ray Origin"
+msgstr "Strålens ursprung"
+
+
+msgid "Ray start position in 3D space at invoke time"
+msgstr "Strålens startposition i 3D-rummet när operatören anropas"
 
 
 msgctxt "Mesh"
@@ -74612,7 +74934,7 @@ msgstr "Behåll skarpa kanter"
 
 
 msgid "Do not set sharp edges to face"
-msgstr "Ange inte skarpa kanter efter ytor"
+msgstr "Låt skarpa kanter behålla sina egna normaler"
 
 
 msgctxt "Operator"
@@ -74700,7 +75022,7 @@ msgstr "Markera kortaste vägen mellan två hörnpunkter/kanter/ytor"
 
 msgctxt "Operator"
 msgid "Smooth Normals Vectors"
-msgstr "Jämna normalvektorer"
+msgstr "Utjämna normalvektorer"
 
 
 msgid "Smooth custom normals based on adjacent vertex normals"
@@ -74708,7 +75030,7 @@ msgstr "Jämna ut anpassade normaler utifrån angränsande hörnpunktsnormaler"
 
 
 msgid "Specifies weight of smooth vs original normal"
-msgstr "Anger vikten för jämn i förhållande till ursprunglig normal"
+msgstr "Anger hur de utjämnade normalerna viktas i förhållande till den ursprungliga normalen"
 
 
 msgctxt "Operator"
@@ -75414,7 +75736,7 @@ msgstr "Växla ljudavstängning"
 
 
 msgid "Mute or un-mute selected strips"
-msgstr "Stäng av eller slå på ljudet för valda remsor"
+msgstr "Inaktivera eller aktivera markerade remsor"
 
 
 msgid "Set Preview Range based on extents of selected strips"
@@ -75999,7 +76321,7 @@ msgstr "Ta bort med återanslutning"
 
 
 msgid "Remove nodes and reconnect nodes as if deletion was muted"
-msgstr "Ta bort noder och återanslut dem som om borttagningen var avstängd"
+msgstr "Ta bort noder och återanslut dem som om noderna bara vore inaktiverade"
 
 
 msgctxt "Operator"
@@ -76397,7 +76719,7 @@ msgstr "Lossa länkar"
 
 msgctxt "Operator"
 msgid "Toggle Node Mute"
-msgstr "Växla avstängning för noder"
+msgstr "Växla nodernas aktivering"
 
 
 msgid "Toggle muting of selected nodes"
@@ -76585,7 +76907,7 @@ msgstr "Ta bort alla ramar som inte innehåller några noder"
 
 
 msgid "Delete Muted"
-msgstr "Ta bort inaktiverade"
+msgstr "Ta bort inaktiverade noder"
 
 
 msgid "Dissolve all muted nodes with reconnect"
@@ -77515,7 +77837,7 @@ msgstr "Överför meshdata"
 
 
 msgid "Transfer data layer(s) (weights, edge sharp, etc.) from active to selected meshes"
-msgstr "Överför datalager (vikter, kantskärpa etc.) från den aktiva meshen till valda meshar"
+msgstr "Överför datalager (vikter, kantskärpa etc.) från det aktiva nätet till valda nät"
 
 
 msgid "Which data to transfer"
@@ -77584,7 +77906,7 @@ msgstr "Överför layout för meshdata"
 
 
 msgid "Transfer layout of data layer(s) from active to selected meshes"
-msgstr "Överför datalagrets/datalagrens layout från den aktiva meshen till valda meshar"
+msgstr "Överför datalagrets/datalagrens layout från det aktiva nätet till valda nät"
 
 
 msgid "Exact Match"
@@ -77759,7 +78081,7 @@ msgstr "Ta bort bakade data från en enskild bakningsnod eller simulering"
 
 
 msgid "Nested node id of the node"
-msgstr "Nästlad nod-ID för noden"
+msgstr "ID för den nästlade noden"
 
 
 msgid "Name of the modifier that contains the node"
@@ -80955,12 +81277,24 @@ msgid "New Collection"
 msgstr "Ny samling"
 
 
+msgid "Add a new collection as a child of the active collection"
+msgstr "Lägg till en ny samling under den aktiva samlingen"
+
+
 msgid "Nested"
 msgstr "Kapslad"
 
 
+msgid "Add as child of the active collection"
+msgstr "Lägg till som undersamling till den aktiva samlingen"
+
+
 msgid "Rename"
 msgstr "Byt namn"
+
+
+msgid "Rename collection on creation"
+msgstr "Byt namn på samlingen när den skapas"
 
 
 msgctxt "Operator"
@@ -83354,8 +83688,21 @@ msgstr "Återställ skalningen av valda ben till deras standardvärden"
 
 
 msgctxt "Operator"
+msgid "Select Constraint Owners"
+msgstr "Markera ägare till begränsningar"
+
+
+msgid "Select owners of constraints that target the currently selected bones"
+msgstr "Markera ben vars begränsningar riktas mot de markerade benen"
+
+
+msgctxt "Operator"
 msgid "Select Constraint Target"
 msgstr "Välj begränsningsmål"
+
+
+msgid "Select bones used as targets by the currently selected bones"
+msgstr "Markera ben som används som mål av de markerade benen"
 
 
 msgid "Select all visible bones grouped by similar properties"
@@ -83414,6 +83761,35 @@ msgstr "Välj överordnat ben"
 
 msgid "Select bones that are parents of the currently selected bones"
 msgstr "Välj ben som är föräldrar till de för närvarande valda benen"
+
+
+msgctxt "Operator"
+msgid "Select Scaled Bones"
+msgstr "Markera skalade ben"
+
+
+msgid "Select bones that have non-uniform or non-unit scale"
+msgstr "Markera ben med ojämn skala eller skala som avviker från enhetsskalan"
+
+
+msgid ""
+"Select bones that have non-uniform scale on their final matrix.\n"
+"(Includes scale from parenting, constraints, and drivers)"
+msgstr ""
+"Markera ben med ojämn skala i den slutliga matrisen.\n"
+"(Omfattar även skalning från föräldrarelationer, begränsningar och drivare)"
+
+
+msgid "Non-Unit"
+msgstr "Ej enhetsskala"
+
+
+msgid ""
+"Select bones that have non-unit scale on their final matrix.\n"
+"(Includes scale from parenting, constraints, and drivers)"
+msgstr ""
+"Markera ben med skala som avviker från enhetsskalan i den slutliga matrisen.\n"
+"(Omfattar även skalning från föräldrarelationer, begränsningar och drivare)"
 
 
 msgid "Create a new empty Selection Set"
@@ -83818,6 +84194,14 @@ msgid "Skip check to prevent unsaved changes from being lost"
 msgstr "Hoppa över kontrollen som förhindrar att osparade ändringar går förlorade"
 
 
+msgid "Factory Startup"
+msgstr "Fabriksstart"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "Läs in standardfilen för Blender (”fabriksstart”). Den är oberoende av den vanliga startfil som användaren kan spara"
+
+
 msgctxt "Operator"
 msgid "Save Project Config"
 msgstr "Spara projektkonfiguration"
@@ -84025,7 +84409,7 @@ msgstr "Rensa texturcache"
 
 
 msgid "Delete Cycles texture cache files from disk"
-msgstr "Ta bort Cycles texturcachefiler från disken"
+msgstr "Ta bort Cycles-texturcachefiler från disken"
 
 
 msgctxt "Operator"
@@ -84034,7 +84418,7 @@ msgstr "Generera texturcache"
 
 
 msgid "Generate Cycles texture cache files for all images used in shader nodes"
-msgstr "Generera Cycles texturcachefiler för alla bilder som används i shadernoder"
+msgstr "Generera Cycles-texturcachefiler för alla bilder som används i shadernoder"
 
 
 msgid "Image Sequences"
@@ -84158,24 +84542,6 @@ msgstr "Rund"
 
 msgid "Flip X and Y resolutions"
 msgstr "Byt plats på X- och Y-upplösning"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Avbryt renderingsvy"
-
-
-msgid "Cancel showing the render view"
-msgstr "Avbryt visning av renderingsvyn"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Visa/dölj renderingsvy"
-
-
-msgid "Toggle show render view"
-msgstr "Visa/dölj renderingsvy"
 
 
 msgid "Type of generated constraint"
@@ -86807,11 +87173,11 @@ msgstr "Avmarkera tidigare markerade remsor efter att tillägget har slutförts"
 
 
 msgid "Skip Locked/Muted Channels"
-msgstr "Hoppa över låsta eller ljudavstängda kanaler"
+msgstr "Hoppa över låsta eller inaktiverade kanaler"
 
 
 msgid "Make strips occupy nearest unmuted and unlocked channels"
-msgstr "Låt remsor uppta närmaste kanal som inte är ljudavstängd och inte låst"
+msgstr "Placera remsorna på närmaste aktiva och olåsta kanal"
 
 
 msgctxt "Operator"
@@ -86833,10 +87199,6 @@ msgstr "Sprid inte delningen till anslutna remsor"
 
 msgid "Ignore Selection"
 msgstr "Ignorera val"
-
-
-msgid "Deprecated, will be removed in 6.0. Use only_selected instead"
-msgstr "Föråldrad, tas bort i 6.0. Använd only_selected i stället"
 
 
 msgid "Only split selected strips"
@@ -87432,6 +87794,38 @@ msgid "Play at normal speed regardless of scene FPS"
 msgstr "Spela upp med normal hastighet oavsett scenens FPS"
 
 
+msgid "Audio Track Index"
+msgstr "Ljudspårsindex"
+
+
+msgid "Index of the audio track to add"
+msgstr "Index för ljudspåret som ska läggas till"
+
+
+msgid "Audio Tracks"
+msgstr "Ljudspår"
+
+
+msgid "Which audio tracks to add from the movie"
+msgstr "Ljudspår som ska läggas till från filmen"
+
+
+msgid "All Tracks"
+msgstr "Alla spår"
+
+
+msgid "Add a sound strip for every audio track"
+msgstr "Lägg till ett ljudklipp för varje ljudspår"
+
+
+msgid "Single Track"
+msgstr "Ett spår"
+
+
+msgid "Only add the audio track with the given index"
+msgstr "Lägg bara till ljudspåret med det angivna indexet"
+
+
 msgid "Load sound with the movie"
 msgstr "Läs in ljud med filmen"
 
@@ -87459,15 +87853,15 @@ msgstr "Filmklipp som ska läggas till som remsa"
 
 msgctxt "Operator"
 msgid "Mute Strips"
-msgstr "Tysta remsor"
+msgstr "Inaktivera remsor"
 
 
 msgid "Mute (un)selected strips"
-msgstr "Tysta (av)markerade remsor"
+msgstr "Inaktivera markerade eller omarkerade remsor"
 
 
 msgid "Mute unselected rather than selected strips"
-msgstr "Tysta omarkerade remsor i stället för markerade"
+msgstr "Inaktivera omarkerade remsor i stället för markerade"
 
 
 msgctxt "Operator"
@@ -88429,15 +88823,15 @@ msgstr "Lås upp remsorna så att de kan transformeras"
 
 msgctxt "Operator"
 msgid "Unmute Strips"
-msgstr "Slå på ljudet för remsor"
+msgstr "Aktivera remsor"
 
 
 msgid "Unmute (un)selected strips"
-msgstr "Slå på ljudet för (av)markerade remsor"
+msgstr "Aktivera markerade eller omarkerade remsor"
 
 
 msgid "Unmute unselected rather than selected strips"
-msgstr "Slå på ljudet för omarkerade remsor i stället för markerade"
+msgstr "Aktivera omarkerade remsor i stället för markerade"
 
 
 msgid "View all the strips in the sequencer"
@@ -88874,7 +89268,7 @@ msgstr "Ställ in markörens position"
 
 msgctxt "Operator"
 msgid "Cut"
-msgstr "Klipp"
+msgstr "Klipp ut"
 
 
 msgctxt "Operator"
@@ -89812,6 +90206,10 @@ msgid "The string value to drop into the button"
 msgstr "Strängvärdet som ska släppas på knappen"
 
 
+msgid "Add overrides for all elements of the array"
+msgstr "Lägg till åsidosättningar för alla element i matrisen"
+
+
 msgctxt "Operator"
 msgid "Edit Source"
 msgstr "Redigera källkod"
@@ -90031,10 +90429,6 @@ msgstr "Lägg till åsidosättning"
 
 msgid "Create an override operation"
 msgstr "Skapa en åsidosättningsåtgärd"
-
-
-msgid "Add overrides for all elements of the array"
-msgstr "Lägg till åsidosättningar för alla element i matrisen"
 
 
 msgid "Delete the selected local override and relink its usages to the linked data-block if possible, else reset it and mark it as non editable"
@@ -92631,7 +93025,7 @@ msgstr "Tillämpa Underindelningsyta"
 
 
 msgid "Export subdivision surfaces as meshes"
-msgstr "Exportera subdivisionsytor som meshar"
+msgstr "Exportera subdivisionsytor som nät"
 
 
 msgid "Run as Background Job"
@@ -92647,7 +93041,7 @@ msgstr "Kurvor som mesh"
 
 
 msgid "Export curves and NURBS surfaces as meshes"
-msgstr "Exportera kurvor och NURBS-ytor som meshar"
+msgstr "Exportera kurvor och NURBS-ytor som nät"
 
 
 msgid "End frame of the export, use the default value to take the end frame of the current scene"
@@ -92755,7 +93149,7 @@ msgstr "Använd underindelningsschema"
 
 
 msgid "Export meshes using Alembic's subdivision schema"
-msgstr "Exportera meshar med Alembics subdivisionsschema"
+msgstr "Exportera nät med Alembics subdivisionsschema"
 
 
 msgid "Export polygons (quads and n-gons) as triangles"
@@ -92824,7 +93218,7 @@ msgstr "Om markerat uppdateras scenens start- och slutbildrutor så att de motsv
 
 
 msgid "Validate Meshes"
-msgstr "Validera meshar"
+msgstr "Validera nät"
 
 
 msgid "Ensure the data is valid (when disabled, data may be imported which causes crashes displaying or editing)"
@@ -92888,6 +93282,14 @@ msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "Ange ”falsk användare” för tillagda objekt (utom objekt och samlingar)"
 
 
+msgid "Make Linked Local"
+msgstr "Gör länkade data lokala"
+
+
+msgid "Localize all appended data, including those indirectly linked from other libraries, but excluding the packed linked data"
+msgstr "Gör alla tillagda data lokala, även data som är indirekt länkade från andra bibliotek. Packade länkade data undantas"
+
+
 msgid "Type of data to rename"
 msgstr "Datatyp att byta namn på"
 
@@ -92909,7 +93311,7 @@ msgstr "Material"
 
 msgctxt "ID"
 msgid "Meshes"
-msgstr "Meshar"
+msgstr "Nät"
 
 
 msgctxt "ID"
@@ -93218,6 +93620,22 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "Förskjutning som ska tillämpas på animationens tidsstämplar, i bildrutor"
 
 
+msgid "Auto Bone Orientation"
+msgstr "Automatisk benorientering"
+
+
+msgid "Rotate bones to point along the skeleton"
+msgstr "Rotera benen så att de följer skelettet"
+
+
+msgid "Bake Space Transform"
+msgstr "Baka in rymdtransformering"
+
+
+msgid "Apply unit, scale and axis conversion to geometry and bones, instead of root transforms"
+msgstr "Tillämpa konvertering av enheter, skala och axlar på geometri och ben i stället för på rottransformeringar"
+
+
 msgid "Positive X axis"
 msgstr "Positiv X-axel"
 
@@ -93260,6 +93678,10 @@ msgstr "Uppräkningar som strängar"
 
 msgid "Store custom property enumeration values as strings"
 msgstr "Lagra uppräkningsvärden för anpassade egenskaper som strängar"
+
+
+msgid "Specify FBX file orientation, instead of using the one stored in the file"
+msgstr "Ange FBX-filens orientering i stället för att använda den som sparats i filen"
 
 
 msgctxt "Operator"
@@ -93430,7 +93852,7 @@ msgstr "Spara scenen som en Wavefront OBJ-fil"
 
 
 msgid "Apply modifiers to exported meshes"
-msgstr "Tillämpa modifierare på exporterade meshar"
+msgstr "Tillämpa modifierare på exporterade nät"
 
 
 msgid "Apply object transforms to exported vertices"
@@ -94156,14 +94578,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr "Läs in inställningar för användargränssnitt från .blend-filen"
 
 
-msgid "Factory Startup"
-msgstr "Fabriksstart"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "Läs in standardfilen för Blender (”fabriksstart”). Den är oberoende av den vanliga startfil som användaren kan spara"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "Läs in inställningar"
@@ -94649,11 +95063,11 @@ msgstr "Exportera aktuell scen i ett USD-arkiv"
 
 
 msgid "Set the accessibility description for the exported stage's default prim"
-msgstr "Ange tillgänglighetsbeskrivningen för standardprimet i den exporterade USD-scenen"
+msgstr "Ange hjälpmedelsbeskrivningen för standardprimet i den exporterade USD-scenen"
 
 
 msgid "Set the accessibility label for the exported stage's default prim"
-msgstr "Ange tillgänglighetsetiketten för standardprimet i den exporterade USD-scenen"
+msgstr "Ange hjälpmedelsetiketten för standardprimet i den exporterade USD-scenen"
 
 
 msgid "Allow Unicode"
@@ -94765,7 +95179,7 @@ msgstr "Exportera alla bildrutor i renderingsintervallet i stället för endast 
 
 
 msgid "Export armatures and meshes with armature modifiers as USD skeletons and skinned meshes"
-msgstr "Exportera armaturer och meshar med armaturmodifierare som USD-skelett och skinnade meshar"
+msgstr "Exportera armaturer och nät med armaturmodifierare som USD-skelett och skinnade nät"
 
 
 msgid "Export all cameras"
@@ -94797,11 +95211,11 @@ msgstr "Inkludera meshens färgattribut i exporten"
 
 
 msgid "Export all meshes"
-msgstr "Exportera alla meshar"
+msgstr "Exportera alla nät"
 
 
 msgid "Include normals of exported meshes in the export"
-msgstr "Inkludera normaler för exporterade meshar i exporten"
+msgstr "Inkludera normaler för exporterade nät i exporten"
 
 
 msgid "Export all point clouds"
@@ -94834,6 +95248,10 @@ msgstr "Schema = Inget. Exportera underindelad mesh"
 
 msgid "Best Match"
 msgstr "Bästa match"
+
+
+msgid "Scheme = Catmull-Clark or Bilinear, matching the subdivision type, when possible"
+msgstr "Schema = Catmull–Clark eller bilinjärt, så att det om möjligt motsvarar indelningstypen"
 
 
 msgid "Export Textures"
@@ -94961,11 +95379,11 @@ msgstr "Exportera endast markerade objekt. Omarkerade överordnade objekt till m
 
 
 msgid "Triangulate Meshes"
-msgstr "Triangulera mesh"
+msgstr "Triangulera nät"
 
 
 msgid "Triangulate meshes during export"
-msgstr "Triangulera meshar under export"
+msgstr "Triangulera nät under export"
 
 
 msgid "USDZ Custom Downscale Size"
@@ -95781,6 +96199,19 @@ msgstr "Flytta arbetsytan först i listan"
 
 
 msgctxt "Operator"
+msgid "Workspace Reorder"
+msgstr "Ändra arbetsytans ordning"
+
+
+msgid "Reorder workspace to be left or right in the list"
+msgstr "Flytta arbetsytan åt vänster eller höger i listan"
+
+
+msgid "Move the workspace towards left or right"
+msgstr "Flytta arbetsytan åt vänster eller höger"
+
+
+msgctxt "Operator"
 msgid "Pin Scene to Workspace"
 msgstr "Fäst scen vid arbetsyta"
 
@@ -95830,6 +96261,10 @@ msgid "Active Palette"
 msgstr "Aktiv palett"
 
 
+msgid "Show Area Radius Curve"
+msgstr "Visa kurva för områdesradie"
+
+
 msgid "Show Auto-Smooth Curve"
 msgstr "Visa automatisk utjämningskurva"
 
@@ -95850,6 +96285,14 @@ msgid "Show the underlying BVH nodes as differently colored faces"
 msgstr "Visa de underliggande BVH-noderna som olika färgade ytor"
 
 
+msgid "Show Density Curve"
+msgstr "Visa densitetskurva"
+
+
+msgid "Show Flow Curve"
+msgstr "Visa flödeskurva"
+
+
 msgid "Show Hardness Curve"
 msgstr "Visa hårdhetskurva"
 
@@ -95866,6 +96309,10 @@ msgid "For multires, show low resolution while navigating the view"
 msgstr "För flerupplösning, visa låg upplösning vid navigering i vyn"
 
 
+msgid "Show Plane Offset Curve"
+msgstr "Visa kurva för planförskjutning"
+
+
 msgid "Show Size Curve"
 msgstr "Visa storlekskurva"
 
@@ -95876,6 +96323,14 @@ msgstr "Visa mellanrumskurva"
 
 msgid "Show Strength Curve"
 msgstr "Visa styrkekurva"
+
+
+msgid "Show Wet Mix Curve"
+msgstr "Visa kurva för våtblandning"
+
+
+msgid "Show Wet Persistence Curve"
+msgstr "Visa kurva för våtbeständighet"
 
 
 msgid "Tiling offset for the X Axis"
@@ -96346,6 +96801,38 @@ msgid "Panel containing UI elements"
 msgstr "Panel med gränssnittselement"
 
 
+msgid "Auto-Masking"
+msgstr "Automatisk maskering"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "Alternativ för att lägga till kurva vid kurvskulptering"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "Avtagande längs kurvparametern"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "Skalning för att växa/krympa kurvor"
+
+
+msgid "Viewport Debug"
+msgstr "Felsökning av vyport"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "VR-information"
+
+
+msgid "glTF Variants"
+msgstr "glTF-varianter"
+
+
 msgid "glTF Material Variants"
 msgstr "glTF-materialvarianter"
 
@@ -96392,10 +96879,6 @@ msgstr "Överlägg"
 
 msgid "Guides"
 msgstr "Hjälplinjer"
-
-
-msgid "Viewer Node"
-msgstr "Visningsnod"
 
 
 msgid "Motion Tracking"
@@ -96448,38 +96931,6 @@ msgstr "Stereoskopi"
 
 msgid "Multi Frame"
 msgstr "Flera bildrutor"
-
-
-msgid "Auto-Masking"
-msgstr "Automatisk maskering"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "Alternativ för att lägga till kurva vid kurvskulptering"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "Avtagande längs kurvparametern"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "Skalning för att växa/krympa kurvor"
-
-
-msgid "Viewport Debug"
-msgstr "Felsökning av vyport"
-
-
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "VR-information"
-
-
-msgid "glTF Variants"
-msgstr "glTF-varianter"
 
 
 msgid "Import Settings"
@@ -96698,10 +97149,6 @@ msgstr "Maximalt antal studsar"
 
 msgid "Shutter Curve"
 msgstr "Slutarkurva"
-
-
-msgid "Passes"
-msgstr "Renderingspass"
 
 
 msgid "Light Groups"
@@ -97583,7 +98030,7 @@ msgstr "Pekplatta"
 
 
 msgid "Accessibility"
-msgstr "Tillgänglighet"
+msgstr "Hjälpmedel"
 
 
 msgid "Editors"
@@ -99762,6 +100209,10 @@ msgid "Noodle Curving"
 msgstr "Kopplingskrökning"
 
 
+msgid "How sharply or smoothly noodle wires curve"
+msgstr "Hur skarpt eller mjukt nodtrådarna böjs"
+
+
 msgid "Align Object To"
 msgstr "Justera objekt till"
 
@@ -100158,12 +100609,28 @@ msgid "Extra debugging information & developer support utilities for extensions"
 msgstr "Extra felsökningsinformation och utvecklarstöd för tillägg"
 
 
+msgid "New Animfilter"
+msgstr "Nytt animeringsfilter"
+
+
+msgid "Switches between the new/legacy animfilter system"
+msgstr "Växla mellan det nya och det äldre systemet för animeringsfilter"
+
+
 msgid "New Curves Tools"
 msgstr "Nya kurvverktyg"
 
 
 msgid "Enable additional features for the new curves data block"
 msgstr "Aktivera ytterligare funktioner för det nya kurvdatablocket"
+
+
+msgid "Use New Data-Block ID Selector"
+msgstr "Använd den nya ID-väljaren för datablock"
+
+
+msgid "Uses the new data-block ID selector that has a drop-down menu with extended options, but removes quick access buttons"
+msgstr "Använder den nya ID-väljaren för datablock, med en meny med fler alternativ men utan snabbknappar"
 
 
 msgid "Paint Debug"
@@ -101904,6 +102371,10 @@ msgid "Azerbaijani - Azərbaycan dili"
 msgstr "Azerbajdzjanska - Azərbaycan dili"
 
 
+msgid "Locale code: az. Translation progress: 99%"
+msgstr "Språkkod: az. Översättningsgrad: 99 %"
+
+
 msgid "Basque - Euskara"
 msgstr "Baskiska - Euskara"
 
@@ -101956,10 +102427,6 @@ msgid "Croatian - Hrvatski"
 msgstr "Kroatiska - Hrvatski"
 
 
-msgid "Locale code: hr. Translation progress: 2%"
-msgstr "Lokalkod: hr. Översättningsförlopp: 2 %"
-
-
 msgid "Czech - Čeština"
 msgstr "Tjeckiska - Čeština"
 
@@ -101988,6 +102455,10 @@ msgid "English (UK)"
 msgstr "Engelska (Storbritannien)"
 
 
+msgid "Locale code: en_GB. Translation progress: 91%"
+msgstr "Språkkod: en_GB. Översättningsgrad: 91 %"
+
+
 msgid "English (US)"
 msgstr "Engelska (USA)"
 
@@ -102008,16 +102479,32 @@ msgid "Finnish - Suomi"
 msgstr "Finska - Suomi"
 
 
+msgid "Locale code: fi_FI. Translation progress: 12%"
+msgstr "Språkkod: fi_FI. Översättningsgrad: 12 %"
+
+
 msgid "French - Français"
 msgstr "Franska - Français"
+
+
+msgid "Locale code: fr_FR. Translation progress: 99%"
+msgstr "Språkkod: fr_FR. Översättningsgrad: 99 %"
 
 
 msgid "Georgian - ქართული"
 msgstr "Georgiska - ქართული"
 
 
+msgid "Locale code: ka. Translation progress: 98%"
+msgstr "Språkkod: ka. Översättningsgrad: 98 %"
+
+
 msgid "German - Deutsch"
 msgstr "Tyska - Deutsch"
+
+
+msgid "Locale code: de_DE. Translation progress: 34%"
+msgstr "Språkkod: de_DE. Översättningsgrad: 34 %"
 
 
 msgid "Greek - Ελληνικά"
@@ -102072,8 +102559,16 @@ msgid "Japanese - 日本語"
 msgstr "Japanska - 日本語"
 
 
+msgid "Locale code: ja_JP. Translation progress: 99%"
+msgstr "Språkkod: ja_JP. Översättningsgrad: 99 %"
+
+
 msgid "Korean - 한국어"
 msgstr "Koreanska - 한국어"
+
+
+msgid "Locale code: ko_KR. Translation progress: 90%"
+msgstr "Språkkod: ko_KR. Översättningsgrad: 90 %"
 
 
 msgid "Kyrgyz - Кыргыз тили"
@@ -102102,10 +102597,6 @@ msgstr "Lokalkod: ml. Översättningsförlopp: 0 %"
 
 msgid "Norwegian (Bokmål) - Norsk bokmål"
 msgstr "Norska (bokmål) - Norsk bokmål"
-
-
-msgid "Locale code: nb. Translation progress: 4%"
-msgstr "Lokalkod: nb. Översättningsförlopp: 4 %"
 
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
@@ -102200,6 +102691,10 @@ msgid "Swedish - Svenska"
 msgstr "Svenska"
 
 
+msgid "Locale code: sv_SE. Translation progress: 99%"
+msgstr "Språkkod: sv_SE. Översättningsgrad: 99 %"
+
+
 msgid "Tamil - தமிழ்"
 msgstr "Tamil - தமிழ்"
 
@@ -102220,6 +102715,10 @@ msgid "Turkish - Türkçe"
 msgstr "Turkiska - Türkçe"
 
 
+msgid "Locale code: tr_TR. Translation progress: 72%"
+msgstr "Språkkod: tr_TR. Översättningsgrad: 72 %"
+
+
 msgid "Ukrainian - Українська"
 msgstr "Ukrainska - Українська"
 
@@ -102232,12 +102731,12 @@ msgid "Urdu - وُدرُا"
 msgstr "Urdu - وُدرُا"
 
 
+msgid "Locale code: ur. Translation progress: 79%"
+msgstr "Språkkod: ur. Översättningsgrad: 79 %"
+
+
 msgid "Vietnamese - Tiếng Việt"
 msgstr "Vietnamesiska - Tiếng Việt"
-
-
-msgid "Locale code: vi_VN. Translation progress: 98%"
-msgstr "Lokalkod: vi_VN. Översättningsförlopp: 98 %"
 
 
 msgid "Reference Sphere Size"
@@ -102669,7 +103168,7 @@ msgid ""
 "It improves shape readability of very dense meshes, but increases eye fatigue when modeling lower poly"
 msgstr ""
 "Aktivera en Fresnel-effekt för meshöverlägg i redigeringsläge.\n"
-"Det förbättrar formens läsbarhet i mycket täta meshar, men ökar ögontröttheten vid modellering med färre polygoner"
+"Det förbättrar formens läsbarhet i mycket täta nät, men ökar ögontröttheten vid modellering med färre polygoner"
 
 
 msgid "Open menu buttons and pull-downs automatically when the mouse is hovering"
@@ -102860,6 +103359,26 @@ msgid "A floating point variable"
 msgstr "En flyttalsvariabel"
 
 
+msgid "Subtype"
+msgstr "Undertyp"
+
+
+msgid "The string variable's subtype"
+msgstr "Strängvariabelns undertyp"
+
+
+msgid "A standard string"
+msgstr "En standardsträng"
+
+
+msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
+msgstr "En sträng som tolkas som en sökväg. Används som den är (utan escape-sekvenser) när den ersätts i en del av en sökväg"
+
+
+msgid "The variable's string/path value"
+msgstr "Variabelns sträng-/sökvägsvärde"
+
+
 msgid "Float Project Variable"
 msgstr "Flyttalsprojektvariabel"
 
@@ -102890,26 +103409,6 @@ msgstr "Strängprojektvariabel"
 
 msgid "A project variable of type string"
 msgstr "En projektvariabel av typen sträng"
-
-
-msgid "Subtype"
-msgstr "Undertyp"
-
-
-msgid "The string variable's subtype"
-msgstr "Strängvariabelns undertyp"
-
-
-msgid "A standard string"
-msgstr "En standardsträng"
-
-
-msgid "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into part of a filepath"
-msgstr "En sträng som tolkas som en sökväg. Används som den är (utan escape-sekvenser) när den ersätts i en del av en sökväg"
-
-
-msgid "The variable's string/path value"
-msgstr "Variabelns sträng-/sökvägsvärde"
 
 
 msgid "Collection of project variables"
@@ -103254,6 +103753,11 @@ msgstr "Frekvens"
 
 
 msgctxt "Unit"
+msgid "Wavelength (um)"
+msgstr "Våglängd (um)"
+
+
+msgctxt "Unit"
 msgid "Linear Color"
 msgstr "Linjär färg"
 
@@ -103404,6 +103908,11 @@ msgstr "Rotation"
 msgctxt "Unit"
 msgid "Camera"
 msgstr "Kamera"
+
+
+msgctxt "Unit"
+msgid "Audio Level"
+msgstr "Ljudnivå"
 
 
 msgid "ID Property Group"
@@ -103698,7 +104207,7 @@ msgstr "Framsida"
 
 
 msgid "Treat only front side of the surface as a light, usually for closed meshes whose interior is not visible"
-msgstr "Behandla bara ytans framsida som en ljuskälla, vanligtvis för slutna meshar vars insida inte är synlig"
+msgstr "Behandla bara ytans framsida som en ljuskälla, vanligtvis för slutna nät vars insida inte är synlig"
 
 
 msgctxt "Light"
@@ -105996,7 +106505,7 @@ msgstr "Sprid till kontroller"
 
 
 msgid "Expose scale and/or twist propagated to tweak controls to be seen as parent motion by glue or other chains using Merge Parent Rotation And Scale. Otherwise it is only propagated internally within this chain"
-msgstr "Exponera skala och/eller vridning som sprids till justeringskontrollerna, så att den kan ses som föräldrarörelse av lim eller andra kedjor som använder Merge Parent Rotation And Scale. Annars sprids den bara internt inom denna kedja"
+msgstr "Exponera den skala och/eller vridning som sprids till justeringskontrollerna, så att den kan användas som föräldrarörelse av glue- eller andra kedjor som använder Sammanfoga föräldrarotation och -skala. Annars sprids den bara internt inom den här kedjan"
 
 
 msgid "Propagate Twist"
@@ -106964,6 +107473,30 @@ msgid "Full precision"
 msgstr "Fullständig precision"
 
 
+msgid "Compositor Proxy Adapt To Render Scale"
+msgstr "Anpassa proxyn i kompositorn till renderingsskalan"
+
+
+msgid "Scale input media and pixel-unit values by the render resolution scale or viewport zoom, such that results match across resolution scales and viewport zoom levels"
+msgstr "Skala ingående mediedata och pixelvärden efter renderingsupplösningens skala eller zoomnivån i visningsområdet. Då blir resultatet detsamma oavsett skala och zoom"
+
+
+msgid "Compositor Proxy Preview Scale"
+msgstr "Förhandsvisningsskala för kompositorns proxy"
+
+
+msgid "The percentage of the render size which input media and pixel-unit values will be scaled down to during interactive compositor preview for better performance, if proxy preview scale is enabled"
+msgstr "Procent av renderingsstorleken som ingående mediedata och pixelvärden skalas ned till under interaktiv förhandsvisning i kompositorn, om proxyförhandsvisning är aktiverad"
+
+
+msgid "Compositor Proxy Use Preview Scale"
+msgstr "Använd förhandsvisningsskalan för kompositorns proxy"
+
+
+msgid "Scale down input media and pixel-unit values by the proxy preview scale during interactive compositor preview for better performance"
+msgstr "Skala ned ingående mediedata och pixelvärden enligt proxyförhandsvisningens skala för bättre prestanda"
+
+
 msgid "Dither Intensity"
 msgstr "Ditherintensitet"
 
@@ -107513,7 +108046,7 @@ msgstr "Meshnormaler"
 
 
 msgid "Skip computing custom normals and face corner normals for displaying meshes in the viewport"
-msgstr "Hoppa över beräkning av anpassade normaler och ythörnsnormaler för visning av meshar i vyporten"
+msgstr "Hoppa över beräkning av anpassade normaler och ythörnsnormaler för visning av nät i vyporten"
 
 
 msgid "Render Single Layer"
@@ -107674,10 +108207,6 @@ msgstr "Renderingsplats"
 
 msgid "Parameters defining the render slot"
 msgstr "Parametrar som definierar renderingsplatsen"
-
-
-msgid "Render slot name"
-msgstr "Renderingsplatsens namn"
 
 
 msgid "Collection of render layers"
@@ -108612,6 +109141,14 @@ msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "Metod för kantutjämning vid rendering av 3D-vyporten"
 
 
+msgid "Wireframe Threshold"
+msgstr "Trådramströskel"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "Justera vinkelgränsen för visning av kanter (1,0 för alla)"
+
+
 msgid "Max Size"
 msgstr "Maximal storlek"
 
@@ -109388,7 +109925,7 @@ msgstr "Lås kanal"
 
 
 msgid "Mute channel"
-msgstr "Tysta kanal"
+msgstr "Inaktivera kanal"
 
 
 msgid "Channel number"
@@ -109509,10 +110046,6 @@ msgstr "Inställningar för tidslinjeöverlägg"
 
 msgid "Show F-Curves"
 msgstr "Visa F-kurvor"
-
-
-msgid "Display strip opacity/volume curve"
-msgstr "Visa remsans opacitets-/volymkurva"
 
 
 msgid "Show Grid"
@@ -109668,7 +110201,7 @@ msgstr "Maximalt avstånd för snäppning i pixlar"
 
 
 msgid "Ignore Muted Strips"
-msgstr "Ignorera dämpade remsor"
+msgstr "Ignorera inaktiverade remsor"
 
 
 msgid "Don't snap to hidden strips"
@@ -110790,7 +111323,7 @@ msgstr "Använd manuella kalibreringshjälpmedel"
 
 
 msgid "Mute Footage"
-msgstr "Stäng av filmmaterial"
+msgstr "Dölj filmmaterial"
 
 
 msgid "Mute footage and show black background instead"
@@ -111964,7 +112497,7 @@ msgstr "Visa objektmaterial"
 
 
 msgid "Show Meshes"
-msgstr "Visa mesh"
+msgstr "Visa nät"
 
 
 msgid "Show mesh objects"
@@ -113796,6 +114329,10 @@ msgid "Content Duration"
 msgstr "Innehållets längd"
 
 
+msgid "Number of timeline frames spanned by the underlying strip source, after adjusting for frame rate differences and retiming, excluding handles"
+msgstr "Antal tidslinjebildrutor som källklippet omfattar efter justering för bildfrekvensskillnader och tidsanpassning, exklusive handtag"
+
+
 msgid "Content End"
 msgstr "Innehållets slut"
 
@@ -114750,7 +115287,7 @@ msgstr "Korrigering för hela tonområdet"
 
 msgctxt "MovieClip"
 msgid "Power"
-msgstr "Power"
+msgstr "Potens"
 
 
 msgid "Correction for midtones"
@@ -114938,6 +115475,11 @@ msgid "Echo"
 msgstr "Eko"
 
 
+msgctxt "Sequence"
+msgid "Compressor"
+msgstr "Kompressor"
+
+
 msgid "Bright/contrast modifier data for sequence strip"
 msgstr "Data för ljusstyrke-/kontrastmodifierare för sekvensremsa"
 
@@ -114958,8 +115500,48 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Multiplicera intensiteten för varje pixel"
 
 
+msgid "Compress the dynamic range of audio"
+msgstr "Komprimera ljudets dynamiska omfång"
+
+
+msgid "Attack"
+msgstr "Attacktid"
+
+
+msgid "Time in ms for compression to apply once threshold is exceeded"
+msgstr "Tid i millisekunder från att tröskeln överskrids tills komprimeringen börjar"
+
+
+msgid "Knee"
+msgstr "Knä"
+
+
+msgid "Transition width in dB around the threshold (0 dB for hard knee)"
+msgstr "Övergångens bredd runt tröskeln i dB (0 dB ger ett hårt knä)"
+
+
+msgid "Makeup Gain"
+msgstr "Kompensationsförstärkning"
+
+
+msgid "Gain in dB added to compensate for compressed volume"
+msgstr "Förstärkning i dB som läggs till för att kompensera för volymminskningen efter komprimering"
+
+
+msgid "Ratio by which the signal is reduced once it exceeds the threshold"
+msgstr "Förhållandet som sänker signalnivån när den överskrider tröskeln"
+
+
 msgid "Release"
 msgstr "Släppning"
+
+
+msgid "Time in ms for compression to stop after signal drops below threshold"
+msgstr "Tid i millisekunder från att signalen sjunker under tröskeln tills komprimeringen upphör"
+
+
+msgid "Signal level in dB above which compression starts"
+msgstr "Signalnivån i dB då komprimeringen börjar"
 
 
 msgid "RGB curves modifier for sequence strip"
@@ -115481,10 +116063,6 @@ msgstr "Har texturvinkelkälla"
 
 msgid "Stencil"
 msgstr "Schablon"
-
-
-msgid "Random Angle"
-msgstr "Slumpmässig vinkel"
 
 
 msgid "Brush texture random angle"
@@ -116869,6 +117447,10 @@ msgid "Theme settings for strip colors"
 msgstr "Temainställningar för remsfärger"
 
 
+msgid "Interface settings for style sets"
+msgstr "Gränssnittsinställningar för stiluppsättningar"
+
+
 msgid "Panel Title Font"
 msgstr "Panelens titeltypsnitt"
 
@@ -117101,8 +117683,44 @@ msgid "Panel Title"
 msgstr "Panelens titel"
 
 
+msgid "Text Shadow Color"
+msgstr "Textskuggans färg"
+
+
+msgid "Color of the shadow underlying text"
+msgstr "Färg på skuggan bakom texten"
+
+
+msgid "Text Shadow Offset"
+msgstr "Textskuggans förskjutning"
+
+
 msgid "Shadow offset in pixels"
 msgstr "Skuggförskjutning i pixlar"
+
+
+msgid "Text Shadow Type"
+msgstr "Textskuggans typ"
+
+
+msgid "Size and type of the shadow underlying text"
+msgstr "Skuggans storlek och typ"
+
+
+msgid "Draw text without a shadow"
+msgstr "Rita text utan skugga"
+
+
+msgid "Soft shadow with a small blur"
+msgstr "Mjuk skugga med liten oskärpa"
+
+
+msgid "Soft shadow with a large blur"
+msgstr "Mjuk skugga med stor oskärpa"
+
+
+msgid "Outline around the text"
+msgstr "Kontur runt texten"
 
 
 msgid "Primary Color"
@@ -119740,14 +120358,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "Opacitet för de visade kanterna (1,0 för opakt)"
 
 
-msgid "Wireframe Threshold"
-msgstr "Trådramströskel"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "Justera vinkelgränsen för visning av kanter (1,0 för alla)"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "Opacitet som ska användas för val av ben"
 
@@ -120289,10 +120899,6 @@ msgstr "Material som åsidosätter alla andra material i detta visningslager"
 
 msgid "All the objects in this layer"
 msgstr "Alla objekt i detta lager"
-
-
-msgid "Alpha Threshold"
-msgstr "Alfa-tröskelvärde"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -121565,6 +122171,14 @@ msgid "Navigation scale multiplier applied when determining viewer scale"
 msgstr "Navigeringsskalningsmultiplikator som används för att bestämma visningsskalan"
 
 
+msgid "Runtime Name"
+msgstr "Körtidsmiljöns namn"
+
+
+msgid "OpenXR runtime name"
+msgstr "Namnet på OpenXR-körtidsmiljön"
+
+
 msgid "Selected Action Map"
 msgstr "Vald åtgärdskarta"
 
@@ -122221,7 +122835,7 @@ msgstr "3D-vyverktyg: jämna ut (reserv)"
 
 msgctxt "WindowManager"
 msgid "Mesh"
-msgstr "Mesh"
+msgstr "Nät"
 
 
 msgctxt "WindowManager"
@@ -124113,12 +124727,12 @@ msgstr "Nodverktyg: klipp länkar (reserv)"
 
 msgctxt "WindowManager"
 msgid "Node Tool: Mute Links"
-msgstr "Nodverktyg: stäng av länkar"
+msgstr "Nodverktyg: inaktivera länkar"
 
 
 msgctxt "WindowManager"
 msgid "Node Tool: Mute Links (fallback)"
-msgstr "Nodverktyg: stäng av länkar (reserv)"
+msgstr "Nodverktyg: inaktivera länkar (reserv)"
 
 
 msgctxt "WindowManager"
@@ -125089,11 +125703,6 @@ msgstr "Minska"
 msgctxt "WindowManager"
 msgid "Generic Gizmo"
 msgstr "Allmän gizmo"
-
-
-msgctxt "WindowManager"
-msgid "Generic Gizmo Drag"
-msgstr "Dra allmän gizmo"
 
 
 msgctxt "WindowManager"
@@ -126226,7 +126835,7 @@ msgstr "Kan fungera dåligt med renderingsindelning"
 
 
 msgid "Cycles built without Embree support"
-msgstr "Cycles byggt utan Embree-stöd"
+msgstr "Cycles har byggts utan Embree-stöd"
 
 
 msgid "CPU raytracing performance will be poor"
@@ -126348,6 +126957,10 @@ msgstr "Kunde inte öppna filen %r (%s)"
 
 msgid "Scene Graph"
 msgstr "Scenegraf"
+
+
+msgid "Scene Graph Extensions"
+msgstr "Tillägg till scengrafen"
 
 
 msgid "Draco Compression"
@@ -127931,12 +128544,30 @@ msgid "Built without VR/OpenXR features"
 msgstr "Byggd utan VR/OpenXR-funktioner"
 
 
+msgid "Disconnected"
+msgstr "Frånkopplad"
+
+
+msgctxt "Operator"
+msgid "Review VR Captures"
+msgstr "Granska VR-inspelningar"
+
+
+msgctxt "Operator"
+msgid "Exit Review"
+msgstr "Avsluta granskningen"
+
+
 msgid "Start VR Session"
 msgstr "Starta VR-session"
 
 
 msgid "Stop VR Session"
 msgstr "Avsluta VR-session"
+
+
+msgid "Connected:"
+msgstr "Ansluten:"
 
 
 msgid "* Missing Paths *"
@@ -131949,12 +132580,12 @@ msgstr "Glid"
 
 msgctxt "Operator"
 msgid "Mute Channels"
-msgstr "Stäng av kanaler"
+msgstr "Inaktivera kanaler"
 
 
 msgctxt "Operator"
 msgid "Unmute Channels"
-msgstr "Slå på kanaler"
+msgstr "Aktivera kanaler"
 
 
 msgctxt "Operator"
@@ -132007,6 +132638,11 @@ msgstr "Sortera efter"
 
 msgid "Folders"
 msgstr "Mappar"
+
+
+msgctxt "Operator"
+msgid "Delete Invalid Bookmarks"
+msgstr "Ta bort ogiltiga bokmärken"
 
 
 msgctxt "Operator"
@@ -132337,6 +132973,11 @@ msgid "Follow Active Quads..."
 msgstr "Följ aktiva fyrhörningar..."
 
 
+msgctxt "Operator"
+msgid "Rip UVs and Move"
+msgstr "Riv loss UV:er och flytta"
+
+
 msgid "Island"
 msgstr "UV-ö"
 
@@ -132360,6 +133001,11 @@ msgstr "Rutmarkera fästa"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Ersätt..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Redigera externt"
 
@@ -132367,6 +133013,11 @@ msgstr "Redigera externt"
 msgctxt "Operator"
 msgid "Save As..."
 msgstr "Spara som..."
+
+
+msgctxt "Operator"
+msgid "Resize..."
+msgstr "Ändra storlek..."
 
 
 msgctxt "Operator"
@@ -132526,16 +133177,6 @@ msgstr "Föregående renderingsplats"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Ersätt..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Spara en kopia..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Packa"
 
@@ -132553,6 +133194,11 @@ msgstr "Y-axeln"
 msgctxt "Image"
 msgid "Mix"
 msgstr "Blanda"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Spara en kopia..."
 
 
 msgctxt "Operator"
@@ -132722,7 +133368,7 @@ msgstr "Byt namn på aktiv nod…"
 
 msgctxt "Operator"
 msgid "Mute"
-msgstr "Stäng av"
+msgstr "Inaktivera"
 
 
 msgctxt "Operator"
@@ -132825,6 +133471,10 @@ msgstr "Länka till visningsnod"
 msgctxt "Operator"
 msgid "Online Manual"
 msgstr "Onlinehandbok"
+
+
+msgid "Adapt To Render Scale"
+msgstr "Anpassa till renderingsskalan"
 
 
 msgid "Previews"
@@ -133057,6 +133707,10 @@ msgid "{:.3f}"
 msgstr "{:.3f}"
 
 
+msgid "Overridden by the {} environment variable"
+msgstr "Åsidosätts av {}-miljövariabeln"
+
+
 msgid "Sync with Outliner"
 msgstr "Synkronisera med Outliner"
 
@@ -133205,6 +133859,11 @@ msgstr "Interaktiv spegel"
 
 
 msgctxt "Operator"
+msgid "Change Path/Files..."
+msgstr "Ändra sökväg/filer..."
+
+
+msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Byt data"
 
@@ -133243,7 +133902,7 @@ msgstr "Ställ in överläggsområde"
 
 
 msgid "Muted Strips"
-msgstr "Tystade remsor"
+msgstr "Inaktiverade remsor"
 
 
 msgctxt "Operator"
@@ -133386,7 +134045,7 @@ msgstr "Läs in remsor på nytt och justera längden"
 
 msgctxt "Operator"
 msgid "Mute Unselected Strips"
-msgstr "Tysta omarkerade remsor"
+msgstr "Inaktivera omarkerade remsor"
 
 
 msgctxt "Operator"
@@ -133718,6 +134377,10 @@ msgid "Layered Recording"
 msgstr "Inspelning i lager"
 
 
+msgid "Use Scene Strip Range"
+msgstr "Använd scenklippets uppspelningsintervall"
+
+
 msgid "Unable to find toolbar group"
 msgstr "Kan inte hitta verktygsfältgruppen"
 
@@ -134021,6 +134684,16 @@ msgid "Release Notes"
 msgstr "Versionsinformation"
 
 
+msgctxt "Operator"
+msgid "Reorder to Left"
+msgstr "Flytta åt vänster"
+
+
+msgctxt "Operator"
+msgid "Reorder to Right"
+msgstr "Flytta åt höger"
+
+
 msgid "Sequence Strip Name"
 msgstr "Sekvensremsans namn"
 
@@ -134096,9 +134769,21 @@ msgid "Hinting"
 msgstr "Teckensnittshintning"
 
 
+msgid "Panel Title Size"
+msgstr "Storlek på panelrubrik"
+
+
 msgctxt "Text"
 msgid "Weight"
 msgstr "Vikt"
+
+
+msgid "Widget Size"
+msgstr "Storlek på gränssnittskomponenter"
+
+
+msgid "Tooltip Size"
+msgstr "Storlek på verktygstips"
 
 
 msgctxt "Preferences"
@@ -134322,6 +135007,10 @@ msgstr "Panel-/menyskugga"
 
 msgid "Shadow Width"
 msgstr "Skuggbredd"
+
+
+msgid "Text Shadow"
+msgstr "Textskugga"
 
 
 msgid "Axis X"
@@ -134715,6 +135404,26 @@ msgstr "Benurvalsuppsättning"
 
 
 msgctxt "Operator"
+msgid "Constraint Targets"
+msgstr "Begränsningarnas mål"
+
+
+msgctxt "Operator"
+msgid "Constraint Owners"
+msgstr "Ägare till begränsningar"
+
+
+msgctxt "Operator"
+msgid "Scaled"
+msgstr "Skalade"
+
+
+msgctxt "Operator"
+msgid "Deform"
+msgstr "Deformera"
+
+
+msgctxt "Operator"
 msgid "Roots"
 msgstr "Rötter"
 
@@ -134792,6 +135501,26 @@ msgstr "Slinga för inre region"
 msgctxt "Operator"
 msgid "Boundary of Selected"
 msgstr "Gräns för markerade"
+
+
+msgctxt "Operator"
+msgid "Bridge"
+msgstr "Brygga"
+
+
+msgctxt "Operator"
+msgid "Curve Between Selected"
+msgstr "Kurva mellan markerade"
+
+
+msgctxt "Operator"
+msgid "Space Evenly"
+msgstr "Fördela jämnt"
+
+
+msgctxt "Operator"
+msgid "Fit to Annotation"
+msgstr "Anpassa till anteckning"
 
 
 msgctxt "Operator"
@@ -135648,6 +136377,11 @@ msgstr "Platta ytor"
 
 
 msgctxt "Operator"
+msgid "Duplicate and Rename..."
+msgstr "Duplicera och byt namn..."
+
+
+msgctxt "Operator"
 msgid "Move to Bone Collection"
 msgstr "Flytta till bensamling"
 
@@ -136217,6 +136951,16 @@ msgstr "Endast fyllningar"
 
 
 msgctxt "Operator"
+msgid "Delete Segments"
+msgstr "Ta bort segment"
+
+
+msgctxt "Operator"
+msgid "Delete Points"
+msgstr "Ta bort punkter"
+
+
+msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Upphovsrätt ©"
 
@@ -136696,6 +137440,11 @@ msgstr "Kamerans brännvidd: %.1f°"
 
 
 msgctxt "Operator"
+msgid "Pick DOF Distance"
+msgstr "Välj skärpedjupsavstånd"
+
+
+msgctxt "Operator"
 msgid "Adjust Focus Distance"
 msgstr "Justera fokusavstånd"
 
@@ -137049,7 +137798,7 @@ msgstr "Infogning av nyckelbildrutor i {:d} datablock hoppades över eftersom de
 
 
 msgid "Inserting keys on {:d} data-block(s) has been skipped because of missing action slots."
-msgstr "Infogning av nyckelbildrutor i {:d} datablock hoppades över på grund av saknade Action-slotar."
+msgstr "Nycklar har inte infogats för {:d} datablock på grund av saknade Action-slotar."
 
 
 msgid "Inserting keyframes failed:"
@@ -137386,6 +138135,10 @@ msgstr "Länkade data"
 
 msgid "Appended Data"
 msgstr "Tillagda data"
+
+
+msgid "ID '%s' from library '%s' usage of the local ID '%s' has been cleared"
+msgstr "För ID:t '%s' i biblioteket '%s' har användningen av det lokala ID:t '%s' rensats"
 
 
 msgid "Linking or appending from a very old .blend file format (%d.%d), no animation conversion will be done! You may want to re-save your lib file with current Blender"
@@ -137740,10 +138493,6 @@ msgid "Socket_3"
 msgstr "Socket_3"
 
 
-msgid "Slot %d"
-msgstr "Plats %d"
-
-
 msgid "images"
 msgstr "bilder"
 
@@ -137841,6 +138590,10 @@ msgid "Data corruption: data-block '%s' is using itself as library override refe
 msgstr "Datakorruption: datablocket ”%s” använder sig självt som referens för biblioteksåsidosättning. Alla åsidosättningsdata tas bort"
 
 
+msgid "Library override '%s' referencing data in current Blendfile, removing all override data"
+msgstr "Biblioteksåsidosättningen '%s' hänvisar till data i den aktuella Blend-filen. Alla åsidosättningsdata tas bort"
+
+
 msgid "Data corruption: data-block '%s' is using another local data-block ('%s') as library override reference, removing all override data"
 msgstr "Datakorruption: datablocket ”%s” använder ett annat lokalt datablock (”%s”) som referens för biblioteksåsidosättning. Alla åsidosättningsdata tas bort"
 
@@ -137898,7 +138651,11 @@ msgstr "Metaklot"
 
 
 msgid "meshes"
-msgstr "meshar"
+msgstr "nät"
+
+
+msgid "Corrected invalid mesh data in '%s'"
+msgstr "Felaktiga meshdata har korrigerats i '%s'"
 
 
 msgid "Modifier requires original data, bad stack position"
@@ -138550,6 +139307,10 @@ msgid "Kilohertz"
 msgstr "Kilohertz"
 
 
+msgid "Decibels"
+msgstr "Decibel"
+
+
 msgid "fonts"
 msgstr "Teckensnitt"
 
@@ -138639,7 +139400,7 @@ msgstr "ID %s använder shapekey %s, men dess \"från\"-pekare är ogiltig (%p),
 
 
 msgid "ShapeKey %s has an invalid 'from' pointer (%p), it will be deleted"
-msgstr "ShapeKey %s har en ogiltig 'from'-pekare (%p), den kommer att raderas"
+msgstr "ShapeKey %s har en ogiltig pekare för 'from' (%p) och kommer att tas bort"
 
 
 msgid "unknown error reading file"
@@ -138654,12 +139415,20 @@ msgid "Unable to open"
 msgstr "Kan inte öppnas"
 
 
+msgid "Data-block '%s' had an invalid embedded %s, which has not been read"
+msgstr "Datablocket '%s' hade en ogiltig inbäddad %s som inte lästes in"
+
+
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
 msgstr "Biblioteket ”%s”, ”%s” hade flera instanser. Spara och läs in på nytt!"
 
 
 msgid "Library '%s' ('%s') is an archive storage for packed data, but has no real library parent."
 msgstr "Bibliotek '%s' ('%s') är ett arkiv för packade data, men har ingen verklig biblioteksparent."
+
+
+msgid "LIB: Data referring to main .blend file was not found in current Main: '%s' from %s"
+msgstr "LIB: Data som hänvisar till huvudfilen .blend hittades inte i aktuell Main: '%s' från %s"
 
 
 msgid "LIB: Data refers to main .blend file: '%s' from %s"
@@ -139213,7 +139982,7 @@ msgstr "Gör kanaler som är grupperade under denna kanal synliga"
 
 
 msgid "NLA Track is the only one evaluated in this animation data-block, with all others muted"
-msgstr "NLA-spåret är det enda som utvärderas i detta animationsdatablock. Alla andra är avstängda"
+msgstr "NLA-spåret är det enda som utvärderas i det här animationsdatablocket. Alla andra spår är inaktiverade"
 
 
 msgid "Editability of keyframes for this channel"
@@ -139294,6 +140063,11 @@ msgstr "Inget aktivt objekt"
 
 msgid "Active object isn't animated"
 msgstr "Aktivt objekt är inte animerat"
+
+
+msgctxt "Operator"
+msgid "Rename Animation Channel"
+msgstr "Byt namn på animationskanal"
 
 
 msgid "<invalid>"
@@ -139382,7 +140156,7 @@ msgstr "Actionen %s kan inte redigeras"
 
 
 msgid "Moved %i slot(s) into the action of the active object"
-msgstr "Flyttade %i Action-slot(ar) till det aktiva objektets Action"
+msgstr "Flyttade %i Action-slotar till det aktiva objektets Action"
 
 
 msgid "Failed to merge any animation. Note that NLA strips cannot be merged"
@@ -140123,6 +140897,10 @@ msgid "could not read asset Blender versions, 'bl_versions.min' field not in X.Y
 msgstr "Det gick inte att läsa resursens Blender-versioner: fältet ”bl_versions.min” har inte formatet X.Y"
 
 
+msgid "could not read asset Blender versions, 'bl_versions.until' field not in X.Y notation"
+msgstr "Det gick inte att läsa resursens Blender-versioner: fältet 'bl_versions.until' följer inte formatet X.Y"
+
+
 msgid "could not read asset name, 'name' field not set"
 msgstr "Det gick inte att läsa resursnamnet; fältet ”name” saknas"
 
@@ -140730,6 +141508,10 @@ msgstr "Nodgruppen måste ha en grupputdatanod"
 
 msgid "Node group's first output must be a geometry"
 msgstr "Nodgruppens första utdata måste vara en geometri"
+
+
+msgid "Node tool '%s' needs downloading before it can be used (check context menu)"
+msgstr "Nodverktyget '%s' måste hämtas innan det kan användas (se snabbmenyn)"
 
 
 msgid "Error registering node tool \"%s\", operator is already registered"
@@ -141455,6 +142237,14 @@ msgid "Autocomplete"
 msgstr "Automatisk komplettering"
 
 
+msgid "Edit Color"
+msgstr "Redigera färg"
+
+
+msgid "Add Stop"
+msgstr "Lägg till färgstopp"
+
+
 msgid "Expected an array of numbers: [n, n, ...]"
 msgstr "En talmatris förväntades: [n, n, ...]"
 
@@ -141464,11 +142254,11 @@ msgstr "Ett tal förväntades"
 
 
 msgid "Paste expected 3 numbers, formatted: '[n, n, n]'"
-msgstr "Inklistring förväntar sig 3 tal i formatet ”[n, n, n]”"
+msgstr "Inklistringen förväntar sig 3 tal i formatet: ”[n, n, n]”"
 
 
 msgid "Paste expected hex code or 4 numbers, formatted: '[n, n, n, n]'"
-msgstr "Inklistring förväntar sig en hexkod eller 4 tal i formatet ”[n, n, n, n]”"
+msgstr "Inklistringen förväntar sig en hexkod eller 4 tal i formatet: ”[n, n, n, n]”"
 
 
 msgid "Unsupported key: Unknown"
@@ -142104,16 +142894,24 @@ msgid "Delete Grease Pencil Group"
 msgstr "Ta bort Grease Pencil-grupp"
 
 
+msgid "Unlink All Users"
+msgstr "Frigör från alla användare"
+
+
 msgid "ID-Block:"
 msgstr "ID-block:"
 
 
+msgid "Make a copy of the Data-block"
+msgstr "Skapa en kopia av datablocket"
+
+
+msgid "Unlink data-block"
+msgstr "Koppla från datablocket"
+
+
 msgid "Packed library data-block, click to unpack and make local"
 msgstr "Packat biblioteksdatablock, klicka för att packa upp och göra lokalt"
-
-
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "Indirekt länkat biblioteksdatablock kan inte göras lokalt. Skift + klicka för att skapa en biblioteksåsidosättningshierarki"
 
 
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
@@ -142272,6 +143070,34 @@ msgid "Browse ID data to be linked"
 msgstr "Bläddra bland ID-data som ska länkas"
 
 
+msgid "This property is not editable"
+msgstr "Egenskapen kan inte redigeras"
+
+
+msgid "Data-block already has a single user"
+msgstr "Datablocket har redan en enda användare"
+
+
+msgid "Data-block has zero users. Purge unused data or save and reload the file to remove it completely"
+msgstr "Datablocket har inga användare. Rensa bort oanvända data, eller spara och läs in filen igen för att ta bort det helt"
+
+
+msgid "This property can't be unset"
+msgstr "Egenskapens värde kan inte återställas"
+
+
+msgid "Data-block has zero users"
+msgstr "Datablocket har inga användare"
+
+
+msgid "This ID can't be unlinked"
+msgstr "Det här ID:t kan inte kopplas från"
+
+
+msgid "ID menu"
+msgstr "ID-meny"
+
+
 msgid "Material is assigned to the object data, which is linked/packed and therefore not editable. Change to link this material slot to the object instead, or make the object data local."
 msgstr "Materialet är tilldelat objektdata, som är länkat/packat och därför inte kan redigeras. Ändra så att materialplatsen länkas till objektet i stället, eller gör objektdata lokalt."
 
@@ -142291,6 +143117,10 @@ msgstr "Datablocktypen %s är inte implementerad ännu"
 
 msgid "The data-block %s could not be overridden"
 msgstr "Datablocket %s kunde inte åsidosättas"
+
+
+msgid "template_id_unlinkop"
+msgstr "template_id_unlinkop"
 
 
 msgctxt "Action"
@@ -143327,6 +144157,30 @@ msgid "Cannot add more than %i UV maps"
 msgstr "Kan inte lägga till fler än %i UV-kartor"
 
 
+msgid "%d vertices mirrored, %d failed"
+msgstr "%d hörnpunkter speglades, %d misslyckades"
+
+
+msgid "%d edges mirrored, %d failed"
+msgstr "%d kanter speglades, %d misslyckades"
+
+
+msgid "%d faces mirrored, %d failed"
+msgstr "%d ytor speglades, %d misslyckades"
+
+
+msgid "%d vertices mirrored"
+msgstr "%d hörnpunkter speglades"
+
+
+msgid "%d edges mirrored"
+msgstr "%d kanter speglades"
+
+
+msgid "%d faces mirrored"
+msgstr "%d ytor speglades"
+
+
 msgid "Cannot join while in edit mode"
 msgstr "Det går inte att sammanfoga i redigeringsläge"
 
@@ -143348,11 +144202,11 @@ msgstr "Inga källmeshobjekt är valda"
 
 
 msgid "Selected meshes must have equal numbers of vertices"
-msgstr "Valda meshar måste ha lika många hörnpunkter"
+msgstr "Valda nät måste ha lika många hörnpunkter"
 
 
 msgid "No additional selected meshes with equal vertex count to join"
-msgstr "Inga ytterligare valda meshar med samma antal hörnpunkter att sammanfoga"
+msgstr "Inga ytterligare valda nät med samma antal hörnpunkter att sammanfoga"
 
 
 msgid "Selected objects' names must use .L or .R suffix"
@@ -143546,10 +144400,6 @@ msgstr "Det går inte att skapa armatur i redigeringsläge"
 
 msgid "Image objects can only be added in Object Mode"
 msgstr "Bildobjekt kan endast läggas till i objektläget"
-
-
-msgid "Light probe baking canceled because a volume light probe was deleted"
-msgstr "Beräkning av ljussond avbröts eftersom en volymljussond togs bort"
 
 
 msgid "No editable objects to convert"
@@ -143832,6 +144682,10 @@ msgid "Overwrite existing bake data?"
 msgstr "Skriv över befintliga bakningsdata?"
 
 
+msgid "Stopped baking because frame {} could not be written to {}"
+msgstr "Bakningen avbröts eftersom bildruta {} inte kunde skrivas till {}"
+
+
 msgid "A file is too large to be packed (>2GB)."
 msgstr "En fil är för stor för att kunna packas (>2 GB)."
 
@@ -143930,6 +144784,10 @@ msgstr "Det går inte att koppla bort en biblioteksåsidosättningssamling som i
 
 msgid "File handler '%s' not found"
 msgstr "Filhanteraren ”%s” hittades inte"
+
+
+msgid "File handler '%s' does not support collection import"
+msgstr "Filhanteraren '%s' stöder inte import av samlingar"
 
 
 msgid "File handler operator '%s' not found"
@@ -144093,7 +144951,7 @@ msgstr "Inga andra objekt är markerade"
 
 
 msgid "Transfer data layer(s) (weights, edge sharp, etc.) from selected meshes to active one"
-msgstr "Överför datalager (vikter, kantskärpa etc.) från valda meshar till den aktiva meshen"
+msgstr "Överför datalager (vikter, kantskärpa etc.) från valda nät till det aktiva nätet"
 
 
 msgid "Operator is frozen, changes to its settings won't take effect until you unfreeze it"
@@ -144275,6 +145133,10 @@ msgstr "Tillämpa modifieraren som en ny formnyckel och behåll den i stapeln"
 
 msgid "Only one modifier of this type is allowed"
 msgstr "Endast en modifierare av denna typ är tillåten"
+
+
+msgid "Cannot add ParticleSystem modifiers outside of Main"
+msgstr "ParticleSystem-modifierare kan inte läggas till utanför Main"
 
 
 msgid "Cannot move above a modifier requiring original data"
@@ -144518,7 +145380,7 @@ msgstr "Välj 1 eller 3 hörnpunkter att göra överordnad till"
 
 
 msgid "Loop in parents"
-msgstr "Cykel bland överordnade"
+msgstr "Cykel i föräldrarelationerna"
 
 
 msgid "No active bone"
@@ -144809,6 +145671,10 @@ msgid "|%i multiuser armature object(s)"
 msgstr "%i armaturobjekt med flera användare"
 
 
+msgid "Light probe baking canceled because a volume light probe was deleted"
+msgstr "Beräkning av ljussond avbröts eftersom en volymljussond togs bort"
+
+
 msgid "Lock all vertex groups of the active object"
 msgstr "Lås alla hörnpunktsgrupper för det aktiva objektet"
 
@@ -144910,7 +145776,7 @@ msgstr "Hörnpunktsgruppen är låst"
 
 
 msgid "No meshes with vertex groups found"
-msgstr "Inga meshar med hörnpunktsgrupper hittades"
+msgstr "Inga nät med hörnpunktsgrupper hittades"
 
 
 msgid "%d vertex weights limited"
@@ -145493,6 +146359,10 @@ msgid "Cannot paste without a material"
 msgstr "Kan inte klistra in utan material"
 
 
+msgid "Cannot paste into a library linked or non-editable override material"
+msgstr "Det går inte att klistra in i ett bibliotekslänkat material eller ett materialåsidosättande som inte går att redigera"
+
+
 msgid "Internal clipboard is not from a material"
 msgstr "Det interna urklippet kommer inte från ett material"
 
@@ -145950,6 +146820,14 @@ msgid "screen"
 msgstr "skärm"
 
 
+msgid "Reorder workspace to the right in the list"
+msgstr "Flytta arbetsytan åt höger i listan"
+
+
+msgid "Reorder workspace to the left in the list"
+msgstr "Flytta arbetsytan åt vänster i listan"
+
+
 msgid "Add Workspace"
 msgstr "Lägg till arbetsyta"
 
@@ -146146,6 +147024,10 @@ msgid "Image requires 4 color channels to paint"
 msgstr "Bilden kräver 4 färgkanaler för att målas"
 
 
+msgid "Canvas image has more tiles than the stencil mask image. Canvas tiles without a corresponding mask tile will ignore the stencil mask."
+msgstr "Dukbilden har fler plattor än bilden med maskschablonen. Dukplattor utan motsvarande maskplatta påverkas inte av maskschablonen."
+
+
 msgid "Add Paint Slot"
 msgstr "Lägg till målningsplats"
 
@@ -146247,7 +147129,7 @@ msgstr "Stöds endast i multiresolutionsläge"
 
 
 msgid "The active shape key of %s is muted"
-msgstr "Den aktiva formnyckeln för %s är avstängd"
+msgstr "Den aktiva formnyckeln för %s är inaktiverad"
 
 
 msgid "Click on the mesh to set the detail"
@@ -146394,6 +147276,10 @@ msgid "Compiled without sound support"
 msgstr "Kompilerad utan ljudstöd"
 
 
+msgid "Cannot update the audio animation cache while it is used for rendering"
+msgstr "Det går inte att uppdatera ljudanimationscachen medan den används för rendering"
+
+
 msgid "Sound is not editable"
 msgstr "Ljudet kan inte redigeras"
 
@@ -146450,16 +147336,16 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "Inklistring av nyckelbildrutor är inte tillgänglig i maskläge"
 
 
+msgid "No selected F-Curves to paste into"
+msgstr "Inga valda F-kurvor att klistra in i"
+
+
 msgid "No data in the internal clipboard to paste"
 msgstr "Inga data i det interna urklippet att klistra in"
 
 
 msgid "Keyframe pasting is not available for Grease Pencil or mask mode"
 msgstr "Inklistring av nyckelbildrutor är inte tillgänglig i Grease Pencil- eller maskläge"
-
-
-msgid "No selected F-Curves to paste into"
-msgstr "Inga valda F-kurvor att klistra in i"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -146782,6 +147668,10 @@ msgid "Move asset out of any catalog"
 msgstr "Flytta resurs ut ur alla kataloger"
 
 
+msgid "Catalogs cannot be moved between asset libraries"
+msgstr "Kataloger kan inte flyttas mellan resursbibliotek"
+
+
 msgid "Catalog cannot be dropped into itself"
 msgstr "Katalogen kan inte släppas i sig själv"
 
@@ -146929,6 +147819,10 @@ msgid "Unable to open or write bookmark file \"%s\""
 msgstr "Det går inte att öppna eller skriva bokmärkesfilen ”%s”"
 
 
+msgid "Already bookmarked: \"%s\""
+msgstr "Redan bokmärkt: \"%s\""
+
+
 msgid "Failure to perform external file operation on \"%s\""
 msgstr "Fel vid extern filåtgärd på ”%s”"
 
@@ -147063,6 +147957,14 @@ msgstr "Drivrutin:"
 
 msgid "Show in Drivers Editor"
 msgstr "Visa i drivrutinsredigeraren"
+
+
+msgid "Type of left handle"
+msgstr "Typ av vänster handtag"
+
+
+msgid "Type of right handle"
+msgstr "Typ av höger handtag"
 
 
 msgid "Let the driver determine this property's value"
@@ -147328,16 +148230,8 @@ msgid "There is no animation data to operate on"
 msgstr "Det finns inga animationsdata att bearbeta"
 
 
-msgid "Composite"
-msgstr "Komposit"
-
-
 msgid "Discard"
 msgstr "Kasta bort"
-
-
-msgid "Select Slot"
-msgstr "Välj plats"
 
 
 msgid "Select Layer"
@@ -148321,6 +149215,10 @@ msgid "Add Group Input"
 msgstr "Lägg till gruppindatanod"
 
 
+msgid "Add a new collection as a child of the scene collection"
+msgstr "Lägg till en ny samling under scenens samling"
+
+
 msgid "Remove Color Tag"
 msgstr "Ta bort färgetikett"
 
@@ -148795,6 +149693,14 @@ msgstr "Ogiltigt gammalt/nytt ID-par (”%s” / ”%s”)"
 
 msgid "Old ID '%s' is linked from a library, indirect usages of this data-block will not be remapped"
 msgstr "Det gamla ID:t ”%s” är länkat från ett bibliotek. Indirekt användning av detta datablock ommappas inte"
+
+
+msgid "Id '%s' can't be remapped to one of it's parents ('%s')"
+msgstr "ID:t '%s' kan inte mappas om till något av sina överordnade ID:n ('%s')"
+
+
+msgid "Id '%s' can't be remapped to one of it's children ('%s')"
+msgstr "ID:t '%s' kan inte mappas om till något av sina underordnade ID:n ('%s')"
 
 
 msgid "Cannot copy the linked data-block '%s' to the internal clipboard"
@@ -149352,6 +150258,10 @@ msgstr "Remstypen är inte inställd."
 
 msgid "Filename '%s' too long (max length %zu, was %zu)"
 msgstr "Filnamnet ”%s” är för långt (maxlängd %zu, var %zu)"
+
+
+msgid "File '%s' has no audio track with index %d"
+msgstr "Filen '%s' har inget ljudspår med index %d"
 
 
 msgid "File '%s' has no streams to load"
@@ -150004,6 +150914,10 @@ msgstr "Radie (överordnad)"
 
 msgid "Size:"
 msgstr "Storlek:"
+
+
+msgid "Stroke Type"
+msgstr "Strecktyp"
 
 
 msgid "Knot Mode"
@@ -150684,7 +151598,11 @@ msgstr "Invertera jämn tjocklek"
 
 
 msgid "'Shrink/Fatten' meshes is only supported in edit mode"
-msgstr "”Krymp/förstora” av meshar stöds endast i redigeringsläge"
+msgstr "”Krymp/förstora” av nät stöds endast i redigeringsläge"
+
+
+msgid "'Shrink/Fatten' is not supported for UVs"
+msgstr "'Krymp/utvidga' stöds inte för UV:er"
 
 
 msgid "ScaleX: %s"
@@ -150961,7 +151879,7 @@ msgstr "UV-hörnpunkt"
 
 
 msgid "Skipped %d of %d island(s), geometry was too complicated to detect a match"
-msgstr "Hoppade över %d av %d UV-ö(ar), eftersom geometrin var för komplex för att hitta en matchning"
+msgstr "Geometrin var för komplex för att hitta en matchning, så %d av %d UV-öar hoppades över"
 
 
 msgid "%d duplicates found in %d mesh(es), mirror may be incomplete"
@@ -151002,10 +151920,6 @@ msgstr "Byt ö"
 
 msgid "Midpoints"
 msgstr "Mittpunkter"
-
-
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "Sammanfogning fungerar endast när färre än %i objekt är markerade (%i markerade)"
 
 
 msgid "Minimize Stretch. Blend %.2f"
@@ -151049,11 +151963,11 @@ msgstr "Original Bounds kunde inte sy ihop öar; ignoreras"
 
 
 msgid "Unwrap could not solve any island(s), edge seams may need to be added"
-msgstr "UV-uppackningen kunde inte lösa någon UV-ö; UV-sömmar kan behöva läggas till"
+msgstr "Det gick inte att packa upp någon UV-ö. Lägg eventuellt till sömmar vid öns kanter"
 
 
 msgid "Unwrap failed to solve %d of %d island(s), edge seams may need to be added"
-msgstr "UV-uppackningen kunde inte lösa %d av %d UV-öar; UV-sömmar kan behöva läggas till"
+msgstr "Det gick inte att packa upp %d av %d UV-öar. Lägg eventuellt till sömmar längs kanterna"
 
 
 msgid "Packing UVs..."
@@ -151090,6 +152004,10 @@ msgstr "Realiserade kurvdata har för många element."
 
 msgid "Realized grease pencil has too many layers."
 msgstr "Den realiserade Grease Pencil-datan har för många lager."
+
+
+msgid "Could not allocate video packet"
+msgstr "Det gick inte att reservera ett videopaket"
 
 
 msgid "No valid formats found"
@@ -151134,6 +152052,14 @@ msgstr "Kunde inte initiera strömmar, troligen på grund av en kombination av k
 
 msgid "Image format is not a movie format"
 msgstr "Bildformat är inte ett filmformat"
+
+
+msgid "Error writing video frame: %s"
+msgstr "Fel vid skrivning av videobildruta: %s"
+
+
+msgid "Hardware video encoding is not available (%s), using software encoding"
+msgstr "Hårdvarukodning av video är inte tillgänglig (%s). Programvarukodning används i stället"
 
 
 msgid "Audio sample format unsupported"
@@ -151345,6 +152271,18 @@ msgid "PLY Export: Cannot open file '%s'"
 msgstr "PLY-export: Kan inte öppna filen ”%s”"
 
 
+msgid "PLY Export: skipping attribute '%s' of mesh '%s' (property name '%s' is already used)"
+msgstr "PLY-export: hoppar över attributet '%s' för meshen '%s' (egenskapsnamnet '%s' används redan)"
+
+
+msgid "PLY Export: skipping attribute '%s' of mesh '%s' (type differs from a previously exported attribute with the same name)"
+msgstr "PLY-export: hoppar över attributet '%s' för meshen '%s' (typen skiljer sig från ett tidigare exporterat attribut med samma namn)"
+
+
+msgid "PLY Export: skipping attribute '%s' (property name '%s' is already used)"
+msgstr "PLY-export: hoppar över attributet '%s' (egenskapsnamnet '%s' används redan)"
+
+
 msgid "PLY Importer: failed importing, unknown error"
 msgstr "PLY-importör: importen misslyckades, okänt fel"
 
@@ -151491,10 +152429,6 @@ msgstr "STL-export: Det går inte att hitta samlingen ”%s”"
 
 msgid "STL Import: Cannot open file '%s'"
 msgstr "STL-import: Kan inte öppna filen ”%s”"
-
-
-msgid "STL Import: Failed to read file '%s'"
-msgstr "STL-import: Det gick inte att läsa filen ”%s”"
 
 
 msgid "STL Import: Failed to import mesh from file '%s'"
@@ -151862,8 +152796,8 @@ msgid "OBJ Import: Cannot open file '%s'"
 msgstr "OBJ-import: Kan inte öppna filen ”%s”"
 
 
-msgid "OBJ Import: Cannot mmap file '%s'"
-msgstr "OBJ-import: Kan inte minnesmappa filen ”%s”"
+msgid "Cannot edit data on non-original data"
+msgstr "Det går inte att redigera data som inte är originaldata"
 
 
 msgid "Packed data-blocks cannot be renamed"
@@ -151876,6 +152810,10 @@ msgstr "Länkade datablock kan inte döpas om"
 
 msgid "Built-in fonts cannot be renamed"
 msgstr "Inbyggda teckensnitt kan inte byta namn"
+
+
+msgid "Embedded data-blocks cannot be renamed"
+msgstr "Inbäddade datablock kan inte byta namn"
 
 
 msgid "Cannot edit 'runtime' status of non-blendfile data-blocks, as they are by definition always runtime"
@@ -151924,6 +152862,10 @@ msgstr "Inget material att ta bort"
 
 msgid "Registering id property class: '%s' is too long, maximum length is %d"
 msgstr "Registrering av ID-egenskapsklass: ”%s” är för lång, maximal längd är %d"
+
+
+msgid "'%s' data-blocks do not support copying"
+msgstr "Datablock av typen '%s' kan inte kopieras"
 
 
 msgid "'%s' is of a type that cannot be an asset"
@@ -151976,6 +152918,10 @@ msgstr "'%s' har inte något alfanumeriskt suffix"
 
 msgid "%s: expected %s type, not %s"
 msgstr "%s: Förväntade typen %s, inte %s"
+
+
+msgid "%s: cannot assign to struct '%s'"
+msgstr "%s: går inte att tilldela värde till strukturen '%s'"
 
 
 msgid "%s: expected ID type, not %s"
@@ -152898,6 +153844,10 @@ msgid "Unable to add strip (the track does not have any space to accommodate thi
 msgstr "Det går inte att lägga till remsa (spåret har inte tillräckligt med utrymme för den nya remsan)"
 
 
+msgid "Only Speaker objects support Sound NLA strips"
+msgstr "Bara högtalarobjekt stöder ljudremsor i NLA"
+
+
 msgid "Could not assign action %s to NLA strip %s"
 msgstr "Kunde inte tilldela Actionen %s till NLA-remsan %s"
 
@@ -153165,6 +154115,10 @@ msgstr "Deformationsgruppen ”%s” finns inte i objektet ”%s”"
 
 msgid "Viewport not in local view"
 msgstr "3D-vyporten är inte i lokal vy"
+
+
+msgid "Can not call this function on non-original data"
+msgstr "Det går inte att anropa den här funktionen för data som inte är originaldata"
 
 
 msgid "Object is not a curve or a text"
@@ -154884,6 +155838,10 @@ msgid "Fast Gaussian"
 msgstr "Snabb gaussisk"
 
 
+msgid "Applies a Gaussian blur using downsampling for large radii"
+msgstr "Använder nedsampling för att tillämpa Gaussisk oskärpa med stora radier"
+
+
 msgid "Catrom"
 msgstr "Catrom"
 
@@ -155632,6 +156590,10 @@ msgid "Adjusts the saturation of the glare"
 msgstr "Justerar bländningens mättnad"
 
 
+msgid "Tints the glare. Consider desaturating the glare for more accurate tinting"
+msgstr "Tona bländningen. Överväg att minska dess mättnad för mer exakt färgning"
+
+
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
 msgstr "Storleken på bländningen i förhållande till bilden. 1 betyder att bländningen täcker hela bilden, 0,5 betyder att bländningen täcker halva bilden och så vidare"
 
@@ -155694,6 +156656,10 @@ msgstr "Bildens dimensioner i pixlar med tillämpade transformationer"
 
 msgid "The original resolution of the image in pixels before any transformations"
 msgstr "Bildens ursprungliga upplösning i pixlar före eventuella transformationer"
+
+
+msgid "The size of the pixel relative to its original size in case the image is a proxy or an anamorphic image. For instance, a 50% proxy image would have a pixel size of 0.5, while an anamorphic image could have a pixel size of (0.5,1)"
+msgstr "Storleken på varje bildpunkt i förhållande till originalet när bilden är en proxybild eller anamorfisk. En proxybild på 50 % har till exempel bildpunktsstorleken 0.5, medan en anamorfisk bild kan ha bildpunktsstorleken (0.5,1)"
 
 
 msgid "The size of the inpaint in pixels"
@@ -156692,6 +157658,10 @@ msgid "Radius Tail"
 msgstr "Benspetsradie"
 
 
+msgid "Parent Name"
+msgstr "Överordnat bens namn"
+
+
 msgid "Object is not an armature"
 msgstr "Objektet är inte en armatur"
 
@@ -156726,6 +157696,10 @@ msgstr "Benets ursprungliga transformation i armaturens koordinatrymd, definiera
 
 msgid "Original length of the bone"
 msgstr "Benets ursprungliga längd"
+
+
+msgid "Name of the parent bone"
+msgstr "Namnet på det överordnade benet"
 
 
 msgid "Whether the bone exists in the armature"
@@ -156781,7 +157755,7 @@ msgstr "Basmesh att subtrahera geometri från"
 
 
 msgid "Meshes to union or intersect"
-msgstr "Meshar att förena eller skära"
+msgstr "Nät att förena eller skära"
 
 
 msgid "Mesh that is subtracted from the first mesh"
@@ -156890,7 +157864,7 @@ msgstr "Instans av samlingen eller instanser av alla underordnade i samlingen"
 
 
 msgid "Bundle Items"
-msgstr "Bunta objekt"
+msgstr "Paketelement"
 
 
 msgid "List with one element per item"
@@ -157542,6 +158516,38 @@ msgid "Curves to deform"
 msgstr "Kurvor att deformera"
 
 
+msgid "All triangles. The outer boundary is the convex hull of input points"
+msgstr "Alla trianglar. Den yttre gränsen utgörs av höljet av de inmatade punkterna"
+
+
+msgid "All triangles fully enclosed by constraint edges or faces"
+msgstr "Alla trianglar som helt omsluts av begränsningskanter eller begränsningsytor"
+
+
+msgid "Inside With Holes"
+msgstr "Inuti med hål"
+
+
+msgid "Triangles fully enclosed by constraint edges or faces excluding triangles inside detected holes"
+msgstr "Trianglar som helt omsluts av begränsningskanter eller begränsningsytor, utom trianglar i upptäckta hål"
+
+
+msgid "Intersection Points"
+msgstr "Skärningspunkter"
+
+
+msgid "The geometries that are used to constrain the triangulation using the points, edges, and faces"
+msgstr "Geometrier som används för att begränsa trianguleringen med punkter, kanter och ytor"
+
+
+msgid "An ID used to group points together. Triangulation is done separately for each group"
+msgstr "ID som används för att gruppera punkter. Trianguleringen utförs separat för varje grupp"
+
+
+msgid "A selection of newly created intersection points"
+msgstr "Urval av nyskapade skärningspunkter"
+
+
 msgid "Geometry to delete elements from"
 msgstr "Geometri att ta bort element från"
 
@@ -157920,6 +158926,30 @@ msgid "Fill ID"
 msgstr "Fyllnings-ID"
 
 
+msgid "Material is not a Grease Pencil material"
+msgstr "Materialet är inte ett Grease Pencil-material"
+
+
+msgid "Stroke Base Color"
+msgstr "Streckens grundfärg"
+
+
+msgid "Stroke Holdout"
+msgstr "Streck som matta"
+
+
+msgid "Stroke Self Overlap"
+msgstr "Streckens självöverlappning"
+
+
+msgid "Fill Base Color"
+msgstr "Fyllningens grundfärg"
+
+
+msgid "Fill Holdout"
+msgstr "Fyllning som matta"
+
+
 msgid "Layers as Instances"
 msgstr "Lager som instanser"
 
@@ -158056,6 +159086,10 @@ msgid "Maximum Z index of the clipping bounding box"
 msgstr "Största Z-index för klippningsbegränsningsboxen"
 
 
+msgid "Set Background Value"
+msgstr "Ange bakgrundsvärde"
+
+
 msgid "6-connectivity: affect voxels connected by faces only"
 msgstr "6-konnektivitet: påverka endast voxlar som är anslutna via ytor"
 
@@ -158122,6 +159156,30 @@ msgstr "Förvandla regioner där alla voxlar har samma värde och aktiva tillst�
 
 msgid "Replace inactive tiles with inactive nodes. Faster than tolerance-based pruning, useful for cases like narrow-band SDF grids with only inside or outside background values."
 msgstr "Ersätt inaktiva rutor med inaktiva noder. Snabbare än toleransbaserad beskärning, användbart för fall som smalbandiga SDF-rutnät med endast inre eller yttre bakgrundsvärden."
+
+
+msgid "Threshold relative to the maximum absolute value of the input grid (infinity norm)"
+msgstr "Tröskelvärde i förhållande till indatarutnätets största absolutvärde (oändlighetsnormen)"
+
+
+msgid "Threshold based on the maximum absolute value of the solution (infinity norm)"
+msgstr "Tröskelvärde baserat på lösningens största absolutvärde (oändlighetsnormen)"
+
+
+msgid "Dirichlet boundary condition, specify the solution value for all exterior boundary voxels"
+msgstr "Dirichlet-randvillkor: ange lösningsvärdet för alla yttre randvoxlar"
+
+
+msgid "Neumann boundary condition, specify gradient for all exterior boundary voxels"
+msgstr "Neumann-randvillkor: ange gradienten för alla yttre randvoxlar"
+
+
+msgid "Mixed"
+msgstr "Blandat"
+
+
+msgid "Select between fixed and normal boundary condition"
+msgstr "Välj mellan ett fast och ett normalt randvillkor"
 
 
 msgid "Max Iterations"
@@ -158254,6 +159312,18 @@ msgstr "Storleken på rutan eller voxeln. För enskilda voxlar är den 1; för r
 
 msgid "Mismatched grid operand transforms"
 msgstr "Transformeringar för rutnätsoperander stämmer inte överens"
+
+
+msgid "Keep voxels and tiles that are active in all grids"
+msgstr "Behåll voxlar och plattor som är aktiva i alla rutnät"
+
+
+msgid "Add voxels or tiles that are active in any grid"
+msgstr "Lägg till voxlar eller plattor som är aktiva i något av rutnäten"
+
+
+msgid "Keep active voxels and tiles of the primary grid that are not active in secondary grids"
+msgstr "Behåll aktiva voxlar och plattor från huvudrutnätet som inte är aktiva i sekundärrutnäten"
 
 
 msgid "Grid 1"
@@ -158536,7 +159606,7 @@ msgstr "Anonyma attribut kan inte nås via namn"
 
 
 msgid "For meshes, outputs normals without custom normal attributes taken into account"
-msgstr "För meshar genereras normaler utan att anpassade normalattribut beaktas"
+msgstr "För nät genereras normaler utan att anpassade normalattribut beaktas"
 
 
 msgid "End Vertex"
@@ -158906,10 +159976,6 @@ msgstr "Fyllningssegmenten måste vara minst 1"
 
 msgid "Side Segments"
 msgstr "Sidosegment"
-
-
-msgid "Fill Segments"
-msgstr "Fyllningssegment"
 
 
 msgid "Radius Top"
@@ -160981,12 +162047,48 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "Mängden anisotropi för reflektion. Högre värden ger långsträckta högdagrar längs tangentriktningen"
 
 
+msgid "Base Weight"
+msgstr "Baslagrets vikt"
+
+
+msgid "Base Metalness"
+msgstr "Baslagrets metallhalt"
+
+
+msgid "Base Diffuse Roughness"
+msgstr "Baslagrets diffusa grovhet"
+
+
+msgid "Specular Weight"
+msgstr "Spegelreflektionens vikt"
+
+
+msgid "Specular Roughness"
+msgstr "Spegelreflektionens grovhet"
+
+
+msgid "Specular Roughness Anisotropy"
+msgstr "Anisotropi i spegelreflektionens grovhet"
+
+
+msgid "Specular IOR"
+msgstr "Spegelreflektionens IOR"
+
+
 msgid "Transmission Weight"
 msgstr "Transmissionsvikt"
 
 
 msgid "Transmission Depth"
 msgstr "Transmissionsstråldjup"
+
+
+msgid "Transmission Scatter"
+msgstr "Transmissionsspridning"
+
+
+msgid "Transmission Scatter Anisotropy"
+msgstr "Transmissionsspridningens anisotropi"
 
 
 msgid "Transmission Dispersion Scale"
@@ -161005,32 +162107,292 @@ msgid "Subsurface Radius"
 msgstr "Underytsspridningens radie"
 
 
+msgid "Subsurface Radius Scale"
+msgstr "Skala för underytans spridningsradie"
+
+
+msgid "Subsurface Scatter Anisotropy"
+msgstr "Underytsspridningens anisotropi"
+
+
 msgid "Coat Weight"
 msgstr "Beläggningens vikt"
+
+
+msgid "Coat Color"
+msgstr "Klarlackens färg"
 
 
 msgid "Coat Roughness"
 msgstr "Beläggningsskiktets råhet"
 
 
+msgid "Coat Roughness Anisotropy"
+msgstr "Klarlackslagrets grovhetsanisotropi"
+
+
 msgid "Coat IOR"
 msgstr "Beläggningsskiktets IOR"
+
+
+msgid "Coat Darkening"
+msgstr "Klarlackslagrets mörkning"
+
+
+msgid "Fuzz Weight"
+msgstr "Luddlagrets vikt"
+
+
+msgid "Fuzz Color"
+msgstr "Luddlagrets färg"
+
+
+msgid "Fuzz Roughness"
+msgstr "Luddlagrets grovhet"
+
+
+msgid "Emission Luminance"
+msgstr "Emissionsluminans"
 
 
 msgid "Emission Color"
 msgstr "Emissionsfärg"
 
 
+msgid "Thin Film Weight"
+msgstr "Tunnfilmslagrets vikt"
+
+
+msgid "Geometry Opacity"
+msgstr "Geometrins opacitet"
+
+
+msgid "Geometry Thin Walled"
+msgstr "Tunnväggig geometri"
+
+
+msgid "Geometry Normal"
+msgstr "Geometrins normal"
+
+
+msgid "Geometry Tangent"
+msgstr "Geometrins tangent"
+
+
+msgid "Geometry Coat Normal"
+msgstr "Klarlackslagrets normal"
+
+
+msgid "Geometry Coat Tangent"
+msgstr "Klarlackslagrets tangent"
+
+
+msgid "The bulk material structure, consisting of a mix of metal and dielectric components"
+msgstr "Basmaterialets struktur, en blandning av metalliska och dielektriska komponenter"
+
+
+msgid "Scalar multiplier of the Base Color"
+msgstr "Skalär multiplikator för basfärgen"
+
+
+msgid "Color of the diffuse component, and the metallic reflection at normal incidence"
+msgstr "Färgen på den diffusa komponenten och den metalliska reflektionen vid normal infallsvinkel"
+
+
+msgid "Blends between dielectric and metallic components. At 0.0 the material is fully dielectric, at 1.0 it is fully metallic"
+msgstr "Blandar dielektriska och metalliska komponenter. Vid 0.0 är materialet helt dielektriskt och vid 1.0 helt metalliskt"
+
+
+msgid "Roughness of the diffuse component. 0.0 is perfect Lambertian reflection, 1.0 is fully Oren-Nayar"
+msgstr "Den diffusa komponentens grovhet. 0.0 motsvarar perfekt Lambert-reflektion och 1.0 helt Oren–Nayar-reflektion"
+
+
+msgid "Controls the primary specular reflection component of the base dielectric"
+msgstr "Styr basmaterialets primära spegelreflektion"
+
+
+msgid "Modulates the dielectric reflectivity at normal incidence, and the metallic reflection. When it is 0.0, the specular reflection disappears entirely; when above 1.0, the reflectivity is increased above the level specified by Specular IOR"
+msgstr "Reglerar den dielektriska reflektiviteten vid normal infallsvinkel och den metalliska reflektionen. Vid 0.0 försvinner spegelreflektionen helt. Över 1.0 ökar reflektiviteten över nivån som anges av Spegelreflektionens IOR"
+
+
+msgid "Tints the metallic reflection at near-grazing incidence, and the whole dielectric reflection"
+msgstr "Färgar den metalliska reflektionen vid strykande infall och hela den dielektriska reflektionen"
+
+
+msgid "Specifies microfacet roughness for both dielectric and metallic components. 0.0 is perfect mirror reflection, 1.0 is completely rough"
+msgstr "Anger mikrofacetternas grovhet för både dielektriska och metalliska komponenter. 0.0 ger en perfekt spegelreflektion och 1.0 en helt grov yta"
+
+
+msgid "Amount of anisotropy for glossy, transmission and metallic components. Higher values give elongated highlights along the tangent direction"
+msgstr "Mängden anisotropi för glansreflektion, transmission och metalliska komponenter. Högre värden ger utdragna högdagrar längs tangentens riktning"
+
+
+msgid "Controls the refractive index of the dielectric. For most materials, the IOR is between 1.0 (vacuum and air) and 4.0 (germanium). The default value of 1.5 is a good approximation for glass"
+msgstr "Styr brytningsindexet för det dielektriska materialet (IOR). För de flesta material ligger det mellan 1.0 (vakuum och luft) och 4.0 (germanium). Standardvärdet 1.5 är en bra uppskattning för glas"
+
+
+msgid "For modeling materials that transmit and refract light into the object interior, ranging from clear or colored glass and liquids to translucent materials with significant scattering such as fruit juice, murky water, and opalescent glass"
+msgstr "För material där ljus passerar in i objektet och bryts, från klart eller färgat glas och vätskor till halvgenomskinliga material med kraftig spridning, som fruktjuice, grumligt vatten och opalglas"
+
+
+msgid "Blends between transmission and other opaque components (glossy-diffuse and subsurface)"
+msgstr "Blandar transmissionen med andra ogenomskinliga komponenter (diffus och glansig reflektion samt underytsspridning)"
+
+
+msgid "Tint the dielectric refraction"
+msgstr "Färgar den dielektriska ljusbrytningen"
+
+
+msgid "Controls the depth into the medium at which the transmission color is realized; if zero, interior medium is absent, and transmission color acts as a constant (on-surface) transmission tint"
+msgstr "Styr djupet där transmissionsfärgen framträder i mediet. Vid noll saknas ett inre medium och transmissionsfärgen fungerar som en konstant färgtoning på ytan"
+
+
+msgid "Scattering coefficient of the interior medium"
+msgstr "Spridningskoefficient för det inre mediet"
+
+
+msgid "Directionality of the scattering of the interior medium. Zero is isotropic, negative is backward, positive is forward"
+msgstr "Spridningens riktning i det inre mediet. Noll innebär isotrop spridning, negativa värden ger bakåtspridning och positiva värden framåtspridning"
+
+
+msgid "Scales the amount of dispersion"
+msgstr "Skalar mängden färgdispersion"
+
+
 msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
 msgstr "Abbe-tal för det dielektriska grundmediet. Ett lägre tal ger starkare spridning"
+
+
+msgid "Generates a soft appearance due to light scattering under the surface. Used to render materials such as skin, milk and wax"
+msgstr "Ger ett mjukt utseende genom att simulera ljusspridning under ytan. Används för material som hud, mjölk och vax"
+
+
+msgid "Blends between diffuse-glossy and subsurface components"
+msgstr "Blandar den diffusa och glansiga komponenten med underytsspridningen"
+
+
+msgid "The observed reflection albedo color of the subsurface"
+msgstr "Den observerade albedofärgen för underytans reflektion"
+
+
+msgid "The average distance that a ray travels through the medium before being absorbed or scattered. Together with Subsurface Radius Scale, this controls the apparent density of the medium"
+msgstr "Genomsnittlig sträcka en ljusstråle färdas genom mediet innan den absorberas eller sprids. Tillsammans med Skala för underytans spridningsradie styr den mediets upplevda densitet"
+
+
+msgid "Multiplier to Subsurface Radius per color channel. The default value approximates Rayleigh scattering"
+msgstr "Multiplikator för underytans radie i varje färgkanal. Standardvärdet approximerar Rayleighspridning"
+
+
+msgid "Directionality of scattering within the subsurface medium. Zero scatters uniformly in all directions, positive values scatter more in the forward direction, and negative values scatter more backwards. For example, skin has been measured to have an anisotropy of 0.8"
+msgstr "Riktningsberoendet för spridningen i det underytliga mediet. Noll innebär jämn spridning i alla riktningar; positiva värden ger mer spridning framåt och negativa värden bakåt. Hud har till exempel uppmätt anisotropi på 0.8"
+
+
+msgid "A layer of coat on top of the material that transmits and possibly absorbs light, to simulate the appearance of objects with colored varnish or lacquer"
+msgstr "Ett klarlackslager ovanpå materialet som släpper igenom och kan absorbera ljus. Det efterliknar exempelvis färgat lack eller fernissa"
+
+
+msgid "Coverage weight of the coat layer"
+msgstr "Täckningsgrad för klarlackslagret"
+
+
+msgid "Observed tint color of the underlying base at normal incidence due to absorption in the coat"
+msgstr "Färgtonen som den underliggande basen får vid vinkelrätt ljusinfall när klarlackslagret absorberar ljus"
+
+
+msgid "Roughness of the coat layer"
+msgstr "Klarlackslagrets grovhet"
+
+
+msgid "Anisotropy of the coat layer"
+msgstr "Klarlackslagrets anisotropi"
+
+
+msgid "Refractive index of the coat layer"
+msgstr "Klarlackslagrets brytningsindex"
+
+
+msgid "Default to 1 for physically correct darkening effect due to internal reflections in the coat. When set to 0, the base albedo is boosted so that the observed coated color matches the specified base layer color"
+msgstr "Värdet 1 ger en fysiskt korrekt mörkning från interna reflexer i klarlackslagret. Vid 0 förstärks basens albedo så att den upplevda färgen med klarlack motsvarar den angivna färgen för baslagret"
+
+
+msgid "The topmost scattering layer simulating fuzzy or dusty appearance, producing a specular highlight at grazing angles"
+msgstr "Det översta spridningslagret simulerar ludd eller damm och skapar en spegelreflex vid strykande infall"
+
+
+msgid "Coverage weight of the fuzz layer"
+msgstr "Täckningsgrad för luddlagret"
+
+
+msgid "Color of the fuzz reflection"
+msgstr "Färgen på luddlagrets reflektion"
+
+
+msgid "Controls how fiber-like the fuzz layer is. At low roughness the fuzz produces a high-sheen fabric appearance, while at high roughness it produces a dusty appearance"
+msgstr "Styr hur fiberlikt luddlagret är. Vid låg grovhet ser det ut som ett glansigt tyg; vid hög grovhet får ytan ett dammigt utseende"
+
+
+msgid "Light emission from the base layer"
+msgstr "Ljusemission från baslagret"
+
+
+msgid "Emission luminance"
+msgstr "Emissionsluminans"
 
 
 msgid "Color of light emission from the surface"
 msgstr "Emissionsfärg från ytan"
 
 
+msgid "Simulates the effect of rainbow-like color fringes due to interference of a thin film sitting on top of the material"
+msgstr "Simulerar regnbågsliknande färgskiftningar som uppstår när en tunn film ovanpå materialet skapar interferens"
+
+
+msgid "Coverage weight of the thin film"
+msgstr "Täckningsgrad för tunnfilmslagret"
+
+
+msgid "Thickness of the thin film in micrometers"
+msgstr "Tunnfilmens tjocklek i mikrometer"
+
+
+msgid "Refractive index of the thin film"
+msgstr "Tunnfilmens brytningsindex"
+
+
+msgid "Geometry-related properties"
+msgstr "Geometriegenskaper"
+
+
+msgid "Controls the transparency of the material, at 0.0 it is fully transparent, and at 1.0 fully opaque"
+msgstr "Styr materialets opacitet. 0.0 är helt genomskinligt och 1.0 helt ogenomskinligt"
+
+
+msgid "When enabled, the geometry becomes a thin structure with the same material on both sides. Useful for modeling thin objects such as window, papers and leaves"
+msgstr "När detta är aktiverat blir geometrin en tunn yta med samma material på båda sidor. Användbart för tunna objekt som fönster, papper och löv"
+
+
+msgid "Shading normal of the base layer"
+msgstr "Baslagrets skuggningsnormal"
+
+
+msgid "Tangent direction of the anisotropy on the base layer"
+msgstr "Tangentriktning för baslagrets anisotropi"
+
+
+msgid "Shading normal of the coat layer"
+msgstr "Klarlackslagrets skuggningsnormal"
+
+
+msgid "Tangent direction of the anisotropy on the coat layer"
+msgstr "Tangentriktning för klarlackslagrets anisotropi"
+
+
 msgid "Subsurface"
 msgstr "Underyta"
+
+
+msgid "Fuzz"
+msgstr "Ludd"
 
 
 msgid "Thin Wall"
@@ -161994,6 +163356,10 @@ msgid "Text '%s'"
 msgstr "Text '%s'"
 
 
+msgid "Cannot keyframe non-original data"
+msgstr "Det går inte att skapa nyckelbild för data som inte är originaldata"
+
+
 msgid "Could not resolve path (%s)"
 msgstr "Det gick inte att lösa sökvägen (%s)"
 
@@ -162139,6 +163505,14 @@ msgstr "Den flyttade remsan är överordnad den angivna metaremsan"
 
 msgid "Cannot move strip to different scene"
 msgstr "Kan inte flytta remsan till en annan scen"
+
+
+msgid "Effect chain of moved strip includes provided meta strip or its parent"
+msgstr "Effektkedjan för det flyttade klippet innehåller det angivna metaklippet eller dess överordnade klipp"
+
+
+msgid "Effect chain of moved strip is not in the same meta strip"
+msgstr "Effektkedjan för det flyttade klippet ligger inte i samma metaklipp"
 
 
 msgid "Recursion detected in video sequencer. Strip %s at frame %d will not be rendered"
@@ -163476,7 +164850,7 @@ msgstr "Hydra Cycles-renderingsmotor"
 
 
 msgid "Cycles path tracing renderer using the Hydra render delegate"
-msgstr "Cycles-sökvägsspårningsrenderare som använder renderingsdelegaten Hydra"
+msgstr "Cycles-renderare för banföljning med Hydras renderingsdelegat"
 
 
 msgid "Hydra Storm render engine"
@@ -163532,7 +164906,7 @@ msgstr "VR-sceninspektion"
 
 
 msgid "View the viewport with virtual reality glasses (head-mounted displays)"
-msgstr "Visa vyporten med VR-glasögon (huvudmonterade skärmar)"
+msgstr "Visa 3D-vyn med VR-glasögon (huvudmonterade skärmar)"
 
 
 msgid "All Add-ons"
@@ -163624,7 +164998,7 @@ msgstr "Material"
 
 msgctxt "Preferences"
 msgid "Mesh"
-msgstr "Mesh"
+msgstr "Nät"
 
 
 msgctxt "Preferences"
@@ -163709,7 +165083,7 @@ msgstr "Användargränssnitt"
 
 msgctxt "Preferences"
 msgid "Accessibility"
-msgstr "Tillgänglighet"
+msgstr "Hjälpmedel"
 
 
 msgctxt "Preferences"
@@ -164696,7 +166070,7 @@ msgstr "Djup från kameran i scenenheter. Samma som djuppasset"
 
 
 msgid "2D screen space coordinates in the [0, 1] range"
-msgstr "2D-koordinater i skärmrymden inom intervallet [0, 1]"
+msgstr "Skärmkoordinater i 2D inom intervallet [0, 1]"
 
 
 msgid "Projected 3D vector in 3D space"
@@ -166641,6 +168015,10 @@ msgstr "Elementets maximala avstånd från urvalscentrum"
 
 msgid "Selection of elements within a sphere"
 msgstr "Urval av element inom en sfär"
+
+
+msgid "Number of segments around the sphere"
+msgstr "Antal segment runt sfären"
 
 
 msgid "Geometry Principal Components"

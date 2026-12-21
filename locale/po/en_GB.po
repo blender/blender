@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6bf655861a99')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
 "PO-Revision-Date: 2026-11-14 15:13+0000\n"
 "Last-Translator: Deniz Jones <sdfoakes@gmail.com>\n"
 "Language-Team: English (United Kingdom) <https://translate.blender.org/projects/blender-ui/ui/en_GB/>\n"
@@ -6253,6 +6253,14 @@ msgid "Defines how vertex color affect to the strokes"
 msgstr "Defines how vertex colour affect to the strokes"
 
 
+msgid "Random Angle"
+msgstr "Random Angle"
+
+
+msgid "Rake"
+msgstr "Rake"
+
+
 msgid "Byte Color Attribute Value"
 msgstr "Byte Colour Attribute Value"
 
@@ -6475,6 +6483,14 @@ msgstr "Data source used for background"
 
 msgid "Movie Clip"
 msgstr "Movie Clip"
+
+
+msgid "Render Result"
+msgstr "Render Result"
+
+
+msgid "Viewer Node"
+msgstr "Viewer Node"
 
 
 msgid "Camera Clip"
@@ -11784,6 +11800,14 @@ msgid "Use the value from some RNA property within the current evaluation contex
 msgstr "Use the value from some RNA property within the current evaluation context"
 
 
+msgid "Muted"
+msgstr "Muted"
+
+
+msgid "RNA Path"
+msgstr "RNA Path"
+
+
 msgid "Brush Settings"
 msgstr "Brush Settings"
 
@@ -12836,10 +12860,6 @@ msgstr "Modifiers"
 
 msgid "Modifiers affecting the shape of the F-Curve"
 msgstr "Modifiers affecting the shape of the F-Curve"
-
-
-msgid "Muted"
-msgstr "Muted"
 
 
 msgid "Disable F-Curve evaluation"
@@ -19910,10 +19930,6 @@ msgid "Plane Normal"
 msgstr "Plane Normal"
 
 
-msgid "Rake"
-msgstr "Rake"
-
-
 msgid "How much grab will follow cursor rotation"
 msgstr "How much grab will follow cursor rotation"
 
@@ -23391,10 +23407,6 @@ msgstr "Multilayer"
 
 msgid "UV Test"
 msgstr "UV Test"
-
-
-msgid "Render Result"
-msgstr "Render Result"
 
 
 msgid "Compositing"
@@ -29994,10 +30006,6 @@ msgid "List of overriding operations for a property"
 msgstr "List of overriding operations for a property"
 
 
-msgid "RNA Path"
-msgstr "RNA Path"
-
-
 msgid "RNA path leading to that property, from owning ID"
 msgstr "RNA path leading to that property, from owning ID"
 
@@ -30358,16 +30366,8 @@ msgid "Follow Scene"
 msgstr "Follow Scene"
 
 
-msgid "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-msgstr "Choose BW for saving greyscale images, RGB for saving red, green and blue channels, and RGBA for saving red, green, blue and alpha channels"
-
-
 msgid "BW"
 msgstr "BW"
-
-
-msgid "Images get saved in 8-bit grayscale (only PNG, JPEG, TGA, TIF)"
-msgstr "Images get saved in 8-bit greyscale (only PNG, JPEG, TGA, TIF)"
 
 
 msgid "Images are saved with RGB (color) data"
@@ -30592,6 +30592,14 @@ msgstr "Multi-View"
 
 msgid "Single file with all the views"
 msgstr "Single file with all the views"
+
+
+msgid "Name of the layer"
+msgstr "Name of the layer"
+
+
+msgid "Passes"
+msgstr "Passes"
 
 
 msgid "Tile Number"
@@ -34662,180 +34670,32 @@ msgid "Editor menu containing buttons"
 msgstr "Editor menu containing buttons"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Metaball"
-msgstr "Metaball"
-
-
-msgid "Instances"
-msgstr "Instances"
-
-
-msgid "Show/Hide"
-msgstr "Show/Hide"
-
-
-msgid "Read"
-msgstr "Read"
-
-
-msgid "Sample"
-msgstr "Sample"
-
-
-msgid "Names"
-msgstr "Names"
-
-
-msgid "Write"
-msgstr "Write"
-
-
-msgid "Bone Roll"
-msgstr "Bone Roll"
-
-
-msgid "Primitives"
-msgstr "Primitives"
-
-
-msgid "Import"
-msgstr "Import"
-
-
-msgid "Clean Up"
-msgstr "Clean Up"
-
-
-msgid "Stroke"
-msgstr "Stroke"
-
-
-msgid "Utilities"
-msgstr "Utilities"
-
-
-msgid "Deprecated"
-msgstr "Deprecated"
-
-
-msgid "Math"
-msgstr "Maths"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Pivot Point"
-msgstr "Pivot Point"
-
-
-msgid "Snap"
-msgstr "Snap"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "Proportional Editing Falloff"
-
-
-msgid "Mask Edit"
-msgstr "Mask Edit"
-
-
-msgid "Render Preview"
-msgstr "Render Preview"
-
-
-msgid "Automasking"
-msgstr "Automasking"
-
-
-msgid "Face Sets Edit"
-msgstr "Face Sets Edit"
-
-
-msgid "Vertex Group Locks"
-msgstr "Vertex Group Locks"
-
-
-msgid "Mirror"
-msgstr "Mirror"
-
-
-msgid "UV Mapping"
-msgstr "UV Mapping"
-
-
-msgid "Local View"
-msgstr "Local View"
-
-
-msgid "Viewpoint"
-msgstr "Viewpoint"
-
-
-msgid "Navigation"
-msgstr "Navigation"
-
-
-msgid "Align View"
-msgstr "Align View"
-
-
-msgid "Align View to Active"
-msgstr "Align View to Active"
-
-
-msgid "View Regions"
-msgstr "View Regions"
+msgid "Assign Material"
+msgstr "Assign Material"
 
 
 msgid "Select More/Less"
 msgstr "Select More/Less"
 
 
-msgid "Select Similar"
-msgstr "Select Similar"
+msgid "Read"
+msgstr "Read"
 
 
-msgid "Select All by Trait"
-msgstr "Select All by Trait"
+msgid "Metaball"
+msgstr "Metaball"
 
 
-msgid "Select Linked"
-msgstr "Select Linked"
+msgid "Sample"
+msgstr "Sample"
 
 
-msgid "Select Loops"
-msgstr "Select Loops"
+msgid "Write"
+msgstr "Write"
 
 
-msgid "Linked"
-msgstr "Linked"
-
-
-msgid "Layout"
-msgstr "Layout"
-
-
-msgid "Assign Material"
-msgstr "Assign Material"
-
-
-msgid "Adjust"
-msgstr "Adjust"
-
-
-msgid "Keying"
-msgstr "Keying"
-
-
-msgid "Tracking"
-msgstr "Tracking"
+msgid "Primitives"
+msgstr "Primitives"
 
 
 msgid "Light"
@@ -34844,10 +34704,6 @@ msgstr "Light"
 
 msgid "Light Probe"
 msgstr "Light Probe"
-
-
-msgid "Creative"
-msgstr "Creative"
 
 
 msgid "Add Image"
@@ -34862,6 +34718,14 @@ msgid "Rigid Body"
 msgstr "Rigid Body"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Instances"
+msgstr "Instances"
+
+
 msgid "Apply"
 msgstr "Apply"
 
@@ -34870,8 +34734,20 @@ msgid "Track"
 msgstr "Track"
 
 
+msgid "Import"
+msgstr "Import"
+
+
 msgid "Quick Effects"
 msgstr "Quick Effects"
+
+
+msgid "Show/Hide"
+msgstr "Show/Hide"
+
+
+msgid "Clean Up"
+msgstr "Clean Up"
 
 
 msgid "Asset"
@@ -34890,12 +34766,32 @@ msgid "Link/Transfer Data"
 msgstr "Link/Transfer Data"
 
 
+msgid "Utilities"
+msgstr "Utilities"
+
+
 msgid "Hooks"
 msgstr "Hooks"
 
 
+msgid "Deprecated"
+msgstr "Deprecated"
+
+
+msgid "Vertex Group Locks"
+msgstr "Vertex Group Locks"
+
+
+msgid "Math"
+msgstr "Maths"
+
+
 msgid "Trim/Add"
 msgstr "Trim/Add"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Sculpt Set Pivot"
@@ -34908,6 +34804,10 @@ msgstr "Face Sets Init"
 
 msgid "Random Mask"
 msgstr "Random Mask"
+
+
+msgid "Render Preview"
+msgstr "Render Preview"
 
 
 msgid "Clear Transform"
@@ -34924,6 +34824,10 @@ msgstr "Propagate"
 
 msgid "Bone Collections"
 msgstr "Bone Collections"
+
+
+msgid "Names"
+msgstr "Names"
 
 
 msgid "Toggle Bone Options"
@@ -34958,12 +34862,116 @@ msgid "Merge"
 msgstr "Merge"
 
 
+msgid "Linked"
+msgstr "Linked"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
 msgid "Special Characters"
 msgstr "Special Characters"
 
 
 msgid "Kerning"
 msgstr "Kerning"
+
+
+msgid "Bone Roll"
+msgstr "Bone Roll"
+
+
+msgid "Adjust"
+msgstr "Adjust"
+
+
+msgid "Stroke"
+msgstr "Stroke"
+
+
+msgid "Keying"
+msgstr "Keying"
+
+
+msgid "Tracking"
+msgstr "Tracking"
+
+
+msgid "Pivot Point"
+msgstr "Pivot Point"
+
+
+msgid "Snap"
+msgstr "Snap"
+
+
+msgid "Creative"
+msgstr "Creative"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "Proportional Editing Falloff"
+
+
+msgid "Mask Edit"
+msgstr "Mask Edit"
+
+
+msgid "Automasking"
+msgstr "Automasking"
+
+
+msgid "Face Sets Edit"
+msgstr "Face Sets Edit"
+
+
+msgid "Mirror"
+msgstr "Mirror"
+
+
+msgid "UV Mapping"
+msgstr "UV Mapping"
+
+
+msgid "Local View"
+msgstr "Local View"
+
+
+msgid "Viewpoint"
+msgstr "Viewpoint"
+
+
+msgid "Navigation"
+msgstr "Navigation"
+
+
+msgid "Align View"
+msgstr "Align View"
+
+
+msgid "Align View to Active"
+msgstr "Align View to Active"
+
+
+msgid "View Regions"
+msgstr "View Regions"
+
+
+msgid "Select Similar"
+msgstr "Select Similar"
+
+
+msgid "Select All by Trait"
+msgstr "Select All by Trait"
+
+
+msgid "Select Linked"
+msgstr "Select Linked"
+
+
+msgid "Select Loops"
+msgstr "Select Loops"
 
 
 msgid "Keyframe Insert Pie"
@@ -49134,6 +49142,14 @@ msgid "Execute a given closure"
 msgstr "Execute a given closure"
 
 
+msgid "Float Curve"
+msgstr "Float Curve"
+
+
+msgid "Vector Curves"
+msgstr "Vector Curves"
+
+
 msgid "This node defines a closure signature that should be used by other nodes"
 msgstr "This node defines a closure signature that should be used by other nodes"
 
@@ -49717,10 +49733,6 @@ msgstr "Similar to the Principled BSDF node but uses the specular workflow inste
 
 msgid "Lambertian emission shader"
 msgstr "Lambertian emission shader"
-
-
-msgid "Float Curve"
-msgstr "Float Curve"
 
 
 msgid "Map an input float to a curve and outputs a float value"
@@ -51172,10 +51184,6 @@ msgid "Input numerical values to other nodes in the tree"
 msgstr "Input numerical values to other nodes in the tree"
 
 
-msgid "Vector Curves"
-msgstr "Vector Curves"
-
-
 msgid "Map input vector components with curves"
 msgstr "Map input vector components with curves"
 
@@ -52275,10 +52283,6 @@ msgid "Default Input"
 msgstr "Default Input"
 
 
-msgid "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-msgstr "Input to use when the socket is unconnected. Requires \"Hide Value\"."
-
-
 msgid "Default Value"
 msgstr "Default Value"
 
@@ -52317,6 +52321,10 @@ msgstr "The left Bézier control point handle from the context"
 
 msgid "The right Bézier control point handle from the context"
 msgstr "The right Bézier control point handle from the context"
+
+
+msgid "Generated"
+msgstr "Generated"
 
 
 msgid "Socket description"
@@ -55820,10 +55828,6 @@ msgstr "Extreme"
 
 msgid "Jitter"
 msgstr "Jitter"
-
-
-msgid "Generated"
-msgstr "Generated"
 
 
 msgctxt "Operator"
@@ -65280,10 +65284,6 @@ msgid "Add new layer as masking"
 msgstr "Add new layer as masking"
 
 
-msgid "Name of the layer"
-msgstr "Name of the layer"
-
-
 msgctxt "Operator"
 msgid "Remove Mask Layer"
 msgstr "Remove Mask Layer"
@@ -66089,6 +66089,10 @@ msgid "Extract Grease Pencil strokes from image"
 msgstr "Extract Grease Pencil strokes from image"
 
 
+msgid "Alpha Threshold"
+msgstr "Alpha Threshold"
+
+
 msgid "Trace Frame"
 msgstr "Trace Frame"
 
@@ -66333,15 +66337,6 @@ msgstr "Enter/Exit weight paint mode for Grease Pencil strokes"
 
 
 msgctxt "Operator"
-msgid "Add Render Slot"
-msgstr "Add Render Slot"
-
-
-msgid "Add a new render slot"
-msgstr "Add a new render slot"
-
-
-msgctxt "Operator"
 msgid "Clear Render Region"
 msgstr "Clear Render Region"
 
@@ -66493,10 +66488,6 @@ msgstr "Sample Size"
 msgctxt "Operator"
 msgid "Cycle Render Slot"
 msgstr "Cycle Render Slot"
-
-
-msgid "Cycle through all non-void render slots"
-msgstr "Cycle through all non-void render slots"
 
 
 msgid "Cycle in Reverse"
@@ -66851,10 +66842,6 @@ msgstr "Reload current image from disk"
 msgctxt "Operator"
 msgid "Remove Render Slot"
 msgstr "Remove Render Slot"
-
-
-msgid "Remove the current render slot"
-msgstr "Remove the current render slot"
 
 
 msgctxt "Operator"
@@ -69774,6 +69761,10 @@ msgstr "Construct a conic mesh"
 
 msgid "Base Fill Type"
 msgstr "Base Fill Type"
+
+
+msgid "Fill Segments"
+msgstr "Fill Segments"
 
 
 msgid "Radius 1"
@@ -79302,6 +79293,14 @@ msgid "Remove this installation's associations with .blend files"
 msgstr "Remove this installation's associations with .blend files"
 
 
+msgid "Factory Startup"
+msgstr "Factory Startup"
+
+
+msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+msgstr "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
+
+
 msgctxt "Operator"
 msgid "Add New Cache"
 msgstr "Add New Cache"
@@ -79470,20 +79469,6 @@ msgstr "Line"
 msgctxt "Curve"
 msgid "Round"
 msgstr "Round"
-
-
-msgctxt "Operator"
-msgid "Cancel Render View"
-msgstr "Cancel Render View"
-
-
-msgctxt "Operator"
-msgid "Show/Hide Render View"
-msgstr "Show/Hide Render View"
-
-
-msgid "Toggle show render view"
-msgstr "Toggle show render view"
 
 
 msgid "Type of generated constraint"
@@ -84624,6 +84609,10 @@ msgid "The string value to drop into the button"
 msgstr "The string value to drop into the button"
 
 
+msgid "Add overrides for all elements of the array"
+msgstr "Add overrides for all elements of the array"
+
+
 msgctxt "Operator"
 msgid "Edit Source"
 msgstr "Edit Source"
@@ -84838,10 +84827,6 @@ msgstr "Add Override"
 
 msgid "Create an override operation"
 msgstr "Create an override operation"
-
-
-msgid "Add overrides for all elements of the array"
-msgstr "Add overrides for all elements of the array"
 
 
 msgid "Delete the selected local override and relink its usages to the linked data-block if possible, else reset it and mark it as non editable"
@@ -88647,14 +88632,6 @@ msgid "Load user interface setup from the .blend file"
 msgstr "Load user interface setup from the .blend file"
 
 
-msgid "Factory Startup"
-msgstr "Factory Startup"
-
-
-msgid "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-msgstr "Load the default ('factory startup') blend file. This is independent of the normal start-up file that the user can save"
-
-
 msgctxt "Operator"
 msgid "Load Preferences"
 msgstr "Load Preferences"
@@ -90787,6 +90764,38 @@ msgid "Panel containing UI elements"
 msgstr "Panel containing UI elements"
 
 
+msgid "Auto-Masking"
+msgstr "Auto-Masking"
+
+
+msgid "Curves Sculpt Add Curve Options"
+msgstr "Curves Sculpt Add Curve Options"
+
+
+msgid "Curves Sculpt Parameter Falloff"
+msgstr "Curves Sculpt Parameter Falloff"
+
+
+msgid "Curves Grow/Shrink Scaling"
+msgstr "Curves Grow/Shrink Scaling"
+
+
+msgid "Viewport Debug"
+msgstr "Viewport Debug"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "VR Info"
+
+
+msgid "glTF Variants"
+msgstr "glTF Variants"
+
+
 msgid "glTF Material Variants"
 msgstr "glTF Material Variants"
 
@@ -90833,10 +90842,6 @@ msgstr "Overlays"
 
 msgid "Guides"
 msgstr "Guides"
-
-
-msgid "Viewer Node"
-msgstr "Viewer Node"
 
 
 msgid "Motion Tracking"
@@ -90889,38 +90894,6 @@ msgstr "Stereoscopy"
 
 msgid "Multi Frame"
 msgstr "Multi Frame"
-
-
-msgid "Auto-Masking"
-msgstr "Auto-Masking"
-
-
-msgid "Curves Sculpt Add Curve Options"
-msgstr "Curves Sculpt Add Curve Options"
-
-
-msgid "Curves Sculpt Parameter Falloff"
-msgstr "Curves Sculpt Parameter Falloff"
-
-
-msgid "Curves Grow/Shrink Scaling"
-msgstr "Curves Grow/Shrink Scaling"
-
-
-msgid "Viewport Debug"
-msgstr "Viewport Debug"
-
-
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "VR Info"
-
-
-msgid "glTF Variants"
-msgstr "glTF Variants"
 
 
 msgid "Import Settings"
@@ -91135,10 +91108,6 @@ msgstr "Max Bounces"
 
 msgid "Shutter Curve"
 msgstr "Shutter Curve"
-
-
-msgid "Passes"
-msgstr "Passes"
 
 
 msgid "Light Groups"
@@ -101219,10 +101188,6 @@ msgid "Parameters defining the render slot"
 msgstr "Parameters defining the render slot"
 
 
-msgid "Render slot name"
-msgstr "Render slot name"
-
-
 msgid "Collection of render layers"
 msgstr "Collection of render layers"
 
@@ -102087,6 +102052,14 @@ msgid "Method of anti-aliasing when rendering 3d viewport"
 msgstr "Method of anti-aliasing when rendering 3d viewport"
 
 
+msgid "Wireframe Threshold"
+msgstr "Wireframe Threshold"
+
+
+msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
+msgstr "Adjust the angle threshold for displaying edges (1.0 for all)"
+
+
 msgid "Max Size"
 msgstr "Max Size"
 
@@ -102912,10 +102885,6 @@ msgstr "Timeline Overlay Settings"
 
 msgid "Show F-Curves"
 msgstr "Show F-Curves"
-
-
-msgid "Display strip opacity/volume curve"
-msgstr "Display strip opacity/volume curve"
 
 
 msgid "Show Grid"
@@ -108539,10 +108508,6 @@ msgid "Stencil"
 msgstr "Stencil"
 
 
-msgid "Random Angle"
-msgstr "Random Angle"
-
-
 msgid "Brush texture random angle"
 msgstr "Brush texture random angle"
 
@@ -112652,14 +112617,6 @@ msgid "Opacity of the displayed edges (1.0 for opaque)"
 msgstr "Opacity of the displayed edges (1.0 for opaque)"
 
 
-msgid "Wireframe Threshold"
-msgstr "Wireframe Threshold"
-
-
-msgid "Adjust the angle threshold for displaying edges (1.0 for all)"
-msgstr "Adjust the angle threshold for displaying edges (1.0 for all)"
-
-
 msgid "Opacity to use for bone selection"
 msgstr "Opacity to use for bone selection"
 
@@ -113172,10 +113129,6 @@ msgstr "Material to override all other materials in this view layer"
 
 msgid "All the objects in this layer"
 msgstr "All the objects in this layer"
-
-
-msgid "Alpha Threshold"
-msgstr "Alpha Threshold"
 
 
 msgid "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha transparency equal to or higher than this threshold"
@@ -117227,11 +117180,6 @@ msgstr "Collide Extensions"
 msgctxt "WindowManager"
 msgid "Generic Gizmo"
 msgstr "Generic Gizmo"
-
-
-msgctxt "WindowManager"
-msgid "Generic Gizmo Drag"
-msgstr "Generic Gizmo Drag"
 
 
 msgctxt "WindowManager"
@@ -124082,6 +124030,11 @@ msgstr "Box Select Pinned"
 
 
 msgctxt "Operator"
+msgid "Replace..."
+msgstr "Replace..."
+
+
+msgctxt "Operator"
 msgid "Edit Externally"
 msgstr "Edit Externally"
 
@@ -124248,16 +124201,6 @@ msgstr "Render Slot Cycle Previous"
 
 
 msgctxt "Operator"
-msgid "Replace..."
-msgstr "Replace..."
-
-
-msgctxt "Operator"
-msgid "Save a Copy..."
-msgstr "Save a Copy..."
-
-
-msgctxt "Operator"
 msgid "Pack"
 msgstr "Pack"
 
@@ -124275,6 +124218,11 @@ msgstr "Y Axis"
 msgctxt "Image"
 msgid "Mix"
 msgstr "Mix"
+
+
+msgctxt "Operator"
+msgid "Save a Copy..."
+msgstr "Save a Copy..."
 
 
 msgctxt "Operator"
@@ -128996,10 +128944,6 @@ msgid "Socket_3"
 msgstr "Socket_3"
 
 
-msgid "Slot %d"
-msgstr "Slot %d"
-
-
 msgid "Cannot pack multiview images from raw data currently..."
 msgstr "Cannot pack multiview images from raw data currently..."
 
@@ -132650,10 +132594,6 @@ msgstr "ID-Block:"
 
 msgid "Packed library data-block, click to unpack and make local"
 msgstr "Packed library data-block, click to unpack and make local"
-
-
-msgid "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
-msgstr "Indirect library data-block, cannot be made local, Shift + Click to create a library override hierarchy"
 
 
 msgid "Direct linked library data-block, click to make local, Shift + Click to create a library override"
@@ -136407,16 +136347,16 @@ msgid "Keyframe pasting is not available for mask mode"
 msgstr "Keyframe pasting is not available for mask mode"
 
 
+msgid "No selected F-Curves to paste into"
+msgstr "No selected F-Curves to paste into"
+
+
 msgid "No data in the internal clipboard to paste"
 msgstr "No data in the internal clipboard to paste"
 
 
 msgid "Keyframe pasting is not available for Grease Pencil or mask mode"
 msgstr "Keyframe pasting is not available for Grease Pencil or mask mode"
-
-
-msgid "No selected F-Curves to paste into"
-msgstr "No selected F-Curves to paste into"
 
 
 msgid "Insert Keyframes is not yet implemented for this mode"
@@ -137227,16 +137167,8 @@ msgid "There is no animation data to operate on"
 msgstr "There is no animation data to operate on"
 
 
-msgid "Composite"
-msgstr "Composite"
-
-
 msgid "Discard"
 msgstr "Discard"
-
-
-msgid "Select Slot"
-msgstr "Select Slot"
 
 
 msgid "Select Layer"
@@ -140399,10 +140331,6 @@ msgid "Midpoints"
 msgstr "Midpoints"
 
 
-msgid "Stitching only works with less than %i objects selected (%i selected)"
-msgstr "Stitching only works with less than %i objects selected (%i selected)"
-
-
 msgid "Minimize Stretch. Blend %.2f"
 msgstr "Minimise Stretch. Blend %.2f"
 
@@ -140710,10 +140638,6 @@ msgstr "STL Export: Unable to find collection '%s'"
 
 msgid "STL Import: Cannot open file '%s'"
 msgstr "STL Import: Cannot open file '%s'"
-
-
-msgid "STL Import: Failed to read file '%s'"
-msgstr "STL Import: Failed to read file '%s'"
 
 
 msgid "STL Import: Failed to import mesh from file '%s'"
@@ -147375,10 +147299,6 @@ msgstr "Fill Segments must be at least 1"
 
 msgid "Side Segments"
 msgstr "Side Segments"
-
-
-msgid "Fill Segments"
-msgstr "Fill Segments"
 
 
 msgid "Radius Top"
