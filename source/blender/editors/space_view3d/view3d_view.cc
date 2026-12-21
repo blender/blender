@@ -1211,7 +1211,8 @@ void VIEW3D_OT_localview(wmOperatorType *ot)
   srna.add_bool("frame_selected")
       .label("Frame Selected")
       .description("Move the view to frame the selected objects")
-      .default_value(true);
+      .default_value(true)
+      .skip_save();
 }
 
 static wmOperatorStatus localview_remove_from_exec(bContext *C, wmOperator *op)
