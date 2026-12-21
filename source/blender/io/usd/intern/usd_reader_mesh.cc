@@ -18,6 +18,7 @@
 #include "BKE_main.hh"
 #include "BKE_material.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 #include "BKE_subdiv.hh"

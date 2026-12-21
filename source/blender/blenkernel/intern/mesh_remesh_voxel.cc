@@ -26,6 +26,7 @@
 #include "BKE_bvhutils.hh"
 #include "BKE_deform.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_mesh_remesh_voxel.hh" /* own include */
 #include "BKE_mesh_sample.hh"
 #include "BKE_modifier.hh"

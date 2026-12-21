@@ -11,6 +11,7 @@
 #include "BKE_grease_pencil.hh"
 #include "BKE_instances.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_pointcloud.hh"
 
 #include "FN_field.hh"

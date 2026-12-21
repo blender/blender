@@ -19,6 +19,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_material.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_node_tree_update.hh"
 #include "BKE_object.hh"
 

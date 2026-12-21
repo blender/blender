@@ -27,6 +27,7 @@
 #include "BKE_attribute_storage.hh"
 #include "BKE_customdata.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 
 #include "GEO_mesh_triangulate.hh"
 

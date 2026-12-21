@@ -11,6 +11,7 @@
 
 #include "BKE_material.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_volume.hh"
 #include "BKE_volume_grid.hh"
 #include "BKE_volume_to_mesh.hh"

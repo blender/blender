@@ -18,6 +18,7 @@
 #include "DNA_screen_types.h"
 
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_mesh_remesh_voxel.hh"
 #include "BKE_mesh_runtime.hh"
 

@@ -20,6 +20,7 @@
 #include "BKE_attribute_legacy_convert.hh"
 #include "BKE_customdata.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 
 namespace blender::bke {
 

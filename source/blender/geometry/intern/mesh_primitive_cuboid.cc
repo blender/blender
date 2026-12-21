@@ -8,6 +8,7 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 
 #include "GEO_mesh_primitive_cuboid.hh"
 

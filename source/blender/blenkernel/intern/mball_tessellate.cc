@@ -33,6 +33,7 @@
 #include "BKE_global.hh"
 #include "BKE_mball_tessellate.hh" /* own include */
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_object.hh"
 #include "BKE_scene.hh"
 

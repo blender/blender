@@ -11,6 +11,7 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"

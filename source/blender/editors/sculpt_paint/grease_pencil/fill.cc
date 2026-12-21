@@ -26,6 +26,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_material.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_paint.hh"
 
 #include "DNA_brush_types.h"

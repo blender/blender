@@ -38,6 +38,7 @@
 #  include "BKE_instances.hh"
 #  include "BKE_lib_id.hh"
 #  include "BKE_mesh.hh"
+#  include "BKE_mesh_edges.hh"
 
 #  include "GEO_realize_instances.hh"
 

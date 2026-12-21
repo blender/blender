@@ -34,6 +34,7 @@
 #include "BKE_global.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_modifier.hh"
 #include "BKE_pointcache.h"
 

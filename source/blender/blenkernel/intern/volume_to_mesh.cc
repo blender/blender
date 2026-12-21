@@ -13,6 +13,7 @@
 #include "BLI_span.hh"
 
 #include "BKE_mesh.hh"
+#include "BKE_mesh_edges.hh"
 #include "BKE_volume_grid.hh"
 #include "BKE_volume_openvdb.hh"
 
