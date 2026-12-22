@@ -1113,7 +1113,7 @@ bool BKE_animdata_fix_paths_remove(ID *id, const char *prefix)
   }
   if (adt->tmpact) {
     any_removed |= animrig::legacy::action_fcurves_remove(
-        *adt->action, adt->tmp_slot_handle, prefix);
+        *adt->tmpact, adt->tmp_slot_handle, prefix);
   }
 
   /* Drivers. */
