@@ -127,6 +127,133 @@ class TestLibraryOverrides(TestHelper):
         self.assertEqual(override_operation.subitem_local_index, -1)
 
 
+class TestLibraryOverridesArmatureParent(TestHelper):
+    """Armature parenting should skip vertex groups on linked or overridden object data."""
+
+    MESH_NAME = "LibParentMesh"
+    LATTICE_NAME = "LibParentLattice"
+    GREASE_PENCIL_NAME = "LibParentGreasePencil"
+    ARMATURE_NAME = "LibParentArmature"
+
+    def __init__(self, args):
+        super().__init__(args)
+
+        output_dir = pathlib.Path(self.args.output_dir)
+        self.ensure_path(str(output_dir))
+        self.output_path = output_dir / "blendlib_overrides_armature_parent.blend"
+        self.test_output_path = output_dir / "blendlib_overrides_armature_parent_test.blend"
+
+        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        mesh = bpy.data.meshes.new(TestLibraryOverridesArmatureParent.MESH_NAME)
+        mesh.from_pydata([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)], [], [(0, 1, 2)])
+        obj = bpy.data.objects.new(TestLibraryOverridesArmatureParent.MESH_NAME, object_data=mesh)
+        bpy.context.collection.objects.link(obj)
+
+        lattice = bpy.data.lattices.new(TestLibraryOverridesArmatureParent.LATTICE_NAME)
+        obj = bpy.data.objects.new(
+            TestLibraryOverridesArmatureParent.LATTICE_NAME, object_data=lattice)
+        bpy.context.collection.objects.link(obj)
+
+        grease_pencil = bpy.data.grease_pencils.new(
+            TestLibraryOverridesArmatureParent.GREASE_PENCIL_NAME)
+        obj = bpy.data.objects.new(
+            TestLibraryOverridesArmatureParent.GREASE_PENCIL_NAME, object_data=grease_pencil)
+        bpy.context.collection.objects.link(obj)
+
+        armature = bpy.data.armatures.new(TestLibraryOverridesArmatureParent.ARMATURE_NAME)
+        arm_obj = bpy.data.objects.new(
+            TestLibraryOverridesArmatureParent.ARMATURE_NAME, object_data=armature)
+        bpy.context.collection.objects.link(arm_obj)
+
+        # Need at least one bone, or there's nothing for auto-weights to generate.
+        bpy.context.view_layer.objects.active = arm_obj
+        bpy.ops.object.mode_set(mode='EDIT')
+        bone = armature.edit_bones.new("Bone")
+        bone.head = (0.0, 0.0, 0.0)
+        bone.tail = (0.0, 0.0, 1.0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.output_path), check_existing=False, compress=False)
+
+    def _parent_set_on_non_overridden_data(
+            self, name: str, parent_type: str, modifier_type: str, do_override_object_data: bool) -> None:
+        """Check that parenting preserves the parent and modifier without creating vertex groups.
+
+        Leave the object data linked, or create a user override when requested.
+        Check the result again after saving and reloading the file.
+        """
+        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        bpy.data.orphans_purge()
+
+        link_dir = self.output_path / "Object"
+        bpy.ops.wm.link(directory=str(link_dir), filename=name)
+        bpy.ops.wm.link(
+            directory=str(link_dir), filename=TestLibraryOverridesArmatureParent.ARMATURE_NAME)
+
+        obj = bpy.data.objects[name]
+        arm_obj = bpy.data.objects[TestLibraryOverridesArmatureParent.ARMATURE_NAME]
+
+        obj_local = obj.override_hierarchy_create(bpy.context.scene, bpy.context.view_layer)
+        arm_local = arm_obj.override_hierarchy_create(bpy.context.scene, bpy.context.view_layer)
+        bpy.context.view_layer.update()
+
+        # Create an override if necessary, and verify that the test setup itself is correct,
+        # before running the actual test.
+        assert obj_local.override_library is not None
+        if do_override_object_data:
+            obj_local.data.override_create(remap_local_usages=True)
+            bpy.context.view_layer.update()
+            assert obj_local.data.override_library is not None
+            assert not obj_local.data.override_library.is_system_override
+        else:
+            assert obj_local.data.override_library is None
+
+        with bpy.context.temp_override(
+                active_object=arm_local,
+                selected_editable_objects=[obj_local, arm_local],
+                selected_objects=[obj_local, arm_local]):
+            bpy.ops.object.parent_set(type=parent_type, xmirror=False, keep_transform=False)
+
+        # Vertex groups should not be created, as they'd be lost on reloading the file.
+        self.assertEqual(len(obj_local.vertex_groups), 0)
+        # Parenting itself still works.
+        self.assertEqual(obj_local.parent, arm_local)
+        self.assertTrue(
+            any(m.type == modifier_type for m in obj_local.modifiers),
+            f"Expected a {modifier_type} modifier after parenting")
+
+        bpy.ops.wm.save_as_mainfile(
+            filepath=str(self.test_output_path), check_existing=False, compress=False)
+
+        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path))
+        obj_reloaded = bpy.data.objects[name]
+        self.assertIsNotNone(obj_reloaded.override_library)
+        self.assertEqual(len(obj_reloaded.vertex_groups), 0)
+        self.assertTrue(
+            any(m.type == modifier_type for m in obj_reloaded.modifiers),
+            f"Expected a {modifier_type} modifier after reloading")
+
+    def test_parent_set_automatic_weights_on_non_overridden_mesh_data(self):
+        self._parent_set_on_non_overridden_data(
+            TestLibraryOverridesArmatureParent.MESH_NAME, 'ARMATURE_AUTO', 'ARMATURE',
+            do_override_object_data=False)
+
+    def test_parent_set_automatic_weights_on_overridden_mesh_data(self):
+        self._parent_set_on_non_overridden_data(
+            TestLibraryOverridesArmatureParent.MESH_NAME, 'ARMATURE_AUTO', 'ARMATURE',
+            do_override_object_data=True)
+
+    def test_parent_set_empty_groups_on_non_overridden_lattice_data(self):
+        self._parent_set_on_non_overridden_data(
+            TestLibraryOverridesArmatureParent.LATTICE_NAME, 'ARMATURE_NAME', 'ARMATURE',
+            do_override_object_data=False)
+
+    def test_parent_set_empty_groups_on_non_overridden_grease_pencil_data(self):
+        self._parent_set_on_non_overridden_data(
+            TestLibraryOverridesArmatureParent.GREASE_PENCIL_NAME, 'ARMATURE_NAME',
+            'GREASE_PENCIL_ARMATURE', do_override_object_data=False)
+
+
 class TestLibraryOverridesComplex(TestHelper):
     # Test resync, recursive resync, overrides of overrides, ID names collision handling, and multiple overrides.
 
@@ -906,6 +1033,7 @@ class TestLibraryOverridesFromProxies(TestHelper):
 
 TESTS = (
     TestLibraryOverrides,
+    TestLibraryOverridesArmatureParent,
     TestLibraryOverridesComplex,
     TestLibraryOverridesFromProxies,
 )

@@ -498,6 +498,16 @@ void parent_set(Object *ob, Object *par, const eObject_Partype type, const char 
   STRNCPY_UTF8(ob->parsubstr, substr);
 }
 
+/**
+ * Vertex group names can be added to library override data, but the weights live in the
+ * (non-overridable) geometry, so nothing would be saved. Same condition as
+ * vertex_group_supported_poll_ex in object_vgroup.cc.
+ */
+static bool parent_set_armature_vgroups_supported(const Main *bmain, const ID *data)
+{
+  return BKE_id_is_editable(bmain, data) && !ID_IS_OVERRIDE_LIBRARY(data);
+}
+
 static const EnumPropertyItem prop_make_parent_types_data[] = {
     {PAR_OBJECT, "OBJECT", 0, "Object", ""},
     {PAR_ARMATURE, "ARMATURE", 0, "Armature Deform", ""},
@@ -748,11 +758,25 @@ static bool parent_set_with_depsgraph(ReportList *reports,
   else if (is_armature_parent && (ob->type == OB_LATTICE) && (par->type == OB_ARMATURE) &&
            (partype == PAR_ARMATURE_NAME))
   {
-    ED_object_vgroup_calc_from_armature(
-        reports, depsgraph, scene, ob, par, ARM_GROUPS_NAME, false);
+    if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
+      BKE_reportf(reports,
+                  RPT_WARNING,
+                  "Cannot create vertex groups on '%s', the lattice data is not editable",
+                  ob->id.name + 2);
+    }
+    else {
+      ED_object_vgroup_calc_from_armature(
+          reports, depsgraph, scene, ob, par, ARM_GROUPS_NAME, false);
+    }
   }
   else if (is_armature_parent && (ob->type == OB_MESH) && (par->type == OB_ARMATURE)) {
-    if (partype == PAR_ARMATURE_NAME) {
+    if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
+      BKE_reportf(reports,
+                  RPT_WARNING,
+                  "Cannot create vertex groups on '%s', the mesh data is not editable",
+                  ob->id.name + 2);
+    }
+    else if (partype == PAR_ARMATURE_NAME) {
       ED_object_vgroup_calc_from_armature(
           reports, depsgraph, scene, ob, par, ARM_GROUPS_NAME, false);
     }
@@ -772,7 +796,13 @@ static bool parent_set_with_depsgraph(ReportList *reports,
     invert_m4_m4(ob->parentinv, BKE_object_calc_parent(depsgraph, scene, ob).ptr());
   }
   else if (is_armature_parent && (ob->type == OB_GREASE_PENCIL) && (par->type == OB_ARMATURE)) {
-    if (partype == PAR_ARMATURE_NAME) {
+    if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
+      BKE_reportf(reports,
+                  RPT_WARNING,
+                  "Cannot create vertex groups on '%s', the grease pencil data is not editable",
+                  ob->id.name + 2);
+    }
+    else if (partype == PAR_ARMATURE_NAME) {
       ed::greasepencil::add_armature_vertex_groups(*ob, *par);
     }
     else if (partype == PAR_ARMATURE_ENVELOPE) {
