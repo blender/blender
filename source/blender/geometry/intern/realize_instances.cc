@@ -828,7 +828,7 @@ static void gather_realize_tasks_recursive(GatherTasksInfo &gather_info,
       case bke::GeometryComponent::Type::Curve: {
         const auto &curve_component = *static_cast<const bke::CurveComponent *>(component);
         const Curves *curves = curve_component.get();
-        if (curves != nullptr && curves->geometry.curve_num > 0) {
+        if (curves != nullptr) {
           const int curve_index = gather_info.curves.order.index_of(curves);
           const RealizeCurveInfo &curve_info = gather_info.curves.realize_info[curve_index];
           gather_info.r_tasks.curve_tasks.append(
@@ -2280,9 +2280,7 @@ static void gather_curves_to_realize(const bke::GeometrySet &geometry_set,
                                      VectorSet<const Curves *> &r_curves)
 {
   if (const Curves *curves = geometry_set.get_curves()) {
-    if (curves->geometry.curve_num != 0) {
-      r_curves.add(curves);
-    }
+    r_curves.add(curves);
   }
   if (const Instances *instances = geometry_set.get_instances()) {
     instances->foreach_referenced_geometry([&](const bke::GeometrySet &instance_geometry_set) {
@@ -2560,7 +2558,9 @@ static void execute_realize_curve_tasks(const RealizeInstancesOptions &options,
   if (custom_knot_num) {
     dst_curves.nurbs_custom_knots_resize(custom_knot_num);
   }
-  dst_curves.offsets_for_write().last() = points_num;
+  if (curves_num > 0) {
+    dst_curves.offsets_for_write().last() = points_num;
+  }
   r_result.geometry.replace_curves(dst_curves_id);
   bke::MutableAttributeAccessor dst_attributes = dst_curves.attributes_for_write();
 
