@@ -67,17 +67,17 @@ static int gpu_shader_curve_vec(GPUMaterial *mat,
   float range_dividers[CM_TOT];
   BKE_curvemapping_compute_range_dividers(curve_mapping, range_dividers);
 
-  return GPU_stack_link(mat,
-                        node,
-                        "curves_vector_mixed",
-                        in,
-                        out,
-                        band_texture,
-                        GPU_constant(&band_layer),
-                        GPU_uniform(range_minimums),
-                        GPU_uniform(range_dividers),
-                        GPU_uniform(start_slopes),
-                        GPU_uniform(end_slopes));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "curves_vector_mixed",
+                                   in,
+                                   out,
+                                   {band_texture,
+                                    GPU_constant(band_layer),
+                                    GPU_uniform(float3(range_minimums)),
+                                    GPU_uniform(float3(range_dividers)),
+                                    GPU_uniform(float3(start_slopes)),
+                                    GPU_uniform(float3(end_slopes))});
 }
 
 class CurveVecFunction : public mf::MultiFunction {
@@ -215,42 +215,42 @@ static int gpu_shader_curve_rgb(GPUMaterial *mat,
   BKE_curvemapping_compute_range_dividers(curve_mapping, range_dividers);
 
   /* Shader nodes don't do white balancing. */
-  float black_level[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-  float white_level[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+  const float4 black_level(0.0f, 0.0f, 0.0f, 1.0f);
+  const float4 white_level(1.0f, 1.0f, 1.0f, 1.0f);
 
   /* If the RGB curves do nothing, use a function that skips RGB computations. */
   if (BKE_curvemapping_is_map_identity(curve_mapping, 0) &&
       BKE_curvemapping_is_map_identity(curve_mapping, 1) &&
       BKE_curvemapping_is_map_identity(curve_mapping, 2))
   {
-    return GPU_stack_link(mat,
-                          node,
-                          "curves_combined_only",
-                          in,
-                          out,
-                          GPU_constant(black_level),
-                          GPU_constant(white_level),
-                          band_texture,
-                          GPU_constant(&band_layer),
-                          GPU_uniform(&range_minimums[3]),
-                          GPU_uniform(&range_dividers[3]),
-                          GPU_uniform(&start_slopes[3]),
-                          GPU_uniform(&end_slopes[3]));
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                     node,
+                                     "curves_combined_only",
+                                     in,
+                                     out,
+                                     {GPU_constant(black_level),
+                                      GPU_constant(white_level),
+                                      band_texture,
+                                      GPU_constant(band_layer),
+                                      GPU_uniform(range_minimums[3]),
+                                      GPU_uniform(range_dividers[3]),
+                                      GPU_uniform(start_slopes[3]),
+                                      GPU_uniform(end_slopes[3])});
   }
 
-  return GPU_stack_link(mat,
-                        node,
-                        "curves_combined_rgb",
-                        in,
-                        out,
-                        GPU_constant(black_level),
-                        GPU_constant(white_level),
-                        band_texture,
-                        GPU_constant(&band_layer),
-                        GPU_uniform(range_minimums),
-                        GPU_uniform(range_dividers),
-                        GPU_uniform(start_slopes),
-                        GPU_uniform(end_slopes));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "curves_combined_rgb",
+                                   in,
+                                   out,
+                                   {GPU_constant(black_level),
+                                    GPU_constant(white_level),
+                                    band_texture,
+                                    GPU_constant(band_layer),
+                                    GPU_uniform(float4(range_minimums)),
+                                    GPU_uniform(float4(range_dividers)),
+                                    GPU_uniform(float4(start_slopes)),
+                                    GPU_uniform(float4(end_slopes))});
 }
 
 class CurveRGBFunction : public mf::MultiFunction {
@@ -389,17 +389,17 @@ static int gpu_shader_curve_float(GPUMaterial *mat,
   float range_dividers[CM_TOT];
   BKE_curvemapping_compute_range_dividers(curve_mapping, range_dividers);
 
-  return GPU_stack_link(mat,
-                        node,
-                        "curves_float_mixed",
-                        in,
-                        out,
-                        band_texture,
-                        GPU_constant(&band_layer),
-                        GPU_uniform(range_minimums),
-                        GPU_uniform(range_dividers),
-                        GPU_uniform(start_slopes),
-                        GPU_uniform(end_slopes));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "curves_float_mixed",
+                                   in,
+                                   out,
+                                   {band_texture,
+                                    GPU_constant(band_layer),
+                                    GPU_uniform(range_minimums[0]),
+                                    GPU_uniform(range_dividers[0]),
+                                    GPU_uniform(start_slopes[0]),
+                                    GPU_uniform(end_slopes[0])});
 }
 
 class CurveFloatFunction : public mf::MultiFunction {

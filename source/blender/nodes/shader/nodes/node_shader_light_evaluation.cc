@@ -83,42 +83,38 @@ static int node_shader_gpu_light_evaluation(GPUMaterial *mat,
   }
 
   if (!in[0].link) {
-    GPU_link(mat, "world_position_get", GPU_shading_data(), &in[0].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_position_get", {GPU_shading_data()}, {&in[0].link});
   }
   if (!in[1].link) {
-    GPU_link(mat, "world_normals_get", GPU_shading_data(), &in[1].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_normals_get", {GPU_shading_data()}, {&in[1].link});
   }
 
   if (out[0].hasoutput) {
     if (mode == SHD_LIGHT_EVAL_GLOSSY) {
-      GPU_stack_link(mat,
-                     node,
-                     "node_light_evaluation_glossy",
-                     in,
-                     out,
-                     GPU_kernel_globals(),
-                     GPU_shading_data());
+      GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                node,
+                                "node_light_evaluation_glossy",
+                                in,
+                                out,
+                                {GPU_kernel_globals(), GPU_shading_data()});
     }
     else {
-      GPU_stack_link(mat,
-                     node,
-                     "node_light_evaluation_diffuse",
-                     in,
-                     out,
-                     GPU_kernel_globals(),
-                     GPU_shading_data());
+      GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                node,
+                                "node_light_evaluation_diffuse",
+                                in,
+                                out,
+                                {GPU_kernel_globals(), GPU_shading_data()});
     }
   }
   else {
     /* Simple path that doesn't compute LTC. */
-    GPU_link(mat,
-             "node_light_evaluation_common",
-             in[3].link,
-             in[0].link,
-             GPU_kernel_globals(),
-             &out[1].link,
-             &out[2].link,
-             &out[3].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_light_evaluation_common",
+                        {in[3].link, in[0].link, GPU_kernel_globals()},
+                        {&out[1].link, &out[2].link, &out[3].link});
   }
 
   return true;

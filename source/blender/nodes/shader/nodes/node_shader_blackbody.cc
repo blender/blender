@@ -42,7 +42,12 @@ static int node_shader_gpu_blackbody(GPUMaterial *mat,
   float layer;
   GPUNodeLink *ramp_texture = GPU_color_band(mat, size, data, &layer);
 
-  return GPU_stack_link(mat, node, "node_blackbody", in, out, ramp_texture, GPU_constant(&layer));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_blackbody",
+                                   in,
+                                   out,
+                                   {ramp_texture, GPU_constant(layer)});
 }
 
 static void sh_node_blackbody_build_multi_function(nodes::NodeMultiFunctionBuilder &builder)

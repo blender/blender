@@ -173,8 +173,12 @@ static int node_shader_gpu_tex_noise(GPUMaterial *mat,
   float compute_color = out[1].hasoutput;
 
   const char *name = gpu_shader_get_name(storage.dimensions, storage.type);
-  return GPU_stack_link(
-      mat, node, name, in, out, GPU_constant(&normalize), GPU_constant(&compute_color));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   name,
+                                   in,
+                                   out,
+                                   {GPU_constant(normalize), GPU_constant(compute_color)});
 }
 
 class NoiseFunction : public mf::MultiFunction {

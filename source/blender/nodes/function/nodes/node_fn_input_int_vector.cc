@@ -36,7 +36,8 @@ static int node_gpu(GPUMaterial *mat,
   NodeInputIntVector *node_storage = static_cast<NodeInputIntVector *>(node->storage);
   /* Passed as float3 for now since GPU material graphs do not support integer vectors. */
   const float3 vector = float3(int3(node_storage->vector));
-  return GPU_link(mat, "set_rgb", GPU_uniform(vector), &out->link);
+  return GPU_node_graph_link(
+      GPU_material_node_graph(*mat), "set_rgb", {GPU_uniform(vector)}, {&out->link});
 }
 
 static void node_build_multi_function(NodeMultiFunctionBuilder &builder)

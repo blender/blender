@@ -68,7 +68,8 @@ static int node_shader_gpu_tex_magic(GPUMaterial *mat,
   node_shader_gpu_default_tex_coord(mat, node, &in[0].link);
   node_shader_gpu_tex_mapping(mat, node, in, out);
 
-  return GPU_stack_link(mat, node, "node_tex_magic", in, out, GPU_constant(&depth));
+  return GPU_node_graph_stack_link(
+      GPU_material_node_graph(*mat), node, "node_tex_magic", in, out, {GPU_constant(depth)});
 }
 
 class MagicFunction : public mf::MultiFunction {

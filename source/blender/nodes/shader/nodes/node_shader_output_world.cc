@@ -26,11 +26,17 @@ static int node_shader_gpu_output_world(GPUMaterial *mat,
 {
   GPUNodeLink *outlink_surface, *outlink_volume;
   if (in[0].link) {
-    GPU_link(mat, "node_output_world_surface", in[0].link, &outlink_surface);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_output_world_surface",
+                        {in[0].link},
+                        {&outlink_surface});
     GPU_material_output_surface(mat, outlink_surface);
   }
   if (in[1].link) {
-    GPU_link(mat, "node_output_world_volume", in[1].link, &outlink_volume);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_output_world_volume",
+                        {in[1].link},
+                        {&outlink_volume});
     GPU_material_output_volume(mat, outlink_volume);
   }
   return true;

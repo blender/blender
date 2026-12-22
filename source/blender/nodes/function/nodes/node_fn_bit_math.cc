@@ -194,28 +194,28 @@ static int node_gpu_material(GPUMaterial *mat,
     return 0;
   }
 
-  /* Avoid GPU_stack_link here because it creates uniforms for unavailable sockets. */
+  /* Avoid GPU_node_graph_stack_link here because it creates uniforms for unavailable sockets. */
   switch (operation) {
     case BitMathOperation::And:
     case BitMathOperation::Or:
     case BitMathOperation::Xor:
-      return GPU_link(mat,
-                      name,
-                      GPU_node_get_input_link(*node, in, "A"),
-                      GPU_node_get_input_link(*node, in, "B"),
-                      &GPU_node_get_output(*node, out, "Value").link);
+      return GPU_node_graph_link(
+          GPU_material_node_graph(*mat),
+          name,
+          {GPU_node_get_input_link(*node, in, "A"), GPU_node_get_input_link(*node, in, "B")},
+          {&GPU_node_get_output(*node, out, "Value").link});
     case BitMathOperation::Not:
-      return GPU_link(mat,
-                      name,
-                      GPU_node_get_input_link(*node, in, "A"),
-                      &GPU_node_get_output(*node, out, "Value").link);
+      return GPU_node_graph_link(GPU_material_node_graph(*mat),
+                                 name,
+                                 {GPU_node_get_input_link(*node, in, "A")},
+                                 {&GPU_node_get_output(*node, out, "Value").link});
     case BitMathOperation::Shift:
     case BitMathOperation::Rotate:
-      return GPU_link(mat,
-                      name,
-                      GPU_node_get_input_link(*node, in, "A"),
-                      GPU_node_get_input_link(*node, in, "Shift"),
-                      &GPU_node_get_output(*node, out, "Value").link);
+      return GPU_node_graph_link(
+          GPU_material_node_graph(*mat),
+          name,
+          {GPU_node_get_input_link(*node, in, "A"), GPU_node_get_input_link(*node, in, "Shift")},
+          {&GPU_node_get_output(*node, out, "Value").link});
   }
 
   BLI_assert_unreachable();

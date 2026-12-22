@@ -371,20 +371,26 @@ static int node_shader_gpu_bsdf_principled(GPUMaterial *mat,
 {
   /* Normals */
   if (!in[SOCK_NORMAL_ID].link) {
-    GPU_link(mat, "world_normals_get", GPU_shading_data(), &in[SOCK_NORMAL_ID].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "world_normals_get",
+                        {GPU_shading_data()},
+                        {&in[SOCK_NORMAL_ID].link});
   }
 
   /* Coat Normals */
   if (!in[SOCK_COAT_NORMAL_ID].link) {
-    GPU_link(mat, "world_normals_get", GPU_shading_data(), &in[SOCK_COAT_NORMAL_ID].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "world_normals_get",
+                        {GPU_shading_data()},
+                        {&in[SOCK_COAT_NORMAL_ID].link});
   }
 
 #if 0 /* Not used at the moment. */
   /* Tangents */
   if (!in[SOCK_TANGENT_ID].link) {
     GPUNodeLink *orco = GPU_attribute(CD_ORCO, "");
-    GPU_link(mat, "tangent_orco_z", orco, &in[SOCK_TANGENT_ID].link);
-    GPU_link(mat, "node_tangent", in[SOCK_TANGENT_ID].link, GPU_kernel_globals(), GPU_shading_data(), &in[SOCK_TANGENT_ID].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat), "tangent_orco_z", {orco}, {&in[SOCK_TANGENT_ID].link});
+    GPU_node_graph_link(GPU_material_node_graph(*mat), "node_tangent", {in[SOCK_TANGENT_ID].link, GPU_kernel_globals(), GPU_shading_data()}, {&in[SOCK_TANGENT_ID].link});
   }
 #endif
 
@@ -405,7 +411,7 @@ static int node_shader_gpu_bsdf_principled(GPUMaterial *mat,
   if (node->custom2 == SHD_SUBSURFACE_RANDOM_WALK) {
     random_walk_scale = 4.0f * M_PI;
   }
-  subsurface_random_walk_radius_scale = GPU_constant(&random_walk_scale);
+  subsurface_random_walk_radius_scale = GPU_constant(random_walk_scale);
 
   eGPUMaterialFlag flag = GPU_MATFLAG_GLOSSY;
   if (use_diffuse) {
@@ -460,31 +466,30 @@ static int node_shader_gpu_bsdf_principled(GPUMaterial *mat,
    * reusable. So to be used with care.
    * Also note that we do note override existing links. This is because it would leak the current
    * nodes otherwise. */
-  const float zero = 0.0f;
   if (!use_coat && in[SOCK_COAT_WEIGHT_ID].link == nullptr) {
-    in[SOCK_COAT_WEIGHT_ID].link = GPU_constant(&zero);
+    in[SOCK_COAT_WEIGHT_ID].link = GPU_constant(0.0f);
   }
   if (!use_subsurf && in[SOCK_SUBSURFACE_WEIGHT_ID].link == nullptr) {
-    in[SOCK_SUBSURFACE_WEIGHT_ID].link = GPU_constant(&zero);
+    in[SOCK_SUBSURFACE_WEIGHT_ID].link = GPU_constant(0.0f);
   }
   if (!use_refract && in[SOCK_TRANSMISSION_WEIGHT_ID].link == nullptr) {
-    in[SOCK_TRANSMISSION_WEIGHT_ID].link = GPU_constant(&zero);
+    in[SOCK_TRANSMISSION_WEIGHT_ID].link = GPU_constant(0.0f);
   }
   if ((flag & GPU_MATFLAG_DIFFUSE_ROUGHNESS) != GPU_MATFLAG_DIFFUSE_ROUGHNESS) {
-    in[SOCK_DIFFUSE_ROUGHNESS_ID].link = GPU_constant(&zero);
+    in[SOCK_DIFFUSE_ROUGHNESS_ID].link = GPU_constant(0.0f);
   }
 
   float use_multi_scatter = (node->custom1 == SHD_GLOSSY_MULTI_GGX) ? 1.0f : 0.0f;
 
-  return GPU_stack_link(mat,
-                        node,
-                        "node_bsdf_principled",
-                        in,
-                        out,
-                        GPU_constant(&use_multi_scatter),
-                        subsurface_random_walk_radius_scale,
-                        GPU_kernel_globals(),
-                        GPU_shading_data());
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_bsdf_principled",
+                                   in,
+                                   out,
+                                   {GPU_constant(use_multi_scatter),
+                                    subsurface_random_walk_radius_scale,
+                                    GPU_kernel_globals(),
+                                    GPU_shading_data()});
 }
 
 static void node_shader_update_principled(bNodeTree *ntree, bNode *node)

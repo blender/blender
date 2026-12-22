@@ -62,11 +62,16 @@ static void attribute_post_process(GPUMaterial *mat,
                                    GPUNodeLink **attribute_link)
 {
   if (STREQ(attribute_name, "color")) {
-    GPU_link(mat, "node_attribute_color", GPU_kernel_globals(), *attribute_link, attribute_link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_attribute_color",
+                        {GPU_kernel_globals(), *attribute_link},
+                        {attribute_link});
   }
   else if (STREQ(attribute_name, "temperature")) {
-    GPU_link(
-        mat, "node_attribute_temperature", GPU_kernel_globals(), *attribute_link, attribute_link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_attribute_temperature",
+                        {GPU_kernel_globals(), *attribute_link},
+                        {attribute_link});
   }
 }
 
@@ -117,15 +122,14 @@ static int node_shader_gpu_volume_principled(GPUMaterial *mat,
   }
 
   /* Default values if attributes not found. */
-  static const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
   if (!density) {
-    density = GPU_constant(white);
+    density = GPU_constant(float4(1.0f));
   }
   if (!color) {
-    color = GPU_constant(white);
+    color = GPU_constant(float4(1.0f));
   }
   if (!temperature) {
-    temperature = GPU_constant(white);
+    temperature = GPU_constant(float4(1.0f));
   }
 
   /* Create blackbody spectrum. */
@@ -140,18 +144,18 @@ static int node_shader_gpu_volume_principled(GPUMaterial *mat,
   }
   GPUNodeLink *spectrummap = GPU_color_band(mat, size, data, &layer);
 
-  return GPU_stack_link(mat,
-                        node,
-                        "node_volume_principled",
-                        in,
-                        out,
-                        density,
-                        color,
-                        temperature,
-                        spectrummap,
-                        GPU_constant(&layer),
-                        GPU_kernel_globals(),
-                        GPU_shading_data());
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_volume_principled",
+                                   in,
+                                   out,
+                                   {density,
+                                    color,
+                                    temperature,
+                                    spectrummap,
+                                    GPU_constant(layer),
+                                    GPU_kernel_globals(),
+                                    GPU_shading_data()});
 }
 
 #undef SOCK_COLOR_ID

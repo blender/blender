@@ -92,17 +92,19 @@ static int gpu_shader_mix_rgb(GPUMaterial *mat,
     return 0;
   }
 
-  const float min = 0.0f;
-  const float max = 1.0f;
-  const GPUNodeLink *factor_link = in[0].link ? in[0].link : GPU_uniform(in[0]);
-  GPU_link(mat, "clamp_value", factor_link, GPU_constant(&min), GPU_constant(&max), &in[0].link);
+  GPUNodeLink *factor_link = in[0].link ? in[0].link : GPU_uniform(in[0]);
+  GPU_node_graph_link(GPU_material_node_graph(*mat),
+                      "clamp_value",
+                      {factor_link, GPU_constant(0.0f), GPU_constant(1.0f)},
+                      {&in[0].link});
 
-  int ret = GPU_stack_link(mat, node, name, in, out);
+  int ret = GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, name, in, out);
 
   if (ret && node->custom2 & SHD_MIXRGB_CLAMP) {
-    const float min[3] = {0.0f, 0.0f, 0.0f};
-    const float max[3] = {1.0f, 1.0f, 1.0f};
-    GPU_link(mat, "clamp_color", out[0].link, GPU_constant(min), GPU_constant(max), &out[0].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "clamp_color",
+                        {out[0].link, GPU_constant(float4(0.0f)), GPU_constant(float4(1.0f))},
+                        {&out[0].link});
   }
   return ret;
 }

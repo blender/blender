@@ -37,7 +37,12 @@ static int node_shader_gpu_wavelength(GPUMaterial *mat,
 
   float layer;
   GPUNodeLink *ramp_texture = GPU_color_band(mat, size, data, &layer);
-  return GPU_stack_link(mat, node, "node_wavelength", in, out, ramp_texture, GPU_constant(&layer));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_wavelength",
+                                   in,
+                                   out,
+                                   {ramp_texture, GPU_constant(layer)});
 }
 
 }  // namespace nodes::node_shader_wavelength_cc

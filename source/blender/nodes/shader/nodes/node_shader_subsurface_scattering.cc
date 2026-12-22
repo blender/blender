@@ -78,7 +78,8 @@ static int node_shader_gpu_subsurface_scattering(GPUMaterial *mat,
                                                  GPUNodeStack *out)
 {
   if (!in[6].link) {
-    GPU_link(mat, "world_normals_get", GPU_shading_data(), &in[6].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_normals_get", {GPU_shading_data()}, {&in[6].link});
   }
 
   GPU_material_flag_set(mat, GPU_MATFLAG_DIFFUSE | GPU_MATFLAG_SUBSURFACE);
@@ -90,16 +91,15 @@ static int node_shader_gpu_subsurface_scattering(GPUMaterial *mat,
   if (node->custom1 == SHD_SUBSURFACE_RANDOM_WALK) {
     random_walk_scale = 4.0f * M_PI;
   }
-  random_walk_radius_scale = GPU_constant(&random_walk_scale);
+  random_walk_radius_scale = GPU_constant(random_walk_scale);
 
-  return GPU_stack_link(mat,
-                        node,
-                        "node_subsurface_scattering",
-                        in,
-                        out,
-                        random_walk_radius_scale,
-                        GPU_kernel_globals(),
-                        GPU_shading_data());
+  return GPU_node_graph_stack_link(
+      GPU_material_node_graph(*mat),
+      node,
+      "node_subsurface_scattering",
+      in,
+      out,
+      {random_walk_radius_scale, GPU_kernel_globals(), GPU_shading_data()});
 }
 
 static void node_shader_update_subsurface_scattering(bNodeTree *ntree, bNode *node)

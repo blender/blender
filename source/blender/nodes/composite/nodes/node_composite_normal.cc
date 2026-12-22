@@ -44,7 +44,8 @@ static int node_gpu_material(GPUMaterial *material,
                              GPUNodeStack *outputs)
 {
   const float3 normal = get_normal(*node);
-  return GPU_link(material, "set_vector", GPU_uniform(normal), &outputs->link);
+  return GPU_node_graph_link(
+      GPU_material_node_graph(*material), "set_vector", {GPU_uniform(normal)}, {&outputs->link});
 }
 
 static void node_build_multi_function(nodes::NodeMultiFunctionBuilder &builder)

@@ -50,7 +50,7 @@ static int node_gpu_material(GPUMaterial *mat,
   }
 
   if (name != nullptr) {
-    return GPU_stack_link(mat, node, name, in, out);
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, name, in, out);
   }
   return 0;
 }

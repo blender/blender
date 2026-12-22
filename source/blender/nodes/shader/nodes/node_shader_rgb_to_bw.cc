@@ -30,7 +30,12 @@ static int gpu_shader_rgbtobw(GPUMaterial *mat,
 {
   float coefficients[3];
   IMB_colormanagement_get_luminance_coefficients(coefficients);
-  return GPU_stack_link(mat, node, "rgbtobw", in, out, GPU_constant(coefficients));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "rgbtobw",
+                                   in,
+                                   out,
+                                   {GPU_constant(float3(coefficients))});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

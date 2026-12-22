@@ -48,7 +48,7 @@ static int node_shader_gpu_gamma(GPUMaterial *mat,
                                  GPUNodeStack *in,
                                  GPUNodeStack *out)
 {
-  return GPU_stack_link(mat, node, "node_gamma", in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "node_gamma", in, out);
 }
 
 using namespace blender::math;

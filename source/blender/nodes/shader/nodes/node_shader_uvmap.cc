@@ -74,7 +74,7 @@ static int node_shader_gpu_uvmap(GPUMaterial *mat,
    * #93179. */
   GPUNodeLink *mtface = GPU_attribute(mat, CD_AUTO_FROM_NAME, attr->uv_map);
 
-  GPU_stack_link(mat, node, "node_uvmap", in, out, mtface);
+  GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "node_uvmap", in, out, {mtface});
 
   node_shader_gpu_bump_tex_coord(mat, node, &out[0].link);
 

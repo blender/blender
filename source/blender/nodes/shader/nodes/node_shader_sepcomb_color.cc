@@ -83,7 +83,7 @@ static int gpu_shader_sepcolor(GPUMaterial *mat,
   const NodeCombSepColor &storage = node_storage(*node);
   const char *name = gpu_shader_get_name(storage.mode);
   if (name != nullptr) {
-    return GPU_stack_link(mat, node, name, in, out);
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, name, in, out);
   }
 
   return 0;
@@ -222,7 +222,7 @@ static int gpu_shader_combcolor(GPUMaterial *mat,
   const NodeCombSepColor &storage = node_storage(*node);
   const char *name = gpu_shader_get_name(storage.mode);
   if (name != nullptr) {
-    return GPU_stack_link(mat, node, name, in, out);
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, name, in, out);
   }
 
   return 0;

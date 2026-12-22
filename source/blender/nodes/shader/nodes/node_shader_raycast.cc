@@ -181,11 +181,13 @@ static int node_shader_gpu(GPUMaterial *mat,
   GPU_material_flag_set(mat, GPU_MATFLAG_RAYCAST);
 
   if (!in[0].link) {
-    GPU_link(mat, "world_position_get", GPU_shading_data(), &in[0].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_position_get", {GPU_shading_data()}, {&in[0].link});
   }
 
   if (!in[1].link) {
-    GPU_link(mat, "world_normals_get", GPU_shading_data(), &in[1].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_normals_get", {GPU_shading_data()}, {&in[1].link});
   }
 
   /* GPU raycast node does not support attribute sampling. Relink all attribute outputs to a zero
@@ -194,18 +196,18 @@ static int node_shader_gpu(GPUMaterial *mat,
   for (const NodeRaycastSampleAttributeItem &item :
        Span(storage.sample_attribute_items, storage.sample_attribute_items_num))
   {
-    static const float ZERO[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-
     const UString output_identifier(
         RaycastSampleAttributeItemsAccessor::output_socket_identifier_for_item(item));
     GPUNodeStack &output = GPU_node_get_output(*node, out, output_identifier.ref());
-    GPU_link(mat, "set_value", GPU_constant(ZERO), &output.link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "set_value", {GPU_constant(0.0f)}, {&output.link});
 
     if (item.data_type == CD_PROP_COLOR) {
       const UString alpha_output_identifier(
           RaycastSampleAttributeItemsAccessor::output_socket_identifier_for_item_alpha(item));
       GPUNodeStack &alpha_output = GPU_node_get_output(*node, out, alpha_output_identifier.ref());
-      GPU_link(mat, "set_value", GPU_constant(ZERO), &alpha_output.link);
+      GPU_node_graph_link(
+          GPU_material_node_graph(*mat), "set_value", {GPU_constant(0.0f)}, {&alpha_output.link});
     }
   }
 
@@ -215,18 +217,18 @@ static int node_shader_gpu(GPUMaterial *mat,
   /* Explicitly link all sockets that are expected by the shader.
    * Do not rely on the stack linking as it will attempt to link dynamically added attribute
    * sockets. */
-  return GPU_link(mat,
-                  shader_name,
-                  GPU_node_get_input_link(*node, in, "Position"),
-                  GPU_node_get_input_link(*node, in, "Direction"),
-                  GPU_node_get_input_link(*node, in, "Length"),
-                  GPU_kernel_globals(),
-                  GPU_shading_data(),
-                  &GPU_node_get_output(*node, out, "Is Hit").link,
-                  &GPU_node_get_output(*node, out, "Self Hit").link,
-                  &GPU_node_get_output(*node, out, "Hit Distance").link,
-                  &GPU_node_get_output(*node, out, "Hit Position").link,
-                  &GPU_node_get_output(*node, out, "Hit Normal").link);
+  return GPU_node_graph_link(GPU_material_node_graph(*mat),
+                             shader_name,
+                             {GPU_node_get_input_link(*node, in, "Position"),
+                              GPU_node_get_input_link(*node, in, "Direction"),
+                              GPU_node_get_input_link(*node, in, "Length"),
+                              GPU_kernel_globals(),
+                              GPU_shading_data()},
+                             {&GPU_node_get_output(*node, out, "Is Hit").link,
+                              &GPU_node_get_output(*node, out, "Self Hit").link,
+                              &GPU_node_get_output(*node, out, "Hit Distance").link,
+                              &GPU_node_get_output(*node, out, "Hit Position").link,
+                              &GPU_node_get_output(*node, out, "Hit Normal").link});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

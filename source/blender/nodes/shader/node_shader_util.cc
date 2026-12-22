@@ -558,7 +558,7 @@ void ntreeExecGPUNodes(bNodeTreeExec *exec,
 
 void node_shader_gpu_bump_tex_coord(GPUMaterial *mat, bNode * /*node*/, GPUNodeLink **link)
 {
-  GPU_link(mat, "differentiate_texco", *link, link);
+  GPU_node_graph_link(GPU_material_node_graph(*mat), "differentiate_texco", {*link}, {link});
 }
 
 NodeDefaultInputType node_shader_texture_default_input(const nodes::NodeDeclarationBuilder &b,
@@ -593,21 +593,25 @@ void node_shader_gpu_tex_mapping(GPUMaterial *mat,
   float domax = (texmap->flag & TEXMAP_CLIP_MAX) != 0;
 
   if (domin || domax || !(texmap->flag & TEXMAP_UNIT_MATRIX)) {
-    static float max[3] = {FLT_MAX, FLT_MAX, FLT_MAX};
-    static float min[3] = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    const float3 max(FLT_MAX);
+    const float3 min(-FLT_MAX);
     GPUNodeLink *tmin, *tmax, *tmat0, *tmat1, *tmat2, *tmat3;
 
-    tmin = GPU_uniform((domin) ? texmap->min : min);
-    tmax = GPU_uniform((domax) ? texmap->max : max);
-    tmat0 = GPU_uniform(static_cast<float *>(texmap->mat[0]));
-    tmat1 = GPU_uniform(static_cast<float *>(texmap->mat[1]));
-    tmat2 = GPU_uniform(static_cast<float *>(texmap->mat[2]));
-    tmat3 = GPU_uniform(static_cast<float *>(texmap->mat[3]));
+    tmin = GPU_uniform((domin) ? float3(texmap->min) : min);
+    tmax = GPU_uniform((domax) ? float3(texmap->max) : max);
+    tmat0 = GPU_uniform(float4(texmap->mat[0]));
+    tmat1 = GPU_uniform(float4(texmap->mat[1]));
+    tmat2 = GPU_uniform(float4(texmap->mat[2]));
+    tmat3 = GPU_uniform(float4(texmap->mat[3]));
 
-    GPU_link(mat, "mapping_mat4", in[0].link, tmat0, tmat1, tmat2, tmat3, tmin, tmax, &in[0].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "mapping_mat4",
+                        {in[0].link, tmat0, tmat1, tmat2, tmat3, tmin, tmax},
+                        {&in[0].link});
 
     if (texmap->type == TEXMAP_TYPE_NORMAL) {
-      GPU_link(mat, "vector_normalize", in[0].link, &in[0].link);
+      GPU_node_graph_link(
+          GPU_material_node_graph(*mat), "vector_normalize", {in[0].link}, {&in[0].link});
     }
   }
 }

@@ -99,16 +99,16 @@ static int node_shader_gpu_radial_tiling(GPUMaterial *mat,
 
   const char *name = gpu_shader_get_name();
 
-  return GPU_stack_link(mat,
-                        node,
-                        name,
-                        in,
-                        out,
-                        GPU_constant(&normalize_r_gon_parameter),
-                        GPU_constant(&calculate_r_gon_parameter_field),
-                        GPU_constant(&calculate_segment_id),
-                        GPU_constant(&calculate_max_unit_parameter),
-                        GPU_constant(&calculate_x_axis_A_angle_bisector));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   name,
+                                   in,
+                                   out,
+                                   {GPU_constant(normalize_r_gon_parameter),
+                                    GPU_constant(calculate_r_gon_parameter_field),
+                                    GPU_constant(calculate_segment_id),
+                                    GPU_constant(calculate_max_unit_parameter),
+                                    GPU_constant(calculate_x_axis_A_angle_bisector)});
 }
 
 class RoundedPolygonFunction : public mf::MultiFunction {

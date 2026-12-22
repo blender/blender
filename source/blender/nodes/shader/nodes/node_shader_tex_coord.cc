@@ -43,26 +43,20 @@ static int node_shader_gpu_tex_coord(GPUMaterial *mat,
   Object *ob = (Object *)node->id;
 
   /* Use special matrix to let the shader branch to using the render object's matrix. */
-  float dummy_matrix[4][4];
-  dummy_matrix[3][3] = 0.0f;
-  GPUNodeLink *inv_obmat = (ob != nullptr) ? GPU_uniform(&ob->world_to_object()[0][0]) :
-                                             GPU_uniform(&dummy_matrix[0][0]);
+  GPUNodeLink *inv_obmat = (ob != nullptr) ? GPU_uniform(ob->world_to_object()) :
+                                             GPU_uniform(float4x4::zero());
 
   /* Optimization: don't request orco if not needed. */
-  float4 zero(0.0f);
+  float3 zero(0.0f);
   GPUNodeLink *orco = out[0].hasoutput ? GPU_attribute(mat, CD_ORCO, "") : GPU_constant(zero);
   GPUNodeLink *mtface = GPU_attribute(mat, CD_AUTO_FROM_NAME, "");
 
-  GPU_stack_link(mat,
-                 node,
-                 "node_tex_coord",
-                 in,
-                 out,
-                 inv_obmat,
-                 orco,
-                 mtface,
-                 GPU_kernel_globals(),
-                 GPU_shading_data());
+  GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                            node,
+                            "node_tex_coord",
+                            in,
+                            out,
+                            {inv_obmat, orco, mtface, GPU_kernel_globals(), GPU_shading_data()});
 
   for (const auto [i, sock] : node->outputs.enumerate()) {
     node_shader_gpu_bump_tex_coord(mat, node, &out[i].link);
@@ -71,14 +65,10 @@ static int node_shader_gpu_tex_coord(GPUMaterial *mat,
      * The resulting vector can still be a bit wrong but not as much.
      * (see #70644) */
     if (ELEM(i, 1, 6)) {
-      GPU_link(mat,
-               "vector_math_normalize",
-               out[i].link,
-               out[i].link,
-               out[i].link,
-               out[i].link,
-               &out[i].link,
-               nullptr);
+      GPU_node_graph_link(GPU_material_node_graph(*mat),
+                          "vector_math_normalize",
+                          {out[i].link, out[i].link, out[i].link, out[i].link},
+                          {&out[i].link, nullptr});
     }
   }
 

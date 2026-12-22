@@ -105,20 +105,19 @@ static int node_shader_gpu_tex_wave(GPUMaterial *mat,
   node_shader_gpu_tex_mapping(mat, node, in, out);
 
   NodeTexWave *tex = static_cast<NodeTexWave *>(node->storage);
-  float wave_type = tex->wave_type;
-  float bands_direction = tex->bands_direction;
-  float rings_direction = tex->rings_direction;
-  float wave_profile = tex->wave_profile;
+  GPUNodeGraph &graph = GPU_material_node_graph(*mat);
 
-  return GPU_stack_link(mat,
-                        node,
-                        "node_tex_wave",
-                        in,
-                        out,
-                        GPU_constant(&wave_type),
-                        GPU_constant(&bands_direction),
-                        GPU_constant(&rings_direction),
-                        GPU_constant(&wave_profile));
+  return GPU_node_graph_stack_link(graph,
+                                   node,
+                                   "node_tex_wave",
+                                   in,
+                                   out,
+                                   {
+                                       GPU_constant(float(tex->wave_type)),
+                                       GPU_constant(float(tex->bands_direction)),
+                                       GPU_constant(float(tex->rings_direction)),
+                                       GPU_constant(float(tex->wave_profile)),
+                                   });
 }
 
 class WaveFunction : public mf::MultiFunction {

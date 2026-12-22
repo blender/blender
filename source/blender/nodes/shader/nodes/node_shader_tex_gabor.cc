@@ -104,7 +104,8 @@ static int node_shader_gpu_tex_gabor(GPUMaterial *material,
   node_shader_gpu_tex_mapping(material, node, in, out);
 
   const float type = float(node_storage(*node).type);
-  return GPU_stack_link(material, node, "node_tex_gabor", in, out, GPU_constant(&type));
+  return GPU_node_graph_stack_link(
+      GPU_material_node_graph(*material), node, "node_tex_gabor", in, out, {GPU_constant(type)});
 }
 
 class GaborNoiseFunction : public mf::MultiFunction {

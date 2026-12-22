@@ -47,8 +47,10 @@ static int gpu_shader_clamp(GPUMaterial *mat,
                             GPUNodeStack *out)
 {
   return (node->custom1 == NODE_CLAMP_MINMAX) ?
-             GPU_stack_link(mat, node, "clamp_minmax", in, out) :
-             GPU_stack_link(mat, node, "clamp_range", in, out);
+             GPU_node_graph_stack_link(
+                 GPU_material_node_graph(*mat), node, "clamp_minmax", in, out) :
+             GPU_node_graph_stack_link(
+                 GPU_material_node_graph(*mat), node, "clamp_range", in, out);
 }
 
 static void sh_node_clamp_build_multi_function(NodeMultiFunctionBuilder &builder)

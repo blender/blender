@@ -60,7 +60,12 @@ static int node_shader_gpu_tex_gradient(GPUMaterial *mat,
 
   NodeTexGradient *tex = static_cast<NodeTexGradient *>(node->storage);
   float gradient_type = tex->gradient_type;
-  return GPU_stack_link(mat, node, "node_tex_gradient", in, out, GPU_constant(&gradient_type));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_tex_gradient",
+                                   in,
+                                   out,
+                                   {GPU_constant(gradient_type)});
 }
 
 class GradientFunction : public mf::MultiFunction {

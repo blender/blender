@@ -37,11 +37,16 @@ static int node_shader_gpu_geometry(GPUMaterial *mat,
     GPU_material_flag_set(mat, GPU_MATFLAG_BARYCENTRIC);
   }
   /* Optimization: don't request orco if not needed. */
-  const float val[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-  GPUNodeLink *orco_link = out[2].hasoutput ? GPU_attribute(mat, CD_ORCO, "") : GPU_constant(val);
+  GPUNodeLink *orco_link = out[2].hasoutput ? GPU_attribute(mat, CD_ORCO, "") :
+                                              GPU_constant(float3(0.0f));
 
-  const bool success = GPU_stack_link(
-      mat, node, "node_geometry", in, out, orco_link, GPU_kernel_globals(), GPU_shading_data());
+  const bool success = GPU_node_graph_stack_link(
+      GPU_material_node_graph(*mat),
+      node,
+      "node_geometry",
+      in,
+      out,
+      {orco_link, GPU_kernel_globals(), GPU_shading_data()});
 
   for (const auto [i, sock] : node->outputs.enumerate()) {
     node_shader_gpu_bump_tex_coord(mat, node, &out[i].link);
@@ -50,14 +55,10 @@ static int node_shader_gpu_geometry(GPUMaterial *mat,
      * The resulting vector can still be a bit wrong but not as much.
      * (see #70644) */
     if (ELEM(i, 1, 2, 4)) {
-      GPU_link(mat,
-               "vector_math_normalize",
-               out[i].link,
-               out[i].link,
-               out[i].link,
-               out[i].link,
-               &out[i].link,
-               nullptr);
+      GPU_node_graph_link(GPU_material_node_graph(*mat),
+                          "vector_math_normalize",
+                          {out[i].link, out[i].link, out[i].link, out[i].link},
+                          {&out[i].link, nullptr});
     }
   }
 

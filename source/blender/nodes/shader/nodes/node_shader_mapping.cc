@@ -70,7 +70,8 @@ static int gpu_shader_mapping(GPUMaterial *mat,
                               GPUNodeStack *out)
 {
   if (gpu_shader_get_name(node->custom1)) {
-    return GPU_stack_link(mat, node, gpu_shader_get_name(node->custom1), in, out);
+    return GPU_node_graph_stack_link(
+        GPU_material_node_graph(*mat), node, gpu_shader_get_name(node->custom1), in, out);
   }
 
   return 0;

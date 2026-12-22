@@ -30,13 +30,18 @@ static int node_shader_gpu_bsdf_translucent(GPUMaterial *mat,
                                             GPUNodeStack *out)
 {
   if (!in[1].link) {
-    GPU_link(mat, "world_normals_get", GPU_shading_data(), &in[1].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_normals_get", {GPU_shading_data()}, {&in[1].link});
   }
 
   GPU_material_flag_set(mat, GPU_MATFLAG_TRANSLUCENT);
 
-  return GPU_stack_link(
-      mat, node, "node_bsdf_translucent", in, out, GPU_kernel_globals(), GPU_shading_data());
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_bsdf_translucent",
+                                   in,
+                                   out,
+                                   {GPU_kernel_globals(), GPU_shading_data()});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

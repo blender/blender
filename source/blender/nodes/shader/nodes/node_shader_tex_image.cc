@@ -55,13 +55,15 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
   ImageUser *iuser = &tex_original->iuser;
 
   if (!ima) {
-    return GPU_stack_link(mat, node, "node_tex_image_empty", in, out);
+    return GPU_node_graph_stack_link(
+        GPU_material_node_graph(*mat), node, "node_tex_image_empty", in, out);
   }
 
   GPUNodeLink **texco = &in[0].link;
   if (!*texco) {
     *texco = GPU_attribute(mat, CD_AUTO_FROM_NAME, "");
-    node_shader_gpu_bump_tex_coord(mat, node, texco);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "differentiate_texco_float4", {*texco}, {texco});
   }
 
   node_shader_gpu_tex_mapping(mat, node, in, out);
@@ -101,13 +103,15 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
 
   /* Only use UDIM tiles if projection is flat.
    * Otherwise treat the first tile as a single image. (See #141776). */
+  GPUNodeGraph &graph = GPU_material_node_graph(*mat);
   const bool use_udim = ima->source == IMA_SRC_TILED && tex->projection == SHD_PROJ_FLAT;
   if (use_udim) {
     const char *gpu_node_name = use_cubic ? "node_tex_tile_cubic" : "node_tex_tile_linear";
     GPUNodeLink *gpu_image, *gpu_image_tile_mapping;
     GPU_image_tiled(mat, ima, iuser, sampler_state, &gpu_image, &gpu_image_tile_mapping);
     /* UDIM tiles needs a `sampler2DArray` and `sampler1DArray` for tile mapping. */
-    GPU_stack_link(mat, node, gpu_node_name, in, out, gpu_image, gpu_image_tile_mapping);
+    GPU_node_graph_stack_link(
+        graph, node, gpu_node_name, in, out, {gpu_image, gpu_image_tile_mapping});
   }
   else {
     const char *gpu_node_name = use_cubic ? "node_tex_image_cubic" : "node_tex_image_linear";
@@ -115,31 +119,26 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
     switch (tex->projection) {
       case SHD_PROJ_FLAT: {
         GPUNodeLink *gpu_image = GPU_image(mat, ima, iuser, sampler_state);
-        GPU_stack_link(mat, node, gpu_node_name, in, out, gpu_image, GPU_kernel_globals());
+        GPU_node_graph_stack_link(
+            graph, node, gpu_node_name, in, out, {gpu_image, GPU_kernel_globals()});
         break;
       }
       case SHD_PROJ_BOX: {
         gpu_node_name = use_cubic ? "tex_box_sample_cubic" : "tex_box_sample_linear";
         GPUNodeLink *vnor, *wnor, *col1, *col2, *col3;
-        GPUNodeLink *blend = GPU_uniform(&tex->projection_blend);
+        GPUNodeLink *blend = GPU_uniform(tex->projection_blend);
         GPUNodeLink *gpu_image = GPU_image(mat, ima, iuser, sampler_state);
-        GPU_link(mat, "world_normals_get", GPU_shading_data(), &vnor);
-        GPU_link(mat,
-                 "normal_transform_world_to_object",
-                 vnor,
-                 GPU_kernel_globals(),
-                 GPU_shading_data(),
-                 &wnor);
-        GPU_link(mat,
-                 gpu_node_name,
-                 in[0].link,
-                 wnor,
-                 gpu_image,
-                 GPU_kernel_globals(),
-                 &col1,
-                 &col2,
-                 &col3);
-        GPU_link(mat, "tex_box_blend", wnor, col1, col2, col3, blend, &out[0].link, &out[1].link);
+        GPU_node_graph_link(graph, "world_normals_get", {GPU_shading_data()}, {&vnor});
+        GPU_node_graph_link(graph,
+                            "normal_transform_world_to_object",
+                            {vnor, GPU_kernel_globals(), GPU_shading_data()},
+                            {&wnor});
+        GPU_node_graph_link(graph,
+                            gpu_node_name,
+                            {in[0].link, wnor, gpu_image, GPU_kernel_globals()},
+                            {&col1, &col2, &col3});
+        GPU_node_graph_link(
+            graph, "tex_box_blend", {wnor, col1, col2, col3, blend}, {&out[0].link, &out[1].link});
         break;
       }
       case SHD_PROJ_SPHERE: {
@@ -147,9 +146,10 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
          * Hide it by turning off mipmapping. */
         sampler_state.disable_filtering_flag(GPU_SAMPLER_FILTERING_MIPMAP);
         GPUNodeLink *gpu_image = GPU_image(mat, ima, iuser, sampler_state);
-        GPU_link(mat, "point_texco_remap_square", *texco, texco);
-        GPU_link(mat, "point_map_to_sphere", *texco, texco);
-        GPU_stack_link(mat, node, gpu_node_name, in, out, gpu_image, GPU_kernel_globals());
+        GPU_node_graph_link(graph, "point_texco_remap_square", {*texco}, {texco});
+        GPU_node_graph_link(graph, "point_map_to_sphere", {*texco}, {texco});
+        GPU_node_graph_stack_link(
+            graph, node, gpu_node_name, in, out, {gpu_image, GPU_kernel_globals()});
         break;
       }
       case SHD_PROJ_TUBE: {
@@ -157,9 +157,10 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
          * Hide it by turning off mipmapping. */
         sampler_state.disable_filtering_flag(GPU_SAMPLER_FILTERING_MIPMAP);
         GPUNodeLink *gpu_image = GPU_image(mat, ima, iuser, sampler_state);
-        GPU_link(mat, "point_texco_remap_square", *texco, texco);
-        GPU_link(mat, "point_map_to_tube", *texco, texco);
-        GPU_stack_link(mat, node, gpu_node_name, in, out, gpu_image, GPU_kernel_globals());
+        GPU_node_graph_link(graph, "point_texco_remap_square", {*texco}, {texco});
+        GPU_node_graph_link(graph, "point_map_to_tube", {*texco}, {texco});
+        GPU_node_graph_stack_link(
+            graph, node, gpu_node_name, in, out, {gpu_image, GPU_kernel_globals()});
         break;
       }
     }
@@ -170,7 +171,7 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
         IMB_colormanagement_space_name_is_data(ima->colorspace_settings.name))
     {
       /* Don't let alpha affect color output in these cases. */
-      GPU_link(mat, "color_alpha_clear", out[0].link, &out[0].link);
+      GPU_node_graph_link(graph, "color_alpha_clear", {out[0].link}, {&out[0].link});
     }
     else {
       /* Output premultiplied alpha depending on alpha socket usage. This makes
@@ -179,18 +180,18 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
        * not, then there will be no artifacts from zero alpha areas. */
       if (ima->alpha_mode == IMA_ALPHA_PREMUL) {
         if (out[1].hasoutput) {
-          GPU_link(mat, "color_alpha_unpremultiply", out[0].link, &out[0].link);
+          GPU_node_graph_link(graph, "color_alpha_unpremultiply", {out[0].link}, {&out[0].link});
         }
         else {
-          GPU_link(mat, "color_alpha_clear", out[0].link, &out[0].link);
+          GPU_node_graph_link(graph, "color_alpha_clear", {out[0].link}, {&out[0].link});
         }
       }
       else {
         if (out[1].hasoutput) {
-          GPU_link(mat, "color_alpha_clear", out[0].link, &out[0].link);
+          GPU_node_graph_link(graph, "color_alpha_clear", {out[0].link}, {&out[0].link});
         }
         else {
-          GPU_link(mat, "color_alpha_premultiply", out[0].link, &out[0].link);
+          GPU_node_graph_link(graph, "color_alpha_premultiply", {out[0].link}, {&out[0].link});
         }
       }
     }

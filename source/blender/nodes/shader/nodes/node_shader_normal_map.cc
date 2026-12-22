@@ -93,7 +93,7 @@ static int gpu_shader_normal_map(GPUMaterial *mat,
     newnormal = in[1].link;
   }
   else {
-    newnormal = GPU_uniform(in[1]);
+    newnormal = GPU_uniform(std::get<float4>(in[1].value).xyz());
   }
 
   const char *color_to_normal_fnc_name = "color_to_normal_new_shading";
@@ -101,10 +101,12 @@ static int gpu_shader_normal_map(GPUMaterial *mat,
     color_to_normal_fnc_name = "color_to_blender_normal_new_shading";
   }
 
-  GPU_link(mat, color_to_normal_fnc_name, newnormal, &newnormal);
+  GPU_node_graph_link(
+      GPU_material_node_graph(*mat), color_to_normal_fnc_name, {newnormal}, {&newnormal});
 
   if (nm->convention == SHD_NORMAL_MAP_CONVENTION_DIRECTX) {
-    GPU_link(mat, "color_invert_green_channel", newnormal, &newnormal);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "color_invert_green_channel", {newnormal}, {&newnormal});
   }
 
   const char *input_fn_name = (nm->base == SHD_NORMAL_MAP_BASE_DISPLACED) ?
@@ -112,31 +114,30 @@ static int gpu_shader_normal_map(GPUMaterial *mat,
                                   "input_normal_original";
 
   GPUNodeLink *input_normal;
-  GPU_link(mat, input_fn_name, GPU_shading_data(), &input_normal);
+  GPU_node_graph_link(
+      GPU_material_node_graph(*mat), input_fn_name, {GPU_shading_data()}, {&input_normal});
 
   switch (nm->space) {
     case SHD_SPACE_TANGENT:
       GPU_material_flag_set(mat, GPU_MATFLAG_OBJECT_INFO);
       /* We return directly from the node_normal_map as strength
        * has already been applied for the tangent case */
-      GPU_link(mat,
-               "node_normal_map",
-               GPU_attribute(mat, CD_TANGENT, nm->uv_map),
-               strength,
-               newnormal,
-               input_normal,
-               GPU_kernel_globals(),
-               GPU_shading_data(),
-               &out[0].link);
+      GPU_node_graph_link(GPU_material_node_graph(*mat),
+                          "node_normal_map",
+                          {GPU_attribute(mat, CD_TANGENT, nm->uv_map),
+                           strength,
+                           newnormal,
+                           input_normal,
+                           GPU_kernel_globals(),
+                           GPU_shading_data()},
+                          {&out[0].link});
       return true;
     case SHD_SPACE_OBJECT:
     case SHD_SPACE_BLENDER_OBJECT:
-      GPU_link(mat,
-               "normal_transform_object_to_world",
-               newnormal,
-               GPU_kernel_globals(),
-               GPU_shading_data(),
-               &newnormal);
+      GPU_node_graph_link(GPU_material_node_graph(*mat),
+                          "normal_transform_object_to_world",
+                          {newnormal, GPU_kernel_globals(), GPU_shading_data()},
+                          {&newnormal});
       break;
     case SHD_SPACE_WORLD:
     case SHD_SPACE_BLENDER_WORLD:
@@ -145,7 +146,10 @@ static int gpu_shader_normal_map(GPUMaterial *mat,
   }
 
   /* Final step - mix and apply strength for all other than tangent space. */
-  GPU_link(mat, "node_normal_map_mix", strength, newnormal, GPU_shading_data(), &out[0].link);
+  GPU_node_graph_link(GPU_material_node_graph(*mat),
+                      "node_normal_map_mix",
+                      {strength, newnormal, GPU_shading_data()},
+                      {&out[0].link});
 
   return true;
 }

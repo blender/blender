@@ -54,7 +54,7 @@ static int gpu_shader_hue_sat(GPUMaterial *mat,
                               GPUNodeStack *in,
                               GPUNodeStack *out)
 {
-  return GPU_stack_link(mat, node, "hue_sat", in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "hue_sat", in, out);
 }
 
 NODE_SHADER_MATERIALX_BEGIN

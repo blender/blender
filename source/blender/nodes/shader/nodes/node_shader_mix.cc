@@ -379,73 +379,65 @@ static int gpu_shader_mix(GPUMaterial *mat,
 
   if (storage.clamp_factor) {
     if (is_non_uniform && is_vector_mode) {
-      const float min[3] = {0.0f, 0.0f, 0.0f};
-      const float max[3] = {1.0f, 1.0f, 1.0f};
-      const GPUNodeLink *factor_link = in[1].link ? in[1].link : GPU_uniform(in[1]);
-      GPU_link(mat,
-               "node_mix_clamp_vector",
-               factor_link,
-               GPU_constant(min),
-               GPU_constant(max),
-               &in[1].link);
+      GPUNodeLink *factor_link = in[1].link ? in[1].link : GPU_uniform(in[1]);
+      GPU_node_graph_link(GPU_material_node_graph(*mat),
+                          "node_mix_clamp_vector",
+                          {factor_link, GPU_constant(float3(0.0f)), GPU_constant(float3(1.0f))},
+                          {&in[1].link});
     }
     else {
-      const float min = 0.0f;
-      const float max = 1.0f;
-      const GPUNodeLink *factor_link = in[0].link ? in[0].link : GPU_uniform(in[0]);
-      GPU_link(mat,
-               "node_mix_clamp_value",
-               factor_link,
-               GPU_constant(&min),
-               GPU_constant(&max),
-               &in[0].link);
+      GPUNodeLink *factor_link = in[0].link ? in[0].link : GPU_uniform(in[0]);
+      GPU_node_graph_link(GPU_material_node_graph(*mat),
+                          "node_mix_clamp_value",
+                          {factor_link, GPU_constant(0.0f), GPU_constant(1.0f)},
+                          {&in[0].link});
     }
   }
 
-  /* Avoid GPU_stack_link here because it creates uniforms for unavailable sockets. */
+  /* Avoid GPU_node_graph_stack_link here because it creates uniforms for unavailable sockets. */
   int ret = 0;
   switch (storage.data_type) {
     case SOCK_FLOAT:
-      ret = GPU_link(mat,
-                     name,
-                     GPU_node_get_input_link(*node, in, "Factor_Float"),
-                     GPU_node_get_input_link(*node, in, "A_Float"),
-                     GPU_node_get_input_link(*node, in, "B_Float"),
-                     &GPU_node_get_output(*node, out, "Result_Float").link);
+      ret = GPU_node_graph_link(GPU_material_node_graph(*mat),
+                                name,
+                                {GPU_node_get_input_link(*node, in, "Factor_Float"),
+                                 GPU_node_get_input_link(*node, in, "A_Float"),
+                                 GPU_node_get_input_link(*node, in, "B_Float")},
+                                {&GPU_node_get_output(*node, out, "Result_Float").link});
       break;
     case SOCK_VECTOR:
       if (is_non_uniform) {
-        ret = GPU_link(mat,
-                       name,
-                       GPU_node_get_input_link(*node, in, "Factor_Vector"),
-                       GPU_node_get_input_link(*node, in, "A_Vector"),
-                       GPU_node_get_input_link(*node, in, "B_Vector"),
-                       &GPU_node_get_output(*node, out, "Result_Vector").link);
+        ret = GPU_node_graph_link(GPU_material_node_graph(*mat),
+                                  name,
+                                  {GPU_node_get_input_link(*node, in, "Factor_Vector"),
+                                   GPU_node_get_input_link(*node, in, "A_Vector"),
+                                   GPU_node_get_input_link(*node, in, "B_Vector")},
+                                  {&GPU_node_get_output(*node, out, "Result_Vector").link});
       }
       else {
-        ret = GPU_link(mat,
-                       name,
-                       GPU_node_get_input_link(*node, in, "Factor_Float"),
-                       GPU_node_get_input_link(*node, in, "A_Vector"),
-                       GPU_node_get_input_link(*node, in, "B_Vector"),
-                       &GPU_node_get_output(*node, out, "Result_Vector").link);
+        ret = GPU_node_graph_link(GPU_material_node_graph(*mat),
+                                  name,
+                                  {GPU_node_get_input_link(*node, in, "Factor_Float"),
+                                   GPU_node_get_input_link(*node, in, "A_Vector"),
+                                   GPU_node_get_input_link(*node, in, "B_Vector")},
+                                  {&GPU_node_get_output(*node, out, "Result_Vector").link});
       }
       break;
     case SOCK_RGBA:
-      ret = GPU_link(mat,
-                     name,
-                     GPU_node_get_input_link(*node, in, "Factor_Float"),
-                     GPU_node_get_input_link(*node, in, "A_Color"),
-                     GPU_node_get_input_link(*node, in, "B_Color"),
-                     &GPU_node_get_output(*node, out, "Result_Color").link);
+      ret = GPU_node_graph_link(GPU_material_node_graph(*mat),
+                                name,
+                                {GPU_node_get_input_link(*node, in, "Factor_Float"),
+                                 GPU_node_get_input_link(*node, in, "A_Color"),
+                                 GPU_node_get_input_link(*node, in, "B_Color")},
+                                {&GPU_node_get_output(*node, out, "Result_Color").link});
       break;
     case SOCK_ROTATION:
-      ret = GPU_link(mat,
-                     name,
-                     GPU_node_get_input_link(*node, in, "Factor_Float"),
-                     GPU_node_get_input_link(*node, in, "A_Rotation"),
-                     GPU_node_get_input_link(*node, in, "B_Rotation"),
-                     &GPU_node_get_output(*node, out, "Result_Rotation").link);
+      ret = GPU_node_graph_link(GPU_material_node_graph(*mat),
+                                name,
+                                {GPU_node_get_input_link(*node, in, "Factor_Float"),
+                                 GPU_node_get_input_link(*node, in, "A_Rotation"),
+                                 GPU_node_get_input_link(*node, in, "B_Rotation")},
+                                {&GPU_node_get_output(*node, out, "Result_Rotation").link});
       break;
     default:
       BLI_assert_unreachable();
@@ -453,15 +445,11 @@ static int gpu_shader_mix(GPUMaterial *mat,
   }
 
   if (ret && is_color_mode && storage.clamp_result) {
-    const float min[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    const float max[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     GPUNodeStack &result = GPU_node_get_output(*node, out, "Result_Color");
-    GPU_link(mat,
-             "node_mix_clamp_color",
-             result.link,
-             GPU_constant(min),
-             GPU_constant(max),
-             &result.link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_mix_clamp_color",
+                        {result.link, GPU_constant(float4(0.0f)), GPU_constant(float4(1.0f))},
+                        {&result.link});
   }
   return ret;
 }

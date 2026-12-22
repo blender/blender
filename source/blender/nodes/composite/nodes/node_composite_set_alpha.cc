@@ -59,7 +59,8 @@ static int node_gpu_material(GPUMaterial *material,
                              GPUNodeStack *inputs,
                              GPUNodeStack *outputs)
 {
-  return GPU_stack_link(material, node, "node_composite_set_alpha", inputs, outputs);
+  return GPU_node_graph_stack_link(
+      GPU_material_node_graph(*material), node, "node_composite_set_alpha", inputs, outputs);
 }
 
 static float4 set_alpha(const float4 &color, const float alpha, const MenuValue &type)

@@ -60,7 +60,7 @@ static int node_gpu_material(GPUMaterial *mat,
                              GPUNodeStack *in,
                              GPUNodeStack *out)
 {
-  return GPU_stack_link(mat, node, "matrix_svd", in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "matrix_svd", in, out);
 }
 
 static void node_register()

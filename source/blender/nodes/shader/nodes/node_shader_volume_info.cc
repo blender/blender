@@ -28,19 +28,27 @@ static int node_shader_gpu_volume_info(GPUMaterial *mat,
 {
   if (out[0].hasoutput) {
     out[0].link = GPU_attribute(mat, CD_AUTO_FROM_NAME, "color");
-    GPU_link(mat, "node_attribute_color", GPU_kernel_globals(), out[0].link, &out[0].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_attribute_color",
+                        {GPU_kernel_globals(), out[0].link},
+                        {&out[0].link});
   }
   if (out[1].hasoutput) {
     out[1].link = GPU_attribute(mat, CD_AUTO_FROM_NAME, "density");
-    GPU_link(mat, "node_attribute_density", out[1].link, &out[1].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "node_attribute_density", {out[1].link}, {&out[1].link});
   }
   if (out[2].hasoutput) {
     out[2].link = GPU_attribute(mat, CD_AUTO_FROM_NAME, "flame");
-    GPU_link(mat, "node_attribute_flame", out[2].link, &out[2].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "node_attribute_flame", {out[2].link}, {&out[2].link});
   }
   if (out[3].hasoutput) {
     out[3].link = GPU_attribute(mat, CD_AUTO_FROM_NAME, "temperature");
-    GPU_link(mat, "node_attribute_temperature", GPU_kernel_globals(), out[3].link, &out[3].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_attribute_temperature",
+                        {GPU_kernel_globals(), out[3].link},
+                        {&out[3].link});
   }
 
   return true;

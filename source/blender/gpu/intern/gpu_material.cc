@@ -434,6 +434,11 @@ const ListBaseT<GPULayerAttr> *GPU_material_layer_attributes(const GPUMaterial *
   return !attrs->is_empty() ? attrs : nullptr;
 }
 
+GPUNodeGraph &GPU_material_node_graph(GPUMaterial &material)
+{
+  return material.graph;
+}
+
 GPUNodeGraph *gpu_material_node_graph(GPUMaterial *material)
 {
   return &material->graph;
@@ -582,9 +587,7 @@ void GPU_material_add_output_link_aov(GPUMaterial *material, GPUNodeLink *link, 
 
 void GPU_material_add_output_link_composite(GPUMaterial *material, GPUNodeLink *link)
 {
-  GPUNodeGraphOutputLink *compositor_link = MEM_new_zeroed<GPUNodeGraphOutputLink>(__func__);
-  compositor_link->outlink = link;
-  BLI_addtail(&material->graph.outlink_compositor, compositor_link);
+  GPU_node_graph_add_output_composite(material->graph, link);
 }
 
 char *GPU_material_split_sub_function(GPUMaterial *material,
@@ -592,15 +595,16 @@ char *GPU_material_split_sub_function(GPUMaterial *material,
                                       GPUNodeLink **link)
 {
   /* Force cast to return type. */
+  GPUNodeGraph &graph = GPU_material_node_graph(*material);
   switch (return_type) {
     case GPU_FLOAT:
-      GPU_link(material, "set_value", *link, link);
+      GPU_node_graph_link(graph, "set_value", {*link}, {link});
       break;
     case GPU_VEC3:
-      GPU_link(material, "set_rgb", *link, link);
+      GPU_node_graph_link(graph, "set_rgb", {*link}, {link});
       break;
     case GPU_VEC4:
-      GPU_link(material, "set_rgba", *link, link);
+      GPU_node_graph_link(graph, "set_rgba", {*link}, {link});
       break;
     default:
       BLI_assert(0);

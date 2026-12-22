@@ -930,10 +930,15 @@ static int node_gpu_material(GPUMaterial *mat,
   if (ELEM(operation, NODE_COMPARE_COLOR_BRIGHTER, NODE_COMPARE_COLOR_DARKER)) {
     float luminance_coefficients[3];
     IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
-    return GPU_stack_link(mat, node, name, in, out, GPU_constant(luminance_coefficients));
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                     node,
+                                     name,
+                                     in,
+                                     out,
+                                     {GPU_constant(float3(luminance_coefficients))});
   }
 
-  return GPU_stack_link(mat, node, name, in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, name, in, out);
 }
 
 static void data_type_update(Main *bmain, Scene *scene, PointerRNA *ptr)

@@ -83,7 +83,8 @@ static int gpu_shader_vector_rotate(GPUMaterial *mat,
 
   if (name != nullptr) {
     float invert = (node->custom2) ? -1.0 : 1.0;
-    return GPU_stack_link(mat, node, name, in, out, GPU_constant(&invert));
+    return GPU_node_graph_stack_link(
+        GPU_material_node_graph(*mat), node, name, in, out, {GPU_constant(invert)});
   }
 
   return 0;

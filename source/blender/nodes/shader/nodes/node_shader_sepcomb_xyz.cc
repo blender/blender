@@ -35,7 +35,7 @@ static int gpu_shader_sepxyz(GPUMaterial *mat,
                              GPUNodeStack *in,
                              GPUNodeStack *out)
 {
-  return GPU_stack_link(mat, node, "separate_xyz", in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "separate_xyz", in, out);
 }
 
 class MF_SeparateXYZ : public mf::MultiFunction {
@@ -195,7 +195,7 @@ static int gpu_shader_combxyz(GPUMaterial *mat,
                               GPUNodeStack *in,
                               GPUNodeStack *out)
 {
-  return GPU_stack_link(mat, node, "combine_xyz", in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "combine_xyz", in, out);
 }
 
 class MF_CombineXYZ : public mf::MultiFunction {

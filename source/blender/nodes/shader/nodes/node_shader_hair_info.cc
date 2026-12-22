@@ -31,14 +31,17 @@ static int node_shader_gpu_hair_info(GPUMaterial *mat,
                                      GPUNodeStack *out)
 {
   /* Length: don't request length if not needed. */
-  static const float zero = 0;
   GPUNodeLink *length_link = out[LENGTH_SOCKET_INDEX].hasoutput ? GPU_attribute_hair_length(mat) :
-                                                                  GPU_constant(&zero);
+                                                                  GPU_constant(0.0f);
   GPUNodeLink *intercept_link = out[INTERCEPT_SOCKET_INDEX].hasoutput ?
                                     GPU_attribute_hair_intercept(mat) :
-                                    GPU_constant(&zero);
-  return GPU_stack_link(
-      mat, node, "node_hair_info", in, out, intercept_link, length_link, GPU_shading_data());
+                                    GPU_constant(0.0f);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_hair_info",
+                                   in,
+                                   out,
+                                   {intercept_link, length_link, GPU_shading_data()});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

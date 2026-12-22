@@ -79,15 +79,15 @@ static int node_gpu_material(GPUMaterial *material,
   float range_dividers[CM_TOT];
   BKE_curvemapping_compute_range_dividers(curve_mapping, range_dividers);
 
-  return GPU_stack_link(material,
-                        node,
-                        "node_composite_hue_correct",
-                        inputs,
-                        outputs,
-                        band_texture,
-                        GPU_constant(&band_layer),
-                        GPU_uniform(range_minimums),
-                        GPU_uniform(range_dividers));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*material),
+                                   node,
+                                   "node_composite_hue_correct",
+                                   inputs,
+                                   outputs,
+                                   {band_texture,
+                                    GPU_constant(band_layer),
+                                    GPU_uniform(float3(range_minimums)),
+                                    GPU_uniform(float3(range_dividers))});
 }
 
 static float4 hue_correct(const float4 &color, const float factor, const CurveMapping *curve_map)

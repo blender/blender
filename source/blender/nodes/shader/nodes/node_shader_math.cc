@@ -182,13 +182,14 @@ static int gpu_shader_math(GPUMaterial *mat,
 {
   const char *name = gpu_shader_get_name(node->custom1);
   if (name != nullptr) {
-    int ret = GPU_stack_link(mat, node, name, in, out);
+    GPUNodeGraph &graph = GPU_material_node_graph(*mat);
+    int ret = GPU_node_graph_stack_link(graph, node, name, in, out);
 
     if (ret && node->custom2 & SHD_MATH_CLAMP) {
-      float min[3] = {0.0f, 0.0f, 0.0f};
-      float max[3] = {1.0f, 1.0f, 1.0f};
-      GPU_link(
-          mat, "clamp_value", out[0].link, GPU_constant(min), GPU_constant(max), &out[0].link);
+      GPU_node_graph_link(graph,
+                          "clamp_value",
+                          {out[0].link, GPU_constant(0.0f), GPU_constant(1.0f)},
+                          {&out[0].link});
     }
     return ret;
   }

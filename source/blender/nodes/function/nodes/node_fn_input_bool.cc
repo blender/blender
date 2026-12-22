@@ -33,7 +33,8 @@ static int gpu_shader_bool(GPUMaterial *mat,
 {
   NodeInputBool *node_storage = static_cast<NodeInputBool *>(node->storage);
   bool value = node_storage->boolean;
-  return GPU_link(mat, "set_bool", GPU_uniform(&value), &out->link);
+  return GPU_node_graph_link(
+      GPU_material_node_graph(*mat), "set_bool", {GPU_uniform(value)}, {&out->link});
 }
 
 static void node_build_multi_function(NodeMultiFunctionBuilder &builder)

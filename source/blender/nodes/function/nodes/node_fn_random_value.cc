@@ -232,7 +232,7 @@ static int node_gpu_material(GPUMaterial *mat,
     return 0;
   }
 
-  return GPU_stack_link(mat, node, name, in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, name, in, out);
 }
 
 static void node_register()

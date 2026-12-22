@@ -25,7 +25,12 @@ static int gpu_shader_camera(GPUMaterial *mat,
                              GPUNodeStack *in,
                              GPUNodeStack *out)
 {
-  return GPU_stack_link(mat, node, "camera", in, out, GPU_kernel_globals(), GPU_shading_data());
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "camera",
+                                   in,
+                                   out,
+                                   {GPU_kernel_globals(), GPU_shading_data()});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

@@ -73,24 +73,32 @@ static int node_shader_gpu_tangent(GPUMaterial *mat,
   NodeShaderTangent *attr = static_cast<NodeShaderTangent *>(node->storage);
 
   if (attr->direction_type == SHD_TANGENT_UVMAP) {
-    return GPU_stack_link(
-        mat, node, "node_tangentmap", in, out, GPU_attribute(mat, CD_TANGENT, attr->uv_map));
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                     node,
+                                     "node_tangentmap",
+                                     in,
+                                     out,
+                                     {GPU_attribute(mat, CD_TANGENT, attr->uv_map)});
   }
 
   GPUNodeLink *orco = GPU_attribute(mat, CD_ORCO, "");
 
   if (attr->axis == SHD_TANGENT_AXIS_X) {
-    GPU_link(mat, "tangent_orco_x", orco, &orco);
+    GPU_node_graph_link(GPU_material_node_graph(*mat), "tangent_orco_x", {orco}, {&orco});
   }
   else if (attr->axis == SHD_TANGENT_AXIS_Y) {
-    GPU_link(mat, "tangent_orco_y", orco, &orco);
+    GPU_node_graph_link(GPU_material_node_graph(*mat), "tangent_orco_y", {orco}, {&orco});
   }
   else {
-    GPU_link(mat, "tangent_orco_z", orco, &orco);
+    GPU_node_graph_link(GPU_material_node_graph(*mat), "tangent_orco_z", {orco}, {&orco});
   }
 
-  return GPU_stack_link(
-      mat, node, "node_tangent", in, out, orco, GPU_kernel_globals(), GPU_shading_data());
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_tangent",
+                                   in,
+                                   out,
+                                   {orco, GPU_kernel_globals(), GPU_shading_data()});
 }
 
 static bool node_deduplicate_equal(const bNode &node_a, const bNode &node_b)

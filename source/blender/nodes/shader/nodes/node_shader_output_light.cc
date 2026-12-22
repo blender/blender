@@ -27,7 +27,10 @@ static int node_shader_gpu_output_light(GPUMaterial *mat,
   /* Passthrough node in order to do the right socket conversions. */
   if (in[0].link) {
     /* Reuse material output. */
-    GPU_link(mat, "node_output_material_surface", in[0].link, &outlink_surface);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_output_material_surface",
+                        {in[0].link},
+                        {&outlink_surface});
     GPU_material_output_surface(mat, outlink_surface);
   }
   return true;

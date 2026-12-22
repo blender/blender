@@ -106,7 +106,8 @@ static int node_gpu_material(GPUMaterial *material,
                              GPUNodeStack *inputs,
                              GPUNodeStack *outputs)
 {
-  return GPU_stack_link(material, node, "node_composite_color_spill", inputs, outputs);
+  return GPU_node_graph_stack_link(
+      GPU_material_node_graph(*material), node, "node_composite_color_spill", inputs, outputs);
 }
 
 /* Compute the indices of the channels used to compute the limit value. We always assume the limit

@@ -38,7 +38,8 @@ static int gpu_shader_normal(GPUMaterial *mat,
                              GPUNodeStack *out)
 {
   GPUNodeLink *vec = GPU_uniform(out[0]);
-  return GPU_stack_link(mat, node, "normal_new_shading", in, out, vec);
+  return GPU_node_graph_stack_link(
+      GPU_material_node_graph(*mat), node, "normal_new_shading", in, out, {vec});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

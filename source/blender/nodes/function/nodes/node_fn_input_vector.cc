@@ -39,7 +39,10 @@ static int gpu_shader_vector(GPUMaterial *mat,
                              GPUNodeStack *out)
 {
   NodeInputVector *node_storage = static_cast<NodeInputVector *>(node->storage);
-  return GPU_link(mat, "set_rgb", GPU_uniform(node_storage->vector), &out->link);
+  return GPU_node_graph_link(GPU_material_node_graph(*mat),
+                             "set_rgb",
+                             {GPU_uniform(float3(node_storage->vector))},
+                             {&out->link});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

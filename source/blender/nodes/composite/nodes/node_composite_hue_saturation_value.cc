@@ -58,7 +58,11 @@ static int node_gpu_material(GPUMaterial *material,
                              GPUNodeStack *inputs,
                              GPUNodeStack *outputs)
 {
-  return GPU_stack_link(material, node, "node_composite_hue_saturation_value", inputs, outputs);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*material),
+                                   node,
+                                   "node_composite_hue_saturation_value",
+                                   inputs,
+                                   outputs);
 }
 
 static float4 hue_saturation_value(const float4 &color,

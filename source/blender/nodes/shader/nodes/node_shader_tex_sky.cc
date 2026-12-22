@@ -201,23 +201,23 @@ static int node_shader_gpu_tex_sky(GPUMaterial *mat,
     sky_precompute_old(&sunsky, sun_angles, tex->turbidity);
     XYZ_to_RGB xyz_to_rgb;
     get_XYZ_to_RGB_for_gpu(&xyz_to_rgb);
-    return GPU_stack_link(mat,
-                          node,
-                          "node_tex_sky_preetham",
-                          in,
-                          out,
-                          /* Pass config_Y/x/y as 3x(vec4+float) */
-                          GPU_uniform(&sunsky.config_Y[0]),
-                          GPU_uniform(&sunsky.config_Y[4]),
-                          GPU_uniform(&sunsky.config_x[0]),
-                          GPU_uniform(&sunsky.config_x[4]),
-                          GPU_uniform(&sunsky.config_y[0]),
-                          GPU_uniform(&sunsky.config_y[4]),
-                          GPU_uniform(sun_angles),
-                          GPU_uniform(sunsky.radiance),
-                          GPU_uniform(xyz_to_rgb.r),
-                          GPU_uniform(xyz_to_rgb.g),
-                          GPU_uniform(xyz_to_rgb.b));
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                     node,
+                                     "node_tex_sky_preetham",
+                                     in,
+                                     out,
+                                     {/* Pass config_Y/x/y as 3x(vec4+float) */
+                                      GPU_uniform(float4(&sunsky.config_Y[0])),
+                                      GPU_uniform(sunsky.config_Y[4]),
+                                      GPU_uniform(float4(&sunsky.config_x[0])),
+                                      GPU_uniform(sunsky.config_x[4]),
+                                      GPU_uniform(float4(&sunsky.config_y[0])),
+                                      GPU_uniform(sunsky.config_y[4]),
+                                      GPU_uniform(float2(sun_angles)),
+                                      GPU_uniform(float3(sunsky.radiance)),
+                                      GPU_uniform(float3(xyz_to_rgb.r)),
+                                      GPU_uniform(float3(xyz_to_rgb.g)),
+                                      GPU_uniform(float3(xyz_to_rgb.b))});
   }
   if (tex->sky_model == SHD_SKY_HOSEK) {
     /* Hosek / Wilkie */
@@ -241,23 +241,23 @@ static int node_shader_gpu_tex_sky(GPUMaterial *mat,
     SKY_arhosekskymodelstate_free(sky_state);
     XYZ_to_RGB xyz_to_rgb;
     get_XYZ_to_RGB_for_gpu(&xyz_to_rgb);
-    return GPU_stack_link(mat,
-                          node,
-                          "node_tex_sky_hosekwilkie",
-                          in,
-                          out,
-                          GPU_uniform(&config_x07[0]),
-                          GPU_uniform(&config_x07[4]),
-                          GPU_uniform(&config_y07[0]),
-                          GPU_uniform(&config_y07[4]),
-                          GPU_uniform(&config_z07[0]),
-                          GPU_uniform(&config_z07[4]),
-                          GPU_uniform(config_xyz8),
-                          GPU_uniform(sun_angles),
-                          GPU_uniform(radiance),
-                          GPU_uniform(xyz_to_rgb.r),
-                          GPU_uniform(xyz_to_rgb.g),
-                          GPU_uniform(xyz_to_rgb.b));
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                     node,
+                                     "node_tex_sky_hosekwilkie",
+                                     in,
+                                     out,
+                                     {GPU_uniform(float4(&config_x07[0])),
+                                      GPU_uniform(float4(&config_x07[4])),
+                                      GPU_uniform(float4(&config_y07[0])),
+                                      GPU_uniform(float4(&config_y07[4])),
+                                      GPU_uniform(float4(&config_z07[0])),
+                                      GPU_uniform(float4(&config_z07[4])),
+                                      GPU_uniform(float3(config_xyz8)),
+                                      GPU_uniform(float2(sun_angles)),
+                                      GPU_uniform(float3(radiance)),
+                                      GPU_uniform(float3(xyz_to_rgb.r)),
+                                      GPU_uniform(float3(xyz_to_rgb.g)),
+                                      GPU_uniform(float3(xyz_to_rgb.b))});
   }
 
   /* Nishita */
@@ -327,21 +327,21 @@ static int node_shader_gpu_tex_sky(GPUMaterial *mat,
                                -SKY_earth_intersection_angle(tex->altitude)};
   GPUNodeLink *sky_texture = GPU_image_sky(
       mat, GPU_SKY_WIDTH, GPU_SKY_HEIGHT, pixels.data(), &layer, sampler);
-  return GPU_stack_link(mat,
-                        node,
-                        "node_tex_sky_nishita",
-                        in,
-                        out,
-                        GPU_constant(&sky_type),
-                        GPU_uniform(&sun_rotation),
-                        GPU_uniform(xyz_to_rgb.r),
-                        GPU_uniform(xyz_to_rgb.g),
-                        GPU_uniform(xyz_to_rgb.b),
-                        GPU_uniform(pixel_bottom),
-                        GPU_uniform(pixel_top),
-                        GPU_uniform(sun_params),
-                        sky_texture,
-                        GPU_constant(&layer));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_tex_sky_nishita",
+                                   in,
+                                   out,
+                                   {GPU_constant(sky_type),
+                                    GPU_uniform(sun_rotation),
+                                    GPU_uniform(float3(xyz_to_rgb.r)),
+                                    GPU_uniform(float3(xyz_to_rgb.g)),
+                                    GPU_uniform(float3(xyz_to_rgb.b)),
+                                    GPU_uniform(float3(pixel_bottom)),
+                                    GPU_uniform(float3(pixel_top)),
+                                    GPU_uniform(float4(sun_params)),
+                                    sky_texture,
+                                    GPU_constant(layer)});
 }
 
 static void node_shader_update_sky(bNodeTree *ntree, bNode *node)

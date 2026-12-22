@@ -213,23 +213,22 @@ static int node_gpu_material(GPUMaterial *material,
         output_temperature.default_value_typed<bNodeSocketValueFloat>()->value,
         output_tint.default_value_typed<bNodeSocketValueFloat>()->value));
 
-    return GPU_stack_link(material,
-                          node,
-                          "node_composite_color_balance_white_point_constant",
-                          inputs,
-                          outputs,
-                          GPU_uniform(white_point_matrix.base_ptr()));
+    return GPU_node_graph_stack_link(GPU_material_node_graph(*material),
+                                     node,
+                                     "node_composite_color_balance_white_point_constant",
+                                     inputs,
+                                     outputs,
+                                     {GPU_uniform(white_point_matrix)});
   }
 
   const float4x4 scene_to_xyz = float4x4(IMB_colormanagement_get_scene_linear_to_xyz());
   const float4x4 xyz_to_scene = float4x4(IMB_colormanagement_get_xyz_to_scene_linear());
-  return GPU_stack_link(material,
-                        node,
-                        "node_composite_color_balance",
-                        inputs,
-                        outputs,
-                        GPU_uniform(scene_to_xyz.base_ptr()),
-                        GPU_uniform(xyz_to_scene.base_ptr()));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*material),
+                                   node,
+                                   "node_composite_color_balance",
+                                   inputs,
+                                   outputs,
+                                   {GPU_uniform(scene_to_xyz), GPU_uniform(xyz_to_scene)});
 }
 
 static float4 lift_gamma_gain(const float4 color,

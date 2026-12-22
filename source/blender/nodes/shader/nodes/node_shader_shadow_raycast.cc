@@ -42,14 +42,19 @@ static int node_shader_gpu_shadow_raycast(GPUMaterial *mat,
   }
 
   if (!in[0].link) {
-    GPU_link(mat, "world_position_get", GPU_shading_data(), &in[0].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_position_get", {GPU_shading_data()}, {&in[0].link});
   }
   else {
     GPU_material_flag_set(mat, GPU_MATFLAG_SHADOW_OFFSET);
   }
 
-  return GPU_stack_link(
-      mat, node, "node_shadow_raycast", in, out, GPU_kernel_globals(), GPU_shading_data());
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_shadow_raycast",
+                                   in,
+                                   out,
+                                   {GPU_kernel_globals(), GPU_shading_data()});
 }
 
 }  // namespace nodes::node_shader_shadow_raycast_cc

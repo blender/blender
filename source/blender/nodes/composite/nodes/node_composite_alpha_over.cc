@@ -69,7 +69,8 @@ static int node_gpu_material(GPUMaterial *material,
                              GPUNodeStack *inputs,
                              GPUNodeStack *outputs)
 {
-  return GPU_stack_link(material, node, "node_composite_alpha_over", inputs, outputs);
+  return GPU_node_graph_stack_link(
+      GPU_material_node_graph(*material), node, "node_composite_alpha_over", inputs, outputs);
 }
 
 /* If straight_alpha is true, then the foreground is in straight alpha form and would need to be

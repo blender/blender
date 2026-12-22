@@ -77,7 +77,8 @@ static int node_shader_gpu_vertex_color(GPUMaterial *mat,
     vertexColorLink = GPU_attribute_default_color(mat);
   }
 
-  GPU_stack_link(mat, node, "node_vertex_color", in, out, vertexColorLink);
+  GPU_node_graph_stack_link(
+      GPU_material_node_graph(*mat), node, "node_vertex_color", in, out, {vertexColorLink});
 
   for (const auto [i, sock] : node->outputs.enumerate()) {
     node_shader_gpu_bump_tex_coord(mat, node, &out[i].link);

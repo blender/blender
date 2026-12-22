@@ -35,7 +35,7 @@ static int gpu_shader_particle_info(GPUMaterial *mat,
 {
   GPU_material_flag_set(mat, GPU_MATFLAG_OBJECT_INFO);
   /* TODO(fclem) Pass particle data in obinfo. */
-  return GPU_stack_link(mat, node, "particle_info", in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "particle_info", in, out);
 }
 
 NODE_SHADER_MATERIALX_BEGIN

@@ -389,16 +389,18 @@ static int node_shader_gpu_bsdf_open_pbr(GPUMaterial *mat,
 {
   /* Normals */
   if (!in[OPENPBR_SOCK_GEOMETRY_NORMAL_ID].link) {
-    GPU_link(
-        mat, "world_normals_get", GPU_shading_data(), &in[OPENPBR_SOCK_GEOMETRY_NORMAL_ID].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "world_normals_get",
+                        {GPU_shading_data()},
+                        {&in[OPENPBR_SOCK_GEOMETRY_NORMAL_ID].link});
   }
 
   /* Coat Normals */
   if (!in[OPENPBR_SOCK_GEOMETRY_COAT_NORMAL_ID].link) {
-    GPU_link(mat,
-             "world_normals_get",
-             GPU_shading_data(),
-             &in[OPENPBR_SOCK_GEOMETRY_COAT_NORMAL_ID].link);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "world_normals_get",
+                        {GPU_shading_data()},
+                        {&in[OPENPBR_SOCK_GEOMETRY_COAT_NORMAL_ID].link});
   }
 
   const GPUNodeStack metalness = in[OPENPBR_SOCK_BASE_METALNESS_ID];
@@ -481,19 +483,22 @@ static int node_shader_gpu_bsdf_open_pbr(GPUMaterial *mat,
    * reusable. So to be used with care.
    * Also note that we do note override existing links. This is because it would leak the current
    * nodes otherwise. */
-  const float zero = 0.0f;
   if (!use_coat && in[OPENPBR_SOCK_COAT_WEIGHT_ID].link == nullptr) {
-    in[OPENPBR_SOCK_COAT_WEIGHT_ID].link = GPU_constant(&zero);
+    in[OPENPBR_SOCK_COAT_WEIGHT_ID].link = GPU_constant(0.0f);
   }
   if (!use_subsurf && in[OPENPBR_SOCK_SUBSURFACE_WEIGHT_ID].link == nullptr) {
-    in[OPENPBR_SOCK_SUBSURFACE_WEIGHT_ID].link = GPU_constant(&zero);
+    in[OPENPBR_SOCK_SUBSURFACE_WEIGHT_ID].link = GPU_constant(0.0f);
   }
   if (!use_refract && in[OPENPBR_SOCK_TRANSMISSION_WEIGHT_ID].link == nullptr) {
-    in[OPENPBR_SOCK_TRANSMISSION_WEIGHT_ID].link = GPU_constant(&zero);
+    in[OPENPBR_SOCK_TRANSMISSION_WEIGHT_ID].link = GPU_constant(0.0f);
   }
 
-  return GPU_stack_link(
-      mat, node, "node_bsdf_open_pbr", in, out, GPU_kernel_globals(), GPU_shading_data());
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat),
+                                   node,
+                                   "node_bsdf_open_pbr",
+                                   in,
+                                   out,
+                                   {GPU_kernel_globals(), GPU_shading_data()});
 }
 
 NODE_SHADER_MATERIALX_BEGIN

@@ -29,24 +29,31 @@ static int node_shader_gpu_output_material(GPUMaterial *mat,
   GPUNodeLink *outlink_surface, *outlink_volume, *outlink_displacement, *outlink_thickness;
   /* Passthrough node in order to do the right socket conversions (important for displacement). */
   if (in[0].link) {
-    GPU_link(mat, "node_output_material_surface", in[0].link, &outlink_surface);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_output_material_surface",
+                        {in[0].link},
+                        {&outlink_surface});
     GPU_material_output_surface(mat, outlink_surface);
   }
   if (in[1].link) {
-    GPU_link(mat, "node_output_material_volume", in[1].link, &outlink_volume);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_output_material_volume",
+                        {in[1].link},
+                        {&outlink_volume});
     GPU_material_output_volume(mat, outlink_volume);
   }
   if (in[2].link) {
-    GPU_link(mat, "node_output_material_displacement", in[2].link, &outlink_displacement);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_output_material_displacement",
+                        {in[2].link},
+                        {&outlink_displacement});
     GPU_material_output_displacement(mat, outlink_displacement);
   }
   if (in[3].link) {
-    GPU_link(mat,
-             "node_output_material_thickness",
-             in[3].link,
-             GPU_kernel_globals(),
-             GPU_shading_data(),
-             &outlink_thickness);
+    GPU_node_graph_link(GPU_material_node_graph(*mat),
+                        "node_output_material_thickness",
+                        {in[3].link, GPU_kernel_globals(), GPU_shading_data()},
+                        {&outlink_thickness});
     GPU_material_output_thickness(mat, outlink_thickness);
   }
   return true;

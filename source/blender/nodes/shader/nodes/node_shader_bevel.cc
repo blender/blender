@@ -39,10 +39,11 @@ static int gpu_shader_bevel(GPUMaterial *mat,
                             GPUNodeStack *out)
 {
   if (!in[1].link) {
-    GPU_link(mat, "world_normals_get", GPU_shading_data(), &in[1].link);
+    GPU_node_graph_link(
+        GPU_material_node_graph(*mat), "world_normals_get", {GPU_shading_data()}, {&in[1].link});
   }
 
-  return GPU_stack_link(mat, node, "node_bevel", in, out);
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*mat), node, "node_bevel", in, out);
 }
 
 NODE_SHADER_MATERIALX_BEGIN

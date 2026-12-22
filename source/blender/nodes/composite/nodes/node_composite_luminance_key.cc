@@ -54,12 +54,12 @@ static int node_gpu_material(GPUMaterial *material,
   float luminance_coefficients[3];
   IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
 
-  return GPU_stack_link(material,
-                        node,
-                        "node_composite_luminance_matte",
-                        inputs,
-                        outputs,
-                        GPU_constant(luminance_coefficients));
+  return GPU_node_graph_stack_link(GPU_material_node_graph(*material),
+                                   node,
+                                   "node_composite_luminance_matte",
+                                   inputs,
+                                   outputs,
+                                   {GPU_constant(float3(luminance_coefficients))});
 }
 
 using compositor::Color;
