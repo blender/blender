@@ -2232,7 +2232,8 @@ static void paint_constant_color(const Depsgraph &depsgraph,
 
 float4 SourceTexture::sample(const float2 &uv) const
 {
-  const float2 source_position = uv * float2(size_);
+  const float2 source_position = texture_bounds_.min +
+                                 uv * (texture_bounds_.max - texture_bounds_.min);
   const int2 src = int2(math::floor(source_position));
   const float2 frac = source_position - float2(src);
   const auto texel = [&](const int x, const int y) -> float4 {
@@ -2304,12 +2305,16 @@ static float4 sample_canvas_image(const ImageData &image_data, const float2 &uv)
  * Sample the canvas image as seen from the view into a temporary texture, by ray casting the
  * evaluated mesh below every region pixel within the bounds.
  */
-static std::optional<SourceTexture> sample_clone_source_texture(const Depsgraph &depsgraph,
-                                                                Object &ob,
-                                                                const ImageData &image_data,
-                                                                const Bounds<int2> &region_bounds)
+static std::optional<SourceTexture> sample_clone_source_texture(
+    const Depsgraph &depsgraph,
+    Object &ob,
+    const ImageData &image_data,
+    const Bounds<float2> &source_bounds)
 {
   PRF_scope(ProfileCategory::Editor);
+
+  const Bounds<int2> region_bounds = Bounds<int2>(int2(math::floor(source_bounds.min) - 1),
+                                                  int2(math::ceil(source_bounds.max) + 1));
 
   const ViewContext &vc = *ob.runtime->sculpt_session->cache->vc;
   const ARegion &region = *vc.region;
@@ -2370,7 +2375,9 @@ static std::optional<SourceTexture> sample_clone_source_texture(const Depsgraph 
     }
   });
 
-  return SourceTexture(size, std::move(colors));
+  const Bounds<float2> uv_bounds(source_bounds.min - float2(offset),
+                                 source_bounds.max - float2(offset));
+  return SourceTexture(uv_bounds, size, std::move(colors));
 }
 
 static std::optional<float2> project_to_region(const ARegion &region,
@@ -2414,7 +2421,8 @@ static float4x4 calc_clone_source_projection(const StrokeCache &cache)
  * stroke: the square around the projected brush center with the brush radius in pixels. Returns
  * nothing when the center is behind the view.
  */
-static std::optional<Bounds<float2>> calc_clone_target_bounds(const StrokeCache &cache)
+static std::optional<Bounds<float2>> calc_clone_target_bounds(const StrokeCache &cache,
+                                                              const Object &ob)
 {
   const std::optional<float2> center = project_to_region(
       *cache.vc->region, cache.projection_mat, cache.location);
@@ -2422,28 +2430,31 @@ static std::optional<Bounds<float2>> calc_clone_target_bounds(const StrokeCache 
     return std::nullopt;
   }
 
-  return Bounds<float2>(*center - cache.paint->runtime->pixel_radius,
-                        *center + cache.paint->runtime->pixel_radius);
+  /* Inverse of #paint_calc_object_space_radius. The brush radius is constant in object space
+   * during the stroke, so its size in pixels depends on the depth of the location. */
+  const float3 center_world = math::transform_point(ob.object_to_world(), cache.location);
+  const float scale = math::abs(mat4_to_scale(ob.object_to_world().ptr()));
+  const float pixel_size = ED_view3d_pixel_size_no_ui_scale(cache.vc->rv3d, center_world);
+  const float pixel_radius = cache.radius * (scale == 0.0f ? 1.0f : scale) / pixel_size;
+  return Bounds<float2>(*center - pixel_radius, *center + pixel_radius);
 }
 
 /**
  * Convert the region coordinate to the texture UV coordinate.
  *
- * Similar to `brush_sample_tex`
+ * Assumes that both the \a region_position and \a target_bounds describes the original
+ * (non-symmetric) locations.
  */
-static float2 region_to_uv(const float2 &region_position,
-                           const float2 &mouse_region_position,
-                           const float pixel_radius)
+static float2 region_to_uv(const float2 &region_position, const Bounds<float2> &target_bounds)
 {
-
-  const float2 normalized = (region_position - mouse_region_position) / pixel_radius;
-  return math::clamp((normalized + 1.0f) / 2.0f, 0.0f, 1.0f);
+  return (region_position - target_bounds.min) / (target_bounds.max - target_bounds.min);
 }
 
 static void do_paint_pixels_from_clone_source(const PaintStepContext &ctx,
                                               const PaintBlendSettings &blend_settings,
                                               const SourceTexture &source,
                                               const float4x4 &source_projection_mat,
+                                              const Bounds<float2> &target_bounds,
                                               ImageData &image_data,
                                               bke::pbvh::MeshNode &node,
                                               PixelNode &pixel_node)
@@ -2451,8 +2462,6 @@ static void do_paint_pixels_from_clone_source(const PaintStepContext &ctx,
   PRF_scope(ProfileCategory::Editor);
 
   const ARegion &region = *ctx.cache.vc->region;
-  const float2 &mouse_region_position = ctx.cache.mouse;
-  const float pixel_radius = ctx.cache.paint->runtime->pixel_radius;
 
   foreach_run(ctx,
               image_data,
@@ -2467,8 +2476,7 @@ static void do_paint_pixels_from_clone_source(const PaintStepContext &ctx,
                   if (const std::optional<float2> target = project_to_region(
                           region, source_projection_mat, run.positions[i]))
                   {
-                    tls.texture_colors[i] = source.sample(
-                        region_to_uv(*target, mouse_region_position, pixel_radius));
+                    tls.texture_colors[i] = source.sample(region_to_uv(*target, target_bounds));
                   }
                 }
                 paint_blend_pixels(blend_settings,
@@ -2656,13 +2664,12 @@ std::optional<SourceTexture> sample_clone_source(const Depsgraph &depsgraph,
     fetch_image_buffers(image_data, nullptr, nodes[i], pixel_nodes[i]);
   }
 
-  const std::optional<Bounds<float2>> target_bounds = calc_clone_target_bounds(cache);
+  const std::optional<Bounds<float2>> target_bounds = calc_clone_target_bounds(cache, ob);
   if (!target_bounds) {
     return std::nullopt;
   }
-  const Bounds<int2> source_bounds = Bounds<int2>(
-      int2(math::floor(target_bounds->min + source_offset)) - 1,
-      int2(math::ceil(target_bounds->max + source_offset)) + 1);
+  const Bounds<float2> source_bounds = Bounds<float2>(target_bounds->min + source_offset,
+                                                      target_bounds->max + source_offset);
   return sample_clone_source_texture(depsgraph, ob, image_data, source_bounds);
 }
 
@@ -2689,6 +2696,11 @@ void do_3d_image_clone_brush(const Depsgraph &depsgraph,
       [&](const int i) { fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]); });
 
   const float4x4 source_projection_mat = calc_clone_source_projection(cache);
+  const std::optional<Bounds<float2>> orig_target_bounds = calc_clone_target_bounds(cache, ob);
+  if (!orig_target_bounds) {
+    BLI_assert(0);
+    return;
+  }
 
   const PaintBlendSettings blend_settings(brush);
   const PaintStepContext ctx(
@@ -2700,6 +2712,7 @@ void do_3d_image_clone_brush(const Depsgraph &depsgraph,
                                           blend_settings,
                                           source,
                                           source_projection_mat,
+                                          *orig_target_bounds,
                                           image_data,
                                           nodes[i],
                                           pixel_nodes[i]);
