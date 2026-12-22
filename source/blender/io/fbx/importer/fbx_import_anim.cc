@@ -98,14 +98,14 @@ struct ElementAnimations {
   /* Object or armature with the transform animation. */
   ID *target_id = nullptr;
   eRotationModes object_rotmode = ROT_MODE_QUAT;
-  const ufbx_anim_prop *prop_position = nullptr;
-  const ufbx_anim_prop *prop_rotation = nullptr;
-  const ufbx_anim_prop *prop_scale = nullptr;
+  Vector<const ufbx_anim_prop *> transform_props;
+  const FbxBoneScale *inherited_scale = nullptr;
+  bool only_inherited_scale = false;
   Vector<PropertyCurve> property_curves;
 
   bool has_transform() const
   {
-    return prop_position || prop_rotation || prop_scale;
+    return !transform_props.is_empty();
   }
 };
 
@@ -461,6 +461,16 @@ static void gather_property_curves(const FbxElementMapping &mapping,
   }
 }
 
+static bool has_keyframes(const ufbx_anim_prop &prop)
+{
+  for (const ufbx_anim_curve *curve : prop.anim_value->curves) {
+    if (curve && curve->keyframes.count > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 static Vector<ElementAnimations> gather_animated_properties(const FbxElementMapping &mapping,
                                                             const ufbx_metadata &metadata,
                                                             const ufbx_anim_layer &flayer)
@@ -469,9 +479,7 @@ static Vector<ElementAnimations> gather_animated_properties(const FbxElementMapp
   Map<const ufbx_element *, ElementAnimations> elem_map;
   Vector<PropertyCurve> property_curves;
   for (const ufbx_anim_prop &fprop : flayer.anim_props) {
-    if (fprop.anim_value->curves[0] == nullptr && fprop.anim_value->curves[1] == nullptr &&
-        fprop.anim_value->curves[2] == nullptr)
-    {
+    if (!has_keyframes(fprop)) {
       continue;
     }
     const bool is_position = STREQ(fprop.prop_name.data, "Lcl Translation");
@@ -515,14 +523,32 @@ static Vector<ElementAnimations> gather_animated_properties(const FbxElementMapp
     anims.target_id = &obj->id;
     anims.object_rotmode = static_cast<eRotationModes>(obj->rotmode);
 
-    if (is_position) {
-      anims.prop_position = &fprop;
+    anims.transform_props.append(&fprop);
+  }
+
+  /* Scaled ancestor can indirectly animate a bone. */
+  for (const auto item : mapping.bone_inherited_scale.items()) {
+    const ufbx_node *bone = item.key;
+    ElementAnimations *anims = elem_map.lookup_ptr(&bone->element);
+    for (const ufbx_node *ancestor : item.value.animated_ancestors) {
+      const ufbx_anim_prop *prop = ufbx_find_anim_prop(
+          &flayer, &ancestor->element, UFBX_Lcl_Scaling);
+      if (!prop || !has_keyframes(*prop)) {
+        continue;
+      }
+      if (!anims) {
+        anims = &elem_map.lookup_or_add_default(&bone->element);
+        anims->fbx_elem = &bone->element;
+        anims->order = order + bone->typed_id;
+      }
+      if (!anims->has_transform()) {
+        anims->only_inherited_scale = true;
+        anims->target_id = &mapping.bone_to_armature.lookup(bone)->id;
+      }
+      anims->transform_props.append(prop);
     }
-    if (is_rotation) {
-      anims.prop_rotation = &fprop;
-    }
-    if (is_scale) {
-      anims.prop_scale = &fprop;
+    if (anims) {
+      anims->inherited_scale = &item.value;
     }
   }
 
@@ -582,11 +608,13 @@ static void create_transform_curve_desc(const FbxElementMapping &mapping,
   StringRefNull rna_scale = curve_name_alloc.copy_string(rna_prefix + "scale");
 
   /* Fill the f-curve descriptors. */
-  for (int i = 0; i < 3; i++) {
-    r_curve_desc.append({rna_position, i, {}, {}, group_name});
-  }
-  for (int i = 0; i < rot_channels; i++) {
-    r_curve_desc.append({rna_rotation, i, {}, {}, group_name});
+  if (!anim.only_inherited_scale) {
+    for (int i = 0; i < 3; i++) {
+      r_curve_desc.append({rna_position, i, {}, {}, group_name});
+    }
+    for (int i = 0; i < rot_channels; i++) {
+      r_curve_desc.append({rna_rotation, i, {}, {}, group_name});
+    }
   }
   for (int i = 0; i < 3; i++) {
     r_curve_desc.append({rna_scale, i, {}, {}, group_name});
@@ -623,7 +651,14 @@ static void create_transform_curve_data(const FbxElementMapping &mapping,
       }
     }
 
-    bone_xform = mapping.calc_local_bind_matrix(fnode, world_to_arm);
+    /* Without a bind pose the original local transform is the rest transform. Deriving it
+     * from world matrices would include the inverse of the ignored parent scale. */
+    if (anim.inherited_scale && !mapping.bone_to_bind_matrix.contains(fnode)) {
+      bone_xform = fnode->node_to_parent;
+    }
+    else {
+      bone_xform = mapping.calc_local_bind_matrix(fnode, world_to_arm);
+    }
     bone_xform = ufbx_matrix_invert(&bone_xform);
   }
 
@@ -671,28 +706,10 @@ static void create_transform_curve_data(const FbxElementMapping &mapping,
    * Also, we create a full transform keyframe at any point where input pos/rot/scale curves have
    * a keyframe. It should not be needed if we fully imported curves with all their proper
    * handles, but again currently this is to match Python importer behavior. */
-  const ufbx_anim_curve *input_curves[9] = {};
-  if (anim.prop_position) {
-    input_curves[0] = anim.prop_position->anim_value->curves[0];
-    input_curves[1] = anim.prop_position->anim_value->curves[1];
-    input_curves[2] = anim.prop_position->anim_value->curves[2];
-  }
-  if (anim.prop_rotation) {
-    input_curves[3] = anim.prop_rotation->anim_value->curves[0];
-    input_curves[4] = anim.prop_rotation->anim_value->curves[1];
-    input_curves[5] = anim.prop_rotation->anim_value->curves[2];
-  }
-  if (anim.prop_scale) {
-    input_curves[6] = anim.prop_scale->anim_value->curves[0];
-    input_curves[7] = anim.prop_scale->anim_value->curves[1];
-    input_curves[8] = anim.prop_scale->anim_value->curves[2];
-  }
-
-  /* Figure out timestamps of where any of input curves have a keyframe. */
   Set<double> unique_key_times;
-  for (int i = 0; i < 9; i++) {
-    if (input_curves[i] != nullptr) {
-      for (const ufbx_keyframe &key : input_curves[i]->keyframes) {
+  for (const ufbx_anim_prop *prop : anim.transform_props) {
+    for (const ufbx_anim_curve *curve : prop->anim_value->curves) {
+      for (const ufbx_keyframe &key : curve ? curve->keyframes : ufbx_keyframe_list{}) {
         if (key.interpolation == UFBX_INTERPOLATION_CUBIC) {
           /* Hack: force cubic keyframes to be linear, to match Python importer behavior. */
           const_cast<ufbx_keyframe &>(key).interpolation = UFBX_INTERPOLATION_LINEAR;
@@ -706,7 +723,7 @@ static void create_transform_curve_data(const FbxElementMapping &mapping,
 
   int64_t pos_index = 0;
   int64_t rot_index = pos_index + 3;
-  int64_t scale_index = rot_index + rot_channels;
+  int64_t scale_index = anim.only_inherited_scale ? 0 : rot_index + rot_channels;
   int64_t tot_curves = scale_index + 3;
   int64_t key_count = sorted_key_times.size();
   if (!validate::size_fits_in_int(key_count)) {
@@ -739,6 +756,12 @@ static void create_transform_curve_data(const FbxElementMapping &mapping,
       ufbx_matrix matrix = calc_bone_pose_matrix(
           xform, *fnode, bone_xform, mapping.find_bone_correction(fnode));
       xform = ufbx_matrix_to_transform(&matrix);
+      if (anim.inherited_scale) {
+        const ufbx_real scale = anim.inherited_scale->evaluate(fbx_anim, t);
+        for (ufbx_real &component : xform.scale.v) {
+          component *= scale;
+        }
+      }
     }
     else if (has_bone_parent_offset) {
       ufbx_matrix matrix = ufbx_transform_to_matrix(&xform);
@@ -751,6 +774,13 @@ static void create_transform_curve_data(const FbxElementMapping &mapping,
     }
     if (adjust_object != nullptr) {
       adjust_object_transform(mapping, *adjust_object, xform);
+    }
+
+    set_curve_sample(curves[scale_index + 0], i, tf, float(xform.scale.x));
+    set_curve_sample(curves[scale_index + 1], i, tf, float(xform.scale.y));
+    set_curve_sample(curves[scale_index + 2], i, tf, float(xform.scale.z));
+    if (anim.only_inherited_scale) {
+      continue;
     }
 
     set_curve_sample(curves[pos_index + 0], i, tf, float(xform.translation.x));
@@ -784,10 +814,6 @@ static void create_transform_curve_data(const FbxElementMapping &mapping,
         set_curve_sample(curves[rot_index + 2], i, tf, euler.z().radian());
       } break;
     }
-
-    set_curve_sample(curves[scale_index + 0], i, tf, float(xform.scale.x));
-    set_curve_sample(curves[scale_index + 1], i, tf, float(xform.scale.y));
-    set_curve_sample(curves[scale_index + 2], i, tf, float(xform.scale.z));
   }
 }
 

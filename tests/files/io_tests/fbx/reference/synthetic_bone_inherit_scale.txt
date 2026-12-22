@@ -1,0 +1,103 @@
+==== Objects: 1
+- Obj 'Rig' ARMATURE data:'Rig'
+  - pos 0.000, 0.000, 0.000
+  - rot 0.000, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+  - posed bone 'Child'
+      2.000 0.000 0.000 0.000
+      0.000 2.000 0.000 0.000
+      0.000 0.000 2.000 0.000
+  - posed bone 'ChildKeyed'
+      2.000 0.000 0.000 0.000
+      0.000 2.000 0.000 0.000
+      0.000 0.000 2.000 0.000
+  - posed bone 'Grand'
+      2.000 0.000 0.000 0.000
+      0.000 2.000 0.000 0.000
+      0.000 0.000 2.000 0.000
+  - posed bone 'Parent'
+      3.000 0.000 0.000 0.000
+      0.000 3.000 0.000 0.000
+      0.000 0.000 3.000 0.000
+  - anim act:Scale slot:OBRig blend:REPLACE drivers:0
+
+==== Actions: 1
+- Action 'Scale' curverange:(1.0 .. 25.0) layers:1
+- ActionLayer Layer strips:1
+ - Keyframe strip channelbags:1
+ - Channelbag slot 'OBRig' curves:23
+  - fcu 'pose.bones["Child"].scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Child'
+    - (1.000, 2.000) lh:(-7.000, 2.000 AUTO_CLAMPED) rh:(9.000, 2.000 AUTO_CLAMPED)
+    - (25.000, 4.000) lh:(17.000, 4.000 AUTO_CLAMPED) rh:(33.000, 4.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["Child"].scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Child'
+    - (1.000, 2.000) lh:(-7.000, 2.000 AUTO_CLAMPED) rh:(9.000, 2.000 AUTO_CLAMPED)
+    - (25.000, 4.000) lh:(17.000, 4.000 AUTO_CLAMPED) rh:(33.000, 4.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["Child"].scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Child'
+    - (1.000, 2.000) lh:(-7.000, 2.000 AUTO_CLAMPED) rh:(9.000, 2.000 AUTO_CLAMPED)
+    - (25.000, 4.000) lh:(17.000, 4.000 AUTO_CLAMPED) rh:(33.000, 4.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 0.000) lh:(-3.000, 0.000 AUTO_CLAMPED) rh:(5.000, 0.000 AUTO_CLAMPED)
+    - (13.000, 0.000) lh:(9.000, 0.000 AUTO_CLAMPED) rh:(17.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(21.000, 0.000 AUTO_CLAMPED) rh:(29.000, 0.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].location[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 0.000) lh:(-3.000, 0.000 AUTO_CLAMPED) rh:(5.000, 0.000 AUTO_CLAMPED)
+    - (13.000, 0.000) lh:(9.000, 0.000 AUTO_CLAMPED) rh:(17.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(21.000, 0.000 AUTO_CLAMPED) rh:(29.000, 0.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].location[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 0.000) lh:(-3.000, 0.000 AUTO_CLAMPED) rh:(5.000, 0.000 AUTO_CLAMPED)
+    - (13.000, 0.000) lh:(9.000, 0.000 AUTO_CLAMPED) rh:(17.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(21.000, 0.000 AUTO_CLAMPED) rh:(29.000, 0.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].rotation_quaternion[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 1.000) lh:(-3.000, 1.000 AUTO_CLAMPED) rh:(5.000, 1.000 AUTO_CLAMPED)
+    - (13.000, 1.000) lh:(9.000, 1.000 AUTO_CLAMPED) rh:(17.000, 1.000 AUTO_CLAMPED)
+    - (25.000, 1.000) lh:(21.000, 1.000 AUTO_CLAMPED) rh:(29.000, 1.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].rotation_quaternion[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 0.000) lh:(-3.000, 0.000 AUTO_CLAMPED) rh:(5.000, 0.000 AUTO_CLAMPED)
+    - (13.000, 0.000) lh:(9.000, 0.000 AUTO_CLAMPED) rh:(17.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(21.000, 0.000 AUTO_CLAMPED) rh:(29.000, 0.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].rotation_quaternion[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 0.000) lh:(-3.000, 0.000 AUTO_CLAMPED) rh:(5.000, 0.000 AUTO_CLAMPED)
+    - (13.000, 0.000) lh:(9.000, 0.000 AUTO_CLAMPED) rh:(17.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(21.000, 0.000 AUTO_CLAMPED) rh:(29.000, 0.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].rotation_quaternion[3]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 0.000) lh:(-3.000, 0.000 AUTO_CLAMPED) rh:(5.000, 0.000 AUTO_CLAMPED)
+    - (13.000, 0.000) lh:(9.000, 0.000 AUTO_CLAMPED) rh:(17.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(21.000, 0.000 AUTO_CLAMPED) rh:(29.000, 0.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 2.000) lh:(-3.000, 2.000 AUTO_CLAMPED) rh:(5.000, 2.000 AUTO_CLAMPED)
+    - (13.000, 1.500) lh:(9.000, 1.500 AUTO_CLAMPED) rh:(17.000, 1.500 AUTO_CLAMPED)
+    - (25.000, 2.000) lh:(21.000, 2.000 AUTO_CLAMPED) rh:(29.000, 2.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 2.000) lh:(-3.000, 2.000 AUTO_CLAMPED) rh:(5.000, 2.000 AUTO_CLAMPED)
+    - (13.000, 1.500) lh:(9.000, 1.500 AUTO_CLAMPED) rh:(17.000, 1.500 AUTO_CLAMPED)
+    - (25.000, 2.000) lh:(21.000, 2.000 AUTO_CLAMPED) rh:(29.000, 2.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["ChildKeyed"].scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'ChildKeyed'
+    - (1.000, 2.000) lh:(-3.000, 2.000 AUTO_CLAMPED) rh:(5.000, 2.000 AUTO_CLAMPED)
+    - (13.000, 1.500) lh:(9.000, 1.500 AUTO_CLAMPED) rh:(17.000, 1.500 AUTO_CLAMPED)
+    - (25.000, 2.000) lh:(21.000, 2.000 AUTO_CLAMPED) rh:(29.000, 2.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["Grand"].location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Grand'
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(17.000, 0.000 AUTO_CLAMPED) rh:(33.000, 0.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["Grand"].location[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Grand'
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.000) lh:(17.000, 0.000 AUTO_CLAMPED) rh:(33.000, 0.000 AUTO_CLAMPED)
+
+==== Armatures: 1
+- Armature 'Rig' 4 bones
+  - bone 'Child' parent:'Parent' h:(0.000, 0.000, 0.000) t:(0.000, 1.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      1.000 0.000 0.000 0.000
+      0.000 1.000 0.000 2.000
+      0.000 0.000 1.000 0.000
+  - bone 'ChildKeyed' parent:'Parent' h:(1.000, 0.000, 0.000) t:(1.000, 1.000, 0.000) inh_scale:NONE radius h:0.100 t:0.050
+      1.000 0.000 0.000 1.000
+      0.000 1.000 0.000 2.000
+      0.000 0.000 1.000 0.000
+  - bone 'Grand' h:(0.000, 0.000, 0.000) t:(0.000, 1.000, 0.000) radius h:0.100 t:0.050
+      1.000 0.000 0.000 0.000
+      0.000 1.000 0.000 0.000
+      0.000 0.000 1.000 0.000
+  - bone 'Parent' parent:'Grand' h:(0.000, 0.000, 0.000) t:(0.000, 1.000, 0.000) connect radius h:0.100 t:0.050
+      1.000 0.000 0.000 0.000
+      0.000 1.000 0.000 1.000
+      0.000 0.000 1.000 0.000
+

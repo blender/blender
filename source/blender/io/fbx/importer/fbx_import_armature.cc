@@ -73,6 +73,7 @@ struct ArmatureImportContext {
   void gather_node_transform_anims();
   bool is_translation_animated(const ufbx_node *node) const;
   bool has_uniform_scale(const ufbx_node *node, const ufbx_matrix &world_to_arm) const;
+  FbxBoneScale calc_inherited_scale(const ufbx_node *node, const ufbx_matrix &world_to_arm) const;
   Object *create_armature_for_node(const ufbx_node *node);
   void create_armature_bones(const ufbx_node *node,
                              Object *arm_obj,
@@ -535,6 +536,40 @@ bool ArmatureImportContext::has_uniform_scale(const ufbx_node *node,
   return true;
 }
 
+/* FBX ignores only the immediate parent's local scale, whereas Blender's Inherit Scale
+ * None ignores all ancestor scales. Restore the missing uniform scale in the pose. */
+FbxBoneScale ArmatureImportContext::calc_inherited_scale(const ufbx_node *node,
+                                                         const ufbx_matrix &world_to_arm) const
+{
+  FbxBoneScale result;
+  while (this->mapping.node_is_blender_bone.contains(node->parent)) {
+    const bool ignore_parent = node->inherit_mode == UFBX_INHERIT_MODE_IGNORE_PARENT_SCALE;
+    node = node->parent;
+    if (ignore_parent) {
+      continue;
+    }
+    if (!this->has_uniform_scale(node, world_to_arm)) {
+      return {};
+    }
+
+    /* Only the change from the rest scale contributes to the pose. */
+    const ufbx_matrix bind = this->mapping.calc_local_bind_matrix(node, world_to_arm);
+    const ufbx_real bind_scale = ufbx_matrix_to_transform(&bind).scale.x;
+    if (bind_scale == 0.0) {
+      return {};
+    }
+    result.factor /= bind_scale * node->adjust_post_scale;
+    const ufbx_prop *scale = ufbx_find_prop(&node->props, UFBX_Lcl_Scaling);
+    if (this->params.use_anim && scale && (scale->flags & UFBX_PROP_FLAG_ANIMATED)) {
+      result.animated_ancestors.append(node);
+    }
+    else {
+      result.factor *= node->local_transform.scale.x;
+    }
+  }
+  return result;
+}
+
 Object *ArmatureImportContext::create_armature_for_node(const ufbx_node *node)
 {
   BLI_assert_msg(node != nullptr, "fbx: node for armature creation should not be null");
@@ -910,6 +945,16 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
         float pchan_matrix[4][4];
         matrix_to_m44(pose_mtx, pchan_matrix);
         BKE_pchan_apply_mat4(pchan, pchan_matrix, false);
+      }
+      if (fbone->inherit_mode == UFBX_INHERIT_MODE_IGNORE_PARENT_SCALE) {
+        FbxBoneScale scale = this->calc_inherited_scale(fbone, world_to_arm);
+        if (!scale.animated_ancestors.is_empty() || scale.factor != 1.0) {
+          const float factor = float(scale.evaluate(nullptr, 0.0));
+          for (float &component : pchan->scale) {
+            component *= factor;
+          }
+          this->mapping.bone_inherited_scale.add(fbone, std::move(scale));
+        }
       }
     }
   }
