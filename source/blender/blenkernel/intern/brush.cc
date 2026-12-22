@@ -2123,7 +2123,10 @@ bool supports_smooth_stroke(const Brush &brush)
 }
 bool supports_restore_step(const Brush &brush)
 {
-  return !ELEM(brush.image_brush_type, IMAGE_PAINT_BRUSH_TYPE_SMEAR);
+  return !ELEM(brush.image_brush_type, IMAGE_PAINT_BRUSH_TYPE_SMEAR) &&
+         !ELEM(brush.sculpt_brush_type,
+               SCULPT_BRUSH_TYPE_SMEAR,
+               SCULPT_BRUSH_TYPE_DISPLACEMENT_SMEAR);
 }
 bool supports_space_attenuation(const Brush &brush)
 {

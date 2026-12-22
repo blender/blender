@@ -492,6 +492,18 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     version_shader_group_hide_value_to_default_input(*bmain);
   }
 
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 19)) {
+    for (Brush &brush : bmain->brushes) {
+      if (brush.ob_mode & OB_MODE_SCULPT && ELEM(brush.sculpt_brush_type,
+                                                 SCULPT_BRUSH_TYPE_SMEAR,
+                                                 SCULPT_BRUSH_TYPE_DISPLACEMENT_SMEAR))
+      {
+        if (ELEM(brush.stroke_method, BRUSH_STROKE_ANCHORED, BRUSH_STROKE_DRAG_DOT)) {
+          brush.stroke_method = BRUSH_STROKE_SPACE;
+        }
+      }
+    }
+  }
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
