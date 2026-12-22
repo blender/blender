@@ -2388,6 +2388,12 @@ class WM_OT_tool_set_by_id(Operator):
             space_type = space.type
         return space_type
 
+    def invoke(self, context, event):
+        # Keys which type text in text edit-mode must not change the tool, see: #96432.
+        if context.mode == 'EDIT_TEXT' and event.unicode:
+            return {'PASS_THROUGH'}
+        return self.execute(context)
+
     def execute(self, context):
         from bl_ui.space_toolsystem_common import (
             activate_by_id,
