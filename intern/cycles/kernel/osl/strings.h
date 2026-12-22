@@ -21,7 +21,7 @@ CCL_NAMESPACE_BEGIN
  * and need to hard-code it. The static assert checks it's correct and also shows the
  * value in the error message for adding new entries. */
 #ifdef __KERNEL_GPU__
-#  define OSL_DEVICE_STRING(name, str, hash) ccl_device_constant DeviceString name = hash;
+#  define OSL_DEVICE_STRING(name, str, hash) ccl_inline_constant DeviceString name = hash;
 #else
 #  define OSL_DEVICE_STRING(name, str, hash) \
     static ustring name(str); \
