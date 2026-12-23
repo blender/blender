@@ -1390,7 +1390,9 @@ static void widget_draw_icon(
       {
         xs = rect->xmin + 2.0f * ofs;
       }
-      else if (but->emboss == EmbossType::None || but->type == ButtonType::Label) {
+      else if (ELEM(but->emboss, EmbossType::None, EmbossType::NoneOrStatus) ||
+               but->type == ButtonType::Label)
+      {
         xs = rect->xmin + 2.0f * ofs;
       }
       else {
