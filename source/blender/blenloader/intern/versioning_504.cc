@@ -26,6 +26,7 @@
 #include "BLI_string.hh"
 #include "BLI_sys_types.hh"
 #include "BLI_vector.hh"
+#include "BLT_translation.hh"
 
 #include "BKE_brush.hh"
 #include "BKE_idtype.hh"
@@ -504,6 +505,18 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
   }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 20)) {
+    /* Some Grease Pencil materials from older files can have use_nodes enabled but no node tree.
+     * The 5.0 versioning skipped these materials, so create the default shader setup here. */
+    for (Material &material : bmain->materials) {
+      if (material.gp_style != nullptr && material.nodetree == nullptr) {
+        version_material_add_default_shader_nodes(
+            *bmain, material, RPT_("Versioning: Missing Grease Pencil Material Node Tree"));
+      }
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

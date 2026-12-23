@@ -29,6 +29,7 @@ struct bNodeTree;
 struct ID;
 struct IDProperty;
 struct Main;
+struct Material;
 struct ViewLayer;
 struct SceneRenderLayer;
 
@@ -47,6 +48,9 @@ struct SceneRenderLayer;
  * `ID_LINK_PLACEHOLDER`.
  */
 short do_versions_new_to_old_idcode_get(short id_code_new);
+void version_material_add_default_shader_nodes(Main &bmain,
+                                               Material &material,
+                                               const char *frame_label);
 
 /**
  * Check if a region of type \a region_type exists in \a regionbase. Otherwise add it after the
