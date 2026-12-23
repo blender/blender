@@ -1179,7 +1179,7 @@ static wmOperatorStatus nlaedit_duplicate_exec(bContext *C, wmOperator *op)
         /* in case there's no space in the track above,
          * or we haven't got a reference to it yet, try adding */
         if (BKE_nlatrack_add_strip(nlt->next, nstrip, is_liboverride) == 0) {
-          track = BKE_nlatrack_new_after(&adt->nla_tracks, nlt->next, is_liboverride);
+          track = BKE_nlatrack_new_after(&adt->nla_tracks, nlt, is_liboverride);
           BKE_nlatrack_set_active(&adt->nla_tracks, track);
           BKE_nlatrack_add_strip(track, nstrip, is_liboverride);
         }
