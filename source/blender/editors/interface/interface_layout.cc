@@ -3014,12 +3014,12 @@ static Button *item_menu(Layout *layout,
   return but;
 }
 
-void Layout::menu(MenuType *mt, const std::optional<StringRef> name_opt, int icon)
+Button *Layout::menu(MenuType *mt, const std::optional<StringRef> name_opt, int icon)
 {
   Block *block = this->block();
   bContext *C = static_cast<bContext *>(block->evil_C);
   if (WM_menutype_poll(C, mt) == false) {
-    return;
+    return nullptr;
   }
 
   const StringRef name = name_opt.value_or(CTX_IFACE_(mt->translation_context, mt->label));
@@ -3028,26 +3028,26 @@ void Layout::menu(MenuType *mt, const std::optional<StringRef> name_opt, int ico
     icon = ICON_BLANK1;
   }
 
-  item_menu(this,
-            name,
-            icon,
-            item_menutype_func,
-            mt,
-            nullptr,
-            mt->description ? TIP_(mt->description) : "",
-            false,
-            nullptr,
-            nullptr);
+  return item_menu(this,
+                   name,
+                   icon,
+                   item_menutype_func,
+                   mt,
+                   nullptr,
+                   mt->description ? TIP_(mt->description) : "",
+                   false,
+                   nullptr,
+                   nullptr);
 }
 
-void Layout::menu(const StringRef menuname, const std::optional<StringRef> name, int icon)
+Button *Layout::menu(const StringRef menuname, const std::optional<StringRef> name, int icon)
 {
   MenuType *mt = WM_menutype_find(menuname, false);
   if (mt == nullptr) {
     RNA_warning_bare("UILayout.menu(): not found %s", std::string(menuname).c_str());
-    return;
+    return nullptr;
   }
-  this->menu(mt, name, icon);
+  return this->menu(mt, name, icon);
 }
 
 void Layout::menu_contents(const StringRef menuname)

@@ -300,6 +300,8 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
   /* virtual */ ~AbstractTreeViewItem() override = default;
 
   virtual void build_row(Layout &row) = 0;
+  /** Height of the row, #AbstractTreeView::padded_item_height() by default. */
+  virtual int height() const;
 
   /* virtual */ std::optional<std::string> debug_name() const override;
 
