@@ -1687,6 +1687,7 @@ void BKE_scene_render_images_swap(Scene &scene_a, Scene &scene_b)
   for (Scene *scene : {&scene_a, &scene_b}) {
     scene->runtime->render_image->runtime->owner_scene = scene;
     scene->runtime->viewer_image->runtime->owner_scene = scene;
+    BKE_render_slots_ensure(scene);
   }
 }
 

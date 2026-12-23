@@ -12,6 +12,12 @@
 #include <fmt/format.h>
 #include <mutex>
 
+#ifndef WIN32
+#  include <dirent.h>
+#else
+#  include "BLI_winstuff.hh"
+#endif
+
 #include "MEM_guardedalloc.h"
 
 #include "BLI_bit_vector.hh"
@@ -24,6 +30,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_task_c.hh"
 #include "BLI_threads.hh"
+#include "BLI_time.hh"
 
 #include "BLT_translation.hh"
 
@@ -31,6 +38,7 @@
 
 #include "DNA_image_types.h"
 #include "DNA_scene_types.h"
+#include "DNA_userdef_types.h"
 
 #include "BKE_appdir.hh"
 #include "BKE_blender_project.hh"
@@ -77,6 +85,10 @@ struct bke::RenderSlotOutputSettings : NonCopyable {
   bool views_in_individual_files = false;
   /* Empty if the render writes no files or the output path is invalid. */
   Vector<View> views;
+  /* Any of the files exists on disk, looked up on demand. */
+  std::optional<bool> any_file_exists;
+  /* Scene frame when #any_file_exists was looked up. */
+  int any_file_exists_frame = 0;
   /* Runtime image datablock to read files of all views through. */
   Image *image = nullptr;
 
@@ -87,6 +99,27 @@ struct bke::RenderSlotOutputSettings : NonCopyable {
     }
   }
 };
+
+namespace bke {
+
+struct RenderSlotCacheWrite {
+  int cache_id = 0;
+  /* Path of the cache file, the temporary directory is not thread-safe to query. */
+  std::string filepath;
+  /* #RenderResult::layers_version of the written result. */
+  uint64_t layers_version = 0;
+  /* Copy sharing the pixels of the original render result. */
+  RenderResult *rr = nullptr;
+
+  std::mutex mutex;
+  std::condition_variable done_condition;
+  bool done = false;
+  bool ok = false;
+  /* The file is not needed anymore, delete it once written. */
+  bool discarded = false;
+};
+
+}  // namespace bke
 
 static ListBaseT<RenderSlot> &slots_list(Scene *scene)
 {
@@ -171,21 +204,19 @@ static void cache_delete(const int cache_id)
   BLI_delete(filepath, false, false);
 }
 
-/* Copy a cache file to a new one, returning its id, or 0 on failure. */
-static int cache_copy(const int src_cache_id)
+/* Test if a slot or the renderer uses the cache file. A snapshot shares the file of the render it
+ * was made from. */
+static bool cache_is_used(const bke::RenderSlots &slots, const int cache_id)
 {
-  char src_filepath[FILE_MAX];
-  cache_filepath(src_cache_id, src_filepath);
-
-  const int dst_cache_id = cache_id_new();
-  char dst_filepath[FILE_MAX];
-  cache_filepath(dst_cache_id, dst_filepath);
-
-  if (BLI_copy(src_filepath, dst_filepath) != 0) {
-    CLOG_WARN(&LOG, "Failed to copy render slot cache \"%s\"", src_filepath);
-    return 0;
+  if (slots.renderer_cache_write && slots.renderer_cache_write->cache_id == cache_id) {
+    return true;
   }
-  return dst_cache_id;
+  for (const RenderSlot &slot : slots.list) {
+    if ((slot.flag & RENDER_SLOT_CACHED) && slot.cache_id == cache_id) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /* Make the cache file the slot's, with the render result written to it. */
@@ -213,14 +244,10 @@ static void slot_cache_write(RenderSlot &slot, const RenderResult &rr)
   }
 }
 
-/* Copy the cache file of the slot to a new cache file of another slot. */
-static void slot_cache_copy(const RenderSlot &src, RenderSlot &dst)
+/* Share the cache file of the slot with another slot. */
+static void slot_cache_share(const RenderSlot &src, RenderSlot &dst)
 {
-  dst.cache_id = cache_copy(src.cache_id);
-  if (dst.cache_id == 0) {
-    return;
-  }
-
+  dst.cache_id = src.cache_id;
   dst.flag |= src.flag & RENDER_SLOT_CACHED;
   dst.cache_frame = src.cache_frame;
   dst.text = src.text ? BLI_strdup(src.text) : nullptr;
@@ -247,8 +274,8 @@ static void slot_cache_read(RenderSlot &slot)
   slot.render->stamp_data = BKE_stamp_data_copy(slot.stamp_data);
 }
 
-/* Free the render result of the slot, and delete its cache file. */
-static void slot_free_data(RenderSlot &slot)
+/* Free the render result of the slot, and delete its cache file if no other slot shares it. */
+static void slot_free_data(const bke::RenderSlots &slots, RenderSlot &slot)
 {
   if (slot.render) {
     RE_FreeRenderResult(slot.render);
@@ -256,8 +283,10 @@ static void slot_free_data(RenderSlot &slot)
   }
 
   if (slot.flag & RENDER_SLOT_CACHED) {
-    cache_delete(slot.cache_id);
     slot.flag &= ~RENDER_SLOT_CACHED;
+    if (!cache_is_used(slots, slot.cache_id)) {
+      cache_delete(slot.cache_id);
+    }
   }
 
   MEM_SAFE_DELETE(slot.text);
@@ -273,27 +302,6 @@ static void slot_free_data(RenderSlot &slot)
  * After rendering, the renderer's result of a kept slot is written in the background, so the next
  * render can move it out of the renderer without writing it.
  * \{ */
-
-namespace bke {
-
-struct RenderSlotCacheWrite {
-  int cache_id = 0;
-  /* Path of the cache file, the temporary directory is not thread-safe to query. */
-  std::string filepath;
-  /* #RenderResult::layers_version of the written result. */
-  uint64_t layers_version = 0;
-  /* Copy sharing the pixels of the original render result. */
-  RenderResult *rr = nullptr;
-
-  std::mutex mutex;
-  std::condition_variable done_condition;
-  bool done = false;
-  bool ok = false;
-  /* The file is not needed anymore, delete it once written. */
-  bool discarded = false;
-};
-
-}  // namespace bke
 
 using CacheWritePtr = std::shared_ptr<bke::RenderSlotCacheWrite>;
 
@@ -338,21 +346,20 @@ static bool cache_write_wait(bke::RenderSlotCacheWrite &write)
   return write.ok;
 }
 
-/* Discard the background write. Its file is deleted, now or once written. */
-static void cache_write_discard(CacheWritePtr &write)
+/* Discard the background write. Its file is deleted, now or once written, unless a snapshot
+ * shares it. */
+static void cache_write_discard(bke::RenderSlots &slots)
 {
-  if (!write) {
+  const CacheWritePtr write = std::move(slots.renderer_cache_write);
+  if (!write || cache_is_used(slots, write->cache_id)) {
     return;
   }
 
-  {
-    std::scoped_lock lock(write->mutex);
-    write->discarded = true;
-    if (write->done && write->ok) {
-      BLI_delete(write->filepath.c_str(), false, false);
-    }
+  std::scoped_lock lock(write->mutex);
+  write->discarded = true;
+  if (write->done && write->ok) {
+    BLI_delete(write->filepath.c_str(), false, false);
   }
-  write.reset();
 }
 
 void BKE_render_slots_exit()
@@ -376,9 +383,9 @@ bke::RenderSlots::RenderSlots() = default;
 
 bke::RenderSlots::~RenderSlots()
 {
-  cache_write_discard(this->renderer_cache_write);
+  cache_write_discard(*this);
   for (RenderSlot &slot : this->list) {
-    slot_free_data(slot);
+    slot_free_data(*this, slot);
   }
   this->list.free_no_destruct();
 }
@@ -399,18 +406,25 @@ void bke::RenderSlots::swap(RenderSlots &other)
   }
 }
 
+/* Number of previous renders to keep. None in background mode, to avoid writing cache files that
+ * are never displayed. */
+static int num_keep_previous()
+{
+  return G.background ? 0 : U.render_keep_previous;
+}
+
 /* Test if the render of the slot is kept when the next render starts. */
-static bool slot_is_kept(const Scene *scene, const RenderSlot &slot)
+static bool slot_is_kept(const RenderSlot &slot)
 {
   if (slot.flag & RENDER_SLOT_ANIMATION) {
     return false;
   }
-  return (slot.flag & RENDER_SLOT_SNAPSHOT) || scene->render_keep_previous > 0;
+  return (slot.flag & RENDER_SLOT_SNAPSHOT) || num_keep_previous() > 0;
 }
 
-/* Write the renderer's result to a new cache file of the slot. If the background write is up to
- * date, its file is moved into the slot or copied. */
-static void slot_cache_write_from_renderer(Scene *scene, RenderSlot &slot, const bool move)
+/* Use the file of the background write for the slot if it is up to date, otherwise write the
+ * renderer's result to a new cache file. */
+static void slot_cache_write_from_renderer(Scene *scene, RenderSlot &slot)
 {
   Render *re = RE_GetSceneRender(scene);
   const RenderResult *rr = RE_AcquireResultRead(re);
@@ -419,21 +433,13 @@ static void slot_cache_write_from_renderer(Scene *scene, RenderSlot &slot, const
     return;
   }
 
-  CacheWritePtr &write = scene->runtime->render_slots.renderer_cache_write;
+  const CacheWritePtr &write = scene->runtime->render_slots.renderer_cache_write;
   if (!write || write->layers_version != rr->layers_version || !cache_write_wait(*write)) {
     slot_cache_write(slot, *rr);
     return;
   }
 
-  if (move) {
-    slot_cache_set(slot, write->cache_id, *rr);
-    write.reset();
-    return;
-  }
-
-  if (const int cache_id = cache_copy(write->cache_id)) {
-    slot_cache_set(slot, cache_id, *rr);
-  }
+  slot_cache_set(slot, write->cache_id, *rr);
 }
 
 /* Add a last render slot, making the previous one the newest previous render. */
@@ -473,52 +479,49 @@ void BKE_render_slot_unique_name(Scene *scene, RenderSlot *slot)
                  sizeof(slot->name));
 }
 
-/* Make the slot a snapshot, moving it after the other snapshots. It gets a unique name like
- * "Snapshot 3" if none is given. */
-static void slot_make_snapshot(Scene *scene, RenderSlot *slot, const char *name)
+/* Insert the slot before another, or last if null, keeping the same slot active. */
+static void slot_insert_before(Scene *scene, RenderSlot *next, RenderSlot *slot)
 {
   RenderSlot *active_slot = BKE_render_slot_get(scene, BKE_render_slot_active_index(scene));
-
-  slot->flag |= RENDER_SLOT_SNAPSHOT;
-  if (name && name[0]) {
-    STRNCPY_UTF8(slot->name, name);
-    BKE_render_slot_unique_name(scene, slot);
+  BLI_insertlinkbefore(&slots_list(scene), next, slot);
+  if (active_slot) {
+    scene->runtime->render_slots.active = slot_index(scene, active_slot);
   }
-  else {
-    for (int number = 1;; number++) {
-      char unique_name[sizeof(slot->name)];
-      SNPRINTF_UTF8(unique_name, "%s %d", DATA_("Snapshot"), number);
-      if (!BLI_findstring(&slots_list(scene), unique_name, offsetof(RenderSlot, name))) {
-        STRNCPY_UTF8(slot->name, unique_name);
-        break;
-      }
-    }
-  }
-
-  BLI_remlink(&slots_list(scene), slot);
-  BLI_insertlinkbefore(&slots_list(scene), slot_find_flag(scene, RENDER_SLOT_ANIMATION), slot);
-
-  scene->runtime->render_slots.active = slot_index(scene, active_slot);
 }
 
-/* Add a snapshot slot after the other snapshots. */
+/* Add a snapshot slot after the other snapshots, with a unique name. */
 static RenderSlot *slot_snapshot_add(Scene *scene, const char *name)
 {
   RenderSlot *slot = MEM_new<RenderSlot>("Render Slot");
-  BLI_addtail(&slots_list(scene), slot);
-  slot_make_snapshot(scene, slot, name);
-  return slot;
+  slot->flag |= RENDER_SLOT_SNAPSHOT;
+  slot_insert_before(scene, slot_find_flag(scene, RENDER_SLOT_ANIMATION), slot);
+
+  if (name && name[0]) {
+    STRNCPY_UTF8(slot->name, name);
+    BKE_render_slot_unique_name(scene, slot);
+    return slot;
+  }
+
+  for (int number = 1;; number++) {
+    char unique_name[sizeof(slot->name)];
+    SNPRINTF_UTF8(unique_name, "%s %d", DATA_("Snapshot"), number);
+    if (!BLI_findstring(&slots_list(scene), unique_name, offsetof(RenderSlot, name))) {
+      STRNCPY_UTF8(slot->name, unique_name);
+      return slot;
+    }
+  }
 }
 
 /* Name of a previous render slot, for example "Previous Render 2", or "Previous 2" if short.
- * Numbered only when keeping more than one. */
-static std::string slot_previous_name(const Scene *scene, const int number, const bool short_name)
+ * Numbered only when keeping more than one, by position in the list to match the number keys that
+ * switch slots. The last render is the first. */
+static std::string slot_previous_name(const int index, const bool short_name)
 {
   const char *name = short_name ? DATA_("Previous") : DATA_("Previous Render");
-  if (scene->render_keep_previous <= 1) {
+  if (num_keep_previous() <= 1) {
     return name;
   }
-  return fmt::format("{} {}", name, number);
+  return fmt::format("{} {}", name, index + 1);
 }
 
 /* Name the last and previous render slots. */
@@ -534,7 +537,7 @@ static void slots_update_names(Scene *scene)
       STRNCPY_UTF8(slot.name, DATA_("Last Render"));
     }
     else {
-      STRNCPY_UTF8(slot.name, slot_previous_name(scene, index, false).c_str());
+      STRNCPY_UTF8(slot.name, slot_previous_name(index, false).c_str());
     }
     index++;
   }
@@ -547,12 +550,66 @@ static void slots_update_names(Scene *scene)
   }
 }
 
+/* Test if the slot is the last or a previous render. */
+static bool slot_is_still(const RenderSlot &slot)
+{
+  return !(slot.flag & (RENDER_SLOT_ANIMATION | RENDER_SLOT_SNAPSHOT));
+}
+
+/* Oldest of the last and previous render slots. */
+static RenderSlot *slot_oldest_still(Scene *scene, int *r_num)
+{
+  RenderSlot *oldest = nullptr;
+  *r_num = 0;
+  for (RenderSlot &slot : slots_list(scene)) {
+    if (slot_is_still(slot)) {
+      oldest = &slot;
+      (*r_num)++;
+    }
+  }
+  return oldest;
+}
+
+/* Match the number of previous render slots to the number to keep, with empty
+ * slots for previous renders if they don't exist yet. */
+static void slots_ensure_previous(Scene *scene)
+{
+  const int num_keep = num_keep_previous() + 1;
+  int num;
+  RenderSlot *oldest = slot_oldest_still(scene, &num);
+
+  for (; num < num_keep; num++) {
+    RenderSlot *slot = MEM_new<RenderSlot>("Render Slot");
+    slot_insert_before(scene, oldest->next, slot);
+    oldest = slot;
+  }
+
+  while (num > num_keep && !oldest->render &&
+         !(oldest->flag & (RENDER_SLOT_CACHED | RENDER_SLOT_IN_RENDERER)))
+  {
+    const int index = slot_index(scene, oldest);
+    int &active = scene->runtime->render_slots.active;
+    if (index == active) {
+      BKE_render_slot_set_active(scene, 0);
+    }
+    else if (index < active) {
+      active--;
+    }
+
+    BLI_remlink(&slots_list(scene), oldest);
+    MEM_delete(oldest);
+    oldest = slot_oldest_still(scene, &num);
+  }
+}
+
 void BKE_render_slots_ensure(Scene *scene)
 {
   RenderSlot *last_render = slot_last_render(scene);
   if (last_render == nullptr) {
     last_render = slot_still_add(scene);
   }
+
+  slots_ensure_previous(scene);
 
   /* Show a render result that the renderer may have from before, or that is rendered next, when
    * no other slot holds the renderer's result. */
@@ -651,20 +708,20 @@ std::string BKE_render_slot_short_name(Scene *scene, const int slot)
     return DATA_("Animation");
   }
 
-  /* Number of the previous render, counting the last render as 0. */
-  int number = 0;
+  /* Index of the previous render, the last render is 0. */
+  int previous_index = 0;
   for (const RenderSlot &other : slots_list(scene)) {
     if (&other == render_slot) {
       break;
     }
     if (!(other.flag & (RENDER_SLOT_ANIMATION | RENDER_SLOT_SNAPSHOT))) {
-      number++;
+      previous_index++;
     }
   }
 
-  const bool is_previous = number > 0 &&
+  const bool is_previous = previous_index > 0 &&
                            !(render_slot->flag & (RENDER_SLOT_ANIMATION | RENDER_SLOT_SNAPSHOT));
-  return is_previous ? slot_previous_name(scene, number, true) : render_slot->name;
+  return is_previous ? slot_previous_name(previous_index, true) : render_slot->name;
 }
 
 bool BKE_render_slot_is_animation(const Scene *scene, const int slot)
@@ -718,13 +775,13 @@ static RenderSlotStatus slot_result_status(Scene *scene, const int slot)
 }
 
 static bke::RenderSlotOutputSettings *output_settings_ensure(Scene *scene);
+static bool output_any_file_exists(const Scene *scene, bke::RenderSlotOutputSettings &settings);
 
 bool BKE_render_slot_has_result(Scene *scene, const int slot)
 {
-  /* The animation slot has files to look up, of the last animation render or the scene. */
   if (BKE_render_slot_is_animation(scene, slot)) {
-    const bke::RenderSlotOutputSettings *settings = output_settings_ensure(scene);
-    return settings && !settings->views.is_empty();
+    bke::RenderSlotOutputSettings *settings = output_settings_ensure(scene);
+    return settings && output_any_file_exists(scene, *settings);
   }
   return slot_result_status(scene, slot).quality == RenderSlotStatus::Quality::Final;
 }
@@ -737,38 +794,43 @@ static void slot_remove(Scene *scene, RenderSlot *slot)
 
   if (slot->flag & RENDER_SLOT_IN_RENDERER) {
     RE_ClearResult(RE_GetSceneRender(scene));
-    cache_write_discard(scene->runtime->render_slots.renderer_cache_write);
+    cache_write_discard(scene->runtime->render_slots);
   }
 
-  /* Display the next older slot, or else the newer one. */
+  /* Display the next older slot with a render, or else the newer one. */
   if (slot == active_slot) {
-    active_slot = (slot->next && slot->next != animation_slot) ? slot->next : slot->prev;
+    active_slot = slot->next;
+    while (active_slot && active_slot != animation_slot &&
+           !BKE_render_slot_has_result(scene, slot_index(scene, active_slot)))
+    {
+      active_slot = active_slot->next;
+    }
+    if (active_slot == nullptr || active_slot == animation_slot) {
+      active_slot = slot->prev;
+      while (active_slot && !BKE_render_slot_has_result(scene, slot_index(scene, active_slot))) {
+        active_slot = active_slot->prev;
+      }
+    }
   }
 
   BLI_remlink(&slots_list(scene), slot);
-  slot_free_data(*slot);
+  slot_free_data(scene->runtime->render_slots, *slot);
   MEM_delete(slot);
 
+  int &active = scene->runtime->render_slots.active;
+  active = active_slot ? slot_index(scene, active_slot) : 0;
   BKE_render_slots_ensure(scene);
-  if (active_slot == nullptr) {
-    active_slot = slot_last_render(scene);
-  }
-  BKE_render_slot_set_active(scene, slot_index(scene, active_slot));
+  BKE_render_slot_set_active(scene, active);
 }
 
 /* Remove previous render slots beyond the number to keep. */
 static void slots_prune(Scene *scene)
 {
-  int num_previous = -1;
-  for (RenderSlot *slot = slots_list(scene).first(), *next; slot; slot = next) {
-    next = slot->next;
-    if (slot->flag & (RENDER_SLOT_ANIMATION | RENDER_SLOT_SNAPSHOT)) {
-      continue;
-    }
-    if (num_previous++ < scene->render_keep_previous) {
-      continue;
-    }
-    slot_remove(scene, slot);
+  int num;
+  RenderSlot *oldest = slot_oldest_still(scene, &num);
+  while (num > num_keep_previous() + 1) {
+    slot_remove(scene, oldest);
+    oldest = slot_oldest_still(scene, &num);
   }
 }
 
@@ -811,12 +873,12 @@ void BKE_render_slots_begin_render(Scene *scene,
   /* Move the last render out of the renderer into a cache file. The new render replaces it in the
    * renderer. */
   if (last_slot) {
-    if (slot_is_kept(scene, *last_slot)) {
-      slot_cache_write_from_renderer(scene, *last_slot, true);
+    if (slot_is_kept(*last_slot)) {
+      slot_cache_write_from_renderer(scene, *last_slot);
     }
     last_slot->flag &= ~RENDER_SLOT_IN_RENDERER;
   }
-  cache_write_discard(scene->runtime->render_slots.renderer_cache_write);
+  cache_write_discard(scene->runtime->render_slots);
 
   /* The animation slot shows the files of this render from now on, even if the output settings
    * change. A render without files keeps showing the files of the previous one. */
@@ -851,7 +913,7 @@ static void renderer_cache_write_start(Scene *scene)
   }
 
   const RenderSlot *slot = slot_find_flag(scene, RENDER_SLOT_IN_RENDERER);
-  if (slot == nullptr || !slot_is_kept(scene, *slot)) {
+  if (slot == nullptr || !slot_is_kept(*slot)) {
     return;
   }
 
@@ -862,20 +924,23 @@ static void renderer_cache_write_start(Scene *scene)
     return;
   }
 
-  CacheWritePtr &write = scene->runtime->render_slots.renderer_cache_write;
-  if (write && write->layers_version == rr->layers_version) {
+  bke::RenderSlots &slots = scene->runtime->render_slots;
+  if (slots.renderer_cache_write &&
+      slots.renderer_cache_write->layers_version == rr->layers_version)
+  {
     return;
   }
 
   /* Make a copy of the render result with implicit sharing. */
-  cache_write_discard(write);
-  write = std::make_shared<bke::RenderSlotCacheWrite>();
+  cache_write_discard(slots);
+  const CacheWritePtr write = std::make_shared<bke::RenderSlotCacheWrite>();
   write->cache_id = cache_id_new();
   char filepath[FILE_MAX];
   cache_filepath(write->cache_id, filepath);
   write->filepath = filepath;
   write->layers_version = rr->layers_version;
   write->rr = RE_DuplicateRenderResult(rr);
+  slots.renderer_cache_write = write;
 
   if (cache_write_pool == nullptr) {
     cache_write_pool = BLI_task_pool_create_background(nullptr, TASK_PRIORITY_LOW);
@@ -925,33 +990,41 @@ bool BKE_render_slot_can_snapshot(Scene *scene, const int slot)
   return BKE_render_slot_has_result(scene, slot);
 }
 
-bool BKE_render_slot_snapshot(Scene *scene, const int slot)
+const RenderSlot *BKE_render_slot_snapshot(Scene *scene, const int slot)
 {
   if (!BKE_render_slot_can_snapshot(scene, slot)) {
-    return false;
+    return nullptr;
   }
 
-  /* A previous render becomes the snapshot. */
-  RenderSlot &render_slot = *BKE_render_slot_get(scene, slot);
-  if (&render_slot != slot_last_render(scene)) {
-    slot_make_snapshot(scene, &render_slot, nullptr);
-    slots_update_names(scene);
-    return true;
-  }
-
-  /* The last render is always kept, so copy its render from the renderer or the cache file. */
+  const RenderSlot &render_slot = *BKE_render_slot_get(scene, slot);
   RenderSlot *snapshot = slot_snapshot_add(scene, nullptr);
   if (render_slot.flag & RENDER_SLOT_IN_RENDERER) {
-    slot_cache_write_from_renderer(scene, *snapshot, false);
+    slot_cache_write_from_renderer(scene, *snapshot);
   }
   else if (render_slot.flag & RENDER_SLOT_CACHED) {
-    slot_cache_copy(render_slot, *snapshot);
+    slot_cache_share(render_slot, *snapshot);
   }
 
   if (!(snapshot->flag & RENDER_SLOT_CACHED)) {
     slot_remove(scene, snapshot);
+    return nullptr;
+  }
+
+  BKE_render_slot_set_active(scene, slot_index(scene, snapshot));
+  return snapshot;
+}
+
+bool BKE_render_slot_move_snapshot(Scene *scene, const int from, const int to)
+{
+  if (from == to || !slot_has_flag(scene, from, RENDER_SLOT_SNAPSHOT) ||
+      !slot_has_flag(scene, to, RENDER_SLOT_SNAPSHOT))
+  {
     return false;
   }
+
+  RenderSlot *active_slot = BKE_render_slot_get(scene, BKE_render_slot_active_index(scene));
+  BLI_listbase_move_index(&slots_list(scene), from, to);
+  scene->runtime->render_slots.active = slot_index(scene, active_slot);
   return true;
 }
 
@@ -961,18 +1034,34 @@ RenderSlot *BKE_render_slot_new_snapshot(Scene *scene, const char *name)
   return slot_snapshot_add(scene, name);
 }
 
-bool BKE_render_slot_remove(Scene *scene, const int slot)
+bool BKE_render_slot_can_remove(Scene *scene, const int slot)
 {
-  RenderSlot *render_slot = BKE_render_slot_get(scene, slot);
+  const RenderSlot *render_slot = BKE_render_slot_get(scene, slot);
   if (render_slot == nullptr || (render_slot->flag & RENDER_SLOT_ANIMATION) ||
       render_slot == slot_last_render(scene))
   {
     return false;
   }
 
-  /* Don't remove the slot while rendering into it. */
+  /* Not while rendering into it. */
   if ((render_slot->flag & RENDER_SLOT_IN_RENDERER) && G.is_rendering) {
     return false;
+  }
+
+  /* Empty previous render slots are there for future renders. */
+  return (render_slot->flag & RENDER_SLOT_SNAPSHOT) || BKE_render_slot_has_result(scene, slot);
+}
+
+bool BKE_render_slot_remove(Scene *scene, const int slot)
+{
+  if (!BKE_render_slot_can_remove(scene, slot)) {
+    return false;
+  }
+
+  /* Leave an empty slot for previous renders. */
+  RenderSlot *render_slot = BKE_render_slot_get(scene, slot);
+  if (!(render_slot->flag & RENDER_SLOT_SNAPSHOT)) {
+    return BKE_render_slot_clear(scene, slot);
   }
 
   slot_remove(scene, render_slot);
@@ -995,11 +1084,11 @@ bool BKE_render_slot_clear(Scene *scene, const int slot)
       return false;
     }
     RE_ClearResult(re);
-    cache_write_discard(scene->runtime->render_slots.renderer_cache_write);
+    cache_write_discard(scene->runtime->render_slots);
     return true;
   }
 
-  slot_free_data(*render_slot);
+  slot_free_data(scene->runtime->render_slots, *render_slot);
   BKE_render_slots_ensure(scene);
   return true;
 }
@@ -1093,6 +1182,60 @@ static bke::RenderSlotOutputSettings *output_settings_ensure(Scene *scene)
     settings = output_settings_from_scene(scene, {scene->r.sfra, scene->r.efra, false});
   }
   return settings.get();
+}
+
+/* Test if any frame of the image sequence exists. */
+static bool output_any_frame_exists(const bke::RenderSlotOutputSettings &settings,
+                                    const StringRefNull filepath)
+{
+  char dirpath[FILE_MAX], filename[FILE_MAX], head[FILE_MAX], tail[FILE_MAX];
+  BLI_path_split_dir_file(filepath.c_str(), dirpath, filename);
+  ushort digits_len;
+  BLI_path_sequence_decode(filename, head, tail, &digits_len);
+
+  DIR *dir = opendir(dirpath);
+  if (dir == nullptr) {
+    return false;
+  }
+  BLI_SCOPED_DEFER([&]() { closedir(dir); });
+
+  while (const dirent *entry = readdir(dir)) {
+    ushort entry_digits_len;
+    const int frame = BLI_path_sequence_decode(
+        entry->d_name, std::nullopt, std::nullopt, &entry_digits_len);
+    if (frame < settings.sfra || frame > settings.efra ||
+        (frame - settings.sfra) % settings.frame_step != 0)
+    {
+      continue;
+    }
+
+    char frame_filename[FILE_MAX];
+    BLI_path_sequence_encode(frame_filename, head, tail, digits_len, frame);
+    if (STREQ(entry->d_name, frame_filename)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool output_any_file_exists(const Scene *scene, bke::RenderSlotOutputSettings &settings)
+{
+  /* While rendering an animation, look again after every frame until the first file is written. */
+  const int frame = scene->r.cfra;
+  const bool is_waiting_for_file = settings.is_from_render && G.is_rendering &&
+                                   settings.any_file_exists == false &&
+                                   settings.any_file_exists_frame != frame;
+  if (!settings.any_file_exists || is_waiting_for_file) {
+    settings.any_file_exists_frame = frame;
+    settings.any_file_exists = std::any_of(
+        settings.views.begin(),
+        settings.views.end(),
+        [&](const bke::RenderSlotOutputSettings::View &view) {
+          return settings.is_movie ? BLI_exists(view.filepath.c_str()) :
+                                     output_any_frame_exists(settings, view.filepath);
+        });
+  }
+  return *settings.any_file_exists;
 }
 
 std::optional<RenderOutputFile> render_slots_output_file(Scene *scene,
@@ -1222,6 +1365,7 @@ void BKE_render_slots_animation_output_reload(Scene *scene)
   for (bke::RenderSlotOutputSettings::View &view : slots.output_settings->views) {
     view.checked.fill(false);
   }
+  slots.output_settings->any_file_exists.reset();
   render_slots_output_image_set(scene, nullptr);
 }
 

@@ -608,6 +608,17 @@ class USERPREF_PT_edit_node_editor(EditingPanel, CenterAlignMixIn, Panel):
         layout.prop(edit, "node_preview_resolution", text="Preview Resolution")
 
 
+class USERPREF_PT_edit_render_viewer(EditingPanel, CenterAlignMixIn, Panel):
+    bl_label = "Render Viewer"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw_centered(self, context, layout):
+        prefs = context.preferences
+        edit = prefs.edit
+
+        layout.prop(edit, "render_keep_previous")
+
+
 class USERPREF_PT_edit_sequence_editor(EditingPanel, CenterAlignMixIn, Panel):
     bl_label = "Video Sequencer"
     bl_options = {'DEFAULT_CLOSED'}
@@ -3134,6 +3145,7 @@ classes = (
     USERPREF_PT_edit_gpencil,
     USERPREF_PT_edit_text_editor,
     USERPREF_PT_edit_node_editor,
+    USERPREF_PT_edit_render_viewer,
     USERPREF_PT_edit_sequence_editor,
     USERPREF_PT_edit_sequence_editor_new_strips,
     USERPREF_PT_edit_misc,

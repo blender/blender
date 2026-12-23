@@ -1026,13 +1026,6 @@ static void rna_Scene_camera_update(Main *bmain, Scene * /*scene_unused*/, Point
   DEG_relations_tag_update(bmain);
 }
 
-static void rna_Scene_render_keep_previous_update(Main * /*bmain*/,
-                                                  Scene * /*active_scene*/,
-                                                  PointerRNA *ptr)
-{
-  BKE_render_slots_keep_previous_update(static_cast<Scene *>(ptr->data));
-}
-
 static void rna_Scene_fps_update(Main *bmain, Scene * /*active_scene*/, PointerRNA *ptr)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
@@ -9997,16 +9990,6 @@ void RNA_def_scene(BlenderRNA *brna)
       .editable(false)
       .label("Render Image")
       .description("Image with the render result and render slots of the scene");
-
-  srna.add_int("render_keep_previous")
-      .sdna("render_keep_previous")
-      .range(0, 100)
-      .animatable(false)
-      .label("Keep Previous Renders")
-      .description(
-          "Number of previous renders to automatically keep in render slots, for comparison with "
-          "the last render. Cached on disk for the duration of the session")
-      .update(NC_IMAGE | ND_DISPLAY, "rna_Scene_render_keep_previous_update");
 
   srna.add_pointer("viewer_image")
       .struct_type("Image")

@@ -66,8 +66,14 @@ void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer);
 
 /** Status of what the Render Viewer displays. */
 RenderSlotStatus ED_space_image_render_status(const bContext *C, const SpaceImage *sima);
-/** Popover button with the render status for the Render Viewer header, of the context space. */
+/** Render slots menu labeled with the render status, for the Render Viewer header. */
 void uiTemplateRenderStatus(ui::Layout *layout, bContext *C);
+
+/* `image_render_slots_tree.cc` */
+
+/** List of render slots in the Render Viewer. */
+void uiTemplateRenderSlots(ui::Layout *layout, bContext *C);
+
 void ED_space_image_auto_set(const bContext *C, SpaceImage *sima);
 Mask *ED_space_image_get_mask(const SpaceImage *sima);
 void ED_space_image_set_mask(bContext *C, SpaceImage *sima, Mask *mask);

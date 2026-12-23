@@ -276,6 +276,7 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 #  include "BKE_object_types.hh"
 #  include "BKE_paint.hh"
 #  include "BKE_preferences.h"
+#  include "BKE_render_slots.hh"
 #  include "BKE_scene.hh"
 #  include "BKE_screen.hh"
 #  include "BKE_sound.hh"
@@ -341,6 +342,15 @@ static void rna_userdef_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *
 {
   WM_main_add_notifier(NC_WINDOW, nullptr);
   USERDEF_TAG_DIRTY;
+}
+
+static void rna_userdef_render_keep_previous_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  for (Scene &scene_iter : bmain->scenes) {
+    BKE_render_slots_keep_previous_update(&scene_iter);
+  }
+
+  rna_userdef_update(bmain, scene, ptr);
 }
 
 static void rna_userdef_update_compact_tabs(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -4793,12 +4803,12 @@ static void rna_def_userdef_view(BlenderRNA *brna)
        "SCREEN",
        0,
        "Maximized Area",
-       "Images are rendered in a maximized Image Editor"},
+       "Images are rendered in a maximized Render Viewer editor"},
       {USER_RENDER_DISPLAY_AREA,
        "AREA",
        0,
-       "Image Editor",
-       "Images are rendered in an Image Editor"},
+       "Render Viewer Editor",
+       "Images are rendered in a Render Viewer editor"},
       {USER_RENDER_DISPLAY_WINDOW,
        "WINDOW",
        0,
@@ -5744,6 +5754,17 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
       .label("Noodle Curving")
       .description("How sharply or smoothly noodle wires curve")
       .update("rna_userdef_update");
+
+  /* Render Viewer. */
+  srna.add_int("render_keep_previous")
+      .sdna("render_keep_previous")
+      .range(0, 100)
+      .soft_range(0, 8)
+      .label("Keep Previous Renders")
+      .description(
+          "Number of previous renders to automatically keep in render slots, for comparison with "
+          "the last render. Cached on disk for the duration of the session")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_userdef_render_keep_previous_update");
 
   /* cursor */
   srna.add_bool("use_cursor_lock_adjust")

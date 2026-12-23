@@ -80,6 +80,7 @@ void IMAGE_OT_invert(wmOperatorType *ot);
 void IMAGE_OT_resize(wmOperatorType *ot);
 
 void IMAGE_OT_cycle_render_slot(wmOperatorType *ot);
+void IMAGE_OT_select_render_slot(wmOperatorType *ot);
 void IMAGE_OT_clear_render_slot(wmOperatorType *ot);
 void IMAGE_OT_snapshot_render_slot(wmOperatorType *ot);
 void IMAGE_OT_remove_render_slot(wmOperatorType *ot);

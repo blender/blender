@@ -264,6 +264,7 @@ static void image_operatortypes()
   WM_operatortype_append(IMAGE_OT_resize);
 
   WM_operatortype_append(IMAGE_OT_cycle_render_slot);
+  WM_operatortype_append(IMAGE_OT_select_render_slot);
   WM_operatortype_append(IMAGE_OT_clear_render_slot);
   WM_operatortype_append(IMAGE_OT_snapshot_render_slot);
   WM_operatortype_append(IMAGE_OT_remove_render_slot);

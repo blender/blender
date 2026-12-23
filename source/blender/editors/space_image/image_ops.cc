@@ -2010,11 +2010,8 @@ static ImageSaveData *image_save_as_init(bContext *C, wmOperator *op)
     RNA_string_set(op->ptr, "filepath", isd->opts.filepath);
   }
 
-  /* Enable save_copy by default for render results. Scene render result and viewer images
-   * are always saved as a copy. */
-  if ((image->source == IMA_SRC_VIEWER && !RNA_struct_property_is_set(op->ptr, "copy")) ||
-      BKE_image_owner_scene(image) != nullptr)
-  {
+  /* Enable save_copy by default for render results. */
+  if (image->source == IMA_SRC_VIEWER && !RNA_struct_property_is_set(op->ptr, "copy")) {
     RNA_boolean_set(op->ptr, "copy", true);
   }
 
@@ -2045,6 +2042,30 @@ static void image_save_as_free(wmOperator *op)
   }
 }
 
+/* Load the saved file as image datablock, and show it in the image editor. */
+static void image_save_as_load_saved(bContext *C, const ImageSaveData *isd, ReportList *reports)
+{
+  Main *bmain = CTX_data_main(C);
+
+  ED_preview_kill_jobs(CTX_wm_manager(C), bmain);
+
+  Image *image = BKE_image_load_saved(isd->image, isd->iuser, &isd->opts);
+  if (image == nullptr) {
+    BKE_reportf(reports, RPT_ERROR, "Cannot read '%s'", isd->opts.filepath);
+    return;
+  }
+
+  SpaceImage *sima = CTX_wm_space_image(C);
+  if (sima && ED_space_image(sima) == isd->image) {
+    ED_space_image_set(bmain, sima, image, false);
+  }
+
+  DEG_id_tag_update(&image->id, 0);
+  DEG_id_tag_update(&image->id, ID_RECALC_EDITORS | ID_RECALC_SOURCE);
+
+  WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, image);
+}
+
 static wmOperatorStatus image_save_as_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
@@ -2063,7 +2084,18 @@ static wmOperatorStatus image_save_as_exec(bContext *C, wmOperator *op)
   image_save_options_from_op(bmain, &isd->opts, op);
   BKE_image_save_options_update(&isd->opts, isd->image);
 
-  save_image_op(bmain, isd->image, isd->iuser, op, &isd->opts);
+  /* Scene render result and viewer images can't become a regular image.
+   * Save a copy, and load that as a new image instead. */
+  const bool load_saved = !isd->opts.save_copy && BKE_image_owner_scene(isd->image) != nullptr;
+  if (load_saved) {
+    isd->opts.save_copy = true;
+  }
+
+  const bool ok = save_image_op(bmain, isd->image, isd->iuser, op, &isd->opts);
+
+  if (load_saved && ok) {
+    image_save_as_load_saved(C, isd, op->reports);
+  }
 
   if (isd->opts.save_copy == false) {
     BKE_image_packedfiles_free(isd->image);
@@ -2112,11 +2144,9 @@ static bool image_save_as_draw_check_prop(PointerRNA *ptr, PropertyRNA *prop, vo
 {
   ImageSaveData *isd = static_cast<ImageSaveData *>(user_data);
   const char *prop_id = RNA_property_identifier(prop);
-  /* Scene render result and viewer images are always saved as a copy. */
-  const bool always_copy = BKE_image_owner_scene(isd->image) != nullptr;
 
   return !(STREQ(prop_id, "filepath") || STREQ(prop_id, "directory") ||
-           STREQ(prop_id, "filename") || (STREQ(prop_id, "copy") && always_copy) ||
+           STREQ(prop_id, "filename") ||
            /* when saving a copy, relative path has no effect */
            (STREQ(prop_id, "relative_path") && RNA_boolean_get(ptr, "copy")) ||
            (STREQ(prop_id, "save_as_render") && isd->image->source == IMA_SRC_VIEWER));
@@ -4018,6 +4048,58 @@ void IMAGE_OT_cycle_render_slot(wmOperatorType *ot)
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Select Render Slot Operator
+ * \{ */
+
+static wmOperatorStatus image_select_render_slot_exec(bContext *C, wmOperator *op)
+{
+  Scene *scene = render_slot_scene_from_context(C);
+
+  if (RNA_boolean_get(op->ptr, "animation")) {
+    BKE_render_slot_set_active_animation(scene);
+  }
+  else {
+    /* Only select the animation slot explicitly, its index changes when adding slots. */
+    const int index = RNA_int_get(op->ptr, "index");
+    if (index >= BKE_render_slots_num(scene) || BKE_render_slot_is_animation(scene, index)) {
+      return OPERATOR_CANCELLED;
+    }
+    BKE_render_slot_set_active(scene, index);
+  }
+
+  WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
+  return OPERATOR_FINISHED;
+}
+
+void IMAGE_OT_select_render_slot(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Select Render Slot";
+  ot->idname = "IMAGE_OT_select_render_slot";
+  ot->description = "Display a render slot";
+
+  /* API callbacks. */
+  ot->exec = image_select_render_slot_exec;
+  ot->poll = image_cycle_render_slot_poll;
+
+  /* flags */
+  ot->flag = OPTYPE_REGISTER;
+
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .range(0, INT_MAX)
+      .label("Index")
+      .description("Index of the last render, previous render or snapshot to display")
+      .skip_save();
+  srna.add_bool("animation")
+      .label("Animation")
+      .description("Display the animation output, regardless of the index")
+      .skip_save();
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Clear Render Slot Operator
  * \{ */
 
@@ -4061,14 +4143,18 @@ static bool image_snapshot_render_slot_poll(bContext *C)
   return scene && BKE_render_slot_can_snapshot(scene, BKE_render_slot_active_index(scene));
 }
 
-static wmOperatorStatus image_snapshot_render_slot_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus image_snapshot_render_slot_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = render_slot_scene_from_context(C);
 
-  if (!BKE_render_slot_snapshot(scene, BKE_render_slot_active_index(scene))) {
+  const RenderSlot *snapshot = BKE_render_slot_snapshot(scene,
+                                                        BKE_render_slot_active_index(scene));
+  if (snapshot == nullptr) {
+    BKE_report(op->reports, RPT_ERROR, "Could not save snapshot");
     return OPERATOR_CANCELLED;
   }
 
+  BKE_reportf(op->reports, RPT_INFO, "Saved %s", snapshot->name);
   WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
 
   return OPERATOR_FINISHED;
@@ -4097,33 +4183,30 @@ void IMAGE_OT_snapshot_render_slot(wmOperatorType *ot)
 /** \name Remove Render Slot Operator
  * \{ */
 
-/* Render slot of the "index" property, or the displayed one if negative. */
-static int render_slot_index_from_op(Scene *scene, wmOperator *op)
+static bool image_remove_render_slot_poll(bContext *C)
 {
-  const int index = RNA_int_get(op->ptr, "index");
-  return (index >= 0) ? index : BKE_render_slot_active_index(scene);
-}
-
-static void render_slot_index_prop_def(wmOperatorType *ot)
-{
-  rna::StructBuilder srna = ot->srna;
-  srna.add_int("index")
-      .label("Index")
-      .description("Index of the render slot, or the displayed render slot if negative")
-      .default_value(-1)
-      .range(-1, INT_MAX)
-      .skip_save()
-      .hidden();
+  Scene *scene = render_slot_scene_from_context(C);
+  return scene && BKE_render_slot_can_remove(scene, BKE_render_slot_active_index(scene));
 }
 
 static wmOperatorStatus image_remove_render_slot_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = render_slot_scene_from_context(C);
+  const int index = BKE_render_slot_active_index(scene);
 
-  if (!BKE_render_slot_remove(scene, render_slot_index_from_op(scene, op))) {
+  const RenderSlot *slot = BKE_render_slot_get(scene, index);
+  if (slot == nullptr) {
     return OPERATOR_CANCELLED;
   }
 
+  /* Copy name for the report, as the slot is freed. */
+  const std::string name = slot->name;
+
+  if (!BKE_render_slot_remove(scene, index)) {
+    return OPERATOR_CANCELLED;
+  }
+
+  BKE_reportf(op->reports, RPT_INFO, "Removed %s", name.c_str());
   WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
 
   return OPERATOR_FINISHED;
@@ -4134,16 +4217,14 @@ void IMAGE_OT_remove_render_slot(wmOperatorType *ot)
   /* identifiers */
   ot->name = "Remove Render Slot";
   ot->idname = "IMAGE_OT_remove_render_slot";
-  ot->description = "Remove a previous render or snapshot render slot";
+  ot->description = "Remove the displayed previous render or snapshot";
 
   /* API callbacks. */
   ot->exec = image_remove_render_slot_exec;
-  ot->poll = image_cycle_render_slot_poll;
+  ot->poll = image_remove_render_slot_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER;
-
-  render_slot_index_prop_def(ot);
 }
 
 /** \} */

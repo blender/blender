@@ -1321,6 +1321,7 @@ enum eWM_DragDataType : int8_t {
   WM_DRAG_BONE_COLLECTION,
   WM_DRAG_SHAPE_KEY,
   WM_DRAG_DYNAMIC_OVERRIDE_RULE,
+  WM_DRAG_RENDER_SLOT,
 };
 
 enum eWM_DragFlags {

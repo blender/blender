@@ -2413,7 +2413,13 @@ void RNA_api_ui_layout(rna::StructBuilder srna)
   func.add_bool("color_management").label("").description("Show color management settings");
 
   func = srna.add_function("template_render_status", "uiTemplateRenderStatus");
-  func.description("Popover with the status of the render shown in the context Render Viewer");
+  func.description(
+      "Render slots menu labeled with the status of the render shown in the context Render "
+      "Viewer");
+  func.use_context();
+
+  func = srna.add_function("template_render_slots", "uiTemplateRenderSlots");
+  func.description("List of render slots of the context Render Viewer");
   func.use_context();
 
   func = srna.add_function("template_image_stereo_3d", "uiTemplateImageStereo3d");

@@ -76,16 +76,6 @@ eImageRenderStage BKE_image_space_render_stage(const SpaceImage *sima)
   return image_render_stage_resolve(sima->iuser_scene, sima->iuser.render_stage);
 }
 
-bool BKE_image_space_shows_render_snapshot(const SpaceImage *sima)
-{
-  const Scene *scene = sima->iuser_scene;
-  if (!(sima->flag & SI_RENDER_VIEWER) || scene == nullptr) {
-    return false;
-  }
-  const int slot = BKE_render_slot_active_index(scene);
-  return !BKE_render_slot_active_in_renderer(scene) && !BKE_render_slot_is_animation(scene, slot);
-}
-
 bool BKE_image_space_shows_viewer(const SpaceImage *sima)
 {
   if (!(sima->flag & SI_RENDER_VIEWER) || sima->iuser_scene == nullptr ||

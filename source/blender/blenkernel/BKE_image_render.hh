@@ -67,11 +67,6 @@ Image *BKE_image_space_image_get(const SpaceImage *sima);
  */
 eImageRenderStage BKE_image_space_render_stage(const SpaceImage *sima);
 /**
- * Test if a Render Viewer shows a previous render or snapshot, which is not interactively
- * updated.
- */
-bool BKE_image_space_shows_render_snapshot(const SpaceImage *sima);
-/**
  * Test if a Render Viewer shows a compositor viewer, rather than an output.
  */
 bool BKE_image_space_shows_viewer(const SpaceImage *sima);

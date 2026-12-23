@@ -320,6 +320,55 @@ static void image_multiview_cb(bContext *C, void * /*rnd_pt*/, void * /*arg_v*/)
   WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
 }
 
+/** Only show layers menu if there are multiple. */
+static bool render_layer_menu_show(const Image *image)
+{
+  if (BLI_listbase_count_at_most(&BKE_image_layers(image), 2) > 1) {
+    return true;
+  }
+
+  const Scene *scene = BKE_image_owner_scene(image);
+  if (scene == nullptr) {
+    return false;
+  }
+
+  int layers_num = 0;
+  for (const ViewLayer &view_layer : scene->view_layers) {
+    layers_num += (view_layer.flag & VIEW_LAYER_RENDER) ? 1 : 0;
+  }
+  return layers_num > 1;
+}
+
+/* Inactive placeholder to keep buttons from shifting in the center of the header. */
+static void uiblock_layer_pass_placeholder(ui::Block *block, const StringRef name, const int width)
+{
+  ui::Button *but = uiDefMenuBut(block, nullptr, nullptr, name, 0, 0, width, UI_UNIT_Y, "");
+  button_type_set_menu_from_pulldown(but);
+  button_flag_enable(but, ui::BUT_DISABLED);
+}
+
+/* Layer and pass menus of a render slot without layers to select. */
+static void uiblock_render_layer_placeholder(ui::Block *block,
+                                             const Image *image,
+                                             const ImageUser *iuser,
+                                             const int width)
+{
+  const char *name = iuser->layer_name;
+  const Scene *scene = BKE_image_owner_scene(image);
+  if (name[0] == '\0' && scene && scene->view_layers.first()) {
+    name = scene->view_layers.first()->name;
+  }
+  uiblock_layer_pass_placeholder(block, name, width);
+}
+
+static void uiblock_render_pass_placeholder(ui::Block *block,
+                                            const ImageUser *iuser,
+                                            const int width)
+{
+  const char *name = iuser->pass_name[0] ? iuser->pass_name : RE_PASSNAME_COMBINED;
+  uiblock_layer_pass_placeholder(block, IFACE_(name), width);
+}
+
 static void uiblock_layer_pass_buttons(
     ui::Layout &layout, Image *image, ImageUser *iuser, int w, const bool is_render_viewer = false)
 {
@@ -333,7 +382,7 @@ static void uiblock_layer_pass_buttons(
   layout.row(true);
 
   /* layer menu is 1/3 larger than pass, except in the Render Viewer */
-  wmenu1 = (2 * w) / 5;
+  wmenu1 = is_render_viewer ? w / 2 : (2 * w) / 5;
   wmenu2 = is_render_viewer ? w / 2 : (3 * w) / 5;
   wmenu3 = (3 * w) / 6;
   wmenu4 = (3 * w) / 6;
@@ -345,15 +394,24 @@ static void uiblock_layer_pass_buttons(
   const ListBaseT<ImageLayer> &layers = BKE_image_layers(image);
   const ImageView *iview = BKE_image_user_view(image, iuser);
 
-  if (!layers.is_empty()) {
-    /* Render result outputs have no layer and pass. */
-    const bool show_layers = image->type != IMA_TYPE_R_RESULT ||
-                             BKE_image_user_render_stage(image, iuser) == IMA_RENDER_STAGE_LAYERS;
+  /* Compositor and sequencer output have no layer and pass. */
+  const bool show_layers = !ELEM(image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE) ||
+                           BKE_image_user_render_stage(image, iuser) == IMA_RENDER_STAGE_LAYERS;
+  const bool show_placeholders = is_render_viewer && show_layers;
+  const bool show_layer_menu = show_layers && (!is_render_viewer || render_layer_menu_show(image));
 
+  if (show_placeholders && layers.is_empty()) {
+    if (show_layer_menu) {
+      uiblock_render_layer_placeholder(block, image, iuser, wmenu2);
+    }
+    uiblock_render_pass_placeholder(block, iuser, wmenu3);
+  }
+
+  if (!layers.is_empty()) {
     /* layer */
     const ImageLayer *rl = show_layers ? BKE_image_user_layer(image, iuser) : nullptr;
 
-    if (show_layers && BKE_image_layers_have_name(image)) {
+    if (show_layer_menu && BKE_image_layers_have_name(image)) {
       display_name = rl ? rl->name : "";
       rnd_pt = ui_imageuser_data_copy(&rnd_pt_local);
       but = uiDefMenuBut(block,
@@ -369,6 +427,9 @@ static void uiblock_layer_pass_buttons(
       button_funcN_set(but, image_multi_cb, rnd_pt, nullptr);
       button_type_set_menu_from_pulldown(but);
       rnd_pt = nullptr;
+    }
+    else if (show_placeholders && show_layer_menu) {
+      uiblock_render_layer_placeholder(block, image, iuser, wmenu2);
     }
 
     /* pass */
@@ -390,6 +451,9 @@ static void uiblock_layer_pass_buttons(
       button_funcN_set(but, image_multi_cb, rnd_pt, nullptr);
       button_type_set_menu_from_pulldown(but);
       rnd_pt = nullptr;
+    }
+    else if (show_placeholders) {
+      uiblock_render_pass_placeholder(block, iuser, wmenu3);
     }
 
     /* view */
@@ -909,8 +973,9 @@ void uiTemplateImageLayers(ui::Layout *layout, bContext * /*C*/, Image *ima, Ima
   /* render layers and passes */
   if (ima && iuser) {
     const float dpi_fac = UI_SCALE_FAC;
-    /* Render results are only displayed in the Render Viewer, which shows the slot separately. */
-    const bool is_render_viewer = (ima->type == IMA_TYPE_R_RESULT);
+    /* Render results and compositor viewer images are only displayed in the Render Viewer,
+     * which shows the slot separately. */
+    const bool is_render_viewer = ELEM(ima->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE);
     /* This width in the Render Viewer matches compositor stages buttons. */
     const int menus_width = is_render_viewer ? 13 * UI_UNIT_X : int(160 * dpi_fac);
 

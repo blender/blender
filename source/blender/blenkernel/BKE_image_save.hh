@@ -59,6 +59,14 @@ void BKE_image_save_options_free(ImageSaveOptions *opts);
 bool BKE_image_save(
     ReportList *reports, Main *bmain, Image *ima, ImageUser *iuser, const ImageSaveOptions *opts);
 
+/**
+ * Load the file written by #BKE_image_save as image datablock, reusing an existing one
+ * for the same file.
+ */
+Image *BKE_image_load_saved(const Image *source_image,
+                            const ImageUser *source_iuser,
+                            const ImageSaveOptions *opts);
+
 /* Image buffer saving. */
 
 bool BKE_imbuf_alpha_test(ImBuf *ibuf);

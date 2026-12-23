@@ -1049,7 +1049,7 @@ static void rna_def_render_slot(BlenderRNA *brna)
       .editable(false)
       .label("Has Result")
       .description(
-          "The slot has a render result, or for the animation slot, output files to look up");
+          "The slot has a render result, or for the animation slot, output files on disk");
 
   rna::FunctionBuilder func = srna.add_function("clear", "rna_RenderSlot_clear");
   func.use_self_id().description("Clear the render slot");

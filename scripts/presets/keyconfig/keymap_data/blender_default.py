@@ -2165,6 +2165,8 @@ def km_image_generic(params):
         ("image.cycle_render_slot", {"type": 'J', "value": 'PRESS', "repeat": True}, None),
         ("image.cycle_render_slot", {"type": 'J', "value": 'PRESS', "alt": True, "repeat": True},
          {"properties": [("reverse", True)]}),
+        ("image.snapshot_render_slot", {"type": 'J', "value": 'PRESS', "ctrl": True}, None),
+        ("image.remove_render_slot", {"type": 'J', "value": 'PRESS', "ctrl": True, "alt": True}, None),
         op_menu_pie("IMAGE_MT_view_pie", {"type": 'ACCENT_GRAVE', "value": 'PRESS'}),
     ])
 
@@ -2226,12 +2228,14 @@ def km_image(params):
         ("object.mode_set", {"type": 'TAB', "value": 'PRESS'},
          {"properties": [("mode", 'EDIT'), ("toggle", True)]}),
         *(
-            (("wm.context_set_int",
+            (("image.select_render_slot",
               {"type": NUMBERS_1[i], "value": 'PRESS'},
-              {"properties": [("data_path", "space_data.image.render_slots.active_index"), ("value", i)]})
+              {"properties": [("index", i)]})
              for i in range(9)
              )
         ),
+        ("image.select_render_slot", {"type": 'ZERO', "value": 'PRESS'},
+         {"properties": [("animation", True)]}),
         ("image.render_border", {"type": 'B', "value": 'PRESS', "ctrl": True}, None),
         ("image.clear_render_border", {"type": 'B', "value": 'PRESS', "ctrl": True, "alt": True}, None),
         ("wm.context_toggle", {"type": 'ACCENT_GRAVE', "value": 'PRESS', "ctrl": True},

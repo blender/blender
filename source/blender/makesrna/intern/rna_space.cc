@@ -2182,11 +2182,6 @@ static void rna_SpaceImageEditor_render_stage_set(PointerRNA *ptr, const int val
   ptr->data_as<SpaceImage>()->iuser.render_stage = eImageRenderStage(value);
 }
 
-static bool rna_SpaceImageEditor_show_render_snapshot_get(PointerRNA *ptr)
-{
-  return BKE_image_space_shows_render_snapshot(ptr->data_as<SpaceImage>());
-}
-
 static bool rna_SpaceImageEditor_has_render_stages_get(PointerRNA *ptr)
 {
   /* The stage menu is shown unless render layers are the only stage. */
@@ -2243,6 +2238,21 @@ static Span<EnumPropertyItem> rna_SpaceImageEditor_render_stage_itemf(
   }
 
   return r_items;
+}
+
+static int rna_SpaceImageEditor_render_display_compositor_get(PointerRNA *ptr)
+{
+  const SpaceImage *sima = ptr->data_as<SpaceImage>();
+  if (sima->iuser_scene && !BKE_render_slot_active_in_renderer(sima->iuser_scene)) {
+    return SI_RENDER_DISPLAY_COMPOSITOR_OUTPUT;
+  }
+  return sima->render_display_compositor;
+}
+
+static void rna_SpaceImageEditor_render_display_compositor_set(PointerRNA *ptr, const int value)
+{
+  ptr->data_as<SpaceImage>()->render_display_compositor = eSpaceImage_RenderDisplayCompositor(
+      value);
 }
 
 static Image *rna_SpaceImageEditor_render_image_get(const SpaceImage *sima)
@@ -2308,7 +2318,8 @@ static Span<EnumPropertyItem> rna_SpaceImageEditor_render_slot_itemf(
     item.name = slot.name;
     item.icon = (group == 2) ? ICON_RENDER_ANIMATION :
                 (group == 1) ? ICON_RENDER_SNAPSHOT :
-                               ICON_RENDER_STILL;
+                (index == 0) ? ICON_RENDER_STILL :
+                               ICON_BLANK1;
     r_items.append(item);
   }
 
@@ -6923,6 +6934,9 @@ static void rna_def_space_image(BlenderRNA *brna)
   srna.add_enum("render_display_compositor")
       .sdna("render_display_compositor")
       .items(render_display_compositor_items)
+      .funcs("rna_SpaceImageEditor_render_display_compositor_get",
+             "rna_SpaceImageEditor_render_display_compositor_set",
+             nullptr)
       .label("Display")
       .description("What to display of the compositor: its output or a viewer node")
       .update(NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_render_viewer_update");
@@ -6986,12 +7000,6 @@ static void rna_def_space_image(BlenderRNA *brna)
       .editable(false)
       .label("Show Render")
       .description("Show render related properties");
-
-  srna.add_bool("show_render_snapshot")
-      .funcs("rna_SpaceImageEditor_show_render_snapshot_get", nullptr)
-      .editable(false)
-      .label("Shows Render Snapshot")
-      .description("A previous render or snapshot is shown, which is not interactively updated");
 
   srna.add_bool("show_paint")
       .funcs("rna_SpaceImageEditor_show_paint_get")

@@ -96,7 +96,7 @@ static std::string render_status_description(const RenderSlotStatus &status)
   return "";
 }
 
-/* Tooltip of the popover button, computed when shown as the status may have changed. */
+/* Tooltip of the menu button, computed when shown as the status may have changed. */
 static std::string render_status_tooltip_func(bContext *C, void * /*arg*/, const StringRef tip)
 {
   const SpaceImage *sima = CTX_wm_space_image(C);
@@ -117,7 +117,7 @@ void uiTemplateRenderStatus(ui::Layout *layout, bContext *C)
   if (scene == nullptr) {
     return;
   }
-  /* Popover with the name of the displayed render slot, or the preview scale when composited
+  /* Menu with the name of the displayed render slot, or the preview scale when composited
    * interactively. */
   const RenderSlotStatus status = ED_space_image_render_status(C, sima);
   const int slot_index = BKE_render_slot_active_index(scene);
@@ -137,8 +137,9 @@ void uiTemplateRenderStatus(ui::Layout *layout, bContext *C)
   const int icon = is_snapshot       ? ICON_RENDER_SNAPSHOT :
                    is_animation_slot ? ICON_RENDER_ANIMATION :
                                        ICON_RENDER_STILL;
-  ui::Button *but = layout->popover(C, "IMAGE_PT_render_status", label, icon);
+  ui::Button *but = layout->menu("IMAGE_MT_render_slots", label, icon);
   if (but) {
+    button_type_set_menu_from_pulldown(but);
     button_func_tooltip_set(but, render_status_tooltip_func, nullptr, nullptr);
   }
 }

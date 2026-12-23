@@ -177,7 +177,7 @@ AbstractViewItem *AbstractTreeView::navigate_up(AbstractViewItem *from)
   this->foreach_item(
       [&](AbstractViewItem &item) {
         found_active |= item.is_active();
-        if (!found_active) {
+        if (!found_active && item.is_interactive()) {
           /* Store the element which is just before the active. */
           next_item = &item;
         }
@@ -192,6 +192,9 @@ AbstractViewItem *AbstractTreeView::navigate_down(AbstractViewItem *from)
   bool found_active = false;
   this->foreach_item(
       [&](AbstractViewItem &item) {
+        if (!item.is_interactive()) {
+          return;
+        }
         if (found_active) {
           /* Store the element next to the active. */
           next_item = &item;
@@ -651,21 +654,16 @@ AbstractTreeViewItem::AbstractTreeViewItem()
   activate_for_context_menu_ = true;
 }
 
+int AbstractTreeViewItem::height() const
+{
+  return this->get_tree_view().padded_item_height();
+}
+
 void AbstractTreeViewItem::add_treerow_button(Block &block)
 {
   /* For some reason a width > (UI_UNIT_X * 2) make the layout system use all available width. */
-  view_item_but_ = reinterpret_cast<ButtonViewItem *>(
-      uiDefBut(&block,
-               ButtonType::ViewItem,
-               "",
-               0,
-               0,
-               UI_UNIT_X * 10,
-               get_tree_view().padded_item_height(),
-               nullptr,
-               0,
-               0,
-               ""));
+  view_item_but_ = reinterpret_cast<ButtonViewItem *>(uiDefBut(
+      &block, ButtonType::ViewItem, "", 0, 0, UI_UNIT_X * 10, this->height(), nullptr, 0, 0, ""));
 
   view_item_but_->view_item = this;
 }
@@ -1249,7 +1247,7 @@ void TreeViewLayoutBuilder::build_row(AbstractTreeViewItem &item) const
   /* Add little margin to align actual contents vertically. */
   Layout &content_col = overlap.column(true);
   const AbstractTreeView &tree_view = item.get_tree_view();
-  const int margin_top = (tree_view.padded_item_height() - tree_view.unpadded_item_height()) / 2;
+  const int margin_top = (item.height() - tree_view.unpadded_item_height()) / 2;
   if (margin_top > 0) {
     uiDefBut(&block_, ButtonType::Label, "", 0, 0, UI_UNIT_X, margin_top, nullptr, 0, 0, "");
   }

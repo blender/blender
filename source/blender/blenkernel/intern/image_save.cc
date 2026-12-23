@@ -40,6 +40,7 @@
 #include "BKE_image_render.hh"
 #include "BKE_image_save.hh"
 #include "BKE_image_tiles.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
 #include "BKE_report.hh"
@@ -325,6 +326,44 @@ static void image_save_update_filepath(Image *ima,
   }
 }
 
+/* Update image file color space when saving to another color space. */
+static void image_save_update_colorspace(Image *ima,
+                                         const ImageSaveOptions *opts,
+                                         bool *r_colorspace_changed)
+{
+  const bool linear_float_output = BKE_imtype_requires_linear_float(opts->im_format.imtype);
+
+  if (!opts->save_as_render || linear_float_output) {
+    if (opts->im_format.linear_colorspace_settings.name[0] &&
+        !BKE_color_managed_colorspace_settings_equals(&ima->colorspace_settings,
+                                                      &opts->im_format.linear_colorspace_settings))
+    {
+      BKE_color_managed_colorspace_settings_copy(&ima->colorspace_settings,
+                                                 &opts->im_format.linear_colorspace_settings);
+      *r_colorspace_changed = true;
+    }
+  }
+  else if (opts->save_as_render) {
+    /* Set the display colorspace that we converted to. */
+    const ColorSpace *colorspace = IMB_colormangement_display_get_color_space(
+        &opts->im_format.view_settings, &opts->im_format.display_settings);
+    if (colorspace) {
+      StringRefNull colorspace_name = IMB_colormanagement_colorspace_get_name(colorspace);
+      if (colorspace_name != ima->colorspace_settings.name) {
+        IMB_colormanagement_colorspace_settings_set(&ima->colorspace_settings,
+                                                    colorspace_name.c_str());
+      }
+    }
+
+    /* View transform is now baked in, so don't apply it a second time for viewing. */
+    if (ima->flag & IMA_VIEW_AS_RENDER) {
+      ima->flag &= ~IMA_VIEW_AS_RENDER;
+    }
+
+    *r_colorspace_changed = true;
+  }
+}
+
 static void image_save_post(ReportList *reports,
                             Image *ima,
                             ImBuf *ibuf,
@@ -378,38 +417,7 @@ static void image_save_post(ReportList *reports,
     base_tile->gen_flag &= ~IMA_GEN_TILE;
   }
 
-  /* Update image file color space when saving to another color space. */
-  const bool linear_float_output = BKE_imtype_requires_linear_float(opts->im_format.imtype);
-
-  if (!opts->save_as_render || linear_float_output) {
-    if (opts->im_format.linear_colorspace_settings.name[0] &&
-        !BKE_color_managed_colorspace_settings_equals(&ima->colorspace_settings,
-                                                      &opts->im_format.linear_colorspace_settings))
-    {
-      BKE_color_managed_colorspace_settings_copy(&ima->colorspace_settings,
-                                                 &opts->im_format.linear_colorspace_settings);
-      *r_colorspace_changed = true;
-    }
-  }
-  else if (opts->save_as_render) {
-    /* Set the display colorspace that we converted to. */
-    const ColorSpace *colorspace = IMB_colormangement_display_get_color_space(
-        &opts->im_format.view_settings, &opts->im_format.display_settings);
-    if (colorspace) {
-      StringRefNull colorspace_name = IMB_colormanagement_colorspace_get_name(colorspace);
-      if (colorspace_name != ima->colorspace_settings.name) {
-        IMB_colormanagement_colorspace_settings_set(&ima->colorspace_settings,
-                                                    colorspace_name.c_str());
-      }
-    }
-
-    /* View transform is now baked in, so don't apply it a second time for viewing. */
-    if (ima->flag & IMA_VIEW_AS_RENDER) {
-      ima->flag &= ~IMA_VIEW_AS_RENDER;
-    }
-
-    *r_colorspace_changed = true;
-  }
+  image_save_update_colorspace(ima, opts, r_colorspace_changed);
 }
 
 static void imbuf_save_post(ImBuf *ibuf, ImBuf *colormanaged_ibuf)
@@ -852,6 +860,61 @@ bool BKE_image_save(
   }
 
   return ok;
+}
+
+Image *BKE_image_load_saved(const Image *source_image,
+                            const ImageUser *source_iuser,
+                            const ImageSaveOptions *opts)
+{
+  Main *bmain = opts->bmain;
+  const ImageFormatData *imf = &opts->im_format;
+
+  /* Multi-view EXR files are not included, their views are found when loading the file. */
+  const bool use_views = BKE_image_is_multiview(source_image) &&
+                         ELEM(imf->views_format, R_IMF_VIEWS_INDIVIDUAL, R_IMF_VIEWS_STEREO_3D);
+
+  /* For individual views, the image file path is the one of the first view. */
+  char filepath[FILE_MAX];
+  STRNCPY(filepath, opts->filepath);
+  if (use_views && imf->views_format == R_IMF_VIEWS_INDIVIDUAL) {
+    BKE_scene_multiview_view_filepath_get(
+        &opts->scene->r, opts->filepath, source_image->views.first()->name, filepath);
+  }
+
+  bool exists = false;
+  Image *ima = BKE_image_load_exists(bmain, filepath, true, &exists);
+  if (ima == nullptr) {
+    return nullptr;
+  }
+  if (exists) {
+    /* The caller adds a user if needed. */
+    id_us_min(&ima->id);
+    BKE_image_packedfiles_free(ima);
+  }
+
+  STRNCPY(ima->filepath, filepath);
+  if (opts->relative) {
+    BLI_path_rel(ima->filepath, ID_BLEND_PATH(bmain, &ima->id));
+  }
+
+  SET_FLAG_FROM_TEST(
+      ima->flag, BKE_image_view_as_render(source_image, source_iuser), IMA_VIEW_AS_RENDER);
+
+  bool colorspace_changed = false;
+  image_save_update_colorspace(ima, opts, &colorspace_changed);
+
+  SET_FLAG_FROM_TEST(ima->flag, use_views, IMA_USE_VIEWS);
+  if (use_views) {
+    ima->views_format = imf->views_format;
+    *ima->stereo3d_format = imf->stereo3d_format;
+    BKE_image_views_init_from_scene(ima, opts->scene);
+  }
+  else {
+    BKE_image_free_views(ima);
+  }
+
+  BKE_image_signal(bmain, ima, nullptr, IMA_SIGNAL_RELOAD);
+  return ima;
 }
 
 /* OpenEXR saving, single and multilayer. */
