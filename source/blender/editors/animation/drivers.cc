@@ -12,6 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_assert.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -575,8 +576,15 @@ static void driver_vars_clear_missing_targets(Main &bmain, ListBaseT<DriverVar> 
         continue;
       }
 
+      /* Warning: because it is unclear whether dtar->id is still valid, we cannot follow the
+       * pointer to check if it's an embedded ID. It should never be an embedded ID, though --
+       * drivers should target the real ID, and use the RNA path to get to the embedded one. So if
+       * the driver targets an embedded ID, it is ok to reset it because it was invalid in the
+       * first place. */
+
       ListBaseT<ID> *ids = which_libbase(&bmain, dtar->idtype);
       if (!ids) [[unlikely]] {
+        BLI_assert_unreachable();
         dtar->id = nullptr;
         dtar->idtype = 0;
         continue;
@@ -603,6 +611,8 @@ bool ANIM_copy_driver(
   PointerRNA ptr;
   PropertyRNA *prop;
   FCurve *fcu;
+
+  BLI_assert((id->flag & ID_FLAG_EMBEDDED_DATA) == 0);
 
   /* validate pointer first - exit if failure */
   PointerRNA id_ptr = RNA_id_pointer_create(id);
