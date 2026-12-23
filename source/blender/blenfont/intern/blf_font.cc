@@ -428,6 +428,63 @@ BLI_INLINE ft_pix blf_kerning(FontBLF *font,
   return adjustment;
 }
 
+/**
+ * Wrap #BLI_str_utf8_as_unicode_step_safe, composing decomposed (NFD) Hangul into syllables.
+ * Needed as fonts give each Jamo a full advance, see #168149.
+ */
+static uint blf_utf8_step_compose_hangul(const char *str, const size_t str_len, size_t *i_p)
+{
+  uint charcode = BLI_str_utf8_as_unicode_step_safe(str, str_len, i_p);
+
+  const auto step_if_in_range = [&](const uint first, const uint last) -> uint {
+    size_t i = *i_p;
+    if (i < str_len) {
+      const uint next = BLI_str_utf8_as_unicode_step_safe(str, str_len, &i);
+      if (next >= first && next <= last) {
+        *i_p = i;
+        return next;
+      }
+    }
+    return 0;
+  };
+
+  /* Compose Hangul Jamo into syllables,
+   * see "Conjoining Jamo Behavior" (section 3.12) in the Unicode standard:
+   * https://www.unicode.org/versions/Unicode13.0.0/ch03.pdf#G24646 */
+  if (charcode >= 0x1100 && charcode <= 0x1112) {
+    if (const uint vowel = step_if_in_range(0x1161, 0x1175)) {
+      charcode = 0xAC00 + ((charcode - 0x1100) * 21 + (vowel - 0x1161)) * 28;
+    }
+  }
+  /* Add the trailing consonant, if the syllable does not have one already. */
+  if (charcode >= 0xAC00 && charcode <= 0xD7A3 && (charcode - 0xAC00) % 28 == 0) {
+    if (const uint tail = step_if_in_range(0x11A8, 0x11C2)) {
+      charcode += tail - 0x11A7;
+    }
+  }
+  return charcode;
+}
+
+/**
+ * Wrap #BLI_str_find_prev_char_utf8,
+ * stepping over all characters #blf_utf8_step_compose_hangul would compose.
+ */
+static const char *blf_utf8_find_prev_compose_hangul(const char *s, const char *str)
+{
+  const char *s_prev = BLI_str_find_prev_char_utf8(s, str);
+  const char *s_test = s_prev;
+  /* A syllable is at most 3 characters. */
+  for (int n = 0; n < 2 && s_test > str; n++) {
+    s_test = BLI_str_find_prev_char_utf8(s_test, str);
+    size_t i = 0;
+    blf_utf8_step_compose_hangul(s_test, size_t(s - s_test), &i);
+    if (s_test + i == s) {
+      s_prev = s_test;
+    }
+  }
+  return s_prev;
+}
+
 BLI_INLINE GlyphBLF *blf_glyph_from_utf8_and_step(FontBLF *font,
                                                   GlyphCacheBLF *gc,
                                                   const GlyphBLF *g_prev,
@@ -436,7 +493,7 @@ BLI_INLINE GlyphBLF *blf_glyph_from_utf8_and_step(FontBLF *font,
                                                   size_t *i_p,
                                                   int32_t *pen_x)
 {
-  uint charcode = BLI_str_utf8_as_unicode_step_safe(str, str_len, i_p);
+  uint charcode = blf_utf8_step_compose_hangul(str, str_len, i_p);
   /* Invalid unicode sequences return the byte value, stepping forward one.
    * This allows `latin1` to display (which is sometimes used for file-paths). */
   BLI_assert(charcode != BLI_UTF8_ERR);
@@ -1102,9 +1159,9 @@ size_t blf_font_width_to_rstrlen(FontBLF *font,
 #endif
 
   i = BLI_strnlen(str, str_len);
-  s = BLI_str_find_prev_char_utf8(&str[i], str);
+  s = blf_utf8_find_prev_compose_hangul(&str[i], str);
   i = size_t(s - str);
-  s_prev = BLI_str_find_prev_char_utf8(s, str);
+  s_prev = blf_utf8_find_prev_compose_hangul(s, str);
   i_prev = size_t(s_prev - str);
 
   i_tmp = i;
@@ -1112,7 +1169,7 @@ size_t blf_font_width_to_rstrlen(FontBLF *font,
   for (width_new = pen_x = 0; (s != nullptr && i > 0);
        i_next = i, i = i_prev, s = s_prev, g = g_prev, g_prev = nullptr, width_new = pen_x)
   {
-    s_prev = BLI_str_find_prev_char_utf8(s, str);
+    s_prev = blf_utf8_find_prev_compose_hangul(s, str);
     i_prev = size_t(s_prev - str);
 
     i_tmp = i_prev;

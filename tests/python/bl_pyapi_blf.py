@@ -2239,8 +2239,8 @@ class TestStressComplexScripts(TestImageComparison_MixIn, unittest.TestCase):
             name="hangul_jamo",
             text="\u1100\u1161\u11a8 \u1102\u1161\u11bc",
             buffer=GenericParamsBuffer(
-                size=(381, 85),
-                expected_dimensions=(361, 77),
+                size=(153, 85),
+                expected_dimensions=(133, 77),
             ),
             vfont=GenericParamsVFont(
                 size=(230, 63),
