@@ -2838,8 +2838,18 @@ static bool library_filepath_is_valid(const Library *lib)
   return std::memchr(lib->filepath, '\0', sizeof(lib->filepath)) != nullptr;
 }
 
-static void direct_link_library(FileData *fd, Library *lib, Main *main)
+/**
+ * Perform library-specific reading, mainly ensuring that there is a split Main created for the new
+ * library, and doing some sanity checks.
+ *
+ * \warning In case it detects a library doublon (there is another split Main with a library
+ * sharing the exact same filepath), it will free the given library, and replace the given pointer
+ * with the already existing one. This has to be handled properly from the calling code too,
+ * typically by aborting any further reading process and returning early.
+ */
+static void direct_link_library(FileData *fd, Library **r_lib, Main *main)
 {
+  Library *lib = *r_lib;
   if (!library_filepath_is_valid(lib)) [[unlikely]] {
     blo_readfile_invalidate(fd, main, "Corrupt .blend file, invalid library file path");
     lib->filepath[0] = '\0';
@@ -2875,11 +2885,17 @@ static void direct_link_library(FileData *fd, Library *lib, Main *main)
                        lib->runtime->filepath_abs);
 
       change_ID_pointer_to_real_ID_pointer(fd, lib, newmain->curlib);
+      *r_lib = newmain->curlib;
       // change_link_placeholder_to_real_ID_pointer_fd(fd, lib, newmain->curlib);
 
       BLI_remlink(&main->libraries, lib);
       BKE_libblock_owner_bmain_set(lib->id, nullptr);
-      MEM_delete(lib);
+      lib->packedfile = nullptr;
+      BKE_id_free_ex(nullptr,
+                     lib,
+                     (LIB_ID_FREE_NO_MAIN | LIB_ID_FREE_NO_USER_REFCOUNT | LIB_ID_FREE_NO_DEG_TAG |
+                      LIB_ID_FREE_NO_UI_USER | LIB_ID_FREE_NO_NAMEMAP_REMOVE),
+                     false);
 
       /* Now, since Blender always expect **last** Main pointer from fd->bmain->split_mains
        * to be the active library Main pointer, where to add all non-library data-blocks found in
@@ -3062,17 +3078,26 @@ static void placeholders_ensure_valid(Main *bmain)
   }
 }
 
+/**
+ * Ensure actual reading of the ID and it's internal data.
+ *
+ * \warning: In rare cases (duplicated libraries only currently), #direct_link_id may replace the
+ * given ID pointer to read (`r_id`) by another, already fully read one. Further reading process
+ * should then be fully aborted.
+ */
 static bool direct_link_id(FileData *fd,
                            Main *main,
                            const eID_Tag id_tag,
                            const ID_Readfile_Data::Tags id_read_tags,
-                           ID *id,
+                           ID **r_id,
                            ID *id_old)
 {
   BlendDataReader reader = {fd};
   /* Sharing is only allowed within individual data-blocks currently. The clearing is done
    * explicitly here, in case the `reader` is used by multiple IDs in the future. */
   reader.shared_data_by_stored_address.clear();
+
+  ID *id = *r_id;
 
   /* This flag used to be #LIB_DOIT (removed in 3fcf535d2e00). It is still set in some old files.
    * Clearing it here only affects non-embedded IDs, so it's valid. Embedded IDs are only read
@@ -3103,7 +3128,14 @@ static bool direct_link_id(FileData *fd,
       success = BKE_screen_blend_read_data(&reader, id_cast<bScreen *>(id));
       break;
     case ID_LI:
-      direct_link_library(fd, id_cast<Library *>(id), main);
+      /* #direct_link_library may delete read ID and replace it with another previously read same
+       * library ID instead. This is a 'normal' valid 'fixing old blendfiles' case, it implies that
+       * no further reading process must happen on the final Library ID though, besides adding the
+       * relevant mapping info. */
+      direct_link_library(fd, reinterpret_cast<Library **>(r_id), main);
+      if (*r_id != id) {
+        return success;
+      }
       break;
     default:
       /* Do nothing. Handled by IDTypeInfo callback. */
@@ -3924,10 +3956,20 @@ static BHead *read_libblock(FileData *fd,
       }
     }
 
-    direct_link_id(fd, main, id_tag, id_read_tags, id, id_old);
-
-    if (main->id_map != nullptr) {
+    /* #direct_link_id may, in rare case, replace the ID to read by an already read one, see the
+     * function doc for details. In such cases, further reading process must be aborted. */
+    ID *read_id = id;
+    const bool success = direct_link_id(fd, main, id_tag, id_read_tags, &read_id, id_old);
+    /* For placeholders reading, #direct_link_id should never fail with current code. */
+    BLI_assert(success);
+    /* For placeholders reading, #direct_link_id should never replace the currently read ID by
+     * another one currently. */
+    BLI_assert(read_id == id);
+    if (success && read_id == id && main->id_map != nullptr) {
       BKE_main_idmap_insert_id(main->id_map, id);
+    }
+    if (r_id && *r_id == id && read_id != id) {
+      *r_id = read_id;
     }
 
     return blo_bhead_next(fd, bhead);
@@ -3936,9 +3978,19 @@ static BHead *read_libblock(FileData *fd,
   /* Read datablock contents.
    * Use convenient malloc name for debugging and better memory link prints. */
   const void *id_address_old = bhead->old;
+
+  /* #direct_link_id may, in rare case, replace the ID to read by an already read one, see the
+   * function doc for details. In such cases, further reading process must be aborted. */
+  ID *read_id = id;
   bhead = read_data_into_datamap(fd, bhead, blockname, id_type_index);
-  const bool success = direct_link_id(fd, main, id_tag, id_read_tags, id, id_old);
+  const bool success = direct_link_id(fd, main, id_tag, id_read_tags, &read_id, id_old);
   oldnewmap_clear(fd->datamap);
+  if (success && read_id != id) {
+    if (r_id && *r_id == id) {
+      *r_id = read_id;
+    }
+    return bhead;
+  }
 
   if (!success) {
     /* Only happens with corrupt files. Remove the ID from the library mapping,
