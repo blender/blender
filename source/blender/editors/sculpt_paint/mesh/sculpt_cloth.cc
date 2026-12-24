@@ -588,8 +588,8 @@ void ensure_nodes_constraints(const Sculpt &sd,
       else {
         init_positions = persistent_position;
       }
-      Vector<int> vert_indices;
       uninitialized_nodes.foreach_index([&](const int i) {
+        Vector<int> vert_indices;
         const Span<int> verts = calc_visible_vert_indices_grids(
             key, grid_hidden, nodes[i].grids(), vert_indices);
         const GroupedSpan<int> neighbors = calc_vert_neighbor_indices_grids(
@@ -616,8 +616,8 @@ void ensure_nodes_constraints(const Sculpt &sd,
           });
       BMesh &bm = *ss.bm;
       vert_random_access_ensure(object);
-      Vector<int> vert_indices;
       uninitialized_nodes.foreach_index([&](const int i) {
+        Vector<int> vert_indices;
         const Set<BMVert *, 0> &bm_verts = BKE_pbvh_bmesh_node_unique_verts(&nodes[i]);
         const Span<int> verts = calc_visible_vert_indices_bmesh(bm_verts, vert_indices);
         const GroupedSpan<int> neighbors = calc_vert_neighbor_indices_bmesh(
