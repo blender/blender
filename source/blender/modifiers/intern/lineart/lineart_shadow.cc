@@ -16,8 +16,8 @@
 #include "BKE_object.hh"
 
 #include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLI_math_constants.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 #include "BLI_task_c.hh"
 #include "BLI_time.hh"
@@ -62,21 +62,21 @@ static bool lineart_contour_viewed_from_dark_side(LineartData *ld, LineartEdge *
   if (!(e->flags & (MOD_LINEART_EDGE_FLAG_CONTOUR | MOD_LINEART_EDGE_FLAG_CONTOUR_SECONDARY))) {
     return false;
   }
-  double view_vector[3];
-  double light_vector[3];
+  double3 view_vector;
+  double3 light_vector;
   bool side_1_facing_light = false;
   bool side_2_facing_light = false;
   bool side_1_facing_camera = false;
   if (ld->conf.cam_is_persp_secondary) {
-    sub_v3_v3v3_db(light_vector, ld->conf.camera_pos_secondary, e->v1->gloc);
+    light_vector = ld->conf.camera_pos_secondary - e->v1->gloc;
   }
   else {
-    copy_v3_v3_db(light_vector, ld->conf.view_vector_secondary);
+    light_vector = ld->conf.view_vector_secondary;
   }
-  double dot_light_1 = dot_v3v3_db(light_vector, e->t1->gn);
+  double dot_light_1 = math::dot(light_vector, e->t1->gn);
   side_1_facing_light = (dot_light_1 > 0);
   if (e->t2) {
-    double dot_light_2 = dot_v3v3_db(light_vector, e->t2->gn);
+    double dot_light_2 = math::dot(light_vector, e->t2->gn);
     side_2_facing_light = (dot_light_2 > 0);
   }
   else {
@@ -84,12 +84,12 @@ static bool lineart_contour_viewed_from_dark_side(LineartData *ld, LineartEdge *
   }
 
   if (ld->conf.cam_is_persp) {
-    sub_v3_v3v3_db(view_vector, ld->conf.camera_pos, e->v1->gloc);
+    view_vector = ld->conf.camera_pos - e->v1->gloc;
   }
   else {
-    copy_v3_v3_db(view_vector, ld->conf.view_vector);
+    view_vector = ld->conf.view_vector;
   }
-  double dot_view_1 = dot_v3v3_db(view_vector, e->t1->gn);
+  double dot_view_1 = math::dot(view_vector, e->t1->gn);
   side_1_facing_camera = (dot_view_1 > 0);
 
   if ((side_1_facing_camera && (!side_1_facing_light) && side_2_facing_light) ||
@@ -100,7 +100,10 @@ static bool lineart_contour_viewed_from_dark_side(LineartData *ld, LineartEdge *
   return false;
 }
 
-void lineart_register_shadow_cuts(LineartData *ld, LineartEdge *e, LineartEdge *shadow_edge)
+void lineart_register_shadow_cuts(LineartData *ld,
+                                  LineartEdge *e,
+                                  LineartEdge *shadow_edge,
+                                  ListBaseT<LineartEdgeSegment> *free_segments)
 {
   for (LineartEdgeSegment &es : shadow_edge->segments) {
     /* Convert to view space cutting points. */
@@ -117,7 +120,7 @@ void lineart_register_shadow_cuts(LineartData *ld, LineartEdge *e, LineartEdge *
       shadow_bits = LRT_SHADOW_MASK_SHADED;
     }
 
-    lineart_edge_cut(ld, e, la1, la2, 0, 0, shadow_bits);
+    lineart_edge_cut(ld, e, la1, la2, 0, 0, shadow_bits, free_segments);
   }
 }
 
@@ -150,13 +153,14 @@ void lineart_register_intersection_shadow_cuts(LineartData *ld,
   const Map<uint64_t, LineartEdge *> shadow_edges = lineart_edge_map_by_identifier(
       eln_isect_shadow);
 
+  ListBaseT<LineartEdgeSegment> free_segments = {};
   /* Keeping it single threaded for now because a simple parallel_for could end up getting the same
    * #shadow_e in different threads. */
   for (int i = 0; i < eln_isect_original->element_count; i++) {
     LineartEdge *e = &(static_cast<LineartEdge *>(eln_isect_original->pointer))[i];
     LineartEdge *shadow_e = shadow_edges.lookup_default(e->edge_identifier, nullptr);
     if (shadow_e) {
-      lineart_register_shadow_cuts(ld, e, shadow_e);
+      lineart_register_shadow_cuts(ld, e, shadow_e, &free_segments);
     }
   }
 }
@@ -184,15 +188,15 @@ static LineartShadowSegment *lineart_give_shadow_segment(
   return &batch[0];
 }
 
-static void lineart_shadow_segment_slice_get(double *fb_co_1,
-                                             double *fb_co_2,
-                                             double *gloc_1,
-                                             double *gloc_2,
+static void lineart_shadow_segment_slice_get(const double4 &fb_co_1,
+                                             const double4 &fb_co_2,
+                                             const double3 &gloc_1,
+                                             const double3 &gloc_2,
                                              double ratio,
                                              double at_1,
                                              double at_2,
-                                             double *r_fb_co,
-                                             double *r_gloc)
+                                             double4 &r_fb_co,
+                                             double3 &r_gloc)
 {
   double real_at = ((at_2 - at_1) == 0) ? 0 : ((ratio - at_1) / (at_2 - at_1));
   double ga_div = (fb_co_2[3] * (1.0f - real_at) + fb_co_1[3] * real_at);
@@ -203,9 +207,9 @@ static void lineart_shadow_segment_slice_get(double *fb_co_1,
   else {
     ga = fb_co_1[3] * real_at / ga_div;
   }
-  interp_v3_v3v3_db(r_fb_co, fb_co_1, fb_co_2, real_at);
+  r_fb_co = math::interpolate(fb_co_1, fb_co_2, real_at);
   r_fb_co[3] = math::interpolate(fb_co_1[3], fb_co_2[3], ga);
-  interp_v3_v3v3_db(r_gloc, gloc_1, gloc_2, ga);
+  r_gloc = math::interpolate(gloc_1, gloc_2, ga);
 }
 
 /**
@@ -232,20 +236,20 @@ static void lineart_shadow_segment_slice_get(double *fb_co_1,
  * `*r_new_xxx` are not touched.
  */
 static bool lineart_do_closest_segment(bool is_persp,
-                                       double *s1_fb_co_1,
-                                       double *s1_fb_co_2,
-                                       double *s2_fb_co_1,
-                                       double *s2_fb_co_2,
-                                       double *s1_gloc_1,
-                                       double *s1_gloc_2,
-                                       double *s2_gloc_1,
-                                       double *s2_gloc_2,
-                                       double *r_fb_co_1,
-                                       double *r_fb_co_2,
-                                       double *r_gloc_1,
-                                       double *r_gloc_2,
-                                       double *r_new_in_the_middle,
-                                       double *r_new_in_the_middle_global,
+                                       const double4 &s1_fb_co_1,
+                                       const double4 &s1_fb_co_2,
+                                       const double4 &s2_fb_co_1,
+                                       const double4 &s2_fb_co_2,
+                                       const double3 &s1_gloc_1,
+                                       const double3 &s1_gloc_2,
+                                       const double3 &s2_gloc_1,
+                                       const double3 &s2_gloc_2,
+                                       double4 &r_fb_co_1,
+                                       double4 &r_fb_co_2,
+                                       double3 &r_gloc_1,
+                                       double3 &r_gloc_2,
+                                       double4 &r_new_in_the_middle,
+                                       double3 &r_new_in_the_middle_global,
                                        double *r_new_at,
                                        bool *is_side_2r,
                                        bool *use_new_ref)
@@ -260,24 +264,24 @@ static bool lineart_do_closest_segment(bool is_persp,
 
   /* Always use the closest point to the light camera. */
   if (s1_fb_co_1[z_index] >= s2_fb_co_1[z_index]) {
-    copy_v4_v4_db(r_fb_co_1, s2_fb_co_1);
-    copy_v3_v3_db(r_gloc_1, s2_gloc_1);
+    r_fb_co_1 = s2_fb_co_1;
+    r_gloc_1 = s2_gloc_1;
     side++;
   }
   if (s1_fb_co_2[z_index] >= s2_fb_co_2[z_index]) {
-    copy_v4_v4_db(r_fb_co_2, s2_fb_co_2);
-    copy_v3_v3_db(r_gloc_2, s2_gloc_2);
+    r_fb_co_2 = s2_fb_co_2;
+    r_gloc_2 = s2_gloc_2;
     *is_side_2r = true;
     side++;
   }
   if (s1_fb_co_1[z_index] <= s2_fb_co_1[z_index]) {
-    copy_v4_v4_db(r_fb_co_1, s1_fb_co_1);
-    copy_v3_v3_db(r_gloc_1, s1_gloc_1);
+    r_fb_co_1 = s1_fb_co_1;
+    r_gloc_1 = s1_gloc_1;
     side--;
   }
   if (s1_fb_co_2[z_index] <= s2_fb_co_2[z_index]) {
-    copy_v4_v4_db(r_fb_co_2, s1_fb_co_2);
-    copy_v3_v3_db(r_gloc_2, s1_gloc_2);
+    r_fb_co_2 = s1_fb_co_2;
+    r_gloc_2 = s1_gloc_2;
     *is_side_2r = false;
     side--;
   }
@@ -308,9 +312,9 @@ static bool lineart_do_closest_segment(bool is_persp,
 
   *r_new_at = is_persp ? s2_fb_co_2[3] * ga / ga_div : ga;
 
-  interp_v3_v3v3_db(r_new_in_the_middle, s2_fb_co_1, s2_fb_co_2, *r_new_at);
+  r_new_in_the_middle = math::interpolate(s2_fb_co_1, s2_fb_co_2, *r_new_at);
   r_new_in_the_middle[3] = math::interpolate(s2_fb_co_1[3], s2_fb_co_2[3], ga);
-  interp_v3_v3v3_db(r_new_in_the_middle_global, s1_gloc_1, s1_gloc_2, ga);
+  r_new_in_the_middle_global = math::interpolate(s1_gloc_1, s1_gloc_2, ga);
   *use_new_ref = true;
 
   return true;
@@ -352,21 +356,18 @@ static void lineart_shadow_create_shadow_edge_array(LineartData *ld,
         e->flags |= MOD_LINEART_EDGE_FLAG_CONTOUR;
       }
       else {
-        double vv[3];
-        double *view_vector = vv;
-        double dot_1 = 0, dot_2 = 0;
-        double result;
+        double3 view_vector;
         if (ld->conf.cam_is_persp) {
-          sub_v3_v3v3_db(view_vector, orig_e->v1->gloc, ld->conf.camera_pos);
+          view_vector = orig_e->v1->gloc - ld->conf.camera_pos;
         }
         else {
           view_vector = ld->conf.view_vector;
         }
 
-        dot_1 = dot_v3v3_db(view_vector, orig_e->t1->gn);
-        dot_2 = dot_v3v3_db(view_vector, orig_e->t2->gn);
+        const double dot_1 = math::dot(view_vector, orig_e->t1->gn);
+        const double dot_2 = math::dot(view_vector, orig_e->t2->gn);
 
-        if ((result = dot_1 * dot_2) <= 0 && (dot_1 + dot_2)) {
+        if (lineart_is_contour(dot_1, dot_2)) {
           /* If this edge is both a light contour and a view contour, mark it for the convenience
            * of generating it in the next iteration. */
           e->flags |= MOD_LINEART_EDGE_FLAG_CONTOUR;
@@ -402,16 +403,16 @@ static void lineart_shadow_create_shadow_edge_array(LineartData *ld,
 
       double next_at = es.next ? (es.next)->ratio : 1.0f;
       /* Get correct XYZ and W coordinates. */
-      interp_v3_v3v3_db(sedge[i].fbc1, e->v1->fbcoord, e->v2->fbcoord, es.ratio);
-      interp_v3_v3v3_db(sedge[i].fbc2, e->v1->fbcoord, e->v2->fbcoord, next_at);
+      sedge[i].fbc1 = math::interpolate(e->v1->fbcoord, e->v2->fbcoord, es.ratio);
+      sedge[i].fbc2 = math::interpolate(e->v1->fbcoord, e->v2->fbcoord, next_at);
 
       /* Global coord for light-shadow separation line (occlusion-corrected light contour). */
       double ga1 = e->v1->fbcoord[3] * es.ratio /
                    (es.ratio * e->v1->fbcoord[3] + (1 - es.ratio) * e->v2->fbcoord[3]);
       double ga2 = e->v1->fbcoord[3] * next_at /
                    (next_at * e->v1->fbcoord[3] + (1 - next_at) * e->v2->fbcoord[3]);
-      interp_v3_v3v3_db(sedge[i].g1, e->v1->gloc, e->v2->gloc, ga1);
-      interp_v3_v3v3_db(sedge[i].g2, e->v1->gloc, e->v2->gloc, ga2);
+      sedge[i].g1 = math::interpolate(e->v1->gloc, e->v2->gloc, ga1);
+      sedge[i].g2 = math::interpolate(e->v1->gloc, e->v2->gloc, ga2);
 
       /* Assign an absurdly big W for initial distance so when triangles show up to catch the
        * shadow, their w must certainly be smaller than this value so the shadow catches
@@ -422,8 +423,8 @@ static void lineart_shadow_create_shadow_edge_array(LineartData *ld,
       sedge[i].fbc2[2] = 1e30;
 
       /* Assign to the first segment's right and the last segment's left position */
-      copy_v4_v4_db(sseg[i * 2].fbc2, sedge[i].fbc1);
-      copy_v4_v4_db(sseg[i * 2 + 1].fbc1, sedge[i].fbc2);
+      sseg[i * 2].fbc2 = sedge[i].fbc1;
+      sseg[i * 2 + 1].fbc1 = sedge[i].fbc2;
       sseg[i * 2].ratio = 0.0f;
       sseg[i * 2 + 1].ratio = 1.0f;
       BLI_addtail(&sedge[i].shadow_segments, &sseg[i * 2]);
@@ -513,10 +514,10 @@ static void lineart_shadow_edge_cut(LineartData *ld,
                                     LineartShadowEdge *e,
                                     double start,
                                     double end,
-                                    double *start_gloc,
-                                    double *end_gloc,
-                                    double *start_fb_co,
-                                    double *end_fb_co,
+                                    const double3 &start_gloc,
+                                    const double3 &end_gloc,
+                                    const double4 &start_fb_co,
+                                    const double4 &end_fb_co,
                                     bool facing_light,
                                     uint32_t target_reference,
                                     ListBaseT<LineartShadowSegment> *free_segments)
@@ -617,26 +618,28 @@ static void lineart_shadow_edge_cut(LineartData *ld,
     new_seg_2->ratio = end;
   }
 
-  double r_fb_co_1[4] = {0}, r_fb_co_2[4] = {0}, r_gloc_1[3] = {0}, r_gloc_2[3] = {0};
-  double r_new_in_the_middle[4], r_new_in_the_middle_global[3], r_new_at;
-  double *s1_fb_co_1, *s1_fb_co_2, *s1_gloc_1, *s1_gloc_2;
-
-  /* Temporary coordinate records and "middle" records. */
-  double t_g1[3], t_g2[3], t_fbc1[4], t_fbc2[4], m_g1[3], m_fbc1[4], m_g2[3], m_fbc2[4];
+  double4 r_fb_co_1(0.0), r_fb_co_2(0.0);
+  double3 r_gloc_1(0.0), r_gloc_2(0.0);
+  double4 r_new_in_the_middle;
+  double3 r_new_in_the_middle_global;
+  double r_new_at;
   bool is_side_2r, has_middle = false, use_new_ref;
-  copy_v4_v4_db(t_fbc1, start_fb_co);
-  copy_v3_v3_db(t_g1, start_gloc);
+  double3 t_g1, t_g2, m_g1, m_g2;
+  double4 t_fbc1, t_fbc2, m_fbc1, m_fbc2;
+
+  t_fbc1 = start_fb_co;
+  t_g1 = start_gloc;
 
   /* Do max stuff before insert. */
   LineartShadowSegment *nes;
   for (seg = cut_start_after; seg != cut_end_before; seg = nes) {
     nes = seg->next;
 
-    s1_fb_co_1 = seg->fbc2;
-    s1_fb_co_2 = nes->fbc1;
+    const double4 *s1_fb_co_1 = &seg->fbc2;
+    const double4 *s1_fb_co_2 = &nes->fbc1;
 
-    s1_gloc_1 = seg->g2;
-    s1_gloc_2 = nes->g1;
+    const double3 *s1_gloc_1 = &seg->g2;
+    const double3 *s1_gloc_2 = &nes->g1;
 
     seg_1 = seg;
     seg_2 = nes;
@@ -651,14 +654,14 @@ static void lineart_shadow_edge_cut(LineartData *ld,
                                        nes->ratio,
                                        m_fbc1,
                                        m_g1);
-      s1_fb_co_1 = m_fbc1;
-      s1_gloc_1 = m_g1;
+      s1_fb_co_1 = &m_fbc1;
+      s1_gloc_1 = &m_g1;
 
       seg_1 = new_seg_1;
       if (cut_start_after != new_seg_1) {
         BLI_insertlinkafter(&e->shadow_segments, cut_start_after, new_seg_1);
-        copy_v4_v4_db(new_seg_1->fbc1, m_fbc1);
-        copy_v3_v3_db(new_seg_1->g1, m_g1);
+        new_seg_1->fbc1 = m_fbc1;
+        new_seg_1->g1 = m_g1;
       }
     }
     if (nes == cut_end_before) {
@@ -671,14 +674,14 @@ static void lineart_shadow_edge_cut(LineartData *ld,
                                        nes->ratio,
                                        m_fbc2,
                                        m_g2);
-      s1_fb_co_2 = m_fbc2;
-      s1_gloc_2 = m_g2;
+      s1_fb_co_2 = &m_fbc2;
+      s1_gloc_2 = &m_g2;
 
       seg_2 = new_seg_2;
       if (cut_end_before != new_seg_2) {
         BLI_insertlinkbefore(&e->shadow_segments, cut_end_before, new_seg_2);
-        copy_v4_v4_db(new_seg_2->fbc2, m_fbc2);
-        copy_v3_v3_db(new_seg_2->g2, m_g2);
+        new_seg_2->fbc2 = m_fbc2;
+        new_seg_2->g2 = m_g2;
         /* Need to restore the flag for next segment's reference. */
         seg_2->flag = seg->flag;
         seg_2->target_reference = seg->target_reference;
@@ -689,12 +692,12 @@ static void lineart_shadow_edge_cut(LineartData *ld,
         start_fb_co, end_fb_co, start_gloc, end_gloc, seg_2->ratio, start, end, t_fbc2, t_g2);
 
     if ((has_middle = lineart_do_closest_segment(ld->conf.cam_is_persp,
-                                                 s1_fb_co_1,
-                                                 s1_fb_co_2,
+                                                 *s1_fb_co_1,
+                                                 *s1_fb_co_2,
                                                  t_fbc1,
                                                  t_fbc2,
-                                                 s1_gloc_1,
-                                                 s1_gloc_2,
+                                                 *s1_gloc_1,
+                                                 *s1_gloc_2,
                                                  t_g1,
                                                  t_g2,
                                                  r_fb_co_1,
@@ -712,17 +715,17 @@ static void lineart_shadow_edge_cut(LineartData *ld,
       ss_middle->flag = LRT_SHADOW_CASTED |
                         (use_new_ref ? (facing_light ? LRT_SHADOW_FACING_LIGHT : 0) : seg_1->flag);
       ss_middle->target_reference = (use_new_ref ? (target_reference) : seg_1->target_reference);
-      copy_v3_v3_db(ss_middle->g1, r_new_in_the_middle_global);
-      copy_v3_v3_db(ss_middle->g2, r_new_in_the_middle_global);
-      copy_v4_v4_db(ss_middle->fbc1, r_new_in_the_middle);
-      copy_v4_v4_db(ss_middle->fbc2, r_new_in_the_middle);
+      ss_middle->g1 = r_new_in_the_middle_global;
+      ss_middle->g2 = r_new_in_the_middle_global;
+      ss_middle->fbc1 = r_new_in_the_middle;
+      ss_middle->fbc2 = r_new_in_the_middle;
       BLI_insertlinkafter(&e->shadow_segments, seg_1, ss_middle);
     }
     /* Always assign the "closest" value to the segment. */
-    copy_v4_v4_db(seg_1->fbc2, r_fb_co_1);
-    copy_v3_v3_db(seg_1->g2, r_gloc_1);
-    copy_v4_v4_db(seg_2->fbc1, r_fb_co_2);
-    copy_v3_v3_db(seg_2->g1, r_gloc_2);
+    seg_1->fbc2 = r_fb_co_1;
+    seg_1->g2 = r_gloc_1;
+    seg_2->fbc1 = r_fb_co_2;
+    seg_2->g1 = r_gloc_2;
 
     if (has_middle) {
       seg_1->flag = LRT_SHADOW_CASTED |
@@ -735,8 +738,8 @@ static void lineart_shadow_edge_cut(LineartData *ld,
       seg_1->target_reference = use_new_ref ? target_reference : seg->target_reference;
     }
 
-    copy_v4_v4_db(t_fbc1, t_fbc2);
-    copy_v3_v3_db(t_g1, t_g2);
+    t_fbc1 = t_fbc2;
+    t_g1 = t_g2;
   }
 }
 
@@ -745,22 +748,24 @@ static bool lineart_shadow_cast_onto_triangle(LineartData *ld,
                                               LineartShadowEdge *sedge,
                                               double *r_at_1,
                                               double *r_at_2,
-                                              double *r_fb_co_1,
-                                              double *r_fb_co_2,
-                                              double *r_gloc_1,
-                                              double *r_gloc_2,
+                                              double4 &r_fb_co_1,
+                                              double4 &r_fb_co_2,
+                                              double3 &r_gloc_1,
+                                              double3 &r_gloc_2,
                                               bool *r_facing_light)
 {
-  double *LFBC = sedge->fbc1, *RFBC = sedge->fbc2, *FBC0 = tri->v[0]->fbcoord,
-         *FBC1 = tri->v[1]->fbcoord, *FBC2 = tri->v[2]->fbcoord;
+  const double4 &LFBC = sedge->fbc1, &RFBC = sedge->fbc2;
+  const double4 &FBC0 = tri->v[0]->fbcoord, &FBC1 = tri->v[1]->fbcoord, &FBC2 = tri->v[2]->fbcoord;
 
   /* Bound box check. Because we have already done occlusion in the shadow camera, so any visual
    * intersection found in this function must mean that the triangle is behind the given line so it
    * will always project a shadow, hence no need to do depth bound-box check. */
-  if ((std::max({FBC0[0], FBC1[0], FBC2[0]}) < std::min(LFBC[0], RFBC[0])) ||
-      (std::min({FBC0[0], FBC1[0], FBC2[0]}) > std::max(LFBC[0], RFBC[0])) ||
-      (std::max({FBC0[1], FBC1[1], FBC2[1]}) < std::min(LFBC[1], RFBC[1])) ||
-      (std::min({FBC0[1], FBC1[1], FBC2[1]}) > std::max(LFBC[1], RFBC[1])))
+  const double2 tri_min = math::min(math::min(FBC0.xy(), FBC1.xy()), FBC2.xy());
+  const double2 tri_max = math::max(math::max(FBC0.xy(), FBC1.xy()), FBC2.xy());
+  const double2 edge_min = math::min(LFBC.xy(), RFBC.xy());
+  const double2 edge_max = math::max(LFBC.xy(), RFBC.xy());
+  if (tri_max.x < edge_min.x || tri_min.x > edge_max.x || tri_max.y < edge_min.y ||
+      tri_min.y > edge_max.y)
   {
     return false;
   }
@@ -769,11 +774,13 @@ static bool lineart_shadow_cast_onto_triangle(LineartData *ld,
   double ratio[2];
   int trie[2];
   int pi = 0;
-  if (lineart_line_isec_2d_ignore_line2pos(FBC0, FBC1, LFBC, RFBC, &ratio[pi])) {
+  if (lineart_line_isec_2d_ignore_line2pos(FBC0.xy(), FBC1.xy(), LFBC.xy(), RFBC.xy(), &ratio[pi]))
+  {
     trie[pi] = 0;
     pi++;
   }
-  if (lineart_line_isec_2d_ignore_line2pos(FBC1, FBC2, LFBC, RFBC, &ratio[pi])) {
+  if (lineart_line_isec_2d_ignore_line2pos(FBC1.xy(), FBC2.xy(), LFBC.xy(), RFBC.xy(), &ratio[pi]))
+  {
     /* ratio[0] == 1 && ratio[1] == 0 means we found a intersection at the same point of the
      * edge (FBC1), ignore this one and try get the intersection point from the other side of
      * the edge
@@ -788,7 +795,9 @@ static bool lineart_shadow_cast_onto_triangle(LineartData *ld,
   if (!pi) {
     return false;
   }
-  if (pi == 1 && lineart_line_isec_2d_ignore_line2pos(FBC2, FBC0, LFBC, RFBC, &ratio[pi])) {
+  if (pi == 1 &&
+      lineart_line_isec_2d_ignore_line2pos(FBC2.xy(), FBC0.xy(), LFBC.xy(), RFBC.xy(), &ratio[pi]))
+  {
 
     if ((trie[0] == 0 && LRT_DOUBLE_CLOSE_ENOUGH(ratio[0], 0.0f) &&
          LRT_DOUBLE_CLOSE_ENOUGH(ratio[1], 1.0f)) ||
@@ -807,33 +816,25 @@ static bool lineart_shadow_cast_onto_triangle(LineartData *ld,
 
   /* Get projected global position. */
 
-  double3 gpos1, gpos2;
-  double *v1 = (trie[0] == 0 ? FBC0 : (trie[0] == 1 ? FBC1 : FBC2));
-  double *v2 = (trie[0] == 0 ? FBC1 : (trie[0] == 1 ? FBC2 : FBC0));
-  double *v3 = (trie[1] == 0 ? FBC0 : (trie[1] == 1 ? FBC1 : FBC2));
-  double *v4 = (trie[1] == 0 ? FBC1 : (trie[1] == 1 ? FBC2 : FBC0));
-  double *gv1 = (trie[0] == 0 ? tri->v[0]->gloc :
-                                (trie[0] == 1 ? tri->v[1]->gloc : tri->v[2]->gloc));
-  double *gv2 = (trie[0] == 0 ? tri->v[1]->gloc :
-                                (trie[0] == 1 ? tri->v[2]->gloc : tri->v[0]->gloc));
-  double *gv3 = (trie[1] == 0 ? tri->v[0]->gloc :
-                                (trie[1] == 1 ? tri->v[1]->gloc : tri->v[2]->gloc));
-  double *gv4 = (trie[1] == 0 ? tri->v[1]->gloc :
-                                (trie[1] == 1 ? tri->v[2]->gloc : tri->v[0]->gloc));
-  double gr1 = is_persp ? v1[3] * ratio[0] / (ratio[0] * v1[3] + (1 - ratio[0]) * v2[3]) :
-                          ratio[0];
-  double gr2 = is_persp ? v3[3] * ratio[1] / (ratio[1] * v3[3] + (1 - ratio[1]) * v4[3]) :
-                          ratio[1];
-  interp_v3_v3v3_db(gpos1, gv1, gv2, gr1);
-  interp_v3_v3v3_db(gpos2, gv3, gv4, gr2);
+  const auto global_position = [&](const int i) {
+    const LineartVert &a = *tri->v[trie[i]];
+    const LineartVert &b = *tri->v[(trie[i] + 1) % 3];
+    const double t = ratio[i];
+    const double global_t = is_persp ?
+                                a.fbcoord.w * t / (t * a.fbcoord.w + (1 - t) * b.fbcoord.w) :
+                                t;
+    return math::interpolate(a.gloc, b.gloc, global_t);
+  };
+  double3 gpos1 = global_position(0);
+  double3 gpos2 = global_position(1);
 
   double4 fbc1, fbc2;
 
-  mul_v4_m4v3_db(fbc1, ld->conf.view_projection, gpos1);
-  mul_v4_m4v3_db(fbc2, ld->conf.view_projection, gpos2);
+  fbc1 = ld->conf.view_projection * double4(gpos1, 1.0);
+  fbc2 = ld->conf.view_projection * double4(gpos2, 1.0);
   if (is_persp) {
-    mul_v3db_db(fbc1, 1.0f / fbc1[3]);
-    mul_v3db_db(fbc2, 1.0f / fbc2[3]);
+    fbc1 = lineart_perspective_divide(fbc1);
+    fbc2 = lineart_perspective_divide(fbc2);
   }
   fbc1[0] -= ld->conf.shift_x * 2;
   fbc1[1] -= ld->conf.shift_y * 2;
@@ -856,7 +857,8 @@ static bool lineart_shadow_cast_onto_triangle(LineartData *ld,
 
   /* Trim to edge's end points. */
 
-  double t_fbc1[4], t_fbc2[4], t_gpos1[3], t_gpos2[3];
+  double4 t_fbc1, t_fbc2;
+  double3 t_gpos1, t_gpos2;
   bool trimmed1 = false, trimmed2 = false;
   if (at1 < 0 || at2 > 1) {
     double rat1 = (-at1) / (at2 - at1);
@@ -864,46 +866,46 @@ static bool lineart_shadow_cast_onto_triangle(LineartData *ld,
     double gat1 = is_persp ? fbc1[3] * rat1 / (rat1 * fbc1[3] + (1 - rat1) * fbc2[3]) : rat1;
     double gat2 = is_persp ? fbc1[3] * rat2 / (rat2 * fbc1[3] + (1 - rat2) * fbc2[3]) : rat2;
     if (at1 < 0) {
-      interp_v3_v3v3_db(t_gpos1, gpos1, gpos2, gat1);
-      interp_v3_v3v3_db(t_fbc1, fbc1, fbc2, rat1);
+      t_gpos1 = math::interpolate(gpos1, gpos2, gat1);
+      t_fbc1 = math::interpolate(fbc1, fbc2, rat1);
       t_fbc1[3] = math::interpolate(fbc1[3], fbc2[3], gat1);
       at1 = 0;
       trimmed1 = true;
     }
     if (at2 > 1) {
-      interp_v3_v3v3_db(t_gpos2, gpos1, gpos2, gat2);
-      interp_v3_v3v3_db(t_fbc2, fbc1, fbc2, rat2);
+      t_gpos2 = math::interpolate(gpos1, gpos2, gat2);
+      t_fbc2 = math::interpolate(fbc1, fbc2, rat2);
       t_fbc2[3] = math::interpolate(fbc1[3], fbc2[3], gat2);
       at2 = 1;
       trimmed2 = true;
     }
   }
   if (trimmed1) {
-    copy_v4_v4_db(fbc1, t_fbc1);
-    copy_v3_v3_db(gpos1, t_gpos1);
+    fbc1 = t_fbc1;
+    gpos1 = t_gpos1;
   }
   if (trimmed2) {
-    copy_v4_v4_db(fbc2, t_fbc2);
-    copy_v3_v3_db(gpos2, t_gpos2);
+    fbc2 = t_fbc2;
+    gpos2 = t_gpos2;
   }
 
   *r_at_1 = at1;
   *r_at_2 = at2;
-  copy_v4_v4_db(r_fb_co_1, fbc1);
-  copy_v4_v4_db(r_fb_co_2, fbc2);
-  copy_v3_v3_db(r_gloc_1, gpos1);
-  copy_v3_v3_db(r_gloc_2, gpos2);
+  r_fb_co_1 = fbc1;
+  r_fb_co_2 = fbc2;
+  r_gloc_1 = gpos1;
+  r_gloc_2 = gpos2;
 
-  double camera_vector[3];
+  double3 camera_vector;
 
   if (is_persp) {
-    sub_v3_v3v3_db(camera_vector, ld->conf.camera_pos, tri->v[0]->gloc);
+    camera_vector = ld->conf.camera_pos - tri->v[0]->gloc;
   }
   else {
-    copy_v3_v3_db(camera_vector, ld->conf.view_vector);
+    camera_vector = ld->conf.view_vector;
   }
 
-  double dot_f = dot_v3v3_db(camera_vector, tri->gn);
+  double dot_f = math::dot(camera_vector, tri->gn);
   *r_facing_light = (dot_f < 0);
 
   return true;
@@ -919,8 +921,8 @@ static void lineart_shadow_cast_edge(LineartData *ld,
 {
   const uint32_t marker = ld->next_edge_marker(testing);
   double at_1, at_2;
-  double fb_co_1[4], fb_co_2[4];
-  double global_1[3], global_2[3];
+  double4 fb_co_1, fb_co_2;
+  double3 global_1, global_2;
   bool facing_light;
 
   LRT_EDGE_BA_MARCHING_BEGIN(sedge->fbc1, sedge->fbc2)
@@ -1028,6 +1030,7 @@ static bool lineart_shadow_cast_generate_edges(LineartData *ld,
   LineartVert *vlist = static_cast<LineartVert *>(veln->pointer);
   LineartEdge *elist = static_cast<LineartEdge *>(eeln->pointer);
 
+  ListBaseT<LineartEdgeSegment> free_segments = {};
   int ei = 0;
   for (int i = 0; i < ld->shadow_edges_count; i++) {
     LineartShadowEdge *sedge = &ld->shadow_edges[i];
@@ -1041,8 +1044,8 @@ static bool lineart_shadow_cast_generate_edges(LineartData *ld,
       LineartEdge *e = &elist[ei];
       BLI_addtail(&e->segments, &es[ei]);
       LineartVert *v1 = &vlist[ei * 2], *v2 = &vlist[ei * 2 + 1];
-      copy_v3_v3_db(v1->gloc, sseg.g2);
-      copy_v3_v3_db(v2->gloc, (sseg.next)->g1);
+      v1->gloc = sseg.g2;
+      v2->gloc = (sseg.next)->g1;
       e->v1 = v1;
       e->v2 = v2;
       e->t1 = reinterpret_cast<LineartTriangle *>(
@@ -1064,8 +1067,8 @@ static bool lineart_shadow_cast_generate_edges(LineartData *ld,
       LineartVert *v1 = &vlist[ei * 2], *v2 = &vlist[ei * 2 + 1];
       v1->index = sedge->e_ref->v1->index;
       v2->index = sedge->e_ref->v2->index;
-      copy_v3_v3_db(v1->gloc, sedge->g1);
-      copy_v3_v3_db(v2->gloc, sedge->g2);
+      v1->gloc = sedge->g1;
+      v2->gloc = sedge->g2;
       uint64_t ref_1 = sedge->e_ref->t1 ? sedge->e_ref->t1->target_reference : 0;
       uint64_t ref_2 = sedge->e_ref->t2 ? sedge->e_ref->t2->target_reference : 0;
       e->edge_identifier = sedge->e_ref->edge_identifier;
@@ -1075,7 +1078,7 @@ static bool lineart_shadow_cast_generate_edges(LineartData *ld,
       e->t1 = e->t2 = reinterpret_cast<LineartTriangle *>(sedge->e_ref);
       e->flags = MOD_LINEART_EDGE_FLAG_LIGHT_CONTOUR;
       if (lineart_contour_viewed_from_dark_side(ld, sedge->e_ref)) {
-        lineart_edge_cut(ld, e, 0.0f, 1.0f, 0, 0, LRT_SHADOW_MASK_SHADED);
+        lineart_edge_cut(ld, e, 0.0f, 1.0f, 0, 0, LRT_SHADOW_MASK_SHADED, &free_segments);
       }
       ei++;
     }
@@ -1085,6 +1088,7 @@ static bool lineart_shadow_cast_generate_edges(LineartData *ld,
 
 static void lineart_shadow_register_silhouette(LineartData *ld)
 {
+  ListBaseT<LineartEdgeSegment> free_segments = {};
   /* Keeping it single threaded for now because a simple parallel_for could end up getting the same
    * #sedge->e_ref in different threads. */
   for (int i = 0; i < ld->shadow_edges_count; i++) {
@@ -1106,7 +1110,7 @@ static void lineart_shadow_register_silhouette(LineartData *ld)
 
       double at_start = math::interpolate(es_start, es_end, sseg.ratio);
       double at_end = math::interpolate(es_start, es_end, sseg.next->ratio);
-      lineart_edge_cut(ld, e, at_start, at_end, 0, 0, silhouette_flags);
+      lineart_edge_cut(ld, e, at_start, at_end, 0, 0, silhouette_flags, &free_segments);
     }
   }
 }
@@ -1116,6 +1120,7 @@ static void lineart_shadow_register_silhouette(LineartData *ld)
  * 2) Erase lit segments against lit background. */
 static void lineart_shadow_register_enclosed_shapes(LineartData *ld, LineartData *shadow_ld)
 {
+  ListBaseT<LineartEdgeSegment> free_segments = {};
   LineartEdge *e;
   for (int i = 0; i < shadow_ld->pending_edges.next; i++) {
     e = shadow_ld->pending_edges.array[i];
@@ -1137,15 +1142,16 @@ static void lineart_shadow_register_enclosed_shapes(LineartData *ld, LineartData
                    (es.ratio * e->v1->fbcoord[3] + (1 - es.ratio) * e->v2->fbcoord[3]);
       double ga2 = e->v1->fbcoord[3] * next_at /
                    (next_at * e->v1->fbcoord[3] + (1 - next_at) * e->v2->fbcoord[3]);
-      double g1[3], g2[3], g1v[4], g2v[4];
-      interp_v3_v3v3_db(g1, e->v1->gloc, e->v2->gloc, ga1);
-      interp_v3_v3v3_db(g2, e->v1->gloc, e->v2->gloc, ga2);
-      mul_v4_m4v3_db(g1v, ld->conf.view_projection, g1);
-      mul_v4_m4v3_db(g2v, ld->conf.view_projection, g2);
+      double3 g1, g2;
+      double4 g1v, g2v;
+      g1 = math::interpolate(e->v1->gloc, e->v2->gloc, ga1);
+      g2 = math::interpolate(e->v1->gloc, e->v2->gloc, ga2);
+      g1v = ld->conf.view_projection * double4(g1, 1.0);
+      g2v = ld->conf.view_projection * double4(g2, 1.0);
 
       if (ld->conf.cam_is_persp) {
-        mul_v3db_db(g1v, (1 / g1v[3]));
-        mul_v3db_db(g2v, (1 / g2v[3]));
+        g1v = lineart_perspective_divide(g1v);
+        g2v = lineart_perspective_divide(g2v);
       }
 
       g1v[0] -= ld->conf.shift_x * 2;
@@ -1164,7 +1170,7 @@ static void lineart_shadow_register_enclosed_shapes(LineartData *ld, LineartData
       la2 = GET_RATIO(2);
 #undef GET_RATIO
 
-      lineart_edge_cut(ld, orig_e, la1, la2, 0, 0, LRT_SHADOW_MASK_ENCLOSED_SHAPE);
+      lineart_edge_cut(ld, orig_e, la1, la2, 0, 0, LRT_SHADOW_MASK_ENCLOSED_SHAPE, &free_segments);
     }
   }
 }
@@ -1205,7 +1211,6 @@ bool lineart_main_try_generate_shadow_v3(
   memcpy(ld, original_ld, sizeof(LineartData));
 
   BLI_spin_init(&ld->lock_task);
-  BLI_spin_init(&ld->lock_cuts);
   BLI_spin_init(&ld->render_data_pool.lock_mem);
 
   ld->conf.do_shadow_cast = true;
@@ -1219,11 +1224,11 @@ bool lineart_main_try_generate_shadow_v3(
     ld->edge_data_pool = &ld->render_data_pool;
   }
 
-  copy_v3_v3_db(ld->conf.camera_pos_secondary, ld->conf.camera_pos);
-  copy_m4_m4(ld->conf.cam_obmat_secondary, ld->conf.cam_obmat);
+  ld->conf.camera_pos_secondary = ld->conf.camera_pos;
+  ld->conf.cam_obmat_secondary = ld->conf.cam_obmat;
 
-  copy_m4_m4(ld->conf.cam_obmat, lmd->light_contour_object->object_to_world().ptr());
-  copy_v3db_v3fl(ld->conf.camera_pos, ld->conf.cam_obmat[3]);
+  ld->conf.cam_obmat = lmd->light_contour_object->object_to_world();
+  ld->conf.camera_pos = double3(ld->conf.cam_obmat[3].xyz());
   ld->conf.cam_is_persp_secondary = ld->conf.cam_is_persp;
   ld->conf.cam_is_persp = is_persp;
   ld->conf.near_clip = is_persp ? lmd->shadow_camera_near : -lmd->shadow_camera_far;
@@ -1259,8 +1264,7 @@ bool lineart_main_try_generate_shadow_v3(
   ld->conf.use_back_face_culling = false;
 
   /* Override matrices to light "camera". */
-  double proj[4][4], view[4][4], result[4][4];
-  float inv[4][4];
+  double4x4 proj;
   if (is_persp) {
     lineart_matrix_perspective_44d(proj, DEG2RAD(160), 1, ld->conf.near_clip, ld->conf.far_clip);
   }
@@ -1268,12 +1272,8 @@ bool lineart_main_try_generate_shadow_v3(
     lineart_matrix_ortho_44d(
         proj, -ld->w, ld->w, -ld->h, ld->h, ld->conf.near_clip, ld->conf.far_clip);
   }
-  invert_m4_m4(inv, ld->conf.cam_obmat);
-  mul_m4db_m4db_m4fl(result, proj, inv);
-  copy_m4_m4_db(proj, result);
-  copy_m4_m4_db(ld->conf.view_projection, proj);
-  unit_m4_db(view);
-  copy_m4_m4_db(ld->conf.view, view);
+  ld->conf.view_projection = proj * double4x4(math::invert(ld->conf.cam_obmat));
+  ld->conf.view = double4x4::identity();
 
   lineart_main_get_view_vector(ld);
 
@@ -1375,7 +1375,7 @@ static void lineart_shadow_transform_task(void *__restrict userdata,
   LineartShadowFinalizeData *data = static_cast<LineartShadowFinalizeData *>(userdata);
   LineartData *ld = data->ld;
   LineartVert *v = &data->v[element_index];
-  mul_v4_m4v3_db(v->fbcoord, ld->conf.view_projection, v->gloc);
+  v->fbcoord = ld->conf.view_projection * double4(v->gloc, 1.0);
   v->fbcoord[0] -= ld->conf.shift_x * 2;
   v->fbcoord[1] -= ld->conf.shift_y * 2;
 }
@@ -1482,16 +1482,15 @@ void lineart_main_make_enclosed_shapes(LineartData *ld, LineartData *shadow_ld)
 
   LineartVert *v = static_cast<LineartVert *>(shadow_veln->pointer);
   for (int i = 0; i < shadow_veln->element_count; i++) {
-    mul_v4_m4v3_db(v[i].fbcoord, shadow_ld->conf.view_projection, v[i].gloc);
+    v[i].fbcoord = shadow_ld->conf.view_projection * double4(v[i].gloc, 1.0);
     if (shadow_ld->conf.cam_is_persp) {
-      mul_v3db_db(v[i].fbcoord, (1 / v[i].fbcoord[3]));
+      v[i].fbcoord = lineart_perspective_divide(v[i].fbcoord);
     }
     v[i].fbcoord[0] -= shadow_ld->conf.shift_x * 2;
     v[i].fbcoord[1] -= shadow_ld->conf.shift_y * 2;
   }
 
-  lineart_finalize_object_edge_array_reserve(&shadow_ld->pending_edges,
-                                             shadow_eeln->element_count);
+  lineart_pending_edges_reserve(&shadow_ld->pending_edges, shadow_eeln->element_count);
 
   LineartEdge *se = static_cast<LineartEdge *>(shadow_eeln->pointer);
   for (int i = 0; i < shadow_eeln->element_count; i++) {

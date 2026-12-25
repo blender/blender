@@ -15,6 +15,7 @@
 
 #include <algorithm> /* For `min/max`. */
 #include <cmath>
+#include <utility>
 
 namespace blender {
 
@@ -100,9 +101,9 @@ static bool lineart_point_overlapping(LineartEdgeChainItem *eci,
 
 static LineartEdgeChainItem *lineart_chain_append_point(LineartData *ld,
                                                         LineartEdgeChain *ec,
-                                                        float fbcoord[4],
-                                                        float gpos[3],
-                                                        float normal[3],
+                                                        const float4 &fbcoord,
+                                                        const float3 &gpos,
+                                                        const float3 &normal,
                                                         uint8_t type,
                                                         int level,
                                                         uint8_t material_mask_bits,
@@ -126,10 +127,10 @@ static LineartEdgeChainItem *lineart_chain_append_point(LineartData *ld,
   eci = static_cast<LineartEdgeChainItem *>(
       lineart_mem_acquire(ld->chain_data_pool, sizeof(LineartEdgeChainItem)));
 
-  copy_v4_v4(eci->pos, fbcoord);
-  copy_v3_v3(eci->gpos, gpos);
+  eci->pos = fbcoord;
+  eci->gpos = gpos;
   eci->index = index;
-  copy_v3_v3(eci->normal, normal);
+  eci->normal = normal;
   eci->line_type = type & MOD_LINEART_EDGE_FLAG_ALL_TYPE;
   eci->occlusion = level;
   eci->material_mask_bits = material_mask_bits;
@@ -141,9 +142,9 @@ static LineartEdgeChainItem *lineart_chain_append_point(LineartData *ld,
 
 static LineartEdgeChainItem *lineart_chain_prepend_point(LineartData *ld,
                                                          LineartEdgeChain *ec,
-                                                         float fbcoord[4],
-                                                         float gpos[3],
-                                                         float normal[3],
+                                                         const float4 &fbcoord,
+                                                         const float3 &gpos,
+                                                         const float3 &normal,
                                                          uint8_t type,
                                                          int level,
                                                          uint8_t material_mask_bits,
@@ -159,10 +160,10 @@ static LineartEdgeChainItem *lineart_chain_prepend_point(LineartData *ld,
   eci = static_cast<LineartEdgeChainItem *>(
       lineart_mem_acquire(ld->chain_data_pool, sizeof(LineartEdgeChainItem)));
 
-  copy_v4_v4(eci->pos, fbcoord);
-  copy_v3_v3(eci->gpos, gpos);
+  eci->pos = fbcoord;
+  eci->gpos = gpos;
   eci->index = index;
-  copy_v3_v3(eci->normal, normal);
+  eci->normal = normal;
   eci->line_type = type & MOD_LINEART_EDGE_FLAG_ALL_TYPE;
   eci->occlusion = level;
   eci->material_mask_bits = material_mask_bits;
@@ -181,17 +182,17 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
   int last_occlusion;
   uint8_t last_transparency;
   uint32_t last_shadow;
-  /* Used when converting from double. */
-  float use_fbcoord[4];
-  float use_gpos[3];
-
-#define VERT_COORD_TO_FLOAT(a) \
-  copy_v4fl_v4db(use_fbcoord, (a)->fbcoord); \
-  copy_v3fl_v3db(use_gpos, (a)->gloc);
-
-#define POS_TO_FLOAT(lpos, gpos) \
-  copy_v3fl_v3db(use_fbcoord, lpos); \
-  copy_v3fl_v3db(use_gpos, gpos);
+  /* Screen coordinates interpolate linearly. World coordinates and depth use the
+   * perspective-correct parameter. */
+  const auto interpolate_point = [](const LineartEdge &edge, const double t) {
+    const LineartVert &a = *edge.v1;
+    const LineartVert &b = *edge.v2;
+    const double global_t = a.fbcoord.w * t / (t * a.fbcoord.w + (1 - t) * b.fbcoord.w);
+    const double3 pos = math::interpolate(a.fbcoord.xyz(), b.fbcoord.xyz(), t);
+    const double w = math::interpolate(a.fbcoord.w, b.fbcoord.w, global_t);
+    return std::pair{float4(float3(pos), float(w)),
+                     float3(math::interpolate(a.gloc, b.gloc, global_t))};
+  };
 
   LRT_ITER_ALL_LINES_BEGIN
   {
@@ -213,7 +214,7 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
 
     LineartEdge *new_e;
     LineartVert *new_vt;
-    float N[3] = {0};
+    float3 N(0.0f);
 
     if (e->flags & MOD_LINEART_EDGE_FLAG_PROJECTED_SHADOW) {
       /* We do not have actual target triangle reference for projected shadow lines, so the normal
@@ -222,17 +223,13 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
     }
     else {
       if (e->t1) {
-        N[0] += e->t1->gn[0];
-        N[1] += e->t1->gn[1];
-        N[2] += e->t1->gn[2];
+        N = float3(double3(N) + e->t1->gn);
       }
       if (e->t2) {
-        N[0] += e->t2->gn[0];
-        N[1] += e->t2->gn[1];
-        N[2] += e->t2->gn[2];
+        N = float3(double3(N) + e->t2->gn);
       }
       if (e->t1 || e->t2) {
-        normalize_v3(N);
+        N = math::normalize(N);
       }
     }
 
@@ -240,11 +237,10 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
     ba = MOD_lineart_get_bounding_area(ld, e->v1->fbcoord[0], e->v1->fbcoord[1]);
     new_vt = e->v1;
     es = e->segments.first();
-    VERT_COORD_TO_FLOAT(new_vt);
     lineart_chain_prepend_point(ld,
                                 ec,
-                                use_fbcoord,
-                                use_gpos,
+                                float4(new_vt->fbcoord),
+                                float3(new_vt->gloc),
                                 N,
                                 e->flags,
                                 es->occlusion,
@@ -257,30 +253,19 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
       new_e->flags |= MOD_LINEART_EDGE_FLAG_CHAIN_PICKED;
 
       if (new_e->t1 || new_e->t2) {
-        zero_v3(N);
+        N = float3(0.0f);
         if (new_e->t1) {
-          N[0] += new_e->t1->gn[0];
-          N[1] += new_e->t1->gn[1];
-          N[2] += new_e->t1->gn[2];
+          N = float3(double3(N) + new_e->t1->gn);
         }
         if (new_e->t2) {
-          N[0] += new_e->t2->gn[0];
-          N[1] += new_e->t2->gn[1];
-          N[2] += new_e->t2->gn[2];
+          N = float3(double3(N) + new_e->t2->gn);
         }
-        normalize_v3(N);
+        N = math::normalize(N);
       }
 
       if (new_vt == new_e->v1) {
         for (LineartEdgeSegment &es : new_e->segments.items_reversed()) {
-          double gpos[3], lpos[3];
-          double *lfb = new_e->v1->fbcoord, *rfb = new_e->v2->fbcoord;
-          double global_at = lfb[3] * es.ratio / (es.ratio * lfb[3] + (1 - es.ratio) * rfb[3]);
-          interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es.ratio);
-          interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = math::interpolate(
-              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
-          POS_TO_FLOAT(lpos, gpos)
+          const auto [use_fbcoord, use_gpos] = interpolate_point(*new_e, es.ratio);
           lineart_chain_prepend_point(ld,
                                       ec,
                                       use_fbcoord,
@@ -303,14 +288,7 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
         last_shadow = es->shadow_mask_bits;
         es = es->next;
         for (; es; es = es->next) {
-          double gpos[3], lpos[3];
-          double *lfb = new_e->v1->fbcoord, *rfb = new_e->v2->fbcoord;
-          double global_at = lfb[3] * es->ratio / (es->ratio * lfb[3] + (1 - es->ratio) * rfb[3]);
-          interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es->ratio);
-          interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = math::interpolate(
-              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
-          POS_TO_FLOAT(lpos, gpos)
+          const auto [use_fbcoord, use_gpos] = interpolate_point(*new_e, es->ratio);
           lineart_chain_prepend_point(ld,
                                       ec,
                                       use_fbcoord,
@@ -325,11 +303,10 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
           last_transparency = es->material_mask_bits;
           last_shadow = es->shadow_mask_bits;
         }
-        VERT_COORD_TO_FLOAT(new_e->v2);
         lineart_chain_prepend_point(ld,
                                     ec,
-                                    use_fbcoord,
-                                    use_gpos,
+                                    float4(new_e->v2->fbcoord),
+                                    float3(new_e->v2->gloc),
                                     N,
                                     new_e->flags,
                                     last_occlusion,
@@ -342,18 +319,14 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
 
     /* Restore normal value. */
     if (e->t1 || e->t2) {
-      zero_v3(N);
+      N = float3(0.0f);
       if (e->t1) {
-        N[0] += e->t1->gn[0];
-        N[1] += e->t1->gn[1];
-        N[2] += e->t1->gn[2];
+        N = float3(double3(N) + e->t1->gn);
       }
       if (e->t2) {
-        N[0] += e->t2->gn[0];
-        N[1] += e->t2->gn[1];
-        N[2] += e->t2->gn[2];
+        N = float3(double3(N) + e->t2->gn);
       }
-      normalize_v3(N);
+      N = math::normalize(N);
     }
     /* Step 2: Adding all cuts from the given line, so we can continue connecting the right side
      * of the line. */
@@ -362,13 +335,7 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
     last_transparency = es->material_mask_bits;
     last_shadow = es->shadow_mask_bits;
     for (es = es->next; es; es = es->next) {
-      double gpos[3], lpos[3];
-      double *lfb = e->v1->fbcoord, *rfb = e->v2->fbcoord;
-      double global_at = lfb[3] * es->ratio / (es->ratio * lfb[3] + (1 - es->ratio) * rfb[3]);
-      interp_v3_v3v3_db(lpos, e->v1->fbcoord, e->v2->fbcoord, es->ratio);
-      interp_v3_v3v3_db(gpos, e->v1->gloc, e->v2->gloc, global_at);
-      use_fbcoord[3] = math::interpolate(e->v1->fbcoord[3], e->v2->fbcoord[3], global_at);
-      POS_TO_FLOAT(lpos, gpos)
+      const auto [use_fbcoord, use_gpos] = interpolate_point(*e, es->ratio);
       lineart_chain_append_point(ld,
                                  ec,
                                  use_fbcoord,
@@ -383,11 +350,10 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
       last_transparency = es->material_mask_bits;
       last_shadow = es->shadow_mask_bits;
     }
-    VERT_COORD_TO_FLOAT(e->v2)
     lineart_chain_append_point(ld,
                                ec,
-                               use_fbcoord,
-                               use_gpos,
+                               float4(e->v2->fbcoord),
+                               float3(e->v2->gloc),
                                N,
                                e->flags,
                                last_occlusion,
@@ -404,18 +370,14 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
       new_e->flags |= MOD_LINEART_EDGE_FLAG_CHAIN_PICKED;
 
       if (new_e->t1 || new_e->t2) {
-        zero_v3(N);
+        N = float3(0.0f);
         if (new_e->t1) {
-          N[0] += new_e->t1->gn[0];
-          N[1] += new_e->t1->gn[1];
-          N[2] += new_e->t1->gn[2];
+          N = float3(double3(N) + new_e->t1->gn);
         }
         if (new_e->t2) {
-          N[0] += new_e->t2->gn[0];
-          N[1] += new_e->t2->gn[1];
-          N[2] += new_e->t2->gn[2];
+          N = float3(double3(N) + new_e->t2->gn);
         }
-        normalize_v3(N);
+        N = math::normalize(N);
       }
 
       /* Fix leading vertex type. */
@@ -432,17 +394,10 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
         eci->material_mask_bits = last_transparency;
         eci->shadow_mask_bits = last_shadow;
         for (LineartEdgeSegment &es : new_e->segments.items_reversed()) {
-          double gpos[3], lpos[3];
-          double *lfb = new_e->v1->fbcoord, *rfb = new_e->v2->fbcoord;
-          double global_at = lfb[3] * es.ratio / (es.ratio * lfb[3] + (1 - es.ratio) * rfb[3]);
-          interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es.ratio);
-          interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = math::interpolate(
-              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
+          const auto [use_fbcoord, use_gpos] = interpolate_point(*new_e, es.ratio);
           last_occlusion = es.prev ? es.prev->occlusion : last_occlusion;
           last_transparency = es.prev ? es.prev->material_mask_bits : last_transparency;
           last_shadow = es.prev ? es.prev->shadow_mask_bits : last_shadow;
-          POS_TO_FLOAT(lpos, gpos)
           lineart_chain_append_point(ld,
                                      ec,
                                      use_fbcoord,
@@ -465,14 +420,7 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
         eci->shadow_mask_bits = last_shadow;
         es = es->next;
         for (; es; es = es->next) {
-          double gpos[3], lpos[3];
-          double *lfb = new_e->v1->fbcoord, *rfb = new_e->v2->fbcoord;
-          double global_at = lfb[3] * es->ratio / (es->ratio * lfb[3] + (1 - es->ratio) * rfb[3]);
-          interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es->ratio);
-          interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = math::interpolate(
-              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
-          POS_TO_FLOAT(lpos, gpos)
+          const auto [use_fbcoord, use_gpos] = interpolate_point(*new_e, es->ratio);
           lineart_chain_append_point(ld,
                                      ec,
                                      use_fbcoord,
@@ -487,11 +435,10 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
           last_transparency = es->material_mask_bits;
           last_shadow = es->shadow_mask_bits;
         }
-        VERT_COORD_TO_FLOAT(new_e->v2)
         lineart_chain_append_point(ld,
                                    ec,
-                                   use_fbcoord,
-                                   use_gpos,
+                                   float4(new_e->v2->fbcoord),
+                                   float3(new_e->v2->gloc),
                                    N,
                                    new_e->flags,
                                    last_occlusion,
@@ -627,7 +574,7 @@ static bool lineart_chain_fix_ambiguous_segments(LineartEdgeChain *ec,
   LineartEdgeChainItem *can_skip_to = nullptr;
   LineartEdgeChainItem *last_eci = last_matching_eci;
   for (LineartEdgeChainItem *eci = last_matching_eci->next; eci; eci = eci->next) {
-    dist_accum += len_v2v2(last_eci->pos, eci->pos);
+    dist_accum += math::distance(last_eci->pos.xy(), eci->pos.xy());
     if (dist_accum > distance_threshold) {
       break;
     }
@@ -874,8 +821,9 @@ static LineartChainRegisterEntry *lineart_chain_get_closest_cre(LineartData *ld,
       }
     }
 
-    float new_len = ld->conf.use_geometry_space_chain ? len_v3v3(cre.eci->gpos, eci->gpos) :
-                                                        len_v2v2(cre.eci->pos, eci->pos);
+    float new_len = ld->conf.use_geometry_space_chain ?
+                        math::distance(cre.eci->gpos, eci->gpos) :
+                        math::distance(cre.eci->pos.xy(), eci->pos.xy());
     /* Even if the vertex is not from the same contour loop, we try to chain it still if the
      * distance is small enough. This way we can better chain smaller loops and smooth them out
      * later. */
@@ -1038,17 +986,17 @@ float MOD_lineart_chain_compute_length(LineartEdgeChain *ec)
   LineartEdgeChainItem *eci;
   float offset_accum = 0;
   float dist;
-  float last_point[2];
+  float2 last_point;
 
   eci = ec->chain.first();
   if (!eci) {
     return 0;
   }
-  copy_v2_v2(last_point, eci->pos);
+  last_point = eci->pos.xy();
   for (LineartEdgeChainItem &eci : ec->chain) {
-    dist = len_v2v2(eci.pos, last_point);
+    dist = math::distance(eci.pos.xy(), last_point);
     offset_accum += dist;
-    copy_v2_v2(last_point, eci.pos);
+    last_point = eci.pos.xy();
   }
   return offset_accum;
 }
@@ -1137,12 +1085,10 @@ void MOD_lineart_smooth_chains(LineartData *ld, float tolerance)
         /* If p3 is within the p1-p2 segment of a width of "tolerance", in other words, p3 is
          * approximately on the segment of p1-p2. */
         if (dist_to_line_segment_v2(eci3->pos, eci->pos, eci2->pos) < tolerance) {
-          float vec2[2], vec3[2], v2n[2], ratio, len2;
-          sub_v2_v2v2(vec2, eci2->pos, eci->pos);
-          sub_v2_v2v2(vec3, eci3->pos, eci->pos);
-          normalize_v2_v2(v2n, vec2);
-          ratio = dot_v2v2(v2n, vec3);
-          len2 = len_v2(vec2);
+          const float2 vec2 = eci2->pos.xy() - eci->pos.xy();
+          const float2 vec3 = eci3->pos.xy() - eci->pos.xy();
+          const float ratio = math::dot(math::normalize(vec2), vec3);
+          const float len2 = math::length(vec2);
           /* Because this smoothing applies on geometries of different scales in the same scene,
            * some small scale features (e.g. the "tails" on the inner ring of a torus geometry)
            * could be completely erased if the tolerance value is set for accommodating the entire
@@ -1164,7 +1110,7 @@ void MOD_lineart_smooth_chains(LineartData *ld, float tolerance)
               /* See if the last segment's direction is reversed, if so remove that.
                * Basically we don't need to preserve p3 if the entire chain looked like this:
                * ...----1----3===2 */
-              if (len_v2(vec2) > len_v2(vec3)) {
+              if (len2 > math::length(vec3)) {
                 BLI_remlink(&ec.chain, eci3);
               }
               next_eci = nullptr;
@@ -1183,10 +1129,10 @@ static LineartEdgeChainItem *lineart_chain_create_crossing_point(LineartData *ld
                                                                  LineartEdgeChainItem *eci_inside,
                                                                  LineartEdgeChainItem *eci_outside)
 {
-  float isec[2];
+  float2 isec;
   /* l: left, r: right, b: bottom, u: top. */
-  float ref_lu[2] = {-1.0f, 1.0f}, ref_lb[2] = {-1.0f, -1.0f}, ref_ru[2] = {1.0f, 1.0f},
-        ref_rb[2] = {1.0f, -1.0f};
+  const float2 ref_lu(-1.0f, 1.0f), ref_lb(-1.0f, -1.0f);
+  const float2 ref_ru(1.0f, 1.0f), ref_rb(1.0f, -1.0f);
   bool found = false;
   LineartEdgeChainItem *eci2 = eci_outside, *eci1 = eci_inside;
   if (eci2->pos[0] < -1.0f) {
@@ -1214,8 +1160,8 @@ static LineartEdgeChainItem *lineart_chain_create_crossing_point(LineartData *ld
   LineartEdgeChainItem *eci = static_cast<LineartEdgeChainItem *>(
       lineart_mem_acquire(ld->chain_data_pool, sizeof(LineartEdgeChainItem)));
   memcpy(eci, eci1, sizeof(LineartEdgeChainItem));
-  interp_v3_v3v3(eci->gpos, eci1->gpos, eci2->gpos, gratio);
-  interp_v3_v3v3(eci->pos, eci1->pos, eci2->pos, ratio);
+  eci->gpos = math::interpolate(eci1->gpos, eci2->gpos, gratio);
+  eci->pos = math::interpolate(eci1->pos, eci2->pos, ratio);
   eci->pos[3] = math::interpolate(eci1->pos[3], eci2->pos[3], gratio);
   eci->next = eci->prev = nullptr;
   return eci;
@@ -1349,38 +1295,24 @@ void MOD_lineart_chain_split_angle(LineartData *ld, float angle_threshold_rad)
 
 void MOD_lineart_chain_offset_towards_camera(LineartData *ld, float dist, bool use_custom_camera)
 {
-  float dir[3];
-  float cam[3];
-  float view[3];
-  float view_clamp[3];
-
-  if (use_custom_camera) {
-    copy_v3fl_v3db(cam, ld->conf.camera_pos);
-  }
-  else {
-    copy_v3fl_v3db(cam, ld->conf.active_camera_pos);
-  }
+  const float3 cam(use_custom_camera ? ld->conf.camera_pos : ld->conf.active_camera_pos);
 
   if (ld->conf.cam_is_persp) {
     for (LineartEdgeChain &ec : ld->chains) {
       for (LineartEdgeChainItem &eci : ec.chain) {
-        sub_v3_v3v3(dir, cam, eci.gpos);
-        float orig_len = len_v3(dir);
-        normalize_v3(dir);
-        mul_v3_fl(dir, std::min<float>(dist, orig_len - ld->conf.near_clip));
-        add_v3_v3(eci.gpos, dir);
+        const float3 dir = cam - eci.gpos;
+        const float orig_len = math::length(dir);
+        eci.gpos += math::normalize(dir) * std::min<float>(dist, orig_len - ld->conf.near_clip);
       }
     }
   }
   else {
-    copy_v3fl_v3db(view, ld->conf.view_vector);
+    const float3 view(ld->conf.view_vector);
+    const float3 view_clamp = math::normalize(view);
     for (LineartEdgeChain &ec : ld->chains) {
       for (LineartEdgeChainItem &eci : ec.chain) {
-        sub_v3_v3v3(dir, cam, eci.gpos);
-        float len_lim = dot_v3v3(view, dir) - ld->conf.near_clip;
-        normalize_v3_v3(view_clamp, view);
-        mul_v3_fl(view_clamp, std::min(dist, len_lim));
-        add_v3_v3(eci.gpos, view_clamp);
+        const float len_lim = math::dot(view, cam - eci.gpos) - ld->conf.near_clip;
+        eci.gpos += view_clamp * std::min(dist, len_lim);
       }
     }
   }

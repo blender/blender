@@ -12,7 +12,7 @@
 #include "BLI_linklist.hh"
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_set.hh"
 #include "BLI_threads.hh"
 
@@ -64,7 +64,7 @@ struct LineartTriangle {
   LineartVert *v[3];
 
   /* first culled in line list to use adjacent triangle info, then go through triangle list. */
-  double gn[3];
+  double3 gn;
 
   uint8_t material_mask_bits;
   uint8_t intersection_mask;
@@ -79,20 +79,14 @@ struct LineartTriangle {
 
   /* Index among all triangles of the data, see #LineartData::triangle_testing. */
   uint32_t index;
-
-  /**
-   * Only use single link list, because we don't need to go back in order.
-   * This variable is also reused to store the pointer to adjacent lines of this triangle before
-   * intersection stage.
-   */
-  LinkNode *intersecting_verts;
 };
 
 enum eLineArtElementNodeFlag {
-  LRT_ELEMENT_IS_ADDITIONAL = (1 << 0),
+  LRT_ELEMENT_CLIP_NEAR = (1 << 0),
   LRT_ELEMENT_BORDER_ONLY = (1 << 1),
   LRT_ELEMENT_NO_INTERSECTION = (1 << 2),
   LRT_ELEMENT_INTERSECTION_DATA = (1 << 3),
+  LRT_ELEMENT_CLIP_FAR = (1 << 4),
 };
 ENUM_OPERATORS(eLineArtElementNodeFlag);
 
@@ -109,6 +103,9 @@ struct LineartElementLinkNode {
 
   /** Per object value, always set, if not enabled by #ObjectLineArt, then it's set to global. */
   float crease_threshold;
+
+  /* Only for buffers that need clipping, freed after clipping passes. */
+  LineartTriangleAdjacent *triangle_adjacent;
 };
 
 struct LineartEdgeSegment {
@@ -135,8 +132,8 @@ struct LineartEdgeSegment {
 struct LineartShadowEdge {
   LineartShadowEdge *next, *prev;
   /* Two end points in frame-buffer coordinates viewed from the light source. */
-  double fbc1[4], fbc2[4];
-  double g1[3], g2[3];
+  double4 fbc1, fbc2;
+  double3 g1, g2;
   bool orig1, orig2;
   LineartEdge *e_ref;
   LineartEdge *e_ref_light_contour;
@@ -160,16 +157,16 @@ struct LineartShadowSegment {
   double ratio;
   /* Left and right pos, because when casting shadows at some point there will be
    * non-continuous cuts, see #lineart_shadow_edge_cut for detailed explanation. */
-  double fbc1[4], fbc2[4];
+  double4 fbc1, fbc2;
   /* Global position. */
-  double g1[4], g2[4];
+  double3 g1, g2;
   uint32_t target_reference;
   uint32_t shadow_mask_bits;
 };
 
 struct LineartVert {
-  double gloc[3];
-  double fbcoord[4];
+  double3 gloc;
+  double4 fbcoord;
 
   /* Scene global index. */
   int index;
@@ -247,10 +244,10 @@ struct LineartEdgeChain {
 struct LineartEdgeChainItem {
   LineartEdgeChainItem *next, *prev;
   /** Need z value for fading, w value for image frame clipping. */
-  float pos[4];
+  float4 pos;
   /** For restoring position to 3d space. */
-  float gpos[3];
-  float normal[3];
+  float3 gpos;
+  float3 normal;
   uint16_t line_type;
   uint8_t occlusion;
   uint8_t material_mask_bits;
@@ -357,17 +354,14 @@ struct LineartData {
     ListBaseT<LineartElementLinkNode> line_buffer_pointers;
     ListBaseT<LineartElementLinkNode> triangle_buffer_pointers;
 
-    /** This one's memory is not from main pool and is free()ed after culling stage. */
-    ListBaseT<LinkData> triangle_adjacent_pointers;
-
     ListBaseT<LineartElementLinkNode> intersecting_vertex_buffer;
 
   } geom;
 
   struct _conf {
 
-    double view_projection[4][4];
-    double view[4][4];
+    double4x4 view_projection;
+    double4x4 view;
 
     float overscan;
 
@@ -422,11 +416,11 @@ struct LineartData {
     /* "Secondary" ones are from viewing camera
      * (as opposed to shadow camera), during shadow calculation. */
     bool cam_is_persp_secondary;
-    float cam_obmat[4][4];
-    float cam_obmat_secondary[4][4];
-    double camera_pos[3];
-    double camera_pos_secondary[3];
-    double active_camera_pos[3]; /* Stroke offset calculation may use active or selected camera. */
+    float4x4 cam_obmat;
+    float4x4 cam_obmat_secondary;
+    double3 camera_pos;
+    double3 camera_pos_secondary;
+    double3 active_camera_pos; /* Stroke offset calculation may use active or selected camera. */
     double near_clip, far_clip;
     float shift_x, shift_y;
 
@@ -436,8 +430,8 @@ struct LineartData {
 
     float chain_smooth_tolerance;
 
-    double view_vector[3];
-    double view_vector_secondary[3]; /* For shadow. */
+    double3 view_vector;
+    double3 view_vector_secondary; /* For shadow. */
   } conf;
 
   /* NOTE: Data inside #pending_edges are allocated with MEM_xxx call instead of in pool. */
@@ -450,8 +444,6 @@ struct LineartData {
 
   ListBaseT<LineartEdgeChain> chains;
 
-  ListBaseT<LineartEdgeSegment> wasted_cuts;
-  SpinLock lock_cuts;
   SpinLock lock_task;
 };
 
@@ -519,9 +511,11 @@ struct LineartObjectInfo {
   Object *original_ob;
   Object *original_ob_eval; /* For evaluated materials */
   Mesh *original_me;
-  double model_view_proj[4][4];
-  double model_view[4][4];
-  double normal[4][4];
+  /* Memory pool does not guarantee double4x4 alignment, use minimal one. */
+  using PooledMatrix = MatBase<double, 4, 4, alignof(double)>;
+  PooledMatrix model_view_proj;
+  PooledMatrix model_view;
+  PooledMatrix normal;
   LineartElementLinkNode *v_eln;
   int usage;
   uint8_t override_intersection_mask;
@@ -531,6 +525,7 @@ struct LineartObjectInfo {
   uint32_t obindex;
 
   bool free_use_mesh;
+  eLineArtElementNodeFlag clip_flags;
 
   /** NOTE: Data inside #pending_edges are allocated with MEM_xxx call instead of in pool. */
   LineartPendingEdges pending_edges;
@@ -545,6 +540,10 @@ struct LineartObjectLoadTaskInfo {
   uint64_t total_faces;
   /** Shadow stage edge buffers by object index, null when there is no shadow stage. */
   const Map<uint32_t, LineartElementLinkNode *> *shadow_eln_by_obindex;
+  /** Merge geometry buffers in task order after loading. */
+  ListBaseT<LineartElementLinkNode> vertex_buffer_pointers;
+  ListBaseT<LineartElementLinkNode> triangle_buffer_pointers;
+  ListBaseT<LineartElementLinkNode> line_buffer_pointers;
 };
 
 /**
@@ -629,10 +628,10 @@ struct LineartBoundingArea {
  * segment a is shared with segment b. If it's a1 then r_ratio is 0, else then r_ratio is 1. This
  * extra information is needed for line art occlusion stage to work correctly in such cases.
  */
-BLI_INLINE int lineart_intersect_seg_seg(const double a1[2],
-                                         const double a2[2],
-                                         const double b1[2],
-                                         const double b2[2],
+BLI_INLINE int lineart_intersect_seg_seg(const double2 &a1,
+                                         const double2 &a2,
+                                         const double2 &b1,
+                                         const double2 &b2,
                                          double *r_ratio,
                                          bool *r_aligned)
 {
@@ -642,16 +641,12 @@ BLI_INLINE int lineart_intersect_seg_seg(const double a1[2],
 
   /* from isect_line_line_v2_point() */
 
-  double s10[2], s32[2];
-  double div;
-
-  sub_v2_v2v2_db(s10, a2, a1);
-  sub_v2_v2v2_db(s32, b2, b1);
-
-  div = cross_v2v2_db(s10, s32);
+  const double2 s10 = a2 - a1;
+  const double2 s32 = b2 - b1;
+  const double div = math::cross(s10, s32);
   if (div != 0.0f) {
-    const double u = cross_v2v2_db(a2, a1);
-    const double v = cross_v2v2_db(b2, b1);
+    const double u = math::cross(a2, a1);
+    const double v = math::cross(b2, b1);
 
     const double rx = ((s32[0] * u) - (s10[0] * v)) / div;
     const double ry = ((s32[1] * u) - (s10[1] * v)) / div;
@@ -781,11 +776,8 @@ BLI_INLINE int lineart_intersect_seg_seg(const double a1[2],
 
 /* This is a special convenience function to lineart_intersect_seg_seg which will return true when
  * the intersection point falls in the range of a1-a2 but not necessarily in the range of b1-b2. */
-BLI_INLINE int lineart_line_isec_2d_ignore_line2pos(const double a1[2],
-                                                    const double a2[2],
-                                                    const double b1[2],
-                                                    const double b2[2],
-                                                    double *r_a_ratio)
+BLI_INLINE int lineart_line_isec_2d_ignore_line2pos(
+    const double2 &a1, const double2 &a2, const double2 &b1, const double2 &b2, double *r_a_ratio)
 {
   /* The define here is used to check how vector or slope method handles boundary cases. The result
    * of `lim(div->0)` and `lim(k->0)` could both produce some unwanted flickers in line art, the
@@ -796,16 +788,12 @@ BLI_INLINE int lineart_line_isec_2d_ignore_line2pos(const double a1[2],
 
   /* from isect_line_line_v2_point() */
 
-  double s10[2], s32[2];
-  double div;
-
-  sub_v2_v2v2_db(s10, a2, a1);
-  sub_v2_v2v2_db(s32, b2, b1);
-
-  div = cross_v2v2_db(s10, s32);
+  const double2 s10 = a2 - a1;
+  const double2 s32 = b2 - b1;
+  const double div = math::cross(s10, s32);
   if (div != 0.0f) {
-    const double u = cross_v2v2_db(a2, a1);
-    const double v = cross_v2v2_db(b2, b1);
+    const double u = math::cross(a2, a1);
+    const double v = math::cross(b2, b1);
 
     const double rx = ((s32[0] * u) - (s10[0] * v)) / div;
     const double ry = ((s32[1] * u) - (s10[1] * v)) / div;

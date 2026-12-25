@@ -60,7 +60,6 @@ MINLINE void copy_v4_v4_int(int r[4], const int a[4]);
 
 MINLINE void copy_v2_v2_db(double r[2], const double a[2]);
 MINLINE void copy_v3_v3_db(double r[3], const double a[3]);
-MINLINE void copy_v4_v4_db(double r[4], const double a[4]);
 
 /* int <-> float */
 
@@ -69,7 +68,6 @@ MINLINE void copy_v2fl_v2i(float r[2], const int a[2]);
 /* double -> float */
 
 MINLINE void copy_v3fl_v3db(float r[3], const double a[3]);
-MINLINE void copy_v4fl_v4db(float r[4], const double a[4]);
 
 /* float -> double */
 
@@ -93,7 +91,6 @@ MINLINE void add_v3_fl(float r[3], float f);
 MINLINE void add_v2_v2(float r[2], const float a[2]);
 MINLINE void add_v2_v2v2(float r[2], const float a[2], const float b[2]);
 MINLINE void add_v3_v3(float r[3], const float a[3]);
-MINLINE void add_v3_v3_db(double r[3], const double a[3]);
 MINLINE void add_v3_v3v3(float r[3], const float a[3], const float b[3]);
 MINLINE void add_v4_v4(float r[4], const float a[4]);
 
@@ -108,7 +105,6 @@ MINLINE void sub_v2_v2v2_int(int r[2], const int a[2], const int b[2]);
 MINLINE void sub_v3_v3(float r[3], const float a[3]);
 MINLINE void sub_v3_v3v3(float r[3], const float a[3], const float b[3]);
 MINLINE void sub_v3_v3v3_int(int r[3], const int a[3], const int b[3]);
-MINLINE void sub_v3_v3v3_db(double r[3], const double a[3], const double b[3]);
 MINLINE void sub_v4_v4v4(float r[4], const float a[4], const float b[4]);
 
 MINLINE void sub_v2db_v2fl_v2fl(double r[2], const float a[2], const float b[2]);
@@ -117,7 +113,6 @@ MINLINE void sub_v3db_v3fl_v3fl(double r[3], const float a[3], const float b[3])
 MINLINE void mul_v2_fl(float r[2], float f);
 MINLINE void mul_v2_v2fl(float r[2], const float a[2], float f);
 MINLINE void mul_v3_fl(float r[3], float f);
-MINLINE void mul_v3db_db(double r[3], double f);
 MINLINE void mul_v3_v3fl(float r[3], const float a[3], float f);
 MINLINE void mul_v2_v2(float r[2], const float a[2]);
 MINLINE void mul_v2_v2v2(float r[2], const float a[2], const float b[2]);
@@ -259,7 +254,6 @@ MINLINE double normalize_v3_db(double n[3]);
  * \{ */
 
 void interp_v2_v2v2(float r[2], const float a[2], const float b[2], float t);
-void interp_v2_v2v2_db(double target[2], const double a[2], const double b[2], double t);
 /**
  * Weight 3 2D vectors,
  * `w` must be unit length but is not a vector, just 3 weights.
@@ -267,7 +261,6 @@ void interp_v2_v2v2_db(double target[2], const double a[2], const double b[2], d
 void interp_v2_v2v2v2(
     float r[2], const float a[2], const float b[2], const float c[2], const float t[3]);
 void interp_v3_v3v3(float r[3], const float a[3], const float b[3], float t);
-void interp_v3_v3v3_db(double target[3], const double a[3], const double b[3], double t);
 /**
  * Weight 3 vectors,
  * `w` must be unit length but is not a vector, just 3 weights.

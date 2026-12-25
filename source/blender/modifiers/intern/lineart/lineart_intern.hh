@@ -10,13 +10,15 @@
 
 #include "BLI_linklist.hh"
 #include "BLI_map.hh"
+#include "BLI_math_base.hh"
+#include "BLI_math_matrix_types.hh"
 #include "BLI_set.hh"
 #include "BLI_threads.hh"
 
 #include "DNA_lineart_types.h"
 #include "DNA_listBase.h"
 
-#include <math.h>
+#include <cmath>
 #include <string.h>
 
 namespace blender {
@@ -29,14 +31,22 @@ struct LineartStaticMemPoolNode;
 struct LineartElementLinkNode;
 struct GreasePencilLineartModifierData;
 
+inline bool lineart_is_contour(const double dot_a, const double dot_b)
+{
+  return math::sign(dot_a) != math::sign(dot_b);
+}
+
+/* Divide XYZ by W, keeping the original W for perspective-correct interpolation. */
+inline double4 lineart_perspective_divide(const double4 &co)
+{
+  return double4(co.xyz() * (1.0 / co.w), co.w);
+}
+
 void *lineart_list_append_pointer_pool(ListBase *h, struct LineartStaticMemPool *smp, void *data);
 void *lineart_list_append_pointer_pool_sized(ListBase *h,
                                              struct LineartStaticMemPool *smp,
                                              void *data,
                                              int size);
-void *lineart_list_append_pointer_pool_thread(ListBase *h,
-                                              struct LineartStaticMemPool *smp,
-                                              void *data);
 void *lineart_list_append_pointer_pool_sized_thread(ListBase *h,
                                                     LineartStaticMemPool *smp,
                                                     void *data,
@@ -57,7 +67,7 @@ void lineart_mem_destroy(struct LineartStaticMemPool *smp);
 
 void lineart_prepend_pool(LinkNode **first, struct LineartStaticMemPool *smp, void *link);
 
-void lineart_matrix_ortho_44d(double (*mProjection)[4],
+void lineart_matrix_ortho_44d(double4x4 &mProjection,
                               double xMin,
                               double xMax,
                               double yMin,
@@ -65,7 +75,7 @@ void lineart_matrix_ortho_44d(double (*mProjection)[4],
                               double zMin,
                               double zMax);
 void lineart_matrix_perspective_44d(
-    double (*mProjection)[4], double fFov_rad, double fAspect, double zMin, double zMax);
+    double4x4 &mProjection, double fFov_rad, double fAspect, double zMin, double zMax);
 
 int lineart_count_intersection_segment_count(struct LineartData *ld);
 
@@ -200,7 +210,8 @@ Map<uint64_t, LineartEdge *> lineart_edge_map_by_identifier(
  */
 void lineart_register_shadow_cuts(struct LineartData *ld,
                                   struct LineartEdge *e,
-                                  struct LineartEdge *shadow_edge);
+                                  struct LineartEdge *shadow_edge,
+                                  ListBaseT<LineartEdgeSegment> *free_segments);
 void lineart_register_intersection_shadow_cuts(struct LineartData *ld,
                                                ListBaseT<LineartElementLinkNode> *shadow_elns);
 
@@ -212,15 +223,15 @@ bool lineart_edge_from_triangle(const struct LineartTriangle *tri,
  * to get next along the way.
  */
 LineartBoundingArea *lineart_edge_first_bounding_area(struct LineartData *ld,
-                                                      double *fbcoord1,
-                                                      double *fbcoord2);
+                                                      const double4 &fbcoord1,
+                                                      const double4 &fbcoord2);
 /**
  * This march along one render line in image space and
  * get the next bounding area the line is crossing.
  */
 LineartBoundingArea *lineart_bounding_area_next(struct LineartBoundingArea *self,
-                                                double *fbcoord1,
-                                                double *fbcoord2,
+                                                const double4 &fbcoord1,
+                                                const double4 &fbcoord2,
                                                 double x,
                                                 double y,
                                                 double k,
@@ -238,9 +249,9 @@ void lineart_edge_cut(struct LineartData *ld,
                       uchar material_mask_bits,
                       uchar mat_occlusion,
                       uint32_t shadow_bits,
-                      ListBaseT<LineartEdgeSegment> *free_segments = nullptr);
+                      ListBaseT<LineartEdgeSegment> *free_segments);
 void lineart_add_edge_to_array(struct LineartPendingEdges *pe, struct LineartEdge *e);
-void lineart_finalize_object_edge_array_reserve(struct LineartPendingEdges *pe, int count);
+void lineart_pending_edges_reserve(struct LineartPendingEdges *pe, int count);
 void lineart_destroy_render_data_keep_init(struct LineartData *ld);
 
 }  // namespace blender

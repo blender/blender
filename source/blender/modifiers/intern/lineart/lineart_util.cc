@@ -15,7 +15,6 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
 
 #include "MOD_lineart.hh"
 
@@ -46,17 +45,6 @@ void *lineart_list_append_pointer_pool_sized(ListBase *h,
     return nullptr;
   }
   lip = static_cast<LinkData *>(lineart_mem_acquire(smp, size));
-  lip->data = data;
-  BLI_addtail(h, lip);
-  return lip;
-}
-void *lineart_list_append_pointer_pool_thread(ListBase *h, LineartStaticMemPool *smp, void *data)
-{
-  LinkData *lip;
-  if (h == nullptr) {
-    return nullptr;
-  }
-  lip = static_cast<LinkData *>(lineart_mem_acquire_thread(smp, sizeof(LinkData)));
   lip->data = data;
   BLI_addtail(h, lip);
   return lip;
@@ -148,7 +136,7 @@ void lineart_prepend_pool(LinkNode **first, LineartStaticMemPool *smp, void *lin
 /* =======================================================================[str] */
 
 void lineart_matrix_perspective_44d(
-    double (*mProjection)[4], double fFov_rad, double fAspect, double zMin, double zMax)
+    double4x4 &mProjection, double fFov_rad, double fAspect, double zMin, double zMax)
 {
   double yMax;
   double yMin;
@@ -168,7 +156,7 @@ void lineart_matrix_perspective_44d(
     yMax = -yMin;
   }
 
-  unit_m4_db(mProjection);
+  mProjection = double4x4::identity();
 
   mProjection[0][0] = (2.0f * zMin) / (xMax - xMin);
   mProjection[1][1] = (2.0f * zMin) / (yMax - yMin);
@@ -179,7 +167,7 @@ void lineart_matrix_perspective_44d(
   mProjection[3][2] = -((2.0f * (zMax * zMin)) / (zMax - zMin));
   mProjection[3][3] = 0.0f;
 }
-void lineart_matrix_ortho_44d(double (*mProjection)[4],
+void lineart_matrix_ortho_44d(double4x4 &mProjection,
                               double xMin,
                               double xMax,
                               double yMin,
@@ -187,7 +175,7 @@ void lineart_matrix_ortho_44d(double (*mProjection)[4],
                               double zMin,
                               double zMax)
 {
-  unit_m4_db(mProjection);
+  mProjection = double4x4::identity();
 
   mProjection[0][0] = 2.0f / (xMax - xMin);
   mProjection[1][1] = 2.0f / (yMax - yMin);

@@ -162,14 +162,6 @@ MINLINE void copy_v3_v3_db(double r[3], const double a[3])
   r[2] = a[2];
 }
 
-MINLINE void copy_v4_v4_db(double r[4], const double a[4])
-{
-  r[0] = a[0];
-  r[1] = a[1];
-  r[2] = a[2];
-  r[3] = a[3];
-}
-
 MINLINE void copy_v2fl_v2i(float r[2], const int a[2])
 {
   r[0] = float(a[0]);
@@ -183,14 +175,6 @@ MINLINE void copy_v3fl_v3db(float r[3], const double a[3])
   r[0] = float(a[0]);
   r[1] = float(a[1]);
   r[2] = float(a[2]);
-}
-
-MINLINE void copy_v4fl_v4db(float r[4], const double a[4])
-{
-  r[0] = float(a[0]);
-  r[1] = float(a[1]);
-  r[2] = float(a[2]);
-  r[3] = float(a[3]);
 }
 
 /* float -> double */
@@ -290,13 +274,6 @@ MINLINE void add_v3_v3(float r[3], const float a[3])
   r[2] += a[2];
 }
 
-MINLINE void add_v3_v3_db(double r[3], const double a[3])
-{
-  r[0] += a[0];
-  r[1] += a[1];
-  r[2] += a[2];
-}
-
 MINLINE void add_v3_v3v3(float r[3], const float a[3], const float b[3])
 {
   r[0] = a[0] + b[0];
@@ -371,13 +348,6 @@ MINLINE void sub_v3_v3v3_int(int r[3], const int a[3], const int b[3])
   r[2] = a[2] - b[2];
 }
 
-MINLINE void sub_v3_v3v3_db(double r[3], const double a[3], const double b[3])
-{
-  r[0] = a[0] - b[0];
-  r[1] = a[1] - b[1];
-  r[2] = a[2] - b[2];
-}
-
 MINLINE void sub_v2db_v2fl_v2fl(double r[2], const float a[2], const float b[2])
 {
   r[0] = double(a[0]) - double(b[0]);
@@ -412,13 +382,6 @@ MINLINE void mul_v2_v2fl(float r[2], const float a[2], float f)
 }
 
 MINLINE void mul_v3_fl(float r[3], float f)
-{
-  r[0] *= f;
-  r[1] *= f;
-  r[2] *= f;
-}
-
-MINLINE void mul_v3db_db(double r[3], double f)
 {
   r[0] *= f;
   r[1] *= f;

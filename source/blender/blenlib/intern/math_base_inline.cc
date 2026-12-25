@@ -342,10 +342,6 @@ MINLINE float smoothstep(float edge0, float edge1, float x)
   return result;
 }
 
-MINLINE double min_dd(double a, double b)
-{
-  return (a < b) ? a : b;
-}
 MINLINE double max_dd(double a, double b)
 {
   return (a > b) ? a : b;

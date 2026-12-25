@@ -22,15 +22,12 @@ void zero_m4(float m[4][4]);
 void unit_m2(float m[2][2]);
 void unit_m3(float m[3][3]);
 void unit_m4(float m[4][4]);
-void unit_m4_db(double m[4][4]);
 
 void copy_m2_m2(float m1[2][2], const float m2[2][2]);
 void copy_m3_m3(float m1[3][3], const float m2[3][3]);
 void copy_m4_m4(float m1[4][4], const float m2[4][4]);
 void copy_m3_m4(float m1[3][3], const float m2[4][4]);
 void copy_m4_m3(float m1[4][4], const float m2[3][3]);
-
-void copy_m4_m4_db(double m1[4][4], const double m2[4][4]);
 
 /* double->float */
 
@@ -39,7 +36,6 @@ void copy_m3_m3d(float m1[3][3], const double m2[3][3]);
 /* float->double */
 
 void copy_m3d_m3(double m1[3][3], const float m2[3][3]);
-void copy_m4d_m4(double m1[4][4], const float m2[4][4]);
 
 void swap_m4m4(float m1[4][4], float m2[4][4]);
 
@@ -81,7 +77,6 @@ void mul_m3_m4m4(float R[3][3], const float A[4][4], const float B[4][4]);
  */
 void mul_m3_m3_pre(float R[3][3], const float A[3][3]);
 void mul_m3_m3_post(float R[3][3], const float B[3][3]);
-void mul_m4db_m4db_m4fl(double R[4][4], const double A[4][4], const float B[4][4]);
 void mul_m4_m4_pre(float R[4][4], const float A[4][4]);
 void mul_m4_m4_post(float R[4][4], const float B[4][4]);
 
@@ -176,15 +171,12 @@ void _va_mul_m4_series_9(float r[4][4],
 
 void mul_m4_v3(const float M[4][4], float r[3]);
 void mul_v3_m4v3(float r[3], const float mat[4][4], const float vec[3]);
-void mul_v3_m4v3_db(double r[3], const double mat[4][4], const double vec[3]);
-void mul_v4_m4v3_db(double r[4], const double mat[4][4], const double vec[3]);
 void mul_v2_m4v3(float r[2], const float mat[4][4], const float vec[3]);
 void mul_v2_m2v2(float r[2], const float mat[2][2], const float vec[2]);
 void mul_m2_v2(const float mat[2][2], float vec[2]);
 /** Same as #mul_m4_v3() but doesn't apply translation component. */
 void mul_mat3_m4_v3(const float mat[4][4], float r[3]);
 void mul_v3_mat3_m4v3(float r[3], const float mat[4][4], const float vec[3]);
-void mul_v3_mat3_m4v3_db(double r[3], const double mat[4][4], const double vec[3]);
 void mul_m4_v4(const float mat[4][4], float r[4]);
 void mul_v4_m4v4(float r[4], const float mat[4][4], const float v[4]);
 void mul_v4_m4v3(float r[4], const float M[4][4], const float v[3]); /* v has implicit w = 1.0f */

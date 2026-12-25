@@ -3368,26 +3368,6 @@ float closest_to_line_v2(float r_close[2], const float p[2], const float l1[2], 
   return lambda;
 }
 
-double closest_to_line_v2_db(double r_close[2],
-                             const double p[2],
-                             const double l1[2],
-                             const double l2[2])
-{
-  double h[2], u[2], lambda, denom;
-  sub_v2_v2v2_db(u, l2, l1);
-  sub_v2_v2v2_db(h, p, l1);
-  denom = dot_v2v2_db(u, u);
-  if (denom == 0.0) {
-    r_close[0] = l1[0];
-    r_close[1] = l1[1];
-    return 0.0;
-  }
-  lambda = dot_v2v2_db(u, h) / denom;
-  r_close[0] = l1[0] + u[0] * lambda;
-  r_close[1] = l1[1] + u[1] * lambda;
-  return lambda;
-}
-
 float ray_point_factor_v3_ex(const float p[3],
                              const float ray_origin[3],
                              const float ray_direction[3],
@@ -4891,37 +4871,6 @@ void projmat_dimensions(const float winmat[4][4],
     *r_top = (-winmat[3][1] + 1.0f) / winmat[1][1];
     *r_near = (winmat[3][2] + 1.0f) / winmat[2][2];
     *r_far = (winmat[3][2] - 1.0f) / winmat[2][2];
-  }
-}
-
-void projmat_dimensions_db(const float winmat_fl[4][4],
-                           double *r_left,
-                           double *r_right,
-                           double *r_bottom,
-                           double *r_top,
-                           double *r_near,
-                           double *r_far)
-{
-  double winmat[4][4];
-  copy_m4d_m4(winmat, winmat_fl);
-
-  const bool is_persp = winmat[3][3] == 0.0f;
-  if (is_persp) {
-    const double near = winmat[3][2] / (winmat[2][2] - 1.0);
-    *r_left = near * ((winmat[2][0] - 1.0) / winmat[0][0]);
-    *r_right = near * ((winmat[2][0] + 1.0) / winmat[0][0]);
-    *r_bottom = near * ((winmat[2][1] - 1.0) / winmat[1][1]);
-    *r_top = near * ((winmat[2][1] + 1.0) / winmat[1][1]);
-    *r_near = near;
-    *r_far = winmat[3][2] / (winmat[2][2] + 1.0);
-  }
-  else {
-    *r_left = (-winmat[3][0] - 1.0) / winmat[0][0];
-    *r_right = (-winmat[3][0] + 1.0) / winmat[0][0];
-    *r_bottom = (-winmat[3][1] - 1.0) / winmat[1][1];
-    *r_top = (-winmat[3][1] + 1.0) / winmat[1][1];
-    *r_near = (winmat[3][2] + 1.0) / winmat[2][2];
-    *r_far = (winmat[3][2] - 1.0) / winmat[2][2];
   }
 }
 

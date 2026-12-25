@@ -313,10 +313,6 @@ float closest_to_ray_v3(float r_close[3],
                         const float ray_orig[3],
                         const float ray_dir[3]);
 float closest_to_line_v2(float r_close[2], const float p[2], const float l1[2], const float l2[2]);
-double closest_to_line_v2_db(double r_close[2],
-                             const double p[2],
-                             const double l1[2],
-                             const double l2[2]);
 /**
  * Find closest point to p on line through (`l1`, `l2`) and return lambda,
  * where (0 <= lambda <= 1) when `p` is in the line segment (`l1`, `l2`).
@@ -1165,13 +1161,6 @@ void projmat_dimensions(const float winmat[4][4],
                         float *r_top,
                         float *r_near,
                         float *r_far);
-void projmat_dimensions_db(const float winmat_fl[4][4],
-                           double *r_left,
-                           double *r_right,
-                           double *r_bottom,
-                           double *r_top,
-                           double *r_near,
-                           double *r_far);
 
 /**
  * Creates a projection matrix for a small region of the viewport.

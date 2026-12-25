@@ -100,7 +100,6 @@ MINLINE float cube_f(float a);
 MINLINE float min_ff(float a, float b);
 MINLINE float max_ff(float a, float b);
 
-MINLINE double min_dd(double a, double b);
 MINLINE double max_dd(double a, double b);
 
 MINLINE int min_ii(int a, int b);

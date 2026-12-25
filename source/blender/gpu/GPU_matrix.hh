@@ -104,7 +104,7 @@ struct GPUMatrixUnproject_Precalc {
   float view[4];
   bool is_persp;
   /**
-   * Result of #projmat_dimensions_db.
+   * Frustum dimensions extracted from the projection matrix.
    * Using double precision here is important as far clipping ranges
    * can cause divide-by-zero when using float, see: #66937.
    */
