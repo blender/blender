@@ -66,7 +66,7 @@
 #define ccl_gpu_thread_warp simd_lane_index
 #define ccl_gpu_warp_index simd_group_index
 #define ccl_gpu_num_warps num_simd_groups
-#define ccl_gpu_thread_idx_x simd_group_index
+#define ccl_gpu_thread_idx_x metal_local_id
 #define ccl_gpu_thread_mask(thread_warp) uint64_t((1ull << thread_warp) - 1)
 
 #define ccl_gpu_ballot(predicate) \
