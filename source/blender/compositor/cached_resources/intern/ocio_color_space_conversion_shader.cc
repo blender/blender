@@ -327,7 +327,7 @@ class GPUShaderCreator : public OCIO::GpuShaderCreator {
                               Qualifier::write,
                               ImageReadWriteType::Float2D,
                               output_image_name());
-    shader_create_info_.compute_source("gpu_shader_compositor_ocio_processor.glsl");
+    shader_create_info_.compute_source("compositor_ocio_processor.glsl");
     shader_create_info_.generated_sources.append(
         {"gpu_shader_compositor_ocio_processor_lib.glsl",
          {},

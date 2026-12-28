@@ -6,8 +6,8 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_morphological_distance_threshold_seeds)
 
-#include "gpu_shader_compositor_jump_flooding_lib.glsl"
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_jump_flooding_lib.bsl.hh"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 void main()
 {

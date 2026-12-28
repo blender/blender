@@ -6,7 +6,7 @@
 /* This file must replaced at runtime. The following content is only a possible implementation. */
 #pragma runtime_generated
 
-#include "infos/compositor_node_tree_infos.hh"
+#include "infos/compositor_shader_operation_infos.hh"
 
 COMPUTE_SHADER_CREATE_INFO(compositor_nodetree)
 

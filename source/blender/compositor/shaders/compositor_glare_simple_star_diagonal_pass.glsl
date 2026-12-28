@@ -6,7 +6,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_glare_simple_star_diagonal_pass)
 
-#include "gpu_shader_compositor_image_diagonals.glsl"
+#include "gpu_shader_compositor_image_diagonals.bsl.hh"
 
 void main()
 {

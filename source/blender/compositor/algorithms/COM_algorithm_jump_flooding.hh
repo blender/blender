@@ -46,7 +46,7 @@ void jump_flooding(Context &context, Result &input, Result &output);
 
 /* A special value that indicates that the pixel has not be flooded yet, and consequently is not a
  * seed pixel. */
-#define JUMP_FLOODING_NON_FLOODED_VALUE int2(-1)
+static constexpr int2 JUMP_FLOODING_NON_FLOODED_VALUE = int2(-1, -1);
 
 /* Given the texel location of the closest seed pixel and whether the pixel is flooded, encode that
  * information in an int2. */

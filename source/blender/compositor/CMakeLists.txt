@@ -241,7 +241,6 @@ set(GLSL_SRC
   shaders/infos/compositor_morphological_step_infos.hh
   shaders/infos/compositor_motion_blur_infos.hh
   shaders/infos/compositor_movie_distortion_infos.hh
-  shaders/infos/compositor_node_tree_infos.hh
   shaders/infos/compositor_normalize_infos.hh
   shaders/infos/compositor_ocio_infos.hh
   shaders/infos/compositor_pad_infos.hh
@@ -253,6 +252,7 @@ set(GLSL_SRC
   shaders/infos/compositor_relative_to_pixel_infos.hh
   shaders/infos/compositor_sample_pixel_infos.hh
   shaders/infos/compositor_scale_variable_infos.hh
+  shaders/infos/compositor_shader_operation_infos.hh
   shaders/infos/compositor_smaa_infos.hh
   shaders/infos/compositor_split_infos.hh
   shaders/infos/compositor_summed_area_table_infos.hh
@@ -346,6 +346,7 @@ set(GLSL_SRC
   shaders/compositor_motion_blur_max_velocity_dilate.glsl
   shaders/compositor_movie_distortion.glsl
   shaders/compositor_normalize.glsl
+  shaders/compositor_ocio_processor.glsl
   shaders/compositor_pad.glsl
   shaders/compositor_parallel_reduction.glsl
   shaders/compositor_pixelate.glsl
@@ -362,6 +363,7 @@ set(GLSL_SRC
   shaders/compositor_relative_to_pixel_vector.glsl
   shaders/compositor_sample_pixel.glsl
   shaders/compositor_scale_variable.glsl
+  shaders/compositor_shader_operation.glsl
   shaders/compositor_smaa_blending_weight_calculation.glsl
   shaders/compositor_smaa_edge_detection.glsl
   shaders/compositor_smaa_neighborhood_blending.glsl
@@ -386,52 +388,51 @@ set(GLSL_SRC
   shaders/compositor_z_combine_simple_depth.glsl
   shaders/compositor_z_combine_simple_image.glsl
 
-  shaders/library/gpu_shader_compositor_alpha_over.glsl
-  shaders/library/gpu_shader_compositor_bright_contrast.glsl
-  shaders/library/gpu_shader_compositor_channel_matte.glsl
-  shaders/library/gpu_shader_compositor_chroma_matte.glsl
-  shaders/library/gpu_shader_compositor_code_generation.glsl
-  shaders/library/gpu_shader_compositor_color_balance.glsl
-  shaders/library/gpu_shader_compositor_color_correction.glsl
-  shaders/library/gpu_shader_compositor_color_matte.glsl
-  shaders/library/gpu_shader_compositor_color_spill.glsl
-  shaders/library/gpu_shader_compositor_color_to_luminance.glsl
-  shaders/library/gpu_shader_compositor_convert_alpha.glsl
-  shaders/library/gpu_shader_compositor_difference_matte.glsl
-  shaders/library/gpu_shader_compositor_distance_matte.glsl
+  shaders/library/gpu_shader_compositor_alpha_over.bsl.hh
+  shaders/library/gpu_shader_compositor_bright_contrast.bsl.hh
+  shaders/library/gpu_shader_compositor_channel_matte.bsl.hh
+  shaders/library/gpu_shader_compositor_chroma_matte.bsl.hh
+  shaders/library/gpu_shader_compositor_code_generation.bsl.hh
+  shaders/library/gpu_shader_compositor_color_balance.bsl.hh
+  shaders/library/gpu_shader_compositor_color_correction.bsl.hh
+  shaders/library/gpu_shader_compositor_color_matte.bsl.hh
+  shaders/library/gpu_shader_compositor_color_spill.bsl.hh
+  shaders/library/gpu_shader_compositor_color_to_luminance.bsl.hh
+  shaders/library/gpu_shader_compositor_convert_alpha.bsl.hh
+  shaders/library/gpu_shader_compositor_difference_matte.bsl.hh
+  shaders/library/gpu_shader_compositor_distance_matte.bsl.hh
   shaders/library/gpu_shader_compositor_eval.glsl
-  shaders/library/gpu_shader_compositor_exposure.glsl
-  shaders/library/gpu_shader_compositor_hue_correct.glsl
-  shaders/library/gpu_shader_compositor_hue_saturation_value.glsl
-  shaders/library/gpu_shader_compositor_image_diagonals.glsl
-  shaders/library/gpu_shader_compositor_invert.glsl
-  shaders/library/gpu_shader_compositor_jump_flooding_lib.glsl
-  shaders/library/gpu_shader_compositor_luminance_matte.glsl
-  shaders/library/gpu_shader_compositor_main.glsl
-  shaders/library/gpu_shader_compositor_map_value.glsl
-  shaders/library/gpu_shader_compositor_motion_blur_lib.glsl
+  shaders/library/gpu_shader_compositor_exposure.bsl.hh
+  shaders/library/gpu_shader_compositor_hue_correct.bsl.hh
+  shaders/library/gpu_shader_compositor_hue_saturation_value.bsl.hh
+  shaders/library/gpu_shader_compositor_image_diagonals.bsl.hh
+  shaders/library/gpu_shader_compositor_implicit_conversion.bsl.hh
+  shaders/library/gpu_shader_compositor_invert.bsl.hh
+  shaders/library/gpu_shader_compositor_jump_flooding_lib.bsl.hh
+  shaders/library/gpu_shader_compositor_luminance_matte.bsl.hh
+  shaders/library/gpu_shader_compositor_map_value.bsl.hh
+  shaders/library/gpu_shader_compositor_motion_blur_lib.bsl.hh
   shaders/library/gpu_shader_compositor_nodetree_type.glsl
-  shaders/library/gpu_shader_compositor_ocio_processor.glsl
   shaders/library/gpu_shader_compositor_ocio_processor_lib.glsl
-  shaders/library/gpu_shader_compositor_posterize.glsl
-  shaders/library/gpu_shader_compositor_separate_combine.glsl
-  shaders/library/gpu_shader_compositor_set_alpha.glsl
-  shaders/library/gpu_shader_compositor_set_value.glsl
+  shaders/library/gpu_shader_compositor_posterize.bsl.hh
+  shaders/library/gpu_shader_compositor_separate_combine.bsl.hh
+  shaders/library/gpu_shader_compositor_set_alpha.bsl.hh
+  shaders/library/gpu_shader_compositor_set_value.bsl.hh
   shaders/library/gpu_shader_compositor_store.glsl
-  shaders/library/gpu_shader_compositor_store_output.glsl
-  shaders/library/gpu_shader_compositor_summed_area_table_lib.glsl
-  shaders/library/gpu_shader_compositor_texture_utilities.glsl
-  shaders/library/gpu_shader_compositor_type_conversion.glsl
+  shaders/library/gpu_shader_compositor_store_output.bsl.hh
+  shaders/library/gpu_shader_compositor_summed_area_table_lib.bsl.hh
+  shaders/library/gpu_shader_compositor_texture_utilities.bsl.hh
+  shaders/library/gpu_shader_compositor_type_conversion.bsl.hh
 
-  shaders/library/gpu_shader_function_combine_matrix.glsl
-  shaders/library/gpu_shader_function_invert_matrix.glsl
-  shaders/library/gpu_shader_function_matrix_determinant.glsl
-  shaders/library/gpu_shader_function_matrix_multiply.glsl
-  shaders/library/gpu_shader_function_project_point.glsl
-  shaders/library/gpu_shader_function_separate_matrix.glsl
-  shaders/library/gpu_shader_function_transform_direction.glsl
-  shaders/library/gpu_shader_function_transform_point.glsl
-  shaders/library/gpu_shader_function_transpose_matrix.glsl
+  shaders/library/gpu_shader_function_combine_matrix.bsl.hh
+  shaders/library/gpu_shader_function_invert_matrix.bsl.hh
+  shaders/library/gpu_shader_function_matrix_determinant.bsl.hh
+  shaders/library/gpu_shader_function_matrix_multiply.bsl.hh
+  shaders/library/gpu_shader_function_project_point.bsl.hh
+  shaders/library/gpu_shader_function_separate_matrix.bsl.hh
+  shaders/library/gpu_shader_function_transform_direction.bsl.hh
+  shaders/library/gpu_shader_function_transform_point.bsl.hh
+  shaders/library/gpu_shader_function_transpose_matrix.bsl.hh
 )
 
 set(GLSL_INC

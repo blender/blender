@@ -26,7 +26,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_cryptomatte_pick)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 void main()
 {

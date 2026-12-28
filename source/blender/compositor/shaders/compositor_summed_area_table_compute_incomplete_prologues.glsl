@@ -6,7 +6,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_summed_area_table_compute_incomplete_prologues_square)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 /* An intermediate shared memory where the result of X accumulation will be stored. */
 shared float4 block[gl_WorkGroupSize.x][gl_WorkGroupSize.y];

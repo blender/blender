@@ -7,7 +7,7 @@
 COMPUTE_SHADER_CREATE_INFO(compositor_scale_variable)
 
 #include "gpu_shader_bicubic_sampler.bsl.hh"
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 void main()
 {

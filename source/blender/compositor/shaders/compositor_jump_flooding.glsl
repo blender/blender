@@ -12,15 +12,15 @@
  * The shader is a straightforward implementation of the aforementioned sections of the paper,
  * noting that the nil special value in the paper is equivalent to JUMP_FLOODING_NON_FLOODED_VALUE.
  *
- * The `gpu_shader_compositor_jump_flooding_lib.glsl` library contains the necessary utility
+ * The `gpu_shader_compositor_jump_flooding_lib.bsl.hh` library contains the necessary utility
  * functions to initialize and encode the jump flooding values. */
 
 #include "infos/compositor_jump_flooding_infos.hh"
 
 COMPUTE_SHADER_CREATE_INFO(compositor_jump_flooding)
 
-#include "gpu_shader_compositor_jump_flooding_lib.glsl"
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_jump_flooding_lib.bsl.hh"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 #include "gpu_shader_math_vector.bsl.hh"
 
 void main()

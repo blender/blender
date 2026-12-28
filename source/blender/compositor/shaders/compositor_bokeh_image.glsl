@@ -6,7 +6,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_bokeh_image)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 #include "gpu_shader_math_base.bsl.hh"
 #include "gpu_shader_math_constants.bsl.hh"
 

@@ -16,8 +16,8 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_motion_blur)
 
-#include "gpu_shader_compositor_motion_blur_lib.glsl"
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_motion_blur_lib.bsl.hh"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 #define g_depth_scale 100.0f
 

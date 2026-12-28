@@ -6,7 +6,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_keying_compute_image)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 int3 compute_saturation_indices(float3 v)
 {

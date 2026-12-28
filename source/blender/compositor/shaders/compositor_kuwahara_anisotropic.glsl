@@ -6,9 +6,6 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_kuwahara_anisotropic_variable_size)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
-#include "gpu_shader_math_base.bsl.hh"
-
 /* An implementation of the Anisotropic Kuwahara filter described in the paper:
  *
  *   Kyprianidis, Jan Eric, Henry Kang, and Jurgen Dollner. "Image and video abstraction by
@@ -25,7 +22,7 @@ COMPUTE_SHADER_CREATE_INFO(compositor_kuwahara_anisotropic_variable_size)
  *  filtering." 2011.
  */
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 #include "gpu_shader_math_base.bsl.hh"
 #include "gpu_shader_math_constants.bsl.hh"
 

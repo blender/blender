@@ -134,7 +134,7 @@ set(SRC_GLSL_COMP
 )
 
 set(SRC_GLSL_LIB
-  library/gpu_shader_compositor_texture_utilities.glsl
+  library/gpu_shader_compositor_texture_utilities.bsl.hh
 )
 
 set(SRC_BSL

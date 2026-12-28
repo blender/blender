@@ -784,14 +784,14 @@ void ShaderOperation::generate_code(void *thunk,
 
   shader_create_info.local_group_size(16, 16);
 
-  /* Add implementation for the functions inserted by the code generator.. */
-  shader_create_info.typedef_source("gpu_shader_compositor_code_generation.glsl");
+  /* Add implementation for the functions inserted by the code generator. */
+  shader_create_info.typedef_source("gpu_shader_compositor_code_generation.bsl.hh");
 
   /* The source shader is a compute shader with a main function that calls the dynamically
    * generated evaluate function. The evaluate function includes the serialized GPU material graph
    * preceded by code that initialized the inputs of the operation. Additionally, the storer
    * functions that writes the outputs are defined outside the evaluate function. */
-  shader_create_info.compute_source("gpu_shader_compositor_main.glsl");
+  shader_create_info.compute_source("compositor_shader_operation.glsl");
 
   std::string generated_resource_header = shader_create_info.typedef_source_generated;
   /* Insert resource declaration after types declaration. */
@@ -829,9 +829,9 @@ void ShaderOperation::generate_code(void *thunk,
   }
 
   Vector<StringRefNull> dependencies = code_generator_output->composite.dependencies;
-  dependencies.prepend("compositor_node_tree_infos.hh");
-  dependencies.prepend("gpu_shader_compositor_texture_utilities.glsl");
-  dependencies.prepend("gpu_shader_compositor_code_generation.glsl");
+  dependencies.prepend("compositor_shader_operation_infos.hh");
+  dependencies.prepend("gpu_shader_compositor_texture_utilities.bsl.hh");
+  dependencies.prepend("gpu_shader_compositor_code_generation.bsl.hh");
 
   shader_create_info.generated_sources.append(
       {"gpu_shader_compositor_eval.glsl", dependencies, eval_code});
@@ -1229,7 +1229,7 @@ std::string ShaderOperation::generate_code_for_inputs(GPUMaterial *material,
 
   /* The texture loader utilities are needed to sample the input textures and initialize the
    * attributes. */
-  shader_create_info.typedef_source("gpu_shader_compositor_texture_utilities.glsl");
+  shader_create_info.typedef_source("gpu_shader_compositor_texture_utilities.bsl.hh");
 
   /* Initialize each member of the previously declared struct by loading its corresponding texture
    * with an appropriate swizzle and cast for its type. */

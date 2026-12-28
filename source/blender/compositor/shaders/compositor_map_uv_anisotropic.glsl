@@ -6,7 +6,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_map_uv_anisotropic)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 /* A shared table that stores the UV coordinates of all pixels in the work group. This is necessary
  * to avoid recomputing UV coordinates when computing the gradients necessary for anisotropic

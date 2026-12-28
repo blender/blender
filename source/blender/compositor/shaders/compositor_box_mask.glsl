@@ -6,7 +6,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_box_mask_add)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 /* TODO(fclem): deduplicate. */
 #define CMP_NODE_MASKTYPE_ADD 0

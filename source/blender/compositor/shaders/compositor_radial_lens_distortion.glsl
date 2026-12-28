@@ -7,7 +7,7 @@
 COMPUTE_SHADER_CREATE_INFO(compositor_radial_lens_distortion)
 
 #include "gpu_shader_common_hash.bsl.hh"
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 /* A model that approximates lens distortion parameterized by a distortion parameter and dependent
  * on the squared distance to the center of the image. The distorted pixel is then computed as the

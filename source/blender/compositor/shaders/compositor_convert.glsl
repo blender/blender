@@ -6,8 +6,8 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_convert_float2_to_color)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
-#include "gpu_shader_compositor_type_conversion.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
+#include "gpu_shader_compositor_type_conversion.bsl.hh"
 
 /* --------------------------------------------------------------------
  * Float to other.

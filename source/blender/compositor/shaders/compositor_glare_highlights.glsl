@@ -7,7 +7,7 @@
 COMPUTE_SHADER_CREATE_INFO(compositor_glare_highlights)
 
 #include "gpu_shader_common_color_utils.bsl.hh"
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 #define CMP_NODE_GLARE_QUALITY_HIGH 0
 #define CMP_NODE_GLARE_QUALITY_MEDIUM 1

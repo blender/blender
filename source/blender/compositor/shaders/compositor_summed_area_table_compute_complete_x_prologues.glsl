@@ -6,7 +6,7 @@
 
 COMPUTE_SHADER_CREATE_INFO(compositor_summed_area_table_compute_complete_x_prologues)
 
-#include "gpu_shader_compositor_texture_utilities.glsl"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
 /* A shared memory to sum the prologues using parallel reduction. See the parallel reduction shader
  * `compositor_parallel_reduction.glsl` for more information. */
