@@ -20,10 +20,11 @@ set(HEADER_SRC
   closures_setup.h
   closures_template.h
   compat.h
+  eval.h
   globals.h
-  osl.h
   services.h
   services_shared.h
+  thread_data.h
   types.h
 )
 

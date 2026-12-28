@@ -24,7 +24,8 @@
 #include "kernel/util/differential.h"
 
 #include "kernel/osl/camera.h"
-#include "kernel/osl/osl.h"
+#include "kernel/osl/closures_setup.h"
+#include "kernel/osl/eval.h"
 
 #define TO_VEC3(v) OSL::Vec3(v.x, v.y, v.z)
 #define TO_FLOAT3(v) make_float3(v[0], v[1], v[2])

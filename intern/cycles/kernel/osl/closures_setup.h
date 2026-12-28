@@ -1403,4 +1403,109 @@ ccl_device void osl_closure_anisotropic_vdf_setup(KernelGlobals kg,
   sd->runtime_flag |= volume_henyey_greenstein_setup(volume);
 }
 
+ccl_device void flatten_closure_tree(KernelGlobals kg,
+                                     ccl_private ShaderData *sd,
+                                     const PathRayVisibility ray_visibility,
+                                     const uint32_t path_flag,
+                                     const ccl_private OSLClosure *closure)
+{
+  int stack_size = 0;
+  float3 weight = one_float3();
+  float3 weight_stack[16];
+  const ccl_private OSLClosure *closure_stack[16];
+  int layer_stack_level = -1;
+  float3 layer_albedo = zero_float3();
+
+  while (true) {
+    switch (closure->id) {
+      case OSL_CLOSURE_MUL_ID: {
+        const ccl_private OSLClosureMul *mul = static_cast<const ccl_private OSLClosureMul *>(
+            closure);
+        weight *= mul->weight;
+        closure = mul->closure;
+        continue;
+      }
+      case OSL_CLOSURE_ADD_ID: {
+        if (stack_size >= 16) {
+          kernel_assert(!"Exhausted OSL closure stack");
+          break;
+        }
+        const ccl_private OSLClosureAdd *add = static_cast<const ccl_private OSLClosureAdd *>(
+            closure);
+        closure = add->closureA;
+        weight_stack[stack_size] = weight;
+        closure_stack[stack_size++] = add->closureB;
+        continue;
+      }
+      case OSL_CLOSURE_LAYER_ID: {
+        const ccl_private OSLClosureComponent *comp =
+            static_cast<const ccl_private OSLClosureComponent *>(closure);
+        const ccl_private LayerClosure *layer = reinterpret_cast<const ccl_private LayerClosure *>(
+            comp + 1);
+
+        /* Layer closures may not appear in the top layer subtree of another layer closure. */
+        kernel_assert(layer_stack_level == -1);
+
+        if (layer->top != nullptr) {
+          /* Push base layer onto the stack, will be handled after the top layers */
+          weight_stack[stack_size] = weight;
+          closure_stack[stack_size] = layer->base;
+          /* Start accumulating albedo of the top layers */
+          layer_stack_level = stack_size++;
+          layer_albedo = zero_float3();
+          /* Continue with the top layers */
+          closure = layer->top;
+        }
+        else {
+          /* No top layer, just continue with base. */
+          closure = layer->base;
+        }
+        continue;
+      }
+#define OSL_CLOSURE_STRUCT_BEGIN(Upper, lower) \
+  case OSL_CLOSURE_##Upper##_ID: { \
+    ccl_private const OSLClosureComponent *comp = \
+        static_cast<ccl_private const OSLClosureComponent *>(closure); \
+    float3 albedo = one_float3(); \
+    osl_closure_##lower##_setup(kg, \
+                                sd, \
+                                ray_visibility, \
+                                path_flag, \
+                                weight * comp->weight, \
+                                reinterpret_cast<ccl_private const Upper##Closure *>(comp + 1), \
+                                (layer_stack_level >= 0) ? &albedo : nullptr); \
+    if (layer_stack_level >= 0) { \
+      layer_albedo += albedo; \
+    } \
+    break; \
+  }
+#include "closures_template.h"
+
+      default:
+        break;
+    }
+
+    /* Pop the next closure from the stack (or return if we're done). */
+    do {
+      if (stack_size == 0) {
+        return;
+      }
+
+      weight = weight_stack[--stack_size];
+      closure = closure_stack[stack_size];
+      if (stack_size == layer_stack_level) {
+        /* We just finished processing the top layers of a Layer closure, so adjust the weight to
+         * account for the layering. */
+        weight = closure_layering_weight(layer_albedo, weight);
+        layer_stack_level = -1;
+        /* If it's fully occluded, skip the base layer we just popped from the stack and grab
+         * the next entry instead. */
+        if (is_zero(weight)) {
+          continue;
+        }
+      }
+    } while (closure == nullptr);
+  }
+}
+
 CCL_NAMESPACE_END

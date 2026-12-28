@@ -18,7 +18,7 @@
 #  include "kernel/svm/svm.h"
 #endif
 #ifdef __OSL__
-#  include "kernel/osl/osl.h"
+#  include "kernel/osl/eval.h"
 #endif
 
 CCL_NAMESPACE_BEGIN

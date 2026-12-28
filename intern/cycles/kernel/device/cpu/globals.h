@@ -10,7 +10,7 @@
 #include "kernel/util/profiler.h"
 
 #ifdef __OSL__
-#  include "kernel/osl/globals.h"
+#  include "kernel/osl/thread_data.h"
 #endif
 
 #include "util/guiding.h"      // IWYU pragma: keep

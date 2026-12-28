@@ -15,6 +15,7 @@
 #  include "kernel/types.h"
 
 #  include "kernel/osl/compat.h"
+#  include "kernel/osl/thread_data.h"
 #  include "kernel/osl/types.h"
 
 #  ifndef WIN32
@@ -62,41 +63,6 @@ struct OSLGlobals {
 
   ObjectNameMap object_name_map;
   vector<ustring> object_names;
-};
-
-/* trace() call result */
-struct OSLTraceData {
-  Ray ray;
-  Intersection isect;
-  ShaderData sd;
-  bool setup;
-  bool init;
-  bool hit;
-  bool self_hit;
-};
-
-/* thread key for thread specific data lookup */
-struct OSLThreadData {
-  /* Global Data */
-  OSLGlobals *globals = nullptr;
-  OSL::ShadingSystem *ss = nullptr;
-
-  /* Per-thread data. */
-  int thread_index = -1;
-
-  mutable ShaderGlobals shader_globals;
-  mutable OSLTraceData tracedata;
-
-  OSL::PerThreadInfo *osl_thread_info = nullptr;
-  OSL::ShadingContext *context = nullptr;
-
-  OSLThreadData(OSLGlobals *globals, const int thread_index);
-  ~OSLThreadData();
-
-  OSLThreadData(OSLThreadData &other) = delete;
-  OSLThreadData(OSLThreadData &&other) noexcept;
-  OSLThreadData &operator=(const OSLThreadData &other) = delete;
-  OSLThreadData &operator=(OSLThreadData &&other) = delete;
 };
 
 CCL_NAMESPACE_END
