@@ -18,11 +18,9 @@
 #include "BLI_array.hh"
 #include "BLI_bit_group_vector.hh"
 #include "BLI_bit_span_ops.hh"
-#include "BLI_bit_span_to_index_ranges.hh"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_hash_tables.hh"
 #include "BLI_index_mask_expression.hh"
-#include "BLI_index_ranges_builder.hh"
 #include "BLI_math_bits.hh"
 #include "BLI_stack.hh"
 #include "BLI_task.hh"
@@ -574,42 +572,8 @@ static void convert_bits_to_segments(const BoundedBitSpan bits,
                                      Vector<EvaluatedSegment, 16> &r_evaluated_segments)
 {
   const int64_t bounds_min = bounds.start();
-  /* Bits are processed one integer at a time below. */
-  BLI_assert(bits.offset() == 0);
-  BLI_assert(bits.size() % bits::BitsPerInt == 0);
-
-  /* Count set bits and the number of ranges they form. */
-  int64_t set_bits_num = 0;
-  int64_t ranges_num = 0;
-  bits::BitInt prev_int = 0;
-  for (const bits::BitInt value : Span(bits.data(), bits.size() / bits::BitsPerInt)) {
-    /* A range starts at every set bit whose previous bit is not set. */
-    const bits::BitInt prev_bits = (value << 1) | (prev_int >> (bits::BitsPerInt - 1));
-    set_bits_num += count_bits_uint64(value);
-    ranges_num += count_bits_uint64(value & ~prev_bits);
-    prev_int = value;
-  }
-  if (set_bits_num == 0) {
-    return;
-  }
-
-  constexpr int64_t min_average_range_size = 16;
-  if (set_bits_num < ranges_num * min_average_range_size) {
-    /* The set bits are scattered, so it's cheapest to write every index separately. */
-    MutableSpan<int16_t> indices = allocator.allocate_array<int16_t>(set_bits_num);
-    int64_t count = 0;
-    bits::foreach_1_index(bits, [&](const int64_t i) { indices[count++] = int16_t(i); });
-    r_evaluated_segments.append(
-        {EvaluatedSegment::Type::Indices, bounds, nullptr, {bounds_min, indices}});
-    return;
-  }
-
-  /* Longer ranges can reference the static indices array, so they don't have to be written. */
-  IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer;
-  IndexRangesBuilder<int16_t> builder{builder_buffer};
-  bits::bits_to_index_ranges<int16_t>(bits, builder);
   Vector<IndexMaskSegment, 16> segments;
-  index_ranges_to_mask_segments(builder, bounds_min, allocator, segments);
+  bits_to_mask_segments(bits, bounds_min, allocator, segments);
   r_evaluated_segments.reserve(r_evaluated_segments.size() + segments.size());
   for (const IndexMaskSegment &segment : segments) {
     r_evaluated_segments.append_unchecked(

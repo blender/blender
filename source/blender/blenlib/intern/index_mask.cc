@@ -6,6 +6,7 @@
  * \ingroup bli
  */
 
+#include <bit>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 #include <iostream>
@@ -14,8 +15,6 @@
 #include "BLI_array_utils.hh"
 #include "BLI_bit_bool_conversion.hh"
 #include "BLI_bit_span_ops.hh"
-#include "BLI_bit_span_to_index_ranges.hh"
-#include "BLI_bit_vector.hh"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_index_mask_expression.hh"
@@ -23,6 +22,7 @@
 #include "BLI_math_base.hh"
 #include "BLI_rand.hh"
 #include "BLI_set.hh"
+#include "BLI_simd.hh"
 #include "BLI_sort.hh"
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
@@ -457,32 +457,231 @@ IndexMask IndexMask::from_bits(const BitSpan bits, LinearAllocator<> &memory)
   return IndexMask::from_bits(bits.index_range(), bits, memory);
 }
 
-static int64_t from_bits_batch_predicate(const IndexMaskSegment universe_segment,
-                                         IndexRangesBuilder<int16_t> &builder,
-                                         const BitSpan bits_slice)
-{
-  const int64_t segment_start = universe_segment[0];
-  if (unique_sorted_indices::non_empty_is_range(universe_segment.base_span())) {
-    bits::bits_to_index_ranges<int16_t>(bits_slice, builder);
-  }
-  else {
-    /* If the universe is not a range, we need to create a new bit span first. In it, bits
-     * that are not part of the universe are set to 0. */
-    const int64_t segment_end = universe_segment.last() + 1;
-    BitVector<max_segment_size> local_bits(segment_end - segment_start, false);
-    for (const int64_t i : universe_segment.index_range()) {
-      const int64_t global_index = universe_segment[i];
-      const int64_t local_index = global_index - segment_start;
-      BLI_assert(local_index < max_segment_size);
-      /* It's not great to handle each index separately instead of working with bigger
-       * chunks, but that works well enough for now. */
-      if (bits_slice[local_index]) {
-        local_bits[local_index].set();
+/** For every byte, the indices of its set bits, ordered to the front. */
+static constexpr std::array<std::array<uint8_t, 8>, 256> SET_BITS_IN_BYTE_TABLE = []() {
+  std::array<std::array<uint8_t, 8>, 256> table{};
+  for (size_t byte = 0; byte < 256; byte++) {
+    size_t count = 0;
+    for (uint8_t bit = 0; bit < 8; bit++) {
+      if (byte & (size_t(1) << bit)) {
+        table[byte][count++] = bit;
       }
     }
-    bits::bits_to_index_ranges<int16_t>(local_bits, builder);
   }
-  return segment_start;
+  return table;
+}();
+
+/**
+ * Write the index of every set bit, with an added offset.
+ * \param r_indices: Up to #SET_BITS_OVERSHOOT values after the actual indices may be overwritten.
+ * \return The number of set bits.
+ */
+static constexpr int64_t SET_BITS_OVERSHOOT = 8;
+static int64_t set_bits_to_indices(bits::BitInt value, const int16_t offset, int16_t *r_indices)
+{
+  const int64_t count = count_bits_uint64(value);
+#if BLI_HAVE_SSE2
+  /* With more set bits it's cheaper to handle a fixed number of bytes than individual bits. */
+  if (count > 4) {
+    const __m128i zero = _mm_setzero_si128();
+    __m128i byte_offset = _mm_set1_epi16(offset);
+    for ([[maybe_unused]] const int64_t byte_i : IndexRange(sizeof(bits::BitInt))) {
+      const uint8_t byte = uint8_t(value);
+      const __m128i indices = _mm_loadl_epi64(
+          reinterpret_cast<const __m128i *>(SET_BITS_IN_BYTE_TABLE[byte].data()));
+      _mm_storeu_si128(reinterpret_cast<__m128i *>(r_indices),
+                       _mm_add_epi16(_mm_unpacklo_epi8(indices, zero), byte_offset));
+      r_indices += count_bits_i(byte);
+      byte_offset = _mm_add_epi16(byte_offset, _mm_set1_epi16(8));
+      value >>= 8;
+    }
+    return count;
+  }
+#endif
+  while (value != 0) {
+    *r_indices++ = int16_t(offset + int16_t(bitscan_forward_uint64(value)));
+    value &= value - 1;
+  }
+  return count;
+}
+
+void bits_to_mask_segments(const BoundedBitSpan bits,
+                           const int64_t offset,
+                           LinearAllocator<> &allocator,
+                           Vector<IndexMaskSegment, 16> &r_segments)
+{
+  using bits::BitInt;
+  using bits::BitsPerInt;
+  BLI_assert(bits.offset() == 0);
+  BLI_assert(bits.size() <= max_segment_size);
+  constexpr BitInt all_set = ~BitInt(0);
+  const Span<BitInt> ints(bits.data(), ceil_division<int64_t>(bits.size(), BitsPerInt));
+
+  /* Gather indices in a local buffer first because the final size is not known yet. */
+  std::array<int16_t, max_segment_size + SET_BITS_OVERSHOOT> indices;
+  const Span<int16_t> static_indices = get_static_indices_array();
+  int64_t indices_num = 0;
+  auto finish_indices_segment = [&]() {
+    if (indices_num == 0) {
+      return;
+    }
+    const Span<int16_t> segment(indices.data(), indices_num);
+    if (const std::optional<IndexRange> range = unique_sorted_indices::non_empty_as_range_try(
+            segment))
+    {
+      r_segments.append_as(offset, static_indices.slice(*range));
+    }
+    else {
+      r_segments.append_as(offset, allocator.construct_array_copy(segment));
+    }
+    indices_num = 0;
+  };
+
+  /* Bits at the start of the next integer that are already part of the previous range. */
+  BitInt handled_bits = 0;
+  for (int64_t int_i = 0; int_i < ints.size();) {
+    if (ints[int_i] != all_set) {
+      const BitInt value = ints[int_i] & ~handled_bits;
+      handled_bits = 0;
+      if (value != 0) {
+        indices_num += set_bits_to_indices(
+            value, int16_t(int_i * BitsPerInt), indices.data() + indices_num);
+      }
+      int_i++;
+      continue;
+    }
+
+    /* Find the entire range, including the parts in the integers before and after. */
+    int64_t range_start = int_i * BitsPerInt;
+    if (int_i > 0) {
+      /* These have been written as separate indices already, remove them again. */
+      const int64_t prefix_size = std::countl_one(ints[int_i - 1]);
+      range_start -= prefix_size;
+      indices_num -= prefix_size;
+    }
+    while (int_i < ints.size() && ints[int_i] == all_set) {
+      int_i++;
+    }
+    int64_t range_end = int_i * BitsPerInt;
+    if (int_i < ints.size()) {
+      const int64_t suffix_size = std::countr_one(ints[int_i]);
+      range_end += suffix_size;
+      handled_bits = bits::mask_first_n_bits(suffix_size);
+    }
+    finish_indices_segment();
+    r_segments.append_as(offset,
+                         static_indices.slice(IndexRange::from_begin_end(range_start, range_end)));
+  }
+  finish_indices_segment();
+}
+
+/**
+ * Build a mask by creating segments for each segment in the universe, possibly in parallel.
+ */
+static IndexMask from_universe_segments(
+    const IndexMask &universe,
+    LinearAllocator<> &memory,
+    const exec_mode::Mode mode,
+    const bool consolidate,
+    const FunctionRef<void(IndexMaskSegment universe_segment,
+                           LinearAllocator<> &allocator,
+                           Vector<IndexMaskSegment, 16> &r_segments)> build_segments)
+{
+  if (universe.is_empty()) {
+    return {};
+  }
+
+  Vector<IndexMaskSegment, 16> segments;
+  const int64_t grain_size = mode.grain_size(4096);
+  auto build_serial = [&](const IndexMask &mask,
+                          LinearAllocator<> &allocator,
+                          Vector<IndexMaskSegment, 16> &r_segments) {
+    mask.foreach_segment(
+        [&](const IndexMaskSegment segment) { build_segments(segment, allocator, r_segments); });
+  };
+  /* Avoid ParallelSegmentsCollector overhead when universe is small relative to task size. */
+  if (!mode.is_parallel || universe.size() <= grain_size) {
+    build_serial(universe, memory, segments);
+  }
+  else {
+    ParallelSegmentsCollector segments_collector;
+    /* If possible, avoid splitting the segments of large ranges. This results in fewer segments
+     * and the work for each segment starts at an aligned index. */
+    const int64_t alignment = grain_size >= max_segment_size ? max_segment_size : 1;
+    threading::parallel_for_aligned(
+        universe.index_range(), grain_size, alignment, [&](const IndexRange range) {
+          ParallelSegmentsCollector::LocalData &data = segments_collector.data_by_thread.local();
+          build_serial(universe.slice(range), data.allocator, data.segments);
+        });
+    segments_collector.reduce(memory, segments);
+  }
+
+  if (consolidate) {
+    segments.resize(consolidate_index_mask_segments(segments, memory));
+  }
+  return IndexMask::from_segments(segments, memory);
+}
+
+/** Compute values for a range as bits, potentially written to the given buffer. */
+template<typename Fn>
+concept GetBitsFn = std::is_invocable_r_v<BoundedBitSpan, Fn, IndexRange, MutableBoundedBitSpan>;
+/** Get the value for a single index. Must be an actual `bool` so converting to a bit is valid. */
+template<typename Fn>
+concept GetValueFn = std::is_same_v<std::invoke_result_t<Fn, int64_t>, bool>;
+
+/** Build a mask from an array of bits or bools. */
+template<GetBitsFn BitsFn, GetValueFn ValueFn>
+static IndexMask from_bit_values(const IndexMask &universe,
+                                 LinearAllocator<> &memory,
+                                 const BitsFn &get_bits,
+                                 const ValueFn &get_value)
+{
+  return from_universe_segments(
+      universe,
+      memory,
+      exec_mode::grain_size(max_segment_size),
+      false,
+      [&](const IndexMaskSegment universe_segment,
+          LinearAllocator<> &allocator,
+          Vector<IndexMaskSegment, 16> &r_segments) {
+        const IndexRange bounds = IndexRange::from_begin_end_inclusive(universe_segment[0],
+                                                                       universe_segment.last());
+        std::array<bits::BitInt, max_segment_size / bits::BitsPerInt> ints;
+        /* Make sure that the unused bits at the end are zero. */
+        ints[size_t((bounds.size() - 1) >> bits::BitToIntIndexShift)] = 0;
+        MutableBoundedBitSpan buffer(ints.data(), bounds.size());
+        if (bounds.size() == universe_segment.size()) {
+          bits_to_mask_segments(get_bits(bounds, buffer), bounds.start(), allocator, r_segments);
+          return;
+        }
+        if (universe_segment.size() >= bounds.size() / 16) {
+          /* It's common that no value is set at all, which can be checked much faster. */
+          if (!bits::any_bit_set(get_bits(bounds, buffer))) {
+            return;
+          }
+        }
+        buffer.reset_all();
+
+        /* Look up values individually, so that the cost depends on the size of the universe
+         * segment rather than its bounds, and values outside of the universe are ignored. */
+        const IndexMaskSegment local_segment = universe_segment.shift(-bounds.start());
+        int64_t int_i = 0;
+        /* Accumulate values in an integer before writing to avoid read-modify-write operations. */
+        bits::BitInt int_value = 0;
+        for (const int64_t i : local_segment) {
+          const int64_t new_int_i = i >> bits::BitToIntIndexShift;
+          if (new_int_i != int_i) {
+            ints[size_t(int_i)] = int_value;
+            int_i = new_int_i;
+            int_value = 0;
+          }
+          /* Avoid branching on values since they are generally unpredictable. */
+          int_value |= bits::BitInt(get_value(bounds.start() + i))
+                       << (i & int64_t(bits::BitIndexMask));
+        }
+        ints[size_t(int_i)] = int_value;
+        bits_to_mask_segments(buffer, bounds.start(), allocator, r_segments);
+      });
 }
 
 IndexMask IndexMask::from_bits(const IndexMask &universe,
@@ -490,16 +689,20 @@ IndexMask IndexMask::from_bits(const IndexMask &universe,
                                LinearAllocator<> &memory)
 {
   BLI_assert(bits.size() >= universe.min_array_size());
-  /* Use #from_batch_predicate because we can process many bits at once. */
-  return IndexMask::from_batch_predicate(
+  return from_bit_values(
       universe,
       memory,
-      [&](const IndexMaskSegment universe_segment, IndexRangesBuilder<int16_t> &builder) {
-        const IndexRange slice = IndexRange::from_begin_end_inclusive(universe_segment[0],
-                                                                      universe_segment.last());
-        return from_bits_batch_predicate(universe_segment, builder, bits.slice(slice));
+      [&](const IndexRange range, MutableBoundedBitSpan buffer) -> BoundedBitSpan {
+        const BitSpan slice = bits.slice(range);
+        if (range.size() % bits::BitsPerInt == 0) {
+          if (const std::optional<BoundedBitSpan> bounded = bits::try_get_bounded_span(slice)) {
+            return *bounded;
+          }
+        }
+        buffer.copy_from(slice);
+        return buffer;
       },
-      exec_mode::grain_size(max_segment_size));
+      [&](const int64_t i) { return bits[i].test(); });
 }
 
 void index_ranges_to_mask_segments(const IndexRangesBuilder<int16_t> &builder,
@@ -566,19 +769,6 @@ void index_ranges_to_mask_segments(const IndexRangesBuilder<int16_t> &builder,
   consolidate_skipped_ranges(builder.size());
 }
 
-static void segments_from_batch_predicate(
-    const IndexMaskSegment universe_segment,
-    LinearAllocator<> &allocator,
-    const FunctionRef<int64_t(const IndexMaskSegment &universe_segment,
-                              IndexRangesBuilder<int16_t> &builder)> batch_predicate,
-    Vector<IndexMaskSegment, 16> &r_segments)
-{
-  IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer;
-  IndexRangesBuilder<int16_t> builder{builder_buffer};
-  const int64_t segment_shift = batch_predicate(universe_segment, builder);
-  index_ranges_to_mask_segments(builder, segment_shift, allocator, r_segments);
-}
-
 IndexMask IndexMask::from_batch_predicate(
     const IndexMask &universe,
     LinearAllocator<> &memory,
@@ -586,34 +776,25 @@ IndexMask IndexMask::from_batch_predicate(
                               IndexRangesBuilder<int16_t> &builder)> batch_predicate,
     const exec_mode::Mode mode)
 {
-  if (universe.is_empty()) {
-    return {};
-  }
+  return from_universe_segments(
+      universe,
+      memory,
+      mode,
+      false,
+      [&](const IndexMaskSegment universe_segment,
+          LinearAllocator<> &allocator,
+          Vector<IndexMaskSegment, 16> &r_segments) {
+        IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer;
+        IndexRangesBuilder<int16_t> builder{builder_buffer};
+        const int64_t segment_shift = batch_predicate(universe_segment, builder);
+        index_ranges_to_mask_segments(builder, segment_shift, allocator, r_segments);
+      });
+}
 
-  Vector<IndexMaskSegment, 16> segments;
-  constexpr int fallback_grain_size = 4096;
-  /* Avoid ParallelSegmentsCollector overhead when universe is small relative to task size. */
-  if (!mode.is_parallel ||
-      universe.size() <= mode.grain_size_override.value_or(fallback_grain_size))
-  {
-    for (const int64_t segment_i : IndexRange(universe.segments_num())) {
-      const IndexMaskSegment universe_segment = universe.segment(segment_i);
-      segments_from_batch_predicate(universe_segment, memory, batch_predicate, segments);
-    }
-  }
-  else {
-    ParallelSegmentsCollector segments_collector;
-    universe.foreach_segment(
-        [&](const IndexMaskSegment universe_segment) {
-          ParallelSegmentsCollector::LocalData &data = segments_collector.data_by_thread.local();
-          segments_from_batch_predicate(
-              universe_segment, data.allocator, batch_predicate, data.segments);
-        },
-        exec_mode::grain_size(mode.grain_size(fallback_grain_size)));
-    segments_collector.reduce(memory, segments);
-  }
-
-  return IndexMask::from_segments(segments, memory);
+static bool get_valid_bool(const Span<bool> bools, const int64_t i)
+{
+  BLI_assert(reinterpret_cast<const uint8_t *>(bools.data())[i] <= 1);
+  return bools[i];
 }
 
 IndexMask IndexMask::from_bools(Span<bool> bools, LinearAllocator<> &memory)
@@ -641,30 +822,32 @@ IndexMask IndexMask::from_bools(const IndexMask &universe,
                                 LinearAllocator<> &memory)
 {
   BLI_assert(bools.size() >= universe.min_array_size());
-  return IndexMask::from_batch_predicate(
+  return from_bit_values(
       universe,
       memory,
-      [&](const IndexMaskSegment universe_segment,
-          IndexRangesBuilder<int16_t> &builder) -> int64_t {
-        const IndexRange slice = IndexRange::from_begin_end_inclusive(universe_segment[0],
-                                                                      universe_segment.last());
-        BitVector<max_segment_size> bits(slice.size(), false);
-        bits::or_bools_into_bits(bools.slice(slice), bits);
-        if (!bits::any_bit_set(bits)) {
-          return 0;
-        }
-        return from_bits_batch_predicate(universe_segment, builder, bits);
+      [&](const IndexRange range, MutableBoundedBitSpan buffer) -> BoundedBitSpan {
+        buffer.reset_all();
+        bits::or_bools_into_bits(bools.slice(range), buffer);
+        return buffer;
       },
-      exec_mode::grain_size(max_segment_size));
+      [&](const int64_t i) { return get_valid_bool(bools, i); });
 }
 
 IndexMask IndexMask::from_bools_inverse(const IndexMask &universe,
                                         Span<bool> bools,
                                         LinearAllocator<> &memory)
 {
-  BitVector bits(bools);
-  bits::invert(bits);
-  return IndexMask::from_bits(universe, bits, memory);
+  BLI_assert(bools.size() >= universe.min_array_size());
+  return from_bit_values(
+      universe,
+      memory,
+      [&](const IndexRange range, MutableBoundedBitSpan buffer) -> BoundedBitSpan {
+        buffer.reset_all();
+        bits::or_bools_into_bits(bools.slice(range), buffer);
+        bits::invert(buffer);
+        return buffer;
+      },
+      [&](const int64_t i) { return !get_valid_bool(bools, i); });
 }
 
 IndexMask IndexMask::from_bools(const IndexMask &universe,
@@ -968,36 +1151,16 @@ IndexMask from_predicate_impl(
     const FunctionRef<int64_t(IndexMaskSegment indices, int16_t *r_true_indices)> filter_indices,
     const exec_mode::Mode mode)
 {
-  if (universe.is_empty()) {
-    return {};
-  }
-
-  Vector<IndexMaskSegment, 16> segments;
-  constexpr int fallback_grain_size = 4096;
-  /* Avoid ParallelSegmentsCollector overhead when universe is small relative to task size. */
-  if (!mode.is_parallel ||
-      universe.size() <= mode.grain_size_override.value_or(fallback_grain_size))
-  {
-    for (const int64_t segment_i : IndexRange(universe.segments_num())) {
-      const IndexMaskSegment universe_segment = universe.segment(segment_i);
-      segments_from_predicate_filter(universe_segment, memory, filter_indices, segments);
-    }
-  }
-  else {
-    ParallelSegmentsCollector segments_collector;
-    universe.foreach_segment(
-        [&](const IndexMaskSegment universe_segment) {
-          ParallelSegmentsCollector::LocalData &data = segments_collector.data_by_thread.local();
-          segments_from_predicate_filter(
-              universe_segment, data.allocator, filter_indices, data.segments);
-        },
-        exec_mode::grain_size(mode.grain_size(fallback_grain_size)));
-    segments_collector.reduce(memory, segments);
-  }
-
-  const int64_t consolidated_segments_num = consolidate_index_mask_segments(segments, memory);
-  segments.resize(consolidated_segments_num);
-  return IndexMask::from_segments(segments, memory);
+  return from_universe_segments(universe,
+                                memory,
+                                mode,
+                                true,
+                                [&](const IndexMaskSegment universe_segment,
+                                    LinearAllocator<> &allocator,
+                                    Vector<IndexMaskSegment, 16> &r_segments) {
+                                  segments_from_predicate_filter(
+                                      universe_segment, allocator, filter_indices, r_segments);
+                                });
 }
 }  // namespace detail
 

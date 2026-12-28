@@ -144,6 +144,82 @@ TEST(index_mask, FromBoolsSparse)
   EXPECT_EQ(mask[11], 70'005);
 }
 
+static void test_from_bools(const Span<bool> bools, const IndexMask &universe)
+{
+  IndexMaskMemory memory;
+  Vector<int64_t> expected;
+  Vector<int64_t> expected_inverse;
+  universe.foreach_index(
+      [&](const int64_t i) { (bools[i] ? expected : expected_inverse).append(i); });
+  const IndexMask expected_mask = IndexMask::from_indices(expected.as_span(), memory);
+  const IndexMask expected_inverse_mask = IndexMask::from_indices(expected_inverse.as_span(),
+                                                                  memory);
+
+  EXPECT_EQ(IndexMask::from_bools(universe, bools, memory), expected_mask);
+  EXPECT_EQ(IndexMask::from_bools_inverse(universe, bools, memory), expected_inverse_mask);
+
+  /* Test aligned and unaligned bits. Unused bits are set to check that they are ignored. */
+  for (const int64_t offset : {0, 1, 63, 64}) {
+    BitVector<> bits(bools.size() + offset + 100, true);
+    for (const int64_t i : bools.index_range()) {
+      bits[offset + i].set(bools[i]);
+    }
+    const BitSpan slice = BitSpan(bits).slice(IndexRange(offset, bools.size()));
+    EXPECT_EQ(IndexMask::from_bits(universe, slice, memory), expected_mask);
+  }
+}
+
+TEST(index_mask, FromBoolsFuzzy)
+{
+  RandomNumberGenerator rng(0);
+  /* Test different run lengths, relative to the integer size used internally. */
+  for (const int max_run_size : {1, 3, 30, 64, 100, 300, 20'000}) {
+    for (const int max_gap_size : {1, 3, 30, 64, 100, 300, 20'000}) {
+      const int size = rng.get_int32(40'000) + 1;
+      Array<bool> bools(size);
+      Array<bool> universe_bools(size);
+      auto fill_random_runs = [&](MutableSpan<bool> values, const int max_true, int max_false) {
+        bool value = rng.get_int32(2) == 0;
+        for (int64_t i = 0; i < values.size();) {
+          const int64_t run_size = rng.get_int32(value ? max_true : max_false) + 1;
+          values.slice_safe(i, run_size).fill(value);
+          i += run_size;
+          value = !value;
+        }
+      };
+      fill_random_runs(bools, max_run_size, max_gap_size);
+      fill_random_runs(universe_bools, max_gap_size, 10);
+
+      IndexMaskMemory memory;
+      const int64_t start = rng.get_int32(size);
+      const IndexMask universe = IndexMask::from_predicate(
+          IndexRange(size), memory, [&](const int64_t i) { return universe_bools[i]; });
+      const IndexMask sparse_universe = IndexMask::from_every_nth(37, size / 37, 0, memory);
+
+      test_from_bools(bools, IndexRange(size));
+      test_from_bools(bools, IndexRange::from_begin_end(start, size));
+      test_from_bools(bools, universe);
+      test_from_bools(bools, sparse_universe);
+    }
+  }
+}
+
+TEST(index_mask, FromBoolsRanges)
+{
+  /* Test every way a single range can overlap the integers used internally. */
+  for (const int64_t start : IndexRange(70)) {
+    for (const int64_t size : {1, 2, 63, 64, 65, 127, 128, 129, 200}) {
+      Array<bool> bools(300, false);
+      bools.as_mutable_span().slice(start, size).fill(true);
+      IndexMaskMemory memory;
+      const IndexMask mask = IndexMask::from_bools(bools, memory);
+      EXPECT_EQ(mask.to_range(), IndexRange(start, size));
+      EXPECT_EQ(mask.segments_num(), 1);
+      test_from_bools(bools, bools.index_range());
+    }
+  }
+}
+
 TEST(index_mask, FromBitsAlternating)
 {
   int64_t size = 100'000;

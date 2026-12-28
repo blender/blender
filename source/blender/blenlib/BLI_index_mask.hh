@@ -686,7 +686,20 @@ int64_t consolidate_index_mask_segments(MutableSpan<IndexMaskSegment> segments,
                                         LinearAllocator<> &memory);
 
 /**
- * Build index mask segments from sorted ranges in the same way as #IndexMask::from_bits. Long
+ * Build index mask segments from set bits. Ranges that contain entire integers reference the
+ * static indices array, the other indices are joined into new segments.
+ *
+ * \param bits: At most #max_segment_size bits, starting at the beginning of an integer. Unused
+ * bits at the end of the last integer have to be zero.
+ * \param offset: Is added to all indices.
+ */
+void bits_to_mask_segments(BoundedBitSpan bits,
+                           int64_t offset,
+                           LinearAllocator<> &allocator,
+                           Vector<IndexMaskSegment, 16> &r_segments);
+
+/**
+ * Build index mask segments from sorted ranges in a similar way as #IndexMask::from_bits. Long
  * ranges reference the static indices array, shorter ones are joined into new segments.
  *
  * \param offset: Is added to all indices in the ranges.
