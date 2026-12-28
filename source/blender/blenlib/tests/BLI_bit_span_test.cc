@@ -9,6 +9,7 @@
 #include "BLI_bit_span_ops.hh"
 #include "BLI_bit_span_to_index_ranges.hh"
 #include "BLI_bit_vector.hh"
+#include "BLI_function_ref.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_rand.hh"
 #include "BLI_ranked_bit_span.hh"
@@ -272,6 +273,59 @@ TEST(bit_span, InPlaceAnd)
   span_1 &= span_2;
   for (const int i : span_1.index_range()) {
     EXPECT_FALSE(span_1[i].test());
+  }
+}
+
+TEST(bit_span, InPlaceUnaligned)
+{
+  RandomNumberGenerator rng(0);
+  BitVector<> src(400);
+  BitVector<> original(400);
+  for (const int64_t i : src.index_range()) {
+    src[i].set(rng.get_float() < 0.5f);
+    original[i].set(rng.get_float() < 0.5f);
+  }
+
+  auto test_op = [&](const IndexRange dst_range,
+                     const IndexRange src_range,
+                     const FunctionRef<void(MutableBitSpan dst, BitSpan src)> op,
+                     const FunctionRef<bool(bool dst, bool src)> expected_op) {
+    BitVector<> dst = original;
+    op(MutableBitSpan(dst).slice(dst_range), BitSpan(src).slice(src_range));
+    BitVector<> expected = original;
+    for (const int64_t i : dst_range.index_range()) {
+      expected[dst_range[i]].set(expected_op(original[dst_range[i]], src[src_range[i]]));
+    }
+    EXPECT_TRUE(spans_equal(dst, expected));
+  };
+
+  for (const int64_t dst_start : {0, 1, 7, 63, 64, 100}) {
+    for (const int64_t src_start : {0, 1, 7, 63, 64, 100}) {
+      for (const int64_t size : {0, 1, 10, 57, 63, 64, 65, 128, 200, 300}) {
+        const IndexRange dst_range(dst_start, size);
+        const IndexRange src_range(src_start, size);
+        test_op(
+            dst_range,
+            src_range,
+            [](MutableBitSpan dst, const BitSpan src) { dst.copy_from(src); },
+            [](const bool /*dst*/, const bool src) { return src; });
+        test_op(
+            dst_range,
+            src_range,
+            [](MutableBitSpan dst, const BitSpan src) { dst |= src; },
+            [](const bool dst, const bool src) { return dst || src; });
+        test_op(
+            dst_range,
+            src_range,
+            [](MutableBitSpan dst, const BitSpan src) { dst &= src; },
+            [](const bool dst, const bool src) { return dst && src; });
+        test_op(
+            dst_range,
+            src_range,
+            [](MutableBitSpan dst, const BitSpan /*src*/) { invert(dst); },
+            [](const bool dst, const bool /*src*/) { return !dst; });
+      }
+    }
   }
 }
 
