@@ -11,7 +11,7 @@
 #include "DNA_userdef_types.h"
 
 #include "BLI_math_vector_c.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -245,7 +245,7 @@ static void view3d_preselect_mesh_edgering_update_edges_from_edge(
   BMEdge *eed, *eed_last;
   BMVert *v[2][2] = {{nullptr}}, *eve_last;
   float (*edges)[2][3] = nullptr;
-  BLI_Stack *edge_stack;
+  Stack<BMEdge *> edge_stack;
 
   int i, tot = 0;
 
@@ -259,27 +259,24 @@ static void view3d_preselect_mesh_edgering_update_edges_from_edge(
            BMW_NIL_LAY,
            BMW_DELIMIT_EDGE_RING_NGONS);
 
-  edge_stack = BLI_stack_new(sizeof(BMEdge *), __func__);
-
   eed_last = nullptr;
   for (eed = eed_last = static_cast<BMEdge *>(BMW_begin(&walker, eed_start)); eed;
        eed = static_cast<BMEdge *>(BMW_step(&walker)))
   {
-    BLI_stack_push(edge_stack, &eed);
+    edge_stack.push(eed);
   }
   BMW_end(&walker);
 
-  eed_start = *static_cast<BMEdge **>(BLI_stack_peek(edge_stack));
+  eed_start = edge_stack.peek();
 
   edges = static_cast<float (*)[2][3]>(MEM_new_uninitialized(
-      (sizeof(*edges) * (BLI_stack_count(edge_stack) + (eed_last != eed_start))) * previewlines,
-      __func__));
+      (sizeof(*edges) * (edge_stack.size() + (eed_last != eed_start))) * previewlines, __func__));
 
   eve_last = nullptr;
   eed_last = nullptr;
 
-  while (!BLI_stack_is_empty(edge_stack)) {
-    BLI_stack_pop(edge_stack, &eed);
+  while (!edge_stack.is_empty()) {
+    eed = edge_stack.pop();
 
     if (eed_last) {
       if (eve_last) {
@@ -337,8 +334,6 @@ static void view3d_preselect_mesh_edgering_update_edges_from_edge(
       tot++;
     }
   }
-
-  BLI_stack_free(edge_stack);
 
   psel->edges = edges;
   psel->edges_len = tot;

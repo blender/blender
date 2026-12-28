@@ -20,7 +20,6 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_multi_value_map.hh"
 #include "BLI_stack.hh"
-#include "BLI_stack_c.hh"
 #include "BLI_utildefines_stack.hh"
 
 #include "BKE_customdata.hh"
@@ -506,7 +505,7 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
   BMWalker walker;
   BMIter iter;
   BMEdge *e;
-  BLI_Stack *edge_stack;
+  Stack<BMEdge *> edge_stack;
   BMOpSlot *slot_targetmap;
 
   if (BMO_slot_bool_get(op->slots_in, "uvs")) {
@@ -528,8 +527,6 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
            BMW_NIL_LAY,
            BMW_DELIMIT_NONE);
 
-  edge_stack = BLI_stack_new(sizeof(BMEdge *), __func__);
-
   BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
     float center[3];
     int count = 0;
@@ -541,12 +538,12 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
       continue;
     }
 
-    BLI_assert(BLI_stack_is_empty(edge_stack));
+    BLI_assert(edge_stack.is_empty());
 
     for (e = static_cast<BMEdge *>(BMW_begin(&walker, e->v1)); e;
          e = static_cast<BMEdge *>(BMW_step(&walker)))
     {
-      BLI_stack_push(edge_stack, &e);
+      edge_stack.push(e);
 
       add_v3_v3(center, e->v1->co);
       add_v3_v3(center, e->v2->co);
@@ -558,16 +555,16 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
       BM_elem_flag_disable(e->v2, BM_ELEM_TAG);
     }
 
-    if (!BLI_stack_is_empty(edge_stack)) {
+    if (!edge_stack.is_empty()) {
       mul_v3_fl(center, 1.0f / count);
 
       /* Snap edges to a point.  for initial testing purposes anyway. */
-      e = *static_cast<BMEdge **>(BLI_stack_peek(edge_stack));
+      e = edge_stack.peek();
       v_tar = e->v1;
 
-      while (!BLI_stack_is_empty(edge_stack)) {
+      while (!edge_stack.is_empty()) {
         uint j;
-        BLI_stack_pop(edge_stack, &e);
+        e = edge_stack.pop();
 
         for (j = 0; j < 2; j++) {
           BMVert *v_src = *((&e->v1) + j);
@@ -581,8 +578,6 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
       }
     }
   }
-
-  BLI_stack_free(edge_stack);
 
   BMO_op_exec(bm, &weldop);
   BMO_op_finish(bm, &weldop);
@@ -599,7 +594,7 @@ static void bmo_collapsecon_do_layer(BMesh *bm, const int layer, const short ofl
   BMFace *f;
   BMLoop *l, *l2;
   BMWalker walker;
-  BLI_Stack *block_stack;
+  Stack<void *> block_stack;
   CDBlockBytes min, max;
 
   BMW_init(&walker,
@@ -612,13 +607,11 @@ static void bmo_collapsecon_do_layer(BMesh *bm, const int layer, const short ofl
            layer,
            BMW_DELIMIT_NONE);
 
-  block_stack = BLI_stack_new(sizeof(void *), __func__);
-
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
     BM_ITER_ELEM (l, &liter, f, BM_LOOPS_OF_FACE) {
       if (BMO_edge_flag_test(bm, l->e, oflag)) {
         /* Walk. */
-        BLI_assert(BLI_stack_is_empty(block_stack));
+        BLI_assert(block_stack.is_empty());
 
         CustomData_data_initminmax(eCustomDataType(type), &min, &max);
         for (l2 = static_cast<BMLoop *>(BMW_begin(&walker, l)); l2;
@@ -626,26 +619,23 @@ static void bmo_collapsecon_do_layer(BMesh *bm, const int layer, const short ofl
         {
           void *block = BM_ELEM_CD_GET_VOID_P(l2, offset);
           CustomData_data_dominmax(eCustomDataType(type), block, &min, &max);
-          BLI_stack_push(block_stack, &block);
+          block_stack.push(block);
         }
 
-        if (!BLI_stack_is_empty(block_stack)) {
+        if (!block_stack.is_empty()) {
           CustomData_data_multiply(eCustomDataType(type), &min, 0.5f);
           CustomData_data_multiply(eCustomDataType(type), &max, 0.5f);
           CustomData_data_add(eCustomDataType(type), &min, &max);
 
           /* Snap custom-data (UV, vertex-colors) points to their centroid. */
-          while (!BLI_stack_is_empty(block_stack)) {
-            void *block;
-            BLI_stack_pop(block_stack, &block);
+          while (!block_stack.is_empty()) {
+            void *block = block_stack.pop();
             CustomData_data_copy_value(eCustomDataType(type), &min, block);
           }
         }
       }
     }
   }
-
-  BLI_stack_free(block_stack);
 
   BMW_end(&walker);
 }

@@ -17,7 +17,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_noise_c.hh"
 #include "BLI_rand_c.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_customdata.hh"
@@ -913,7 +913,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
   BMOpSlot *einput;
   const SubDPattern *pat;
   SubDParams params;
-  BLI_Stack *facedata;
+  Stack<SubDFaceData> facedata;
   BMIter viter, fiter, liter;
   BMVert *v;
   BMEdge *edge;
@@ -1012,8 +1012,6 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
 
   BMO_slot_map_to_flag(bm, op->slots_in, "edge_percents", BM_EDGE, EDGE_PERCENT);
 
-  facedata = BLI_stack_new(sizeof(SubDFaceData), __func__);
-
   Vector<BMVert *, BM_DEFAULT_ITER_STACK_SIZE> verts;
   Vector<BMEdge *, BM_DEFAULT_ITER_STACK_SIZE> edges;
 
@@ -1073,13 +1071,12 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
           }
         }
         if (matched) {
-          SubDFaceData *fd;
-
-          fd = static_cast<SubDFaceData *>(BLI_stack_push_r(facedata));
-          fd->pat = pat;
-          fd->start = verts[i];
-          fd->face = face;
-          fd->totedgesel = totesel;
+          SubDFaceData fd;
+          fd.pat = pat;
+          fd.start = verts[i];
+          fd.face = face;
+          fd.totedgesel = totesel;
+          facedata.push(fd);
           BMO_face_flag_enable(bm, face, SUBD_SPLIT);
           break;
         }
@@ -1110,31 +1107,29 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
           }
         }
         if (matched) {
-          SubDFaceData *fd;
-
           BMO_face_flag_enable(bm, face, SUBD_SPLIT);
 
-          fd = static_cast<SubDFaceData *>(BLI_stack_push_r(facedata));
-          fd->pat = pat;
-          fd->start = verts[a];
-          fd->face = face;
-          fd->totedgesel = totesel;
+          SubDFaceData fd;
+          fd.pat = pat;
+          fd.start = verts[a];
+          fd.face = face;
+          fd.totedgesel = totesel;
+          facedata.push(fd);
           break;
         }
       }
     }
 
     if (!matched && totesel) {
-      SubDFaceData *fd;
-
       BMO_face_flag_enable(bm, face, SUBD_SPLIT);
 
       /* must initialize all members here */
-      fd = static_cast<SubDFaceData *>(BLI_stack_push_r(facedata));
-      fd->start = nullptr;
-      fd->pat = nullptr;
-      fd->totedgesel = totesel;
-      fd->face = face;
+      SubDFaceData fd;
+      fd.start = nullptr;
+      fd.pat = nullptr;
+      fd.totedgesel = totesel;
+      fd.face = face;
+      facedata.push(fd);
     }
   }
 
@@ -1156,15 +1151,15 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
   using LoopPair = std::array<BMLoop *, 2>;
   Vector<BMLoop *, BM_DEFAULT_ITER_STACK_SIZE> loops;
   Vector<LoopPair, BM_DEFAULT_ITER_STACK_SIZE> loops_split;
-  for (; !BLI_stack_is_empty(facedata); BLI_stack_discard(facedata)) {
-    SubDFaceData *fd = static_cast<SubDFaceData *>(BLI_stack_peek(facedata));
+  while (!facedata.is_empty()) {
+    const SubDFaceData fd = facedata.pop();
 
-    face = fd->face;
+    face = fd.face;
 
     /* figure out which pattern to use */
-    pat = fd->pat;
+    pat = fd.pat;
 
-    if (!pat && fd->totedgesel == 2) {
+    if (!pat && fd.totedgesel == 2) {
       /* ok, no pattern.  we still may be able to do something */
 
       /* for case of two edges, connecting them shouldn't be too hard */
@@ -1274,7 +1269,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
 
     a = 0;
     BM_ITER_ELEM_INDEX (l_new, &liter, face, BM_LOOPS_OF_FACE, j) {
-      if (l_new->v == fd->start) {
+      if (l_new->v == fd.start) {
         a = j + 1;
         break;
       }
@@ -1310,8 +1305,6 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
       }
     }
   }
-
-  BLI_stack_free(facedata);
 
   BMO_slot_buffer_from_enabled_flag(
       bm, op, op->slots_out, "geom_inner.out", BM_ALL_NOLOOP, ELE_INNER);

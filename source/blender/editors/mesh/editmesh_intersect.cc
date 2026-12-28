@@ -13,7 +13,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_memarena.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_context.hh"
@@ -935,10 +935,10 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
 
 #ifdef USE_NET_ISLAND_CONNECT
     /* before overwriting edge index values, collect edges left untouched */
-    BLI_Stack *edges_loose = BLI_stack_new(sizeof(BMEdge *), __func__);
+    Stack<BMEdge *> edges_loose;
     BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
       if (BM_elem_flag_test(e, BM_ELEM_SELECT) && BM_edge_is_wire(e)) {
-        BLI_stack_push(edges_loose, &e);
+        edges_loose.push(e);
       }
     }
 #endif
@@ -952,7 +952,7 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
 #ifdef USE_NET_ISLAND_CONNECT
     /* we may have remaining isolated regions remaining,
      * these will need to have connecting edges created */
-    if (!BLI_stack_is_empty(edges_loose)) {
+    if (!edges_loose.is_empty()) {
       Map<BMFace *, LinkBase *> face_edge_map;
 
       MemArena *mem_arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
@@ -966,8 +966,8 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
           BM_elem_index_set(e, -1); /* set_dirty */
         }
 
-        while (!BLI_stack_is_empty(edges_loose)) {
-          BLI_stack_pop(edges_loose, &e);
+        while (!edges_loose.is_empty()) {
+          e = edges_loose.pop();
           float e_center[3];
           mid_v3_v3v3(e_center, e->v1->co, e->v2->co);
 
@@ -1051,8 +1051,6 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
       params.is_destructive = true;
       EDBM_update(id_cast<Mesh *>(obedit->data), &params);
     }
-
-    BLI_stack_free(edges_loose);
 #endif /* USE_NET_ISLAND_CONNECT */
 
     BM_mesh_select_mode_flush(bm);

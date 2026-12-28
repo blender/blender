@@ -14,7 +14,7 @@
 
 #include "BLI_math_base.hh"
 #include "BLI_math_vector_c.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 #include "BLI_vector.hh"
 
 #include "bmesh.hh"
@@ -175,13 +175,9 @@ static BMEdge *bm_vert_collapse_edge_and_merge(BMesh *bm, BMVert *v, const bool 
 
 static void bm_face_split(BMesh *bm, const short oflag, bool use_edge_delete)
 {
-  BLI_Stack *edge_delete_verts;
+  Stack<BMVert *> edge_delete_verts;
   BMIter iter;
   BMVert *v;
-
-  if (use_edge_delete) {
-    edge_delete_verts = BLI_stack_new(sizeof(BMVert *), __func__);
-  }
 
   BM_ITER_MESH (v, &iter, bm, BM_VERTS_OF_MESH) {
     if (BMO_vert_flag_test(bm, v, oflag)) {
@@ -199,21 +195,20 @@ static void bm_face_split(BMesh *bm, const short oflag, bool use_edge_delete)
         }
 
         if (use_edge_delete) {
-          BLI_stack_push(edge_delete_verts, &v);
+          edge_delete_verts.push(v);
         }
       }
     }
   }
 
   if (use_edge_delete) {
-    while (!BLI_stack_is_empty(edge_delete_verts)) {
+    while (!edge_delete_verts.is_empty()) {
       /* remove surrounding edges & faces */
-      BLI_stack_pop(edge_delete_verts, &v);
+      v = edge_delete_verts.pop();
       while (v->e) {
         BM_edge_kill(bm, v->e);
       }
     }
-    BLI_stack_free(edge_delete_verts);
   }
 }
 

@@ -11,7 +11,7 @@
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
@@ -687,8 +687,7 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
 {
   FileList *filelist = job_params->tmp_filelist; /* Use the thread-safe filelist queue. */
   ListBaseT<FileListInternEntry> entries = {nullptr};
-  BLI_Stack *todo_dirs;
-  TodoDir *td_dir;
+  Stack<TodoDir> todo_dirs;
   char dir[FILE_MAX_LIBEXTRA];
   char filter_glob[FILE_MAXFILE];
   const char *root = filelist->filelist.root;
@@ -699,16 +698,12 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
    * things happen when it doesn't end in a slash. Better to just enforce it. */
   BLI_assert_msg(StringRef(filelist->filelist.root).endswith(SEP_STR), filelist->filelist.root);
 
-  todo_dirs = BLI_stack_new(sizeof(*td_dir), __func__);
-  td_dir = static_cast<TodoDir *>(BLI_stack_push_r(todo_dirs));
-  td_dir->level = 1;
-
   STRNCPY(dir, filelist->filelist.root);
   STRNCPY(filter_glob, filelist->filter_glob);
 
   BLI_path_abs(dir, job_params->main_filepath);
   BLI_path_normalize_dir(dir);
-  td_dir->dir = BLI_strdup(dir);
+  todo_dirs.push(TodoDir{1, BLI_strdup(dir)});
 
   /* Init the file indexer. */
   FileIndexer indexer_runtime{};
@@ -717,7 +712,7 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
     indexer_runtime.user_data = indexer_runtime.callbacks->init_user_data(dir, sizeof(dir));
   }
 
-  while (!BLI_stack_is_empty(todo_dirs) && !(*stop)) {
+  while (!todo_dirs.is_empty() && !(*stop)) {
     int entries_num = 0;
 
     char *subdir;
@@ -725,12 +720,10 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
     int recursion_level;
     bool skip_currpar;
 
-    td_dir = static_cast<TodoDir *>(BLI_stack_peek(todo_dirs));
-    subdir = td_dir->dir;
-    recursion_level = td_dir->level;
+    const TodoDir td_dir = todo_dirs.pop();
+    subdir = td_dir.dir;
+    recursion_level = td_dir.level;
     skip_currpar = (recursion_level > 1);
-
-    BLI_stack_discard(todo_dirs);
 
     /* ARRRG! We have to be very careful *not to use* common `BLI_path_utils.hh` helpers over
      * entry->relpath itself (nor any path containing it), since it may actually be a datablock
@@ -795,9 +788,7 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
         BLI_string_join(dir, root, entry.relpath);
         BLI_path_abs(dir, job_params->main_filepath);
         BLI_path_normalize_dir(dir);
-        td_dir = static_cast<TodoDir *>(BLI_stack_push_r(todo_dirs));
-        td_dir->level = recursion_level + 1;
-        td_dir->dir = BLI_strdup(dir);
+        todo_dirs.push(TodoDir{recursion_level + 1, BLI_strdup(dir)});
         dirs_todo_count++;
       }
     }
@@ -812,7 +803,7 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
   }
 
   /* Finalize and free indexer. */
-  if (indexer_runtime.callbacks->filelist_finished && BLI_stack_is_empty(todo_dirs)) {
+  if (indexer_runtime.callbacks->filelist_finished && todo_dirs.is_empty()) {
     indexer_runtime.callbacks->filelist_finished(indexer_runtime.user_data);
   }
   if (indexer_runtime.callbacks->free_user_data && indexer_runtime.user_data) {
@@ -822,12 +813,9 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
 
   /* If we were interrupted by stop, stack may not be empty and we need to free
    * pending dir paths. */
-  while (!BLI_stack_is_empty(todo_dirs)) {
-    td_dir = static_cast<TodoDir *>(BLI_stack_peek(todo_dirs));
-    MEM_delete(td_dir->dir);
-    BLI_stack_discard(todo_dirs);
+  while (!todo_dirs.is_empty()) {
+    MEM_delete(todo_dirs.pop().dir);
   }
-  BLI_stack_free(todo_dirs);
 }
 
 void filelist_readjob_directories_and_libraries(const bool do_lib,

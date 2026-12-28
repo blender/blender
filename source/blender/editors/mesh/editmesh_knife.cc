@@ -27,7 +27,7 @@
 
 #include "BLI_memarena.hh"
 #include "BLI_set.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
@@ -256,8 +256,8 @@ struct KnifeTool_OpData {
   BLI_mempool *kedges;
   bool no_cuts; /* A cut has not been made yet. */
 
-  BLI_Stack *undostack;
-  BLI_Stack *splitstack; /* Store edge splits by #knife_split_edge. */
+  Stack<KnifeUndoFrame> undostack;
+  Stack<KnifeEdge *> splitstack; /* Store edge splits by #knife_split_edge. */
 
   float vthresh;
   float ethresh;
@@ -1763,8 +1763,8 @@ static KnifeVert *knife_split_edge(KnifeTool_OpData *kcd,
 
   kcd->undo->splits++;
 
-  BLI_stack_push(kcd->splitstack, static_cast<void *>(&kfe));
-  BLI_stack_push(kcd->splitstack, static_cast<void *>(&newkfe));
+  kcd->splitstack.push(kfe);
+  kcd->splitstack.push(newkfe);
 
   *r_kfe = newkfe;
 
@@ -2303,7 +2303,8 @@ static void knife_add_cut(KnifeTool_OpData *kcd)
 
   /* Allocate new undo frame on stack, unless cut is being dragged. */
   if (!kcd->is_drag_undo) {
-    kcd->undo = static_cast<KnifeUndoFrame *>(BLI_stack_push_r(kcd->undostack));
+    kcd->undostack.push_as();
+    kcd->undo = &kcd->undostack.peek();
     kcd->undo->pos = kcd->prev;
     kcd->undo->cuts = 0;
     kcd->undo->splits = 0;
@@ -3786,19 +3787,18 @@ static void knifetool_undo(KnifeTool_OpData *kcd)
   KnifeEdge *kfe, *newkfe;
   KnifeEdge *lastkfe = nullptr;
   KnifeVert *v1, *v2;
-  KnifeUndoFrame *undo;
   BLI_mempool_iter iterkfe;
 
-  undo = static_cast<KnifeUndoFrame *>(BLI_stack_peek(kcd->undostack));
+  const KnifeUndoFrame undo = kcd->undostack.pop();
 
   /* Undo edge splitting. */
-  for (int i = 0; i < undo->splits; i++) {
-    BLI_stack_pop(kcd->splitstack, &newkfe);
-    BLI_stack_pop(kcd->splitstack, &kfe);
+  for (int i = 0; i < undo.splits; i++) {
+    newkfe = kcd->splitstack.pop();
+    kfe = kcd->splitstack.pop();
     knife_join_edge(newkfe, kfe);
   }
 
-  for (int i = 0; i < undo->cuts; i++) {
+  for (int i = 0; i < undo.cuts; i++) {
 
     BLI_mempool_iternew(kcd->kedges, &iterkfe);
     for (kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iterkfe)); kfe;
@@ -3847,13 +3847,11 @@ static void knifetool_undo(KnifeTool_OpData *kcd)
 
   if (ELEM(kcd->mode, MODE_DRAGGING, MODE_IDLE)) {
     /* Restore kcd->prev. */
-    kcd->prev = undo->pos;
+    kcd->prev = undo.pos;
   }
 
   /* Restore data for distance and angle measurements. */
-  kcd->mdata = undo->mdata;
-
-  BLI_stack_discard(kcd->undostack);
+  kcd->mdata = undo.mdata;
 }
 
 /** \} */
@@ -3996,9 +3994,6 @@ static void knifetool_init(ViewContext *vc,
   kcd->kverts = BLI_mempool_create(sizeof(KnifeVert), 0, 512, BLI_MEMPOOL_ALLOW_ITER);
   kcd->kedges = BLI_mempool_create(sizeof(KnifeEdge), 0, 512, BLI_MEMPOOL_ALLOW_ITER);
 
-  kcd->undostack = BLI_stack_new(sizeof(KnifeUndoFrame), "knife undostack");
-  kcd->splitstack = BLI_stack_new(sizeof(KnifeEdge *), "knife splitstack");
-
   kcd->origedgemap = MEM_new<Map<BMEdge *, KnifeEdge *>>("knife origedgemap");
   kcd->origvertmap = MEM_new<Map<BMVert *, KnifeVert *>>("knife origvertmap");
   kcd->kedgefacemap = MEM_new<Map<BMFace *, ListBaseT<LinkData> *>>("knife kedgefacemap");
@@ -4045,9 +4040,6 @@ static void knifetool_exit_ex(KnifeTool_OpData *kcd)
   BLI_mempool_destroy(kcd->refs);
   BLI_mempool_destroy(kcd->kverts);
   BLI_mempool_destroy(kcd->kedges);
-
-  BLI_stack_free(kcd->undostack);
-  BLI_stack_free(kcd->splitstack);
 
   MEM_delete(kcd->origedgemap);
   MEM_delete(kcd->origvertmap);
@@ -4301,7 +4293,7 @@ static wmOperatorStatus knifetool_modal(bContext *C, wmOperator *op, const wmEve
         return OPERATOR_FINISHED;
       }
       case KNF_MODAL_UNDO:
-        if (BLI_stack_is_empty(kcd->undostack)) {
+        if (kcd->undostack.is_empty()) {
           ED_region_tag_redraw(kcd->region);
           knifetool_exit(op);
           ED_workspace_status_text(C, nullptr);

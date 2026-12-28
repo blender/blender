@@ -14,8 +14,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_mempool.hh"
 #include "BLI_set.hh"
-#include "BLI_stack_c.hh"
 #include "BLI_utildefines_iter.hh"
+#include "BLI_vector.hh"
 
 #include "bmesh.hh"
 
@@ -165,30 +165,25 @@ int BM_mesh_edgeloops_find(BMesh *bm,
   }
 
   /* first flush edges to tags, and tag verts */
-  BLI_Stack *edge_stack = BLI_stack_new(sizeof(BMEdge *), __func__);
+  Vector<BMEdge *> edges;
   BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
     BLI_assert(!BM_elem_flag_test(e, BM_ELEM_INTERNAL_TAG));
     if (test_fn(e)) {
       BM_elem_flag_enable(e, BM_ELEM_INTERNAL_TAG);
       BM_elem_flag_enable(e->v1, BM_ELEM_INTERNAL_TAG);
       BM_elem_flag_enable(e->v2, BM_ELEM_INTERNAL_TAG);
-      BLI_stack_push(edge_stack, static_cast<void *>(&e));
+      edges.append(e);
     }
     else {
       BM_elem_flag_disable(e, BM_ELEM_INTERNAL_TAG);
     }
   }
 
-  const uint edges_len = BLI_stack_count(edge_stack);
-  BMEdge **edges = MEM_new_array_uninitialized<BMEdge *>(edges_len, __func__);
-  BLI_stack_pop_n_reverse(edge_stack, edges, BLI_stack_count(edge_stack));
-  BLI_stack_free(edge_stack);
-
   /* Collect junctions in a single pass while the edge tags are still complete, so membership can
    * be tested cheaply as the walk clears the tags. */
   Set<BMVert *> vert_junction_set;
   if (use_vert_junction) {
-    for (BMEdge *e : Span{edges, edges_len}) {
+    for (BMEdge *e : edges) {
       for (BMVert *v_end : {e->v1, e->v2}) {
         if (!vert_junction_set.contains(v_end) && bm_vert_is_junction(v_end)) {
           vert_junction_set.add(v_end);
@@ -201,7 +196,7 @@ int BM_mesh_edgeloops_find(BMesh *bm,
   }
   const Set<BMVert *> *vert_junctions = use_vert_junction ? &vert_junction_set : nullptr;
 
-  for (BMEdge *e : Span{edges, edges_len}) {
+  for (BMEdge *e : edges) {
     if (BM_elem_flag_test(e, BM_ELEM_INTERNAL_TAG)) {
       BMEdgeLoopStore *el_store = MEM_new_zeroed<BMEdgeLoopStore>(__func__);
 
@@ -235,13 +230,12 @@ int BM_mesh_edgeloops_find(BMesh *bm,
     }
   }
 
-  for (BMEdge *e : Span{edges, edges_len}) {
+  for (BMEdge *e : edges) {
     BM_elem_flag_disable(e, BM_ELEM_INTERNAL_TAG);
     BM_elem_flag_disable(e->v1, BM_ELEM_INTERNAL_TAG);
     BM_elem_flag_disable(e->v2, BM_ELEM_INTERNAL_TAG);
   }
 
-  MEM_delete(edges);
   return count;
 }
 
@@ -356,37 +350,28 @@ bool BM_mesh_edgeloops_find_path(BMesh *bm,
   bm->elem_index_dirty |= BM_VERT;
 
   /* first flush edges to tags, and tag verts */
-  int edges_len;
-  BMEdge **edges;
+  Vector<BMEdge *> edges;
 
   if (test_fn) {
-    BLI_Stack *edge_stack = BLI_stack_new(sizeof(BMEdge *), __func__);
     BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
       if (test_fn(e)) {
         BM_elem_flag_enable(e, BM_ELEM_INTERNAL_TAG);
         BM_elem_flag_enable(e->v1, BM_ELEM_INTERNAL_TAG);
         BM_elem_flag_enable(e->v2, BM_ELEM_INTERNAL_TAG);
-        BLI_stack_push(edge_stack, static_cast<void *>(&e));
+        edges.append(e);
       }
       else {
         BM_elem_flag_disable(e, BM_ELEM_INTERNAL_TAG);
       }
     }
-    edges_len = BLI_stack_count(edge_stack);
-    edges = MEM_new_array_uninitialized<BMEdge *>(edges_len, __func__);
-    BLI_stack_pop_n_reverse(edge_stack, edges, BLI_stack_count(edge_stack));
-    BLI_stack_free(edge_stack);
   }
   else {
-    int i = 0;
-    edges_len = bm->totedge;
-    edges = MEM_new_array_uninitialized<BMEdge *>(edges_len, __func__);
-
-    BM_ITER_MESH_INDEX (e, &iter, bm, BM_EDGES_OF_MESH, i) {
+    edges.reserve(bm->totedge);
+    BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
       BM_elem_flag_enable(e, BM_ELEM_INTERNAL_TAG);
       BM_elem_flag_enable(e->v1, BM_ELEM_INTERNAL_TAG);
       BM_elem_flag_enable(e->v2, BM_ELEM_INTERNAL_TAG);
-      edges[i] = e;
+      edges.append(e);
     }
   }
 
@@ -448,12 +433,11 @@ bool BM_mesh_edgeloops_find_path(BMesh *bm,
     }
   }
 
-  for (BMEdge *e : Span{edges, edges_len}) {
+  for (BMEdge *e : edges) {
     BM_elem_flag_disable(e, BM_ELEM_INTERNAL_TAG);
     BM_elem_flag_disable(e->v1, BM_ELEM_INTERNAL_TAG);
     BM_elem_flag_disable(e->v2, BM_ELEM_INTERNAL_TAG);
   }
-  MEM_delete(edges);
 
   return found;
 }

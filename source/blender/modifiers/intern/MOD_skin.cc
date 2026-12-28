@@ -48,7 +48,7 @@
 #include "BLI_heap_simple.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 #include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
@@ -725,18 +725,17 @@ struct EdgeStackElem {
   int e;
 };
 
-static void build_emats_stack(BLI_Stack *stack,
+static void build_emats_stack(Stack<EdgeStackElem> &stack,
                               MutableBitSpan visited_e,
                               EMat *emat,
                               GroupedSpan<int> emap,
                               const Span<int2> edges,
                               const Span<float3> vert_positions)
 {
-  EdgeStackElem stack_elem;
+  EdgeStackElem stack_elem = stack.pop();
   float axis[3], angle;
   int i, e, v, parent_v, parent_is_branch;
 
-  BLI_stack_pop(stack, &stack_elem);
   parent_v = stack_elem.parent_v;
   e = stack_elem.e;
 
@@ -776,7 +775,7 @@ static void build_emats_stack(BLI_Stack *stack,
     copy_m3_m3(stack_elem.mat, emat[e].mat);
     stack_elem.e = emap[v][i];
     stack_elem.parent_v = v;
-    BLI_stack_push(stack, &stack_elem);
+    stack.push(stack_elem);
   }
 }
 
@@ -814,12 +813,10 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
                              GroupedSpan<int> emap,
                              bool *has_valid_root)
 {
-  BLI_Stack *stack;
+  Stack<EdgeStackElem> stack;
   EMat *emat;
   EdgeStackElem stack_elem;
   int i, v;
-
-  stack = BLI_stack_new(sizeof(stack_elem), "build_edge_mats.stack");
 
   BitVector<> visited_e(edges.size());
   emat = MEM_new_array_zeroed<EMat>(edges.size(), __func__);
@@ -842,7 +839,7 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
                         vert_positions[v_start],
                         vert_positions[bke::mesh::edge_other_vert(edge, v_start)]);
           stack_elem.e = emap[v_start][i];
-          BLI_stack_push(stack, &stack_elem);
+          stack.push(stack_elem);
         }
 
         *has_valid_root = true;
@@ -855,11 +852,9 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
     }
   }
 
-  while (!BLI_stack_is_empty(stack)) {
+  while (!stack.is_empty()) {
     build_emats_stack(stack, visited_e, emat, emap, edges, vert_positions);
   }
-
-  BLI_stack_free(stack);
 
   return emat;
 }
