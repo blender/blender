@@ -85,7 +85,7 @@ DeviceInfo blender_device_info(blender::UserDef &b_preferences,
                                blender::Scene &b_scene,
                                bool background,
                                bool preview,
-                               DeviceInfo &preferences_device)
+                               DeviceInfo &denoise_device)
 {
   blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
   blender::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
@@ -105,7 +105,7 @@ DeviceInfo blender_device_info(blender::UserDef &b_preferences,
   DeviceInfo cpu_device = Device::available_devices(DEVICE_MASK_CPU).front();
 
   /* Device, which is chosen in the Blender Preferences. Default to CPU device. */
-  preferences_device = cpu_device;
+  DeviceInfo preferences_device = cpu_device;
 
   /* Test if we are using GPU devices. */
   const ComputeDevice compute_device = (ComputeDevice)get_enum(
@@ -187,14 +187,18 @@ DeviceInfo blender_device_info(blender::UserDef &b_preferences,
       device = Device::get_multi_device(devices, threads, background);
     }
     adjust_device_info(device, cpreferences, preview);
+    denoise_device = device;
   }
   else {
     /* 1 is a "GPU compute" in properties.py for Scene settings. */
     if (get_enum(cscene, "device") == 1) {
       device = preferences_device;
+      denoise_device = preferences_device;
     }
     else {
+      /* Denoising may use the GPU even when the scene renders on the CPU. */
       device = cpu_device;
+      denoise_device = preferences_device;
     }
   }
 

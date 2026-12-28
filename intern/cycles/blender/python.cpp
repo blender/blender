@@ -627,16 +627,21 @@ static PyObject *denoise_func(PyObject * /*self*/, PyObject *args, PyObject *key
       PyLong_AsVoidPtr(pypreferences));
   blender::Scene *b_scene = static_cast<blender::Scene *>(PyLong_AsVoidPtr(pyscene));
 
-  DeviceInfo preferences_device;
+  DeviceInfo denoise_device;
   const DeviceInfo pathtrace_device = blender_device_info(
-      *b_preferences, *b_scene, true, true, preferences_device);
+      *b_preferences, *b_scene, true, true, denoise_device);
+
+  if (denoise_device.type == DEVICE_DUMMY) {
+    PyErr_SetString(PyExc_ValueError, denoise_device.error_msg.c_str());
+    return nullptr;
+  }
 
   /* Get denoising parameters from view layer. */
   blender::ViewLayer *b_view_layer = static_cast<blender::ViewLayer *>(
       PyLong_AsVoidPtr(pyviewlayer));
 
   DenoiseParams params = BlenderSync::get_denoise_params(
-      *b_scene, b_view_layer, true, preferences_device);
+      *b_scene, b_view_layer, true, denoise_device);
   params.use = true;
 
   /* Parse file paths list. */
@@ -666,10 +671,7 @@ static PyObject *denoise_func(PyObject * /*self*/, PyObject *args, PyObject *key
   }
 
   /* Create denoiser. */
-  /* We are using preference device here, because path trace device will be identical to it unless
-   * scene is setting CPU render or command line override render device. But both of this options
-   * are for render, not for denoising. */
-  DenoiserPipeline denoiser(preferences_device, params);
+  DenoiserPipeline denoiser(denoise_device, params);
   denoiser.input = input;
   denoiser.output = output;
 
