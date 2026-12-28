@@ -20,10 +20,9 @@ void time_sleep(const double t);
 
 /* Fast timer for applications where overhead is critical and some inaccuracy is acceptable.
  *
- * On x86, this uses RDTSCP, which also can check which CPU the code runs on, which in turn
- * allows us to skip measurements where we moved CPU in-between (which might be invalid due
- * to different clock states between cores and/or misleading due to OS scheduling). Therefore,
- * we provide last_cpu to time_fast_tick, and it may set it if supported. */
+ * On x86-64 CPUs that support RDTSCP, time_fast_tick writes the CPU identifier to last_cpu.
+ * This allows us to skip measurements where the CPU changed between ticks (which might
+ * be invalid due to different clock states between cores or misleading due to OS scheduling). */
 
 uint64_t time_fast_tick(uint32_t *last_cpu);
 uint64_t time_fast_frequency();

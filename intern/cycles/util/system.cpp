@@ -148,6 +148,7 @@ struct CPUCapabilities {
   bool sse42;
   bool avx2;
   bool f16c;
+  bool rdtscp;
 };
 
 static CPUCapabilities system_cpu_capabilities_init()
@@ -204,6 +205,12 @@ static CPUCapabilities system_cpu_capabilities_init()
     }
   }
 
+  __cpuid(result, int(0x80000000));
+  if (uint32_t(result[0]) >= 0x80000001u) {
+    __cpuid(result, int(0x80000001));
+    caps.rdtscp = (result[3] & (1 << 27)) != 0;
+  }
+
   return caps;
 }
 
@@ -230,6 +237,12 @@ bool system_cpu_support_avx2()
   return caps.avx2 && caps.f16c;
 }
 
+bool system_cpu_support_rdtscp()
+{
+  const CPUCapabilities &caps = system_cpu_capabilities();
+  return caps.rdtscp;
+}
+
 #else
 
 bool system_cpu_support_sse42()
@@ -238,6 +251,11 @@ bool system_cpu_support_sse42()
 }
 
 bool system_cpu_support_avx2()
+{
+  return false;
+}
+
+bool system_cpu_support_rdtscp()
 {
   return false;
 }
