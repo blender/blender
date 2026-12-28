@@ -6,90 +6,112 @@
  * \ingroup bli
  */
 
+#include <cstring>
+
 #include "BLI_bit_bool_conversion.hh"
 #include "BLI_simd.hh"
+#include "BLI_system.hh"
+
+#if BLI_HAVE_SSE2 && (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
+#  define BLI_BOOLS_TO_BITS_AVX2_TRY 1
+#else
+#  define BLI_BOOLS_TO_BITS_AVX2_TRY 0
+#endif
 
 namespace blender::bits {
 
-template<typename ByteToBit>
-bool or_bytes_into_bits(const Span<char> bytes,
-                        MutableBitSpan r_bits,
-                        const int64_t allowed_overshoot,
-                        const ByteToBit &byte_to_bit)
+/** Convert #BitsPerInt bools to bits. */
+static BitInt bools_to_int(const bool *bools)
 {
-  BLI_assert(r_bits.size() >= bytes.size());
-  if (bytes.is_empty()) {
-    return false;
-  }
-
-  int64_t byte_i = 0;
-  const char *bytes_ = bytes.data();
-
-  bool any_true = false;
-
-/* Conversion from bytes to bits can be way faster with intrinsics. That's because instead of
- * processing one element at a time, we can process 16 at once. */
+  BitInt result = 0;
 #if BLI_HAVE_SSE2
-  int64_t iteration_end = bytes.size();
-  if (iteration_end % 16 > 0) {
-    if (allowed_overshoot >= 16) {
-      iteration_end = (iteration_end + 16) & ~15;
-    }
+  const __m128i zero = _mm_setzero_si128();
+  for (int i = 0; i < BitsPerInt; i += 16) {
+    const __m128i group = _mm_loadu_si128(reinterpret_cast<const __m128i *>(bools + i));
+    /* Compress the byte-mask from the comparison by taking one bit from each byte. */
+    const uint32_t is_false = uint32_t(_mm_movemask_epi8(_mm_cmpeq_epi8(group, zero)));
+    result |= BitInt(is_false) << i;
   }
-  /* Iterate over chunks of bytes. */
-  for (; byte_i + 16 <= iteration_end; byte_i += 16) {
-    /* Load 16 bytes at once. */
-    const __m128i group = _mm_loadu_si128(reinterpret_cast<const __m128i *>(bytes_ + byte_i));
-    const uint16_t is_true_mask = byte_to_bit.see2_chunk(group);
-    any_true |= is_true_mask != 0;
-
-    const int start_bit_in_int = (r_bits.bit_range().start() + byte_i) & BitIndexMask;
-    BitInt *start_bit_int = int_containing_bit(r_bits.data(), r_bits.bit_range().start() + byte_i);
-    *start_bit_int |= BitInt(is_true_mask) << start_bit_in_int;
-
-    if (start_bit_in_int > BitsPerInt - 16) {
-      /* It's possible that the bits need inserted in two consecutive integers. */
-      start_bit_int[1] |= BitInt(is_true_mask) >> (64 - start_bit_in_int);
-    }
+  return ~result;
+#else
+  for (int i = 0; i < BitsPerInt; i++) {
+    result |= BitInt(bools[i]) << i;
   }
+  return result;
 #endif
-
-  /* Process remaining bytes. */
-  for (; byte_i < bytes.size(); byte_i++) {
-    if (byte_to_bit.single(bytes_[byte_i])) {
-      r_bits[byte_i].set();
-      any_true = true;
-    }
-  }
-  return any_true;
 }
 
-struct BoolToBit {
-  static bool single(const char c)
-  {
-    return bool(c);
-  }
-
-#if BLI_HAVE_SSE2
-  static uint16_t see2_chunk(const __m128i chunk)
-  {
-    const __m128i zero_bytes = _mm_set1_epi8(0);
-    /* Compare them all against zero. The result is a mask of the form [0x00, 0xff, 0xff, ...]. */
-    const __m128i is_false_byte_mask = _mm_cmpeq_epi8(chunk, zero_bytes);
-    /* Compress the byte-mask into a bit mask. This takes one bit from each byte. */
-    const uint16_t is_false_mask = _mm_movemask_epi8(is_false_byte_mask);
-    /* Now we have a bit mask where each bit corresponds to an input byte. */
-    const uint16_t is_true_mask = ~is_false_mask;
-    return is_true_mask;
-  }
-#endif
-};
-
-bool or_bools_into_bits(const Span<bool> bools,
-                        MutableBitSpan r_bits,
-                        const int64_t allowed_overshoot)
+/** Same as above, but for fewer than #BitsPerInt bools. The remaining bits are zeroed. */
+static BitInt bools_to_partial_int(const bool *bools, const int64_t size)
 {
-  return or_bytes_into_bits(bools.cast<char>(), r_bits, allowed_overshoot, BoolToBit());
+  BLI_assert(size < BitsPerInt);
+  bool buffer[BitsPerInt] = {};
+  std::copy_n(bools, size, buffer);
+  return bools_to_int(buffer);
+}
+
+static void or_bools_into_ints(const bool *bools, const int64_t ints_num, BitInt *r_ints)
+{
+  for (int64_t i = 0; i < ints_num; i++) {
+    r_ints[i] |= bools_to_int(bools + i * BitsPerInt);
+  }
+}
+
+#if BLI_BOOLS_TO_BITS_AVX2_TRY
+[[gnu::target("avx2")]] static void or_bools_into_ints_avx2(const bool *bools,
+                                                            const int64_t ints_num,
+                                                            BitInt *r_ints)
+{
+  static_assert(BitsPerInt % 32 == 0);
+  const __m256i zero = _mm256_setzero_si256();
+  for (int64_t int_i = 0; int_i < ints_num; int_i++) {
+    const bool *int_bools = bools + int_i * BitsPerInt;
+    BitInt is_false = 0;
+    for (int i = 0; i < BitsPerInt; i += 32) {
+      const __m256i group = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(int_bools + i));
+      const uint32_t mask = uint32_t(_mm256_movemask_epi8(_mm256_cmpeq_epi8(group, zero)));
+      is_false |= BitInt(mask) << i;
+    }
+    r_ints[int_i] |= ~is_false;
+  }
+}
+#endif
+
+void or_bools_into_bits(const Span<bool> bools, MutableBitSpan r_bits)
+{
+  BLI_assert(r_bits.size() >= bools.size());
+  if (bools.is_empty()) {
+    return;
+  }
+
+  const AlignedIndexRanges ranges = split_index_range_by_alignment(
+      r_bits.bit_range().take_front(bools.size()), BitsPerInt);
+  const bool *src = bools.data();
+  if (!ranges.prefix.is_empty()) {
+    BitInt *dst = int_containing_bit(r_bits.data(), ranges.prefix.start());
+    *dst |= bools_to_partial_int(src, ranges.prefix.size())
+            << (ranges.prefix.start() & int64_t(BitIndexMask));
+    src += ranges.prefix.size();
+  }
+  if (!ranges.aligned.is_empty()) {
+    const int64_t ints_num = ranges.aligned.size() / BitsPerInt;
+    BitInt *dst = int_containing_bit(r_bits.data(), ranges.aligned.start());
+#if BLI_BOOLS_TO_BITS_AVX2_TRY
+    static const bool use_avx2 = BLI_cpu_support_avx2();
+    if (use_avx2) {
+      or_bools_into_ints_avx2(src, ints_num, dst);
+    }
+    else
+#endif
+    {
+      or_bools_into_ints(src, ints_num, dst);
+    }
+    src += ranges.aligned.size();
+  }
+  if (!ranges.suffix.is_empty()) {
+    BitInt *dst = int_containing_bit(r_bits.data(), ranges.suffix.start());
+    *dst |= bools_to_partial_int(src, ranges.suffix.size());
+  }
 }
 
 }  // namespace blender::bits

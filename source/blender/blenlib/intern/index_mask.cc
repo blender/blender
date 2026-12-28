@@ -648,14 +648,9 @@ IndexMask IndexMask::from_bools(const IndexMask &universe,
           IndexRangesBuilder<int16_t> &builder) -> int64_t {
         const IndexRange slice = IndexRange::from_begin_end_inclusive(universe_segment[0],
                                                                       universe_segment.last());
-        /* +16 to allow for some overshoot when converting bools to bits. */
-        BitVector<max_segment_size + 16> bits;
-        bits.resize(slice.size(), false);
-        const int64_t allowed_overshoot = std::min<int64_t>(bits.capacity() - slice.size(),
-                                                            bools.size() - slice.one_after_last());
-        const bool any_true = bits::or_bools_into_bits(
-            bools.slice(slice), bits, allowed_overshoot);
-        if (!any_true) {
+        BitVector<max_segment_size> bits(slice.size(), false);
+        bits::or_bools_into_bits(bools.slice(slice), bits);
+        if (!bits::any_bit_set(bits)) {
           return 0;
         }
         return from_bits_batch_predicate(universe_segment, builder, bits);

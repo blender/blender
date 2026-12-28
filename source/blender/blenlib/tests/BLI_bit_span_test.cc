@@ -473,6 +473,25 @@ TEST(bit_span, or_bools_into_bits)
   }
 }
 
+TEST(bit_span, or_bools_into_bits_unaligned)
+{
+  Array<bool> bools(200);
+  for (const int64_t i : bools.index_range()) {
+    bools[i] = i % 3 == 0 || i % 7 == 0;
+  }
+  for (const int64_t offset : IndexRange(66)) {
+    for (const int64_t size : {0, 1, 10, 63, 64, 65, 128, 200}) {
+      BitVector<> bits(300, false);
+      bits::or_bools_into_bits(bools.as_span().take_front(size),
+                               MutableBitSpan(bits).slice(IndexRange(offset, size)));
+      for (const int64_t i : bits.index_range()) {
+        const bool expected = IndexRange(offset, size).contains(i) && bools[i - offset];
+        EXPECT_EQ(bits[i].test(), expected);
+      }
+    }
+  }
+}
+
 TEST(bit_span, to_index_ranges_small)
 {
   BitVector<> bits(10, false);
