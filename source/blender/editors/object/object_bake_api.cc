@@ -191,7 +191,7 @@ static void bake_update_image(ScrArea *area, Image *image)
 {
   if (area && area->spacetype == SPACE_IMAGE) { /* in case the user changed while baking */
     SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-    if (sima) {
+    if (sima && !sima->pin) {
       /* The Render Viewer ignores the editor image. */
       ED_space_image_render_viewer_set(sima, false);
       sima->image = image;
