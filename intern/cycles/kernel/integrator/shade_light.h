@@ -225,9 +225,10 @@ ccl_device ShaderEvalResult integrate_light_nee(KernelGlobals kg, IntegratorShad
   surface_shader_eval<KERNEL_FEATURE_NODE_MASK_SURFACE_LIGHT>(
       kg, state, emission_sd, nullptr, PATH_RAY_VISIBILITY_NONE, PATH_RAY_EMISSION);
 
-#if defined(__KERNEL_CUDA__) && __CUDACC_VER_MAJOR__ == 13 && __CUDACC_VER_MINOR__ <= 5
+#if defined(__KERNEL_CUDA__) && !defined(__KERNEL_OPTIX__) && __CUDACC_VER_MAJOR__ == 13 && \
+    __CUDACC_VER_MINOR__ <= 5
   /* Work around compiler bug causing missing reconvergence before a uniform register containing
-   * the SVM stack pointer is reused. */
+   * the SVM stack pointer is reused. OptiX does not support __syncwarp. */
   if (__popc(threadIdx.x) <= threadIdx.x) {
     __syncwarp();
   }
