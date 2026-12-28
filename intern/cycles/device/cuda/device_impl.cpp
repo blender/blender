@@ -10,7 +10,6 @@
 #  include <iomanip>
 
 #  ifdef WITH_OSL
-#    include <OSL/oslversion.h>
 #    include <OpenImageIO/oiioversion.h>
 #  endif
 
@@ -251,8 +250,7 @@ string CUDADevice::compile_kernel_get_common_cflags(const uint64_t kernel_featur
 #  endif
 
 #  ifdef WITH_OSL
-  cflags += string_printf(
-      " -DOSL_LIBRARY_VERSION_CODE=%d -DOIIO_VERSION=%d", OSL_LIBRARY_VERSION_CODE, OIIO_VERSION);
+  cflags += string_printf(" -DOIIO_VERSION=%d", OIIO_VERSION);
 #  endif
 
 #  ifdef WITH_CYCLES_DEBUG

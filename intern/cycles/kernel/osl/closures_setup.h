@@ -1113,12 +1113,7 @@ ccl_device void osl_closure_subsurface_bssrdf_setup(
     return;
   }
 
-#if OSL_LIBRARY_VERSION_CODE >= 11401
   bssrdf->radius = closure->radius;
-#else
-  bssrdf->radius = closure->transmission_depth * closure->transmission_color;
-#endif
-
   bssrdf->albedo = closure->albedo;
   bssrdf->N = maybe_ensure_valid_specular_reflection(sd,
                                                      safe_normalize_fallback(closure->N, sd->N));

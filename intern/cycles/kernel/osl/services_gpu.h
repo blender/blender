@@ -39,99 +39,6 @@ ccl_device_extern ccl_private void *rs_allocate_closure(ccl_private ShaderGlobal
   return closure_pool;
 }
 
-#if OSL_LIBRARY_VERSION_CODE < 11500
-
-ccl_device_extern ccl_private OSLClosure *osl_mul_closure_color(ccl_private ShaderGlobals *sg,
-                                                                ccl_private OSLClosure *a,
-                                                                const ccl_private float3 *weight)
-{
-  if (*weight == zero_float3() || !a) {
-    return nullptr;
-  }
-  if (*weight == one_float3()) {
-    return a;
-  }
-
-  ccl_private OSLClosureMul *const closure = reinterpret_cast<ccl_private OSLClosureMul *>(
-      rs_allocate_closure(sg, sizeof(OSLClosureMul), alignof(OSLClosureMul)));
-  if (closure != nullptr) {
-    closure->id = OSL_CLOSURE_MUL_ID;
-    closure->weight = *weight;
-    closure->closure = a;
-  }
-  return closure;
-}
-
-ccl_device_extern ccl_private OSLClosure *osl_mul_closure_float(ccl_private ShaderGlobals *sg,
-                                                                ccl_private OSLClosure *a,
-                                                                const float weight)
-{
-  if (weight == 0.0f || !a) {
-    return nullptr;
-  }
-  if (weight == 1.0f) {
-    return a;
-  }
-
-  ccl_private OSLClosureMul *const closure = reinterpret_cast<ccl_private OSLClosureMul *>(
-      rs_allocate_closure(sg, sizeof(OSLClosureMul), alignof(OSLClosureMul)));
-  if (closure != nullptr) {
-    closure->id = OSL_CLOSURE_MUL_ID;
-    closure->weight = make_float3(weight, weight, weight);
-    closure->closure = a;
-  }
-  return closure;
-}
-
-ccl_device_extern ccl_private OSLClosure *osl_add_closure_closure(ccl_private ShaderGlobals *sg,
-                                                                  ccl_private OSLClosure *a,
-                                                                  ccl_private OSLClosure *b)
-{
-  if (!a) {
-    return b;
-  }
-  if (!b) {
-    return a;
-  }
-
-  ccl_private OSLClosureAdd *const closure = reinterpret_cast<ccl_private OSLClosureAdd *>(
-      rs_allocate_closure(sg, sizeof(OSLClosureAdd), alignof(OSLClosureAdd)));
-  if (closure != nullptr) {
-    closure->id = OSL_CLOSURE_ADD_ID;
-    closure->closureA = a;
-    closure->closureB = b;
-  }
-  return closure;
-}
-
-ccl_device_extern ccl_private OSLClosure *osl_allocate_closure_component(
-    ccl_private ShaderGlobals *sg, const int id, const int size)
-{
-  ccl_private OSLClosureComponent *const closure =
-      reinterpret_cast<ccl_private OSLClosureComponent *>(rs_allocate_closure(
-          sg, sizeof(OSLClosureComponent) + size, alignof(OSLClosureComponent)));
-  if (closure != nullptr) {
-    closure->id = static_cast<OSLClosureType>(id);
-    closure->weight = one_float3();
-  }
-  return closure;
-}
-
-ccl_device_extern ccl_private OSLClosure *osl_allocate_weighted_closure_component(
-    ccl_private ShaderGlobals *sg, const int id, const int size, const ccl_private float3 *weight)
-{
-  ccl_private OSLClosureComponent *const closure =
-      reinterpret_cast<ccl_private OSLClosureComponent *>(rs_allocate_closure(
-          sg, sizeof(OSLClosureComponent) + size, alignof(OSLClosureComponent)));
-  if (closure != nullptr) {
-    closure->id = static_cast<OSLClosureType>(id);
-    closure->weight = *weight;
-  }
-  return closure;
-}
-
-#endif
-
 /* Utilities */
 
 ccl_device_extern void osl_error(ccl_private ShaderGlobals * /*sg*/,
@@ -428,11 +335,7 @@ ccl_device_extern bool rs_trace_get(ccl_private ShaderGlobals * /*sg*/,
 
 /* These osl_ functions are supposed to be implemented by OSL itself, but they are not yet.
  * See: https://github.com/AcademySoftwareFoundation/OpenShadingLanguage/pull/1951
- * So we have to keep them around for now.
- *
- * The 1.14.4 based beta used for Blender 4.5 does not need them though, so we check the
- * version for that. */
-#if (OSL_LIBRARY_VERSION_CODE >= 11405) || (OSL_LIBRARY_VERSION_CODE < 11403)
+ * So we have to keep them around for now. */
 ccl_device_extern void osl_texture_set_firstchannel(ccl_private OSLTextureOptions * /*opt*/,
                                                     const int /*firstchannel*/)
 {
@@ -558,7 +461,6 @@ ccl_device_extern void osl_trace_set_shade(ccl_private void * /*opt*/, int /*x*/
 ccl_device_extern void osl_trace_set_traceset(ccl_private void * /*opt*/, const DeviceString /*x*/)
 {
 }
-#endif
 
 #ifndef __KERNEL_GPU__
 CCL_NAMESPACE_END

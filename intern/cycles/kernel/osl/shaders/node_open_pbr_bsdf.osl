@@ -188,11 +188,7 @@ BSDF_T openpbr_subsurface(Subsurface sss, int thin_walled, float roughness, norm
   }
 
   /* OpenPBR Surface Specification v1.1, Section 3.2.3. */
-#if OSL_VERSION >= 11401
   return subsurface_bssrdf(N, sss.tint, sss.radius, sss.anisotropy);
-#else
-  return subsurface_bssrdf(N, sss.tint, 1.0, sss.radius, sss.anisotropy);
-#endif
 }
 
 /* Translucent base. OpenPBR Surface Specification, Section 3.2.4. */
