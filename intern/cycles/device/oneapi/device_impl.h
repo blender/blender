@@ -110,6 +110,7 @@ class OneapiDevice : public GPUDevice {
 
   /* Memory copy. */
   void copy_host_to_device(void *device_pointer, void *host_pointer, const size_t size) override;
+  void zero_device_pointer(void *device_pointer, const size_t size);
   void const_copy_to(const char *name, void *host, const size_t size) override;
 
   /* Graphics resources interoperability. */

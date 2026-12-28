@@ -394,6 +394,18 @@ void OneapiDevice::copy_host_to_device(void *device_pointer, void *host_pointer,
   usm_memcpy(device_queue_, device_pointer, host_pointer, size);
 }
 
+void OneapiDevice::zero_device_pointer(void *device_pointer, const size_t size)
+{
+  if (have_error()) {
+    return;
+  }
+
+  if (!usm_memset(device_queue_, device_pointer, 0, size)) {
+    set_error("oneAPI memory operation error: got runtime exception \"" + oneapi_error_string_ +
+              "\"");
+  }
+}
+
 /* TODO: Make sycl::queue part of OneapiQueue and avoid using pointers to sycl::queue. */
 SyclQueue *OneapiDevice::sycl_queue()
 {
