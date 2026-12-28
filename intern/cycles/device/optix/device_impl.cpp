@@ -994,13 +994,15 @@ bool OptiXDevice::load_osl_kernels()
     osl_globals.ss->getattribute(
         group.get(), "ptx_compiled_version", OSL::TypeDesc::PTR, &osl_ptx);
 
-    int groupdata_size = 0;
+    int groupdata_size = 0, groupdata_max = 0;
     osl_globals.ss->getattribute(group.get(), "llvm_groupdata_size", groupdata_size);
-    if (groupdata_size > 2048) { /* See 'group_data' array in kernel/osl/osl.h */
-      set_error(
-          string_printf("Requested OSL group data size (%d) is greater than the maximum "
-                        "supported with OptiX (2048)",
-                        groupdata_size));
+    osl_globals.ss->getattribute("max_optix_groupdata_alloc", groupdata_max);
+    if (groupdata_size > groupdata_max) {
+      set_error(string_printf(
+          "Requested OSL group data size (%d) is greater than the currently set maximum (%d). "
+          "Try increasing CYCLES_OSL_GROUPDATA_ALLOC",
+          groupdata_size,
+          groupdata_max));
       return OSLKernel{};
     }
 
