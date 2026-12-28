@@ -804,20 +804,19 @@ static wmOperatorStatus outliner_id_remap_exec(bContext *C, wmOperator *op)
   if (GS(old_id->name) == ID_Type::ID_OB) {
     Object *old_object = id_cast<Object *>(old_id);
     Object *new_object = id_cast<Object *>(new_id);
-
-    if (BKE_object_parent_loop_check(old_object, new_object)) {
+    if (old_object->parent != new_object && BKE_object_parent_loop_check(old_object, new_object)) {
       BKE_reportf(op->reports,
                   RPT_ERROR_INVALID_INPUT,
-                  "Id '%s' can't be remapped to one of it's parents ('%s')",
+                  "Id '%s' can't be remapped to one of it's grandparents ('%s')",
                   old_id->name,
                   new_id->name);
       return OPERATOR_CANCELLED;
     }
 
-    if (BKE_object_parent_loop_check(new_object, old_object)) {
+    if (new_object->parent != old_object && BKE_object_parent_loop_check(new_object, old_object)) {
       BKE_reportf(op->reports,
                   RPT_ERROR_INVALID_INPUT,
-                  "Id '%s' can't be remapped to one of it's children ('%s')",
+                  "Id '%s' can't be remapped to one of it's grandchildren ('%s')",
                   old_id->name,
                   new_id->name);
       return OPERATOR_CANCELLED;
