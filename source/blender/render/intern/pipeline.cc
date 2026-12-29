@@ -1078,6 +1078,9 @@ static void do_render_compositor_scene(Render *re, Scene *sce, int cfra)
   Render *resc = RE_NewSceneRender(sce);
   int winx = re->winx, winy = re->winy;
 
+  const int orig_cfra = sce->r.cfra;
+  const float orig_subframe = sce->r.subframe;
+
   sce->r.cfra = cfra;
 
   BKE_scene_camera_switch_update(sce);
@@ -1100,6 +1103,11 @@ static void do_render_compositor_scene(Render *re, Scene *sce, int cfra)
   RE_display_share(resc, re);
 
   do_render_engine(resc);
+
+  /* Restore frame and matching camera. */
+  sce->r.cfra = orig_cfra;
+  sce->r.subframe = orig_subframe;
+  BKE_scene_camera_switch_update(sce);
 
   RE_display_free(resc);
 }
