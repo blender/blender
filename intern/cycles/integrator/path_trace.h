@@ -82,6 +82,10 @@ class PathTrace {
    * progress_update_cb() callback. */
   void set_progress(Progress *progress);
 
+  /* Indicate that rendering is about to start, so that `cancel()` waits for it to finish.
+   * Returns false if rendering was canceled and `render()` can not be called. */
+  bool render_begin();
+
   /* NOTE: This is a blocking call. Meaning, it will not return until given number of samples are
    * rendered (or until rendering is requested to be canceled). */
   void render(const RenderWork &render_work);

@@ -161,16 +161,20 @@ void PathTrace::set_progress(Progress *progress)
   progress_ = progress;
 }
 
-void PathTrace::render(const RenderWork &render_work)
+bool PathTrace::render_begin()
 {
   /* Indicate that rendering has started and that it can be requested to cancel. */
-  {
-    const thread_scoped_lock lock(render_cancel_.mutex);
-    if (render_cancel_.is_requested) {
-      return;
-    }
-    render_cancel_.is_rendering = true;
+  const thread_scoped_lock lock(render_cancel_.mutex);
+  if (render_cancel_.is_requested) {
+    return false;
   }
+  render_cancel_.is_rendering = true;
+  return true;
+}
+
+void PathTrace::render(const RenderWork &render_work)
+{
+  DCHECK(render_cancel_.is_rendering);
 
   render_pipeline(render_work);
 
