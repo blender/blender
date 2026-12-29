@@ -257,6 +257,9 @@ static char *buffer_for_write(Attribute::Buffer &buf, const size_t element_size,
 
 char *Attribute::data_for_write_buffer(const int step)
 {
+  /* Mark as modified when buffer is written to. */
+  modified = true;
+
   if (step == 0) {
     if (!center.data) {
       assert(size == 0);

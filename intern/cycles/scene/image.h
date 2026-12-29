@@ -79,7 +79,7 @@ class ImageHandle {
   bool empty() const;
   int num_tiles() const;
 
-  ImageMetaData metadata(Progress &progress);
+  ImageMetaData metadata(Progress &progress) const;
   bool all_udim_tiled(Progress &progress);
   int kernel_id() const;
 

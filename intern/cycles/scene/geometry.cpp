@@ -304,6 +304,11 @@ static void update_device_flags_attribute(uint32_t &device_update_flags,
       continue;
     }
 
+    /* Voxels are stored as images, not in the attribute arrays. */
+    if (attr.element & ATTR_ELEMENT_VOXEL) {
+      continue;
+    }
+
     const AttrKernelDataType kernel_type = Attribute::kernel_type(attr);
 
     switch (kernel_type) {

@@ -112,7 +112,7 @@ int ImageHandle::num_tiles() const
   return 0;
 }
 
-ImageMetaData ImageHandle::metadata(Progress &progress)
+ImageMetaData ImageHandle::metadata(Progress &progress) const
 {
   if (image_texture) {
     if (image_texture->type == ImageTexture::SINGLE) {
