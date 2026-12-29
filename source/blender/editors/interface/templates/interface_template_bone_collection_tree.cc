@@ -115,7 +115,7 @@ class BoneCollectionDropTarget : public TreeViewItemDropTarget {
 
     /* Do not allow dropping onto another armature. */
     if (drag_arm_bcoll->armature != drop_bonecoll_.armature) {
-      *r_disabled_hint = "Cannot drag & drop bone collections between Armatures.";
+      *r_disabled_hint = RPT_("Cannot drag & drop bone collections between Armatures.");
       return false;
     }
 
@@ -128,7 +128,7 @@ class BoneCollectionDropTarget : public TreeViewItemDropTarget {
     if (armature_bonecoll_is_descendant_of(
             drag_arm_bcoll->armature, drag_arm_bcoll->bcoll_index, drop_bonecoll_.bcoll_index))
     {
-      *r_disabled_hint = "Cannot drag a collection onto a descendent";
+      *r_disabled_hint = RPT_("Cannot drag a collection onto a descendent");
       return false;
     }
 

@@ -638,14 +638,14 @@ static bool node_reroute_poll_instance(const bNode *node,
   bke::bNodeSocketType *socket_type = bke::node_socket_type_find(data.type_idname);
   if (!socket_type) {
     if (r_disabled_hint) {
-      *r_disabled_hint = "Socket type not found";
+      *r_disabled_hint = RPT_("Socket type not found");
     }
     return false;
   }
   bke::bNodeTreeType &tree_type = *nodetree->typeinfo;
   if (tree_type.valid_socket_type && !tree_type.valid_socket_type(&tree_type, socket_type)) {
     if (r_disabled_hint) {
-      *r_disabled_hint = "Socket type not supported";
+      *r_disabled_hint = RPT_("Socket type not supported");
     }
     return false;
   }
@@ -908,14 +908,14 @@ static bool node_implicit_conversion_poll_instance(const bNode *node,
   bke::bNodeSocketType *socket_type = bke::node_socket_type_find(data.type_idname);
   if (!socket_type) {
     if (r_disabled_hint) {
-      *r_disabled_hint = "Socket type not found";
+      *r_disabled_hint = RPT_("Socket type not found");
     }
     return false;
   }
   bke::bNodeTreeType &tree_type = *nodetree->typeinfo;
   if (tree_type.valid_socket_type && !tree_type.valid_socket_type(&tree_type, socket_type)) {
     if (r_disabled_hint) {
-      *r_disabled_hint = "Socket type not supported";
+      *r_disabled_hint = RPT_("Socket type not supported");
     }
     return false;
   }

@@ -143,7 +143,7 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
     }
 
     if (drag_shapekeys[0].key != &key_) {
-      *r_disabled_hint = "Cannot drag & drop Shape Keys between different keys.";
+      *r_disabled_hint = RPT_("Cannot drag & drop Shape Keys between different keys.");
       return false;
     }
 

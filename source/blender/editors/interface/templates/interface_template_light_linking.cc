@@ -60,7 +60,8 @@ class CollectionDropTarget {
      */
     const ID_Type id_type = GS(drag_id->id->name);
     if (!ELEM(id_type, ID_OB, ID_GR)) {
-      *r_disabled_hint = "Can only add objects and collections to the light linking collection";
+      *r_disabled_hint = RPT_(
+          "Can only add objects and collections to the light linking collection");
       return false;
     }
 
@@ -118,7 +119,7 @@ class CollectionInsertDropTarget : public CollectionDropTarget {
 
     if (have_ids_outside_collection) {
       if (BKE_scene_find_from_collection(&bmain_, &get_collection()) != nullptr) {
-        *r_disabled_hint = "Can not modify collection that is used by a scene";
+        *r_disabled_hint = RPT_("Can not modify collection that is used by a scene");
         return false;
       }
     }
