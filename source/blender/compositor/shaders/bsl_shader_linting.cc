@@ -6,37 +6,158 @@
  * Compile shader files as C++ inside one compilation unit to lint syntax and get IDE integration.
  */
 
+// #include "compositor_alpha_crop.glsl"
+// #include "compositor_bilateral_blur.glsl"
+// #include "compositor_bokeh_blur.glsl"
+// #include "compositor_bokeh_blur_variable_size.glsl"
+// #include "compositor_bokeh_image.glsl"
+// #include "compositor_box_mask.glsl"
+// #include "compositor_compute_preview.glsl"
+// #include "compositor_convert.glsl"
+// #include "compositor_cryptomatte_image.glsl"
+// #include "compositor_cryptomatte_matte.glsl"
+// #include "compositor_cryptomatte_pick.glsl"
+// #include "compositor_defocus_blur.glsl"
+// #include "compositor_defocus_radius_from_depth.glsl"
+// #include "compositor_defocus_radius_from_scale.glsl"
+// #include "compositor_despeckle.glsl"
+// #include "compositor_deriche_gaussian_blur.glsl"
+// #include "compositor_deriche_gaussian_blur_sum.glsl"
+// #include "compositor_directional_blur.glsl"
+// #include "compositor_displace.glsl"
+// #include "compositor_displace_anisotropic.glsl"
+// #include "compositor_double_edge_mask_compute_boundary.glsl"
+// #include "compositor_double_edge_mask_compute_gradient.glsl"
 #include "compositor_downsampled_gaussian_downsample.bsl.hh"  /* IWYU pragma: export */
 #include "compositor_downsampled_gaussian_filter.bsl.hh"      /* IWYU pragma: export */
 #include "compositor_downsampled_gaussian_reconstruct.bsl.hh" /* IWYU pragma: export */
+// #include "compositor_edge_filter.glsl"
+// #include "compositor_ellipse_mask.glsl"
+// #include "compositor_filter.glsl"
+// #include "compositor_flip.glsl"
+// #include "compositor_gamma_correct.glsl"
+// #include "compositor_glare_bloom_downsample.glsl"
+// #include "compositor_glare_bloom_upsample.glsl"
+// #include "compositor_glare_ghost_accumulate.glsl"
+// #include "compositor_glare_ghost_base.glsl"
+// #include "compositor_glare_highlights.glsl"
+// #include "compositor_glare_kernel_downsample.glsl"
+// #include "compositor_glare_mix.glsl"
+// #include "compositor_glare_simple_star_anti_diagonal_pass.glsl"
+// #include "compositor_glare_simple_star_diagonal_pass.glsl"
+// #include "compositor_glare_simple_star_horizontal_pass.glsl"
+// #include "compositor_glare_simple_star_vertical_pass.glsl"
+// #include "compositor_glare_streaks_accumulate.glsl"
+// #include "compositor_glare_streaks_filter.glsl"
+// #include "compositor_glare_sun_beams.glsl"
+// #include "compositor_glare_write_glare_output.glsl"
+// #include "compositor_glare_write_highlights_output.glsl"
+// #include "compositor_horizontal_lens_distortion.glsl"
+// #include "compositor_id_mask.glsl"
+// #include "compositor_image_coordinates_normalized.glsl"
+// #include "compositor_image_coordinates_pixel.glsl"
+// #include "compositor_image_coordinates_uniform.glsl"
+// #include "compositor_image_crop.glsl"
+// #include "compositor_inpaint_compute_boundary.glsl"
+// #include "compositor_inpaint_compute_region.glsl"
+// #include "compositor_inpaint_fill_region.glsl"
+// #include "compositor_jump_flooding.glsl"
+// #include "compositor_keying_compute_image.glsl"
+// #include "compositor_keying_compute_matte.glsl"
+// #include "compositor_keying_extract_chroma.glsl"
+// #include "compositor_keying_replace_chroma.glsl"
+// #include "compositor_keying_screen.glsl"
+// #include "compositor_keying_tweak_matte.glsl"
+// #include "compositor_kuwahara_anisotropic.glsl"
+// #include "compositor_kuwahara_anisotropic_compute_structure_tensor.glsl"
+// #include "compositor_kuwahara_classic.glsl"
+// #include "compositor_map_uv.glsl"
+// #include "compositor_map_uv_anisotropic.glsl"
+// #include "compositor_mask_to_sdf_compute_boundary.glsl"
+// #include "compositor_mask_to_sdf_compute_distance.glsl"
+// #include "compositor_morphological_blur.glsl"
+// #include "compositor_morphological_distance.glsl"
+// #include "compositor_morphological_distance_feather.glsl"
+// #include "compositor_morphological_distance_threshold.glsl"
+// #include "compositor_morphological_distance_threshold_seeds.glsl"
+// #include "compositor_morphological_step.glsl"
+// #include "compositor_motion_blur.glsl"
+// #include "compositor_motion_blur_max_velocity_dilate.glsl"
+// #include "compositor_movie_distortion.glsl"
+// #include "compositor_normalize.glsl"
+// #include "compositor_ocio_processor.glsl"
+// #include "compositor_pad.glsl"
+// #include "compositor_parallel_reduction.glsl"
+// #include "compositor_pixelate.glsl"
+// #include "compositor_plane_deform.glsl"
+// #include "compositor_plane_deform_anisotropic.glsl"
+// #include "compositor_plane_deform_mask.glsl"
+// #include "compositor_plane_deform_motion_blur.glsl"
+// #include "compositor_plane_deform_motion_blur_mask.glsl"
+// #include "compositor_premultiply_alpha.glsl"
+// #include "compositor_radial_lens_distortion.glsl"
+// #include "compositor_realize_on_domain.glsl"
+// #include "compositor_relative_to_pixel_float.glsl"
+// #include "compositor_relative_to_pixel_float_per_dimension.glsl"
+// #include "compositor_relative_to_pixel_vector.glsl"
+// #include "compositor_sample_pixel.glsl"
+// #include "compositor_scale_variable.glsl"
+// #include "compositor_shader_operation.glsl"
+// #include "compositor_smaa_blending_weight_calculation.glsl"
+// #include "compositor_smaa_edge_detection.glsl"
+// #include "compositor_smaa_neighborhood_blending.glsl"
+#include "compositor_split.bsl.hh"                                     /* IWYU pragma: export */
+#include "compositor_summed_area_table_compute_complete_blocks.bsl.hh" /* IWYU pragma: export */
+#include "compositor_summed_area_table_compute_complete_x_prologues.bsl.hh" /* IWYU pragma: export */
+#include "compositor_summed_area_table_compute_complete_y_prologues.bsl.hh" /* IWYU pragma: export */
+#include "compositor_summed_area_table_compute_incomplete_prologues.bsl.hh" /* IWYU pragma: export */
+#include "compositor_symmetric_blur.bsl.hh"                         /* IWYU pragma: export */
+#include "compositor_symmetric_blur_variable_size.bsl.hh"           /* IWYU pragma: export */
+#include "compositor_symmetric_separable_blur.bsl.hh"               /* IWYU pragma: export */
+#include "compositor_symmetric_separable_blur_variable_size.bsl.hh" /* IWYU pragma: export */
+#include "compositor_tone_map_photoreceptor.bsl.hh"                 /* IWYU pragma: export */
+#include "compositor_tone_map_simple.bsl.hh"                        /* IWYU pragma: export */
+#include "compositor_translate_wrapped.bsl.hh"                      /* IWYU pragma: export */
+#include "compositor_van_vliet_gaussian_blur.bsl.hh"                /* IWYU pragma: export */
+#include "compositor_van_vliet_gaussian_blur_sum.bsl.hh"            /* IWYU pragma: export */
+#include "compositor_write_output.bsl.hh"                           /* IWYU pragma: export */
+#include "compositor_z_combine_compute_mask.bsl.hh"                 /* IWYU pragma: export */
+#include "compositor_z_combine_from_mask_depth.bsl.hh"              /* IWYU pragma: export */
+#include "compositor_z_combine_from_mask_image.bsl.hh"              /* IWYU pragma: export */
+#include "compositor_z_combine_simple_depth.bsl.hh"                 /* IWYU pragma: export */
+#include "compositor_z_combine_simple_image.bsl.hh"                 /* IWYU pragma: export */
 
-#include "gpu_shader_compositor_alpha_over.bsl.hh"            /* IWYU pragma: export */
-#include "gpu_shader_compositor_bright_contrast.bsl.hh"       /* IWYU pragma: export */
-#include "gpu_shader_compositor_channel_matte.bsl.hh"         /* IWYU pragma: export */
-#include "gpu_shader_compositor_chroma_matte.bsl.hh"          /* IWYU pragma: export */
-#include "gpu_shader_compositor_code_generation.bsl.hh"       /* IWYU pragma: export */
-#include "gpu_shader_compositor_color_balance.bsl.hh"         /* IWYU pragma: export */
-#include "gpu_shader_compositor_color_correction.bsl.hh"      /* IWYU pragma: export */
-#include "gpu_shader_compositor_color_matte.bsl.hh"           /* IWYU pragma: export */
-#include "gpu_shader_compositor_color_spill.bsl.hh"           /* IWYU pragma: export */
-#include "gpu_shader_compositor_color_to_luminance.bsl.hh"    /* IWYU pragma: export */
-#include "gpu_shader_compositor_convert_alpha.bsl.hh"         /* IWYU pragma: export */
-#include "gpu_shader_compositor_difference_matte.bsl.hh"      /* IWYU pragma: export */
-#include "gpu_shader_compositor_distance_matte.bsl.hh"        /* IWYU pragma: export */
-#include "gpu_shader_compositor_exposure.bsl.hh"              /* IWYU pragma: export */
-#include "gpu_shader_compositor_hue_correct.bsl.hh"           /* IWYU pragma: export */
-#include "gpu_shader_compositor_hue_saturation_value.bsl.hh"  /* IWYU pragma: export */
-#include "gpu_shader_compositor_image_diagonals.bsl.hh"       /* IWYU pragma: export */
-#include "gpu_shader_compositor_implicit_conversion.bsl.hh"   /* IWYU pragma: export */
-#include "gpu_shader_compositor_invert.bsl.hh"                /* IWYU pragma: export */
-#include "gpu_shader_compositor_jump_flooding_lib.bsl.hh"     /* IWYU pragma: export */
-#include "gpu_shader_compositor_luminance_matte.bsl.hh"       /* IWYU pragma: export */
-#include "gpu_shader_compositor_map_value.bsl.hh"             /* IWYU pragma: export */
-#include "gpu_shader_compositor_motion_blur_lib.bsl.hh"       /* IWYU pragma: export */
-#include "gpu_shader_compositor_posterize.bsl.hh"             /* IWYU pragma: export */
-#include "gpu_shader_compositor_separate_combine.bsl.hh"      /* IWYU pragma: export */
-#include "gpu_shader_compositor_set_alpha.bsl.hh"             /* IWYU pragma: export */
-#include "gpu_shader_compositor_set_value.bsl.hh"             /* IWYU pragma: export */
+#include "gpu_shader_compositor_alpha_over.bsl.hh"         /* IWYU pragma: export */
+#include "gpu_shader_compositor_bright_contrast.bsl.hh"    /* IWYU pragma: export */
+#include "gpu_shader_compositor_channel_matte.bsl.hh"      /* IWYU pragma: export */
+#include "gpu_shader_compositor_chroma_matte.bsl.hh"       /* IWYU pragma: export */
+#include "gpu_shader_compositor_code_generation.bsl.hh"    /* IWYU pragma: export */
+#include "gpu_shader_compositor_color_balance.bsl.hh"      /* IWYU pragma: export */
+#include "gpu_shader_compositor_color_correction.bsl.hh"   /* IWYU pragma: export */
+#include "gpu_shader_compositor_color_matte.bsl.hh"        /* IWYU pragma: export */
+#include "gpu_shader_compositor_color_spill.bsl.hh"        /* IWYU pragma: export */
+#include "gpu_shader_compositor_color_to_luminance.bsl.hh" /* IWYU pragma: export */
+#include "gpu_shader_compositor_convert_alpha.bsl.hh"      /* IWYU pragma: export */
+#include "gpu_shader_compositor_difference_matte.bsl.hh"   /* IWYU pragma: export */
+#include "gpu_shader_compositor_distance_matte.bsl.hh"     /* IWYU pragma: export */
+// #include "gpu_shader_compositor_eval.glsl"
+#include "gpu_shader_compositor_exposure.bsl.hh"             /* IWYU pragma: export */
+#include "gpu_shader_compositor_hue_correct.bsl.hh"          /* IWYU pragma: export */
+#include "gpu_shader_compositor_hue_saturation_value.bsl.hh" /* IWYU pragma: export */
+#include "gpu_shader_compositor_image_diagonals.bsl.hh"      /* IWYU pragma: export */
+#include "gpu_shader_compositor_implicit_conversion.bsl.hh"  /* IWYU pragma: export */
+#include "gpu_shader_compositor_invert.bsl.hh"               /* IWYU pragma: export */
+#include "gpu_shader_compositor_jump_flooding_lib.bsl.hh"    /* IWYU pragma: export */
+#include "gpu_shader_compositor_luminance_matte.bsl.hh"      /* IWYU pragma: export */
+#include "gpu_shader_compositor_map_value.bsl.hh"            /* IWYU pragma: export */
+#include "gpu_shader_compositor_motion_blur_lib.bsl.hh"      /* IWYU pragma: export */
+// #include "gpu_shader_compositor_nodetree_type.glsl"
+// #include "gpu_shader_compositor_ocio_processor_lib.glsl"
+#include "gpu_shader_compositor_posterize.bsl.hh"        /* IWYU pragma: export */
+#include "gpu_shader_compositor_separate_combine.bsl.hh" /* IWYU pragma: export */
+#include "gpu_shader_compositor_set_alpha.bsl.hh"        /* IWYU pragma: export */
+#include "gpu_shader_compositor_set_value.bsl.hh"        /* IWYU pragma: export */
+// #include "gpu_shader_compositor_store.glsl"
 #include "gpu_shader_compositor_store_output.bsl.hh"          /* IWYU pragma: export */
 #include "gpu_shader_compositor_summed_area_table_lib.bsl.hh" /* IWYU pragma: export */
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"     /* IWYU pragma: export */

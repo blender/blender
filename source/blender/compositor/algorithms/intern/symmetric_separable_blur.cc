@@ -92,7 +92,18 @@ static void blur_pass_gpu(Context &context,
    * spatial cache locality in the shader and to avoid having two separate shaders for each blur
    * pass. */
   output.allocate_texture(input.domain().transposed());
-  output.bind_as_image(shader, "output_img");
+  switch (input.type()) {
+    case ResultType::Float:
+      output.bind_as_image(shader, "output_float_img");
+      break;
+    case ResultType::Float4:
+    case ResultType::Color:
+      output.bind_as_image(shader, "output_float4_img");
+      break;
+    default:
+      BLI_assert_unreachable();
+      break;
+  }
 
   compute_dispatch_threads_at_least(shader, input.domain().data_size);
 

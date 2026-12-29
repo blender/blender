@@ -1,0 +1,47 @@
+/* SPDX-FileCopyrightText: 2023 Blender Authors
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+#pragma once
+
+#include "gpu_shader_compat.hh"
+#include "gpu_shader_compositor_texture_utilities.bsl.hh"
+
+namespace compositor::z_combine_from_mask_image {
+
+struct Resources {
+  [[push_constant]] const bool use_alpha;
+  [[sampler(0)]] const sampler2D first_tx;
+  [[sampler(1)]] const sampler2D second_tx;
+  [[sampler(2)]] const sampler2D mask_tx;
+  [[image(0, write, SFLOAT_16_16_16_16)]] image2D combined_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
+{
+  int2 texel = int2(global_id.xy);
+
+  float4 first_color = texture_load(srt.first_tx, texel);
+  float4 second_color = texture_load(srt.second_tx, texel);
+  float mask_value = texture_load(srt.mask_tx, texel).x;
+
+  /* Choose the closer pixel as the foreground, that is, the masked pixel with the lower z value.
+   * If Use Alpha is disabled, return the foreground, otherwise, mix between the foreground and
+   * background using the alpha of the foreground. */
+  float4 foreground_color = mix(second_color, first_color, mask_value);
+  float4 background_color = mix(first_color, second_color, mask_value);
+  float mix_factor = srt.use_alpha ? foreground_color.a : 1.0f;
+  float4 combined_color = mix(background_color, foreground_color, mix_factor);
+
+  /* Use the more opaque alpha from the two images. */
+  combined_color.a = srt.use_alpha ? max(second_color.a, first_color.a) : combined_color.a;
+
+  imageStore(srt.combined_img, texel, combined_color);
+}
+
+}  // namespace compositor::z_combine_from_mask_image
+
+PipelineCompute compositor_z_combine_from_mask_image(
+    compositor::z_combine_from_mask_image::compute_main);
