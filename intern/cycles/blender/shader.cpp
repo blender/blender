@@ -28,6 +28,7 @@
 #include "BKE_image.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_scene.hh"
 
 #include "NOD_shader.h"
 #include "NOD_shader_nodes_inline.hh"
@@ -946,6 +947,7 @@ static ShaderNode *add_node(Scene *scene,
        * they could only be loaded correct from blender side
        */
       const bool is_builtin = image_is_builtin(*b_image, b_engine);
+      const int scene_frame = BKE_scene_ctime_get(&b_scene);
 
       if (is_builtin) {
         /* for builtin images we're using image datablock name to find an image to
@@ -954,7 +956,6 @@ static ShaderNode *add_node(Scene *scene,
          * also store frame number as well, so there's no differences in handling
          * builtin names for packed images and movies
          */
-        const int scene_frame = b_scene.r.cfra;
         const int image_frame = image_user_frame_number(b_image_user, *b_image, scene_frame);
         if (b_image_source != blender::IMA_SRC_TILED) {
           image->handle = scene->image_manager->add_image(
@@ -983,7 +984,7 @@ static ShaderNode *add_node(Scene *scene,
       }
       else {
         const ustring filename = ustring(
-            image_user_file_path(b_data, b_image_user, *b_image, b_scene.r.cfra));
+            image_user_file_path(b_data, b_image_user, *b_image, scene_frame));
         image->set_filename(filename);
       }
     }
@@ -1010,9 +1011,9 @@ static ShaderNode *add_node(Scene *scene,
           ustring(blender::BKE_image_user_exr_part_name(b_image, &b_image_user)));
 
       const bool is_builtin = image_is_builtin(*b_image, b_engine);
+      const int scene_frame = BKE_scene_ctime_get(&b_scene);
 
       if (is_builtin) {
-        const int scene_frame = b_scene.r.cfra;
         const int image_frame = image_user_frame_number(b_image_user, *b_image, scene_frame);
         env->handle = scene->image_manager->add_image(
             make_unique<BlenderImageLoader>(b_image,
@@ -1024,7 +1025,7 @@ static ShaderNode *add_node(Scene *scene,
       }
       else {
         env->set_filename(
-            ustring(image_user_file_path(b_data, b_image_user, *b_image, b_scene.r.cfra)));
+            ustring(image_user_file_path(b_data, b_image_user, *b_image, scene_frame)));
       }
     }
     node = env;

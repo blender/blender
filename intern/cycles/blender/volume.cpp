@@ -15,6 +15,7 @@
 
 #include "BLI_bounds.hh"
 
+#include "BKE_scene.hh"
 #include "BKE_volume.hh"
 #include "BKE_volume_grid.hh"
 
@@ -185,11 +186,8 @@ class BlenderSmokeLoader : public VDBImageLoader {
   AttributeStandard attribute;
 };
 
-static void sync_smoke_volume(blender::Scene &b_scene,
-                              Scene *scene,
-                              BObjectInfo &b_ob_info,
-                              Volume *volume,
-                              const float frame)
+static void sync_smoke_volume(
+    blender::Scene &b_scene, Scene *scene, BObjectInfo &b_ob_info, Volume *volume, const int frame)
 {
   if (!b_ob_info.is_real_object_data()) {
     return;
@@ -416,7 +414,8 @@ void BlenderSync::sync_volume(BObjectInfo &b_ob_info, Volume *volume)
     }
     else {
       /* Smoke domain. */
-      sync_smoke_volume(*b_scene, scene, b_ob_info, volume, b_scene->r.cfra);
+      const int frame = BKE_scene_ctime_get(b_scene);
+      sync_smoke_volume(*b_scene, scene, b_ob_info, volume, frame);
     }
   }
 

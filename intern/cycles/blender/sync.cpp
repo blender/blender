@@ -308,7 +308,8 @@ void BlenderSync::sync_data(blender::RenderData &b_render,
   ImageManager *image_manager = scene->image_manager.get();
   const float frame = BKE_scene_frame_get(b_scene);
   const bool frame_update = frame_last_synced != frame;
-  const bool auto_refresh_update = image_manager->set_animation_frame_update(frame);
+  const bool auto_refresh_update = image_manager->set_animation_frame_update(
+      BKE_scene_ctime_get(b_scene));
 
   if (frame_update) {
     frame_last_synced = frame;
