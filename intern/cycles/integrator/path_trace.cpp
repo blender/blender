@@ -808,9 +808,22 @@ void PathTrace::update_display(const RenderWork &render_work)
   }
 
   if (display_) {
-    Device *const device = (big_tile_denoise_work_ && render_state_.has_denoised_result) ?
-                               big_tile_denoise_work_->get_device() :
-                               device_;
+    const PassType pass_type = film_->get_display_pass();
+    const bool show_denoised =
+        ((render_work.display.use_denoised_result && has_denoised_result() &&
+          big_tile_params_.get_pass_offset(pass_type, PassMode::DENOISED) != PASS_UNUSED) ||
+         is_volume_guiding_pass(pass_type));
+
+    /* Only use the big tile denoised buffer to access the denoised passes.
+     * The guiding passes are allowed to be modified in-place, so copy these
+     * from the original device buffers. Volume guiding passes are also denoised
+     * in the original device buffers. */
+    const bool use_big_tile_denoise_work = big_tile_denoise_work_ &&
+                                           render_state_.has_denoised_result && show_denoised &&
+                                           !is_volume_guiding_pass(pass_type);
+
+    Device *const device = use_big_tile_denoise_work ? big_tile_denoise_work_->get_device() :
+                                                       device_;
     if (device->have_error()) {
       /* Don't attempt to update GPU display if the device has errors: the error state will make
        * wrong decisions to happen about interop, causing more chained bugs. */
@@ -818,12 +831,6 @@ void PathTrace::update_display(const RenderWork &render_work)
     }
 
     LOG_DEBUG << "Perform copy to GPUDisplay work.";
-
-    const PassType pass_type = film_->get_display_pass();
-    const bool show_denoised =
-        ((render_work.display.use_denoised_result && has_denoised_result() &&
-          big_tile_params_.get_pass_offset(pass_type, PassMode::DENOISED) != PASS_UNUSED) ||
-         is_volume_guiding_pass(pass_type));
 
     const int texture_width = show_denoised ?
                                   render_state_.effective_denoised_big_tile_params.window_width :
@@ -841,7 +848,7 @@ void PathTrace::update_display(const RenderWork &render_work)
     /* TODO(sergey): When using multi-device rendering map the GPUDisplay once and copy data from
      * all works in parallel. */
     const int num_samples = get_num_samples_in_buffer();
-    if (big_tile_denoise_work_ && render_state_.has_denoised_result) {
+    if (use_big_tile_denoise_work) {
       big_tile_denoise_work_->copy_to_display(display_.get(), pass_mode, num_samples);
     }
     else {
