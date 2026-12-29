@@ -155,9 +155,10 @@ static inline void curvemap_minmax_curve(const blender::CurveMap &curve,
                                          float *min_x,
                                          float *max_x)
 {
-  const blender::Span<blender::CurveMapPoint> points(curve.curve, curve.totpoint);
-  *min_x = min(*min_x, points.first().x);
-  *max_x = max(*max_x, points.last().x);
+  /* Use the same range as the precomputed Blender table so samples match exactly. */
+  assert(curve.table);
+  *min_x = min(*min_x, curve.mintable);
+  *max_x = max(*max_x, curve.maxtable);
 }
 
 static inline void curvemapping_minmax(const blender::CurveMapping &cumap,
@@ -195,6 +196,13 @@ static inline void curvemapping_float_to_array(const blender::CurveMapping &cuma
                                                array<float> &data,
                                                const int size)
 {
+  BKE_curvemapping_changed_all(&const_cast<blender::CurveMapping &>(cumap));
+
+  const blender::CurveMap &map = cumap.cm[0];
+  if (!map.table) {
+    BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
+  }
+
   float min = 0.0f;
   float max = 1.0f;
 
@@ -202,15 +210,8 @@ static inline void curvemapping_float_to_array(const blender::CurveMapping &cuma
 
   const float range = max - min;
 
-  BKE_curvemapping_changed_all(&const_cast<blender::CurveMapping &>(cumap));
-
-  const blender::CurveMap &map = cumap.cm[0];
-
   const int full_size = size + 1;
   data.resize(full_size);
-  if (!map.table) {
-    BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
-  }
   for (int i = 0; i < full_size; i++) {
     const float t = min + float(i) / float(size) * range;
     data[i] = BKE_curvemap_evaluateF(&cumap, &map, t);
@@ -222,6 +223,15 @@ static inline void curvemapping_color_to_array(const blender::CurveMapping &cuma
                                                const int size,
                                                bool rgb_curve)
 {
+  BKE_curvemapping_changed_all(&const_cast<blender::CurveMapping &>(cumap));
+
+  const blender::CurveMap &mapR = cumap.cm[0];
+  const blender::CurveMap &mapG = cumap.cm[1];
+  const blender::CurveMap &mapB = cumap.cm[2];
+  if (!mapR.table || !mapG.table || !mapB.table) {
+    BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
+  }
+
   float min_x = 0.0f;
   float max_x = 1.0f;
 
@@ -240,15 +250,6 @@ static inline void curvemapping_color_to_array(const blender::CurveMapping &cuma
   curvemapping_minmax(cumap, num_curves, &min_x, &max_x);
 
   const float range_x = max_x - min_x;
-
-  BKE_curvemapping_changed_all(&const_cast<blender::CurveMapping &>(cumap));
-
-  const blender::CurveMap &mapR = cumap.cm[0];
-  const blender::CurveMap &mapG = cumap.cm[1];
-  const blender::CurveMap &mapB = cumap.cm[2];
-  if (!mapR.table || !mapG.table || !mapB.table) {
-    BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
-  }
 
   const int full_size = size + 1;
   data.resize(full_size);
