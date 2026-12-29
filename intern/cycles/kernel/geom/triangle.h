@@ -235,7 +235,7 @@ ccl_device_inline float3 triangle_smooth_normal_unnormalized_object_space(
     object_inverse_normal_transform(kg, sd, &n[2]);
   }
 
-  const float3 N = safe_normalize(triangle_interpolate(sd->u, sd->v, n[0], n[1], n[2]));
+  const float3 N = triangle_interpolate(sd->u, sd->v, n[0], n[1], n[2]);
   return is_zero(N) ? sd->Ng : N;
 }
 
