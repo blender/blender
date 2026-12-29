@@ -472,14 +472,14 @@ void Cache::eval_runtime_data(Object &object_eval) const
 
   const bool need_runtime = (memcmp(&runtime, &runtime_no_links, sizeof(runtime)) != 0);
 
-  /* Assign, allocating light linking on demand if needed. */
+  /* Assign, allocating light linking on demand if needed.
+   *
+   * Never free it here, even if empty. Otherwise the next copy-on-eval may
+   * replace it with the original object runtime data with mask zero. The mask
+   * is not initialized again if that copy was for e.g. a transform update, and
+   * then the light affects nothing anymore. */
   if (object_eval.light_linking) {
     object_eval.light_linking->runtime = runtime;
-    if (!need_runtime) {
-      /* Note that this will only remove lazily allocated light_linking on the evaluated object,
-       * as an empty light_linking is not allowed on the original object. */
-      BKE_light_linking_free_if_empty(&object_eval);
-    }
   }
   else if (need_runtime) {
     BKE_light_linking_ensure(&object_eval);
