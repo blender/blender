@@ -653,6 +653,8 @@ static wmOperatorStatus viewpersportho_exec(bContext *C, wmOperator * /*op*/)
     }
     rv3d->rflag &= ~RV3D_WAS_CAMOB;
     ED_region_tag_redraw(region);
+    /* Update sidebar in case camera view was left. */
+    WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, v3d);
   }
 
   return OPERATOR_FINISHED;

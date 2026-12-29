@@ -177,6 +177,10 @@ void ViewOpsData::state_restore()
 
   /* ROTATE. */
   {
+    if (this->rv3d->persp != this->init.persp) {
+      /* Update sidebar in case camera view was entered. */
+      WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, this->v3d);
+    }
     this->rv3d->persp = this->init.persp;
     this->rv3d->view = this->init.view;
     this->rv3d->view_axis_roll = this->init.view_axis_roll;

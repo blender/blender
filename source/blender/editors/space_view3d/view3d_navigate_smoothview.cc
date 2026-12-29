@@ -381,6 +381,9 @@ void ED_view3d_smooth_view_ex(
 
     ED_region_tag_redraw(region);
 
+    /* Update sidebar of this 3d view too, in case camera view was left or entered. */
+    WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, v3d);
+
     WM_event_add_mousemove(win);
   }
 
