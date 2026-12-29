@@ -224,6 +224,11 @@ static void render_layer_allocate_pass(RenderResult *rr, RenderPass *rp)
       buffer_data[x] = 1e10f;
     }
   }
+  else if (STR_ELEM(rp->name, RE_PASSNAME_SHADOW, "Shadow Catcher", "Noisy Shadow Catcher")) {
+    for (int x = rectsize - 1; x >= 0; x--) {
+      buffer_data[x] = 1.0f;
+    }
+  }
 }
 
 RenderPass *render_layer_add_pass(RenderResult *rr,

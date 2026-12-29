@@ -1008,7 +1008,7 @@ static void render_result_disprect_to_full_resolution(Render *re)
 static void render_result_uncrop(Render *re)
 {
   /* when using border render with crop disabled, insert render result into
-   * full size with black pixels outside */
+   * full size with default pass values outside */
   if (re->result && (re->r.mode & R_BORDER)) {
     if ((re->r.mode & R_CROP) == 0) {
       RenderResult *rres;
