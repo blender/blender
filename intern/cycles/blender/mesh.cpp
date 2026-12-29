@@ -486,13 +486,13 @@ class VertexAverageComparator {
   {
     const float3 vert_a = verts_[vert_idx_a];
     const float3 vert_b = verts_[vert_idx_b];
-    if (vert_a == vert_b) {
-      /* Special case for doubles, so we ensure ordering. */
-      return vert_idx_a > vert_idx_b;
-    }
     const float x1 = vert_a.x + vert_a.y + vert_a.z;
     const float x2 = vert_b.x + vert_b.y + vert_b.z;
-    return x1 < x2;
+    if (x1 != x2) {
+      return x1 < x2;
+    }
+    /* Same coordinate sum, order by index instead. */
+    return vert_idx_a > vert_idx_b;
   }
 
  protected:
