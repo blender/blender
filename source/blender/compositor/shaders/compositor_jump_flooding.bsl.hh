@@ -15,17 +15,26 @@
  * The `gpu_shader_compositor_jump_flooding_lib.bsl.hh` library contains the necessary utility
  * functions to initialize and encode the jump flooding values. */
 
-#include "infos/compositor_jump_flooding_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_jump_flooding)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_jump_flooding_lib.bsl.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 #include "gpu_shader_math_vector.bsl.hh"
 
-void main()
+namespace compositor::jump_flooding {
+
+struct Resources {
+  [[push_constant]] const int step_size;
+  [[sampler(0)]] const isampler2D input_tx;
+  [[image(0, write, SINT_16_16)]] iimage2D output_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
+  int2 texel = int2(global_id.xy);
 
   /* For each of the previously flooded pixels in the 3x3 window of the given step size around the
    * center pixel, find the position of the closest seed pixel that is closest to the current
@@ -34,12 +43,12 @@ void main()
   float minimum_squared_distance = FLT_MAX;
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
-      int2 offset = int2(i, j) * step_size;
+      int2 offset = int2(i, j) * srt.step_size;
 
       /* Use #JUMP_FLOODING_NON_FLOODED_VALUE as a fallback value to exempt out of bound pixels
        * from the loop as can be seen in the following continue condition. */
       int4 fallback = int4(JUMP_FLOODING_NON_FLOODED_VALUE, int2(0));
-      int2 jump_flooding_value = texture_load(input_tx, texel + offset, fallback).xy;
+      int2 jump_flooding_value = texture_load(srt.input_tx, texel + offset, fallback).xy;
 
       /* The pixel is either not flooded yet or is out of bound, so skip it. */
       if (all(equal(jump_flooding_value, JUMP_FLOODING_NON_FLOODED_VALUE))) {
@@ -67,5 +76,9 @@ void main()
   bool flooding_happened = minimum_squared_distance != FLT_MAX;
   int2 jump_flooding_value = encode_jump_flooding_value(closest_seed_texel, flooding_happened);
 
-  imageStore(output_img, texel, int4(jump_flooding_value, int2(0)));
+  imageStore(srt.output_img, texel, int4(jump_flooding_value, int2(0)));
 }
+
+}  // namespace compositor::jump_flooding
+
+PipelineCompute compositor_jump_flooding(compositor::jump_flooding::compute_main);

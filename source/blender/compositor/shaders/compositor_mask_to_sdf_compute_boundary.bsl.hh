@@ -11,16 +11,24 @@
  * still operate if the interior of the region was also included. However, the algorithm operates
  * more accurately when the number of pixels to be flooded is minimum. */
 
-#include "infos/compositor_mask_to_sdf_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_mask_to_sdf_compute_boundary)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_jump_flooding_lib.bsl.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-void main()
+namespace compositor::mask_to_sdf_compute_boundary {
+
+struct Resources {
+  [[sampler(0)]] const isampler2D mask_tx;
+  [[image(0, write, SINT_16_16)]] iimage2D boundary_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  const int2 texel = int2(gl_GlobalInvocationID.xy);
+  int2 texel = int2(global_id.xy);
 
   /* Identify if any of the 8 neighbors around the center pixel are unmasked. */
   bool has_unmasked_neighbors = false;
@@ -33,7 +41,7 @@ void main()
         continue;
       }
 
-      if (!bool(texture_load(mask_tx, texel + offset).x)) {
+      if (!bool(texture_load(srt.mask_tx, texel + offset).x)) {
         has_unmasked_neighbors = true;
         break;
       }
@@ -41,11 +49,16 @@ void main()
   }
 
   /* The pixels at the boundary are those that are masked and have unmasked neighbors. */
-  const bool is_masked = bool(texture_load(mask_tx, texel).x);
+  const bool is_masked = bool(texture_load(srt.mask_tx, texel).x);
   const bool is_boundary_pixel = is_masked && has_unmasked_neighbors;
 
   /* Encode the boundary information in the format expected by the jump flooding algorithm. */
   const int2 jump_flooding_value = initialize_jump_flooding_value(texel, is_boundary_pixel);
 
-  imageStore(boundary_img, texel, int4(jump_flooding_value, int2(0)));
+  imageStore(srt.boundary_img, texel, int4(jump_flooding_value, int2(0)));
 }
+
+}  // namespace compositor::mask_to_sdf_compute_boundary
+
+PipelineCompute compositor_mask_to_sdf_compute_boundary(
+    compositor::mask_to_sdf_compute_boundary::compute_main);

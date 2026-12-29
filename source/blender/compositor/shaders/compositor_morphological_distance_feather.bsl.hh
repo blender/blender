@@ -50,22 +50,41 @@
  * the erode case, except the minimum value is computed instead.
  */
 
-#include "infos/compositor_morphological_distance_feather_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_morphological_distance_feather_dilate)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-void main()
+namespace compositor::morphological_distance_feather {
+
+enum OperatorType : uchar {
+  OPERATOR_TYPE_DILATE,
+  OPERATOR_TYPE_ERODE,
+};
+
+struct Resources {
+  [[compilation_constant]] const OperatorType operator_type;
+  [[sampler(0)]] const sampler2D input_tx;
+  [[sampler(1)]] const sampler2D weights_tx;
+  [[sampler(2)]] const sampler2D falloffs_tx;
+  [[image(0, write, SFLOAT_16)]] image2D output_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
+  int2 texel = int2(global_id.xy);
 
   /* A value for accumulating the blur result. */
   float accumulated_value = 0.0f;
 
   /* Compute the contribution of the center pixel to the blur result. */
-  float center_value = FUNCTION(texture_load(input_tx, texel).x);
-  accumulated_value += center_value * texture_load(weights_tx, int2(0)).x;
+  float center_value = texture_load(srt.input_tx, texel).x;
+  if (srt.operator_type == OPERATOR_TYPE_ERODE) [[static_branch]] {
+    center_value = 1.0f - center_value;
+  }
+  accumulated_value += center_value * texture_load(srt.weights_tx, int2(0)).x;
 
   /* Start with the center value as the maximum/minimum distance and reassign to the true maximum
    * or minimum in the search loop below. Additionally, the center falloff is always 1.0, so start
@@ -77,15 +96,18 @@ void main()
    * falloffs textures only store the weights and falloffs for the positive half, but since the
    * they are both symmetric, the same weights and falloffs are used for the negative half and we
    * compute both of their contributions. */
-  for (int i = 1; i < texture_size(weights_tx).x; i++) {
-    float weight = texture_load(weights_tx, int2(i, 0)).x;
-    float falloff = texture_load(falloffs_tx, int2(i, 0)).x;
+  for (int i = 1; i < texture_size(srt.weights_tx).x; i++) {
+    float weight = texture_load(srt.weights_tx, int2(i, 0)).x;
+    float falloff = texture_load(srt.falloffs_tx, int2(i, 0)).x;
 
     /* Loop for two iterations, where s takes the value of -1 and 1, which is used as the sign
      * needed to evaluated the positive and negative sides as explain above. */
     for (int s = -1; s < 2; s += 2) {
       /* Compute the contribution of the pixel to the blur result. */
-      float value = FUNCTION(texture_load(input_tx, texel + int2(s * i, 0)).x);
+      float value = texture_load(srt.input_tx, texel + int2(s * i, 0)).x;
+      if (srt.operator_type == OPERATOR_TYPE_ERODE) [[static_branch]] {
+        value = 1.0f - value;
+      }
       accumulated_value += value * weight;
 
       /* The distance is computed such that its highest value is the pixel value itself, so
@@ -104,8 +126,24 @@ void main()
    * is used for pixels closer to the boundary and the blurred value is used for pixels away from
    * the boundary. */
   float value = mix(accumulated_value, limit_distance, limit_distance_falloff);
+  if (srt.operator_type == OPERATOR_TYPE_ERODE) [[static_branch]] {
+    value = 1.0f - value;
+  }
 
   /* Write the value using the transposed texel. See the execute_distance_feather_horizontal_pass
    * method for more information on the rational behind this. */
-  imageStore(output_img, texel.yx, float4(FUNCTION(value)));
+  imageStore(srt.output_img, texel.yx, float4(value));
 }
+
+}  // namespace compositor::morphological_distance_feather
+
+PipelineCompute compositor_morphological_distance_feather_dilate(
+    compositor::morphological_distance_feather::compute_main,
+    compositor::morphological_distance_feather::Resources{
+        .operator_type = compositor::morphological_distance_feather::OPERATOR_TYPE_DILATE,
+    });
+PipelineCompute compositor_morphological_distance_feather_erode(
+    compositor::morphological_distance_feather::compute_main,
+    compositor::morphological_distance_feather::Resources{
+        .operator_type = compositor::morphological_distance_feather::OPERATOR_TYPE_ERODE,
+    });

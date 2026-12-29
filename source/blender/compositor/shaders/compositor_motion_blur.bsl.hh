@@ -12,14 +12,26 @@
  *   - The depth scale is constant and set to 100.
  *   - The motion scale is defined by the shutter_speed. */
 
-#include "infos/compositor_motion_blur_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_motion_blur)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_motion_blur_lib.bsl.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-#define g_depth_scale 100.0f
+namespace compositor::motion_blur {
+
+struct Resources {
+  [[push_constant]] const int samples_count;
+  [[push_constant]] const float shutter_speed;
+  [[sampler(0)]] const sampler2D input_tx;
+  [[sampler(1)]] const sampler2D depth_tx;
+  [[sampler(2)]] const sampler2D velocity_tx;
+  [[sampler(3)]] const sampler2D max_velocity_tx;
+  [[storage(0, read)]] const uint (&tile_indirection_buf)[];
+  [[image(0, write, SFLOAT_16_16_16_16)]] image2D output_img;
+};
+
+static constexpr float g_depth_scale = 100.0f;
 
 /* Interleaved gradient noise by Jorge Jimenez
  * http://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare. */
@@ -70,7 +82,8 @@ struct Accumulator {
   float3 weight;
 };
 
-void gather_sample(float2 screen_uv,
+void gather_sample([[resource_table]] Resources &srt,
+                   float2 screen_uv,
                    float center_depth,
                    float center_motion_len,
                    float2 offset,
@@ -78,13 +91,13 @@ void gather_sample(float2 screen_uv,
                    const bool next,
                    Accumulator &accum)
 {
-  float2 sample_uv = screen_uv - offset / float2(texture_size(input_tx));
-  float4 sample_vectors = texture(velocity_tx, sample_uv) *
-                          float4(float2(shutter_speed), float2(-shutter_speed));
+  float2 sample_uv = screen_uv - offset / float2(texture_size(srt.input_tx));
+  float4 sample_vectors = texture(srt.velocity_tx, sample_uv) *
+                          float4(float2(srt.shutter_speed), float2(-srt.shutter_speed));
   float2 sample_motion = (next) ? sample_vectors.zw : sample_vectors.xy;
   float sample_motion_len = length(sample_motion);
-  float sample_depth = texture(depth_tx, sample_uv).r;
-  float4 sample_color = texture(input_tx, sample_uv);
+  float sample_depth = texture(srt.depth_tx, sample_uv).r;
+  float4 sample_color = texture(srt.input_tx, sample_uv);
 
   float3 weights;
   weights.xy = sample_weights(
@@ -97,7 +110,8 @@ void gather_sample(float2 screen_uv,
   accum.weight += weights;
 }
 
-void gather_blur(float2 screen_uv,
+void gather_blur([[resource_table]] Resources &srt,
+                 float2 screen_uv,
                  float2 center_motion,
                  float center_depth,
                  float2 max_motion,
@@ -120,9 +134,10 @@ void gather_blur(float2 screen_uv,
   }
 
   int i;
-  float t, inc = 1.0f / float(samples_count);
-  for (i = 0, t = ofs * inc; i < samples_count; i++, t += inc) {
-    gather_sample(screen_uv,
+  float t, inc = 1.0f / float(srt.samples_count);
+  for (i = 0, t = ofs * inc; i < srt.samples_count; i++, t += inc) {
+    gather_sample(srt,
+                  screen_uv,
                   center_depth,
                   center_motion_len,
                   max_motion * t,
@@ -135,11 +150,12 @@ void gather_blur(float2 screen_uv,
     return;
   }
 
-  for (i = 0, t = ofs * inc; i < samples_count; i++, t += inc) {
+  for (i = 0, t = ofs * inc; i < srt.samples_count; i++, t += inc) {
     /* Also sample in center motion direction.
      * Allow recovering motion where there is conflicting
      * motion between foreground and background. */
-    gather_sample(screen_uv,
+    gather_sample(srt,
+                  screen_uv,
                   center_depth,
                   center_motion_len,
                   center_motion * t,
@@ -149,16 +165,26 @@ void gather_blur(float2 screen_uv,
   }
 }
 
-void main()
+int2 motion_blur_tile_indirection_load([[resource_table]] const Resources &srt,
+                                       MotionStep step,
+                                       uint2 tile)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
-  float2 uv = (float2(texel) + 0.5f) / float2(texture_size(input_tx));
+  uint index = motion_blur_tile_indirection_index(step, tile);
+  return motion_blur_tile_indirection_pack_payload(srt.tile_indirection_buf[index]);
+}
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
+{
+  int2 texel = int2(global_id.xy);
+  float2 uv = (float2(texel) + 0.5f) / float2(texture_size(srt.input_tx));
 
   /* Data of the center pixel of the gather (target). */
-  float center_depth = texture_load(depth_tx, texel).x;
-  float4 center_motion = texture(velocity_tx, uv) *
-                         float4(float2(shutter_speed), float2(-shutter_speed));
-  float4 center_color = textureLod(input_tx, uv, 0.0f);
+  float center_depth = texture_load(srt.depth_tx, texel).x;
+  float4 center_motion = texture(srt.velocity_tx, uv) *
+                         float4(float2(srt.shutter_speed), float2(-srt.shutter_speed));
+  float4 center_color = textureLod(srt.input_tx, uv, 0.0f);
 
   /* Randomize tile boundary to avoid ugly discontinuities. Randomize 1/4th of the tile.
    * Note this randomize only in one direction but in practice it's enough. */
@@ -168,27 +194,25 @@ void main()
 
   float4 max_motion;
   /* Load dilation result from the indirection table. */
-  int2 tile_prev;
-  motion_blur_tile_indirection_load(tile_indirection_buf, MOTION_PREV, uint2(tile), tile_prev);
-  max_motion.xy = texture_load(max_velocity_tx, tile_prev).xy;
-  int2 tile_next;
-  motion_blur_tile_indirection_load(tile_indirection_buf, MOTION_NEXT, uint2(tile), tile_next);
-  max_motion.zw = texture_load(max_velocity_tx, tile_next).zw;
+  int2 tile_prev = motion_blur_tile_indirection_load(srt, MOTION_PREV, uint2(tile));
+  max_motion.xy = texture_load(srt.max_velocity_tx, tile_prev).xy;
+  int2 tile_next = motion_blur_tile_indirection_load(srt, MOTION_NEXT, uint2(tile));
+  max_motion.zw = texture_load(srt.max_velocity_tx, tile_next).zw;
 
-  max_motion *= float4(float2(shutter_speed), float2(-shutter_speed));
+  max_motion *= float4(float2(srt.shutter_speed), float2(-srt.shutter_speed));
 
   Accumulator accum;
   accum.weight = float3(0.0f, 0.0f, 1.0f);
   accum.bg = float4(0.0f);
   accum.fg = float4(0.0f);
   /* First linear gather. time = [T - delta, T] */
-  gather_blur(uv, center_motion.xy, center_depth, max_motion.xy, rand, false, accum);
+  gather_blur(srt, uv, center_motion.xy, center_depth, max_motion.xy, rand, false, accum);
   /* Second linear gather. time = [T, T + delta] */
-  gather_blur(uv, center_motion.zw, center_depth, max_motion.zw, rand, true, accum);
+  gather_blur(srt, uv, center_motion.zw, center_depth, max_motion.zw, rand, true, accum);
 
 #if 1 /* Own addition. Not present in reference implementation. */
   /* Avoid division by 0.0. */
-  float w = 1.0f / (50.0f * float(samples_count) * 4.0f);
+  float w = 1.0f / (50.0f * float(srt.samples_count) * 4.0f);
   accum.bg += center_color * w;
   accum.weight.x += w;
   /* NOTE: In Jimenez's presentation, they used center sample.
@@ -205,5 +229,9 @@ void main()
   float blend_fac = clamp(1.0f - accum.weight.y / accum.weight.z, 0.0f, 1.0f);
   float4 out_color = (accum.fg / accum.weight.z) + center_color * blend_fac;
 
-  imageStore(output_img, texel, out_color);
+  imageStore(srt.output_img, texel, out_color);
 }
+
+}  // namespace compositor::motion_blur
+
+PipelineCompute compositor_motion_blur(compositor::motion_blur::compute_main);

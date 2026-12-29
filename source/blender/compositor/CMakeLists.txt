@@ -216,7 +216,6 @@ set(GLSL_SRC
   shaders/infos/compositor_despeckle_infos.hh
   shaders/infos/compositor_directional_blur_infos.hh
   shaders/infos/compositor_displace_infos.hh
-  shaders/infos/compositor_double_edge_mask_infos.hh
   shaders/infos/compositor_edge_filter_infos.hh
   shaders/infos/compositor_ellipse_mask_infos.hh
   shaders/infos/compositor_filter_infos.hh
@@ -226,20 +225,11 @@ set(GLSL_SRC
   shaders/infos/compositor_id_mask_infos.hh
   shaders/infos/compositor_image_coordinates_infos.hh
   shaders/infos/compositor_image_crop_infos.hh
-  shaders/infos/compositor_inpaint_infos.hh
-  shaders/infos/compositor_jump_flooding_infos.hh
   shaders/infos/compositor_keying_infos.hh
   shaders/infos/compositor_keying_screen_infos.hh
   shaders/infos/compositor_kuwahara_infos.hh
   shaders/infos/compositor_lens_distortion_infos.hh
   shaders/infos/compositor_map_uv_infos.hh
-  shaders/infos/compositor_mask_to_sdf_infos.hh
-  shaders/infos/compositor_morphological_blur_infos.hh
-  shaders/infos/compositor_morphological_distance_feather_infos.hh
-  shaders/infos/compositor_morphological_distance_infos.hh
-  shaders/infos/compositor_morphological_distance_threshold_infos.hh
-  shaders/infos/compositor_morphological_step_infos.hh
-  shaders/infos/compositor_motion_blur_infos.hh
   shaders/infos/compositor_movie_distortion_infos.hh
   shaders/infos/compositor_normalize_infos.hh
   shaders/infos/compositor_ocio_infos.hh
@@ -275,8 +265,8 @@ set(GLSL_SRC
   shaders/compositor_directional_blur.glsl
   shaders/compositor_displace.glsl
   shaders/compositor_displace_anisotropic.glsl
-  shaders/compositor_double_edge_mask_compute_boundary.glsl
-  shaders/compositor_double_edge_mask_compute_gradient.glsl
+  shaders/compositor_double_edge_mask_compute_boundary.bsl.hh
+  shaders/compositor_double_edge_mask_compute_gradient.bsl.hh
   shaders/compositor_downsampled_gaussian_downsample.bsl.hh
   shaders/compositor_downsampled_gaussian_filter.bsl.hh
   shaders/compositor_downsampled_gaussian_reconstruct.bsl.hh
@@ -307,10 +297,10 @@ set(GLSL_SRC
   shaders/compositor_image_coordinates_pixel.glsl
   shaders/compositor_image_coordinates_uniform.glsl
   shaders/compositor_image_crop.glsl
-  shaders/compositor_inpaint_compute_boundary.glsl
-  shaders/compositor_inpaint_compute_region.glsl
-  shaders/compositor_inpaint_fill_region.glsl
-  shaders/compositor_jump_flooding.glsl
+  shaders/compositor_inpaint_compute_boundary.bsl.hh
+  shaders/compositor_inpaint_compute_region.bsl.hh
+  shaders/compositor_inpaint_fill_region.bsl.hh
+  shaders/compositor_jump_flooding.bsl.hh
   shaders/compositor_keying_compute_image.glsl
   shaders/compositor_keying_compute_matte.glsl
   shaders/compositor_keying_extract_chroma.glsl
@@ -322,16 +312,16 @@ set(GLSL_SRC
   shaders/compositor_kuwahara_classic.glsl
   shaders/compositor_map_uv.glsl
   shaders/compositor_map_uv_anisotropic.glsl
-  shaders/compositor_mask_to_sdf_compute_boundary.glsl
-  shaders/compositor_mask_to_sdf_compute_distance.glsl
-  shaders/compositor_morphological_blur.glsl
-  shaders/compositor_morphological_distance.glsl
-  shaders/compositor_morphological_distance_feather.glsl
-  shaders/compositor_morphological_distance_threshold.glsl
-  shaders/compositor_morphological_distance_threshold_seeds.glsl
-  shaders/compositor_morphological_step.glsl
-  shaders/compositor_motion_blur.glsl
-  shaders/compositor_motion_blur_max_velocity_dilate.glsl
+  shaders/compositor_mask_to_sdf_compute_boundary.bsl.hh
+  shaders/compositor_mask_to_sdf_compute_distance.bsl.hh
+  shaders/compositor_morphological_blur.bsl.hh
+  shaders/compositor_morphological_distance.bsl.hh
+  shaders/compositor_morphological_distance_feather.bsl.hh
+  shaders/compositor_morphological_distance_threshold.bsl.hh
+  shaders/compositor_morphological_distance_threshold_seeds.bsl.hh
+  shaders/compositor_morphological_step.bsl.hh
+  shaders/compositor_motion_blur.bsl.hh
+  shaders/compositor_motion_blur_max_velocity_dilate.bsl.hh
   shaders/compositor_movie_distortion.glsl
   shaders/compositor_normalize.glsl
   shaders/compositor_ocio_processor.glsl

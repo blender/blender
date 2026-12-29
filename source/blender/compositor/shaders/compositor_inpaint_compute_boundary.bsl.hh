@@ -11,16 +11,24 @@
  * still operate if the interior of the region was also included. However, the algorithm operates
  * more accurately when the number of pixels to be flooded is minimum. */
 
-#include "infos/compositor_inpaint_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_inpaint_compute_boundary)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_jump_flooding_lib.bsl.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-void main()
+namespace compositor::inpaint_compute_boundary {
+
+struct Resources {
+  [[sampler(0)]] const sampler2D input_tx;
+  [[image(0, write, SINT_16_16)]] iimage2D boundary_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
+  int2 texel = int2(global_id.xy);
 
   /* Identify if any of the 8 neighbors around the center pixel are transparent. */
   bool has_transparent_neighbors = false;
@@ -31,7 +39,7 @@ void main()
 
       /* Exempt the center pixel. */
       if (all(notEqual(offset, int2(0)))) {
-        if (texture_load(input_tx, texel + offset).a < alpha_threshold) {
+        if (texture_load(srt.input_tx, texel + offset).a < alpha_threshold) {
           has_transparent_neighbors = true;
           break;
         }
@@ -40,11 +48,16 @@ void main()
   }
 
   /* The pixels at the boundary are those that are opaque and have transparent neighbors. */
-  bool is_opaque = texture_load(input_tx, texel).a >= alpha_threshold;
+  bool is_opaque = texture_load(srt.input_tx, texel).a >= alpha_threshold;
   bool is_boundary_pixel = is_opaque && has_transparent_neighbors;
 
   /* Encode the boundary information in the format expected by the jump flooding algorithm. */
   int2 jump_flooding_value = initialize_jump_flooding_value(texel, is_boundary_pixel);
 
-  imageStore(boundary_img, texel, int4(jump_flooding_value, int2(0)));
+  imageStore(srt.boundary_img, texel, int4(jump_flooding_value, int2(0)));
 }
+
+}  // namespace compositor::inpaint_compute_boundary
+
+PipelineCompute compositor_inpaint_compute_boundary(
+    compositor::inpaint_compute_boundary::compute_main);

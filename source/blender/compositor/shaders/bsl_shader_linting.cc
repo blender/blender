@@ -26,11 +26,11 @@
 // #include "compositor_directional_blur.glsl"
 // #include "compositor_displace.glsl"
 // #include "compositor_displace_anisotropic.glsl"
-// #include "compositor_double_edge_mask_compute_boundary.glsl"
-// #include "compositor_double_edge_mask_compute_gradient.glsl"
-#include "compositor_downsampled_gaussian_downsample.bsl.hh"  /* IWYU pragma: export */
-#include "compositor_downsampled_gaussian_filter.bsl.hh"      /* IWYU pragma: export */
-#include "compositor_downsampled_gaussian_reconstruct.bsl.hh" /* IWYU pragma: export */
+#include "compositor_double_edge_mask_compute_boundary.bsl.hh" /* IWYU pragma: export */
+#include "compositor_double_edge_mask_compute_gradient.bsl.hh" /* IWYU pragma: export */
+#include "compositor_downsampled_gaussian_downsample.bsl.hh"   /* IWYU pragma: export */
+#include "compositor_downsampled_gaussian_filter.bsl.hh"       /* IWYU pragma: export */
+#include "compositor_downsampled_gaussian_reconstruct.bsl.hh"  /* IWYU pragma: export */
 // #include "compositor_edge_filter.glsl"
 // #include "compositor_ellipse_mask.glsl"
 // #include "compositor_filter.glsl"
@@ -58,10 +58,10 @@
 // #include "compositor_image_coordinates_pixel.glsl"
 // #include "compositor_image_coordinates_uniform.glsl"
 // #include "compositor_image_crop.glsl"
-// #include "compositor_inpaint_compute_boundary.glsl"
-// #include "compositor_inpaint_compute_region.glsl"
-// #include "compositor_inpaint_fill_region.glsl"
-// #include "compositor_jump_flooding.glsl"
+#include "compositor_inpaint_compute_boundary.bsl.hh" /* IWYU pragma: export */
+#include "compositor_inpaint_compute_region.bsl.hh"   /* IWYU pragma: export */
+#include "compositor_inpaint_fill_region.bsl.hh"      /* IWYU pragma: export */
+#include "compositor_jump_flooding.bsl.hh"            /* IWYU pragma: export */
 // #include "compositor_keying_compute_image.glsl"
 // #include "compositor_keying_compute_matte.glsl"
 // #include "compositor_keying_extract_chroma.glsl"
@@ -73,16 +73,16 @@
 // #include "compositor_kuwahara_classic.glsl"
 // #include "compositor_map_uv.glsl"
 // #include "compositor_map_uv_anisotropic.glsl"
-// #include "compositor_mask_to_sdf_compute_boundary.glsl"
-// #include "compositor_mask_to_sdf_compute_distance.glsl"
-// #include "compositor_morphological_blur.glsl"
-// #include "compositor_morphological_distance.glsl"
-// #include "compositor_morphological_distance_feather.glsl"
-// #include "compositor_morphological_distance_threshold.glsl"
-// #include "compositor_morphological_distance_threshold_seeds.glsl"
-// #include "compositor_morphological_step.glsl"
-// #include "compositor_motion_blur.glsl"
-// #include "compositor_motion_blur_max_velocity_dilate.glsl"
+#include "compositor_mask_to_sdf_compute_boundary.bsl.hh"           /* IWYU pragma: export */
+#include "compositor_mask_to_sdf_compute_distance.bsl.hh"           /* IWYU pragma: export */
+#include "compositor_morphological_blur.bsl.hh"                     /* IWYU pragma: export */
+#include "compositor_morphological_distance.bsl.hh"                 /* IWYU pragma: export */
+#include "compositor_morphological_distance_feather.bsl.hh"         /* IWYU pragma: export */
+#include "compositor_morphological_distance_threshold.bsl.hh"       /* IWYU pragma: export */
+#include "compositor_morphological_distance_threshold_seeds.bsl.hh" /* IWYU pragma: export */
+#include "compositor_morphological_step.bsl.hh"                     /* IWYU pragma: export */
+#include "compositor_motion_blur.bsl.hh"                            /* IWYU pragma: export */
+#include "compositor_motion_blur_max_velocity_dilate.bsl.hh"        /* IWYU pragma: export */
 // #include "compositor_movie_distortion.glsl"
 // #include "compositor_normalize.glsl"
 // #include "compositor_ocio_processor.glsl"
