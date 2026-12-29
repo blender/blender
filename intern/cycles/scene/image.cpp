@@ -234,7 +234,7 @@ ImageManager::~ImageManager()
 bool ImageManager::set_animation_frame_update(const int frame)
 {
   if (frame != animation_frame) {
-    const thread_scoped_lock device_lock(images_mutex);
+    const thread_scoped_lock images_lock(images_mutex);
     animation_frame = frame;
 
     for (ImageSingle *img : images) {
@@ -417,7 +417,7 @@ ImageSingle *ImageManager::add_image_texture(unique_ptr<ImageLoader> &&loader,
                                              const ImageParams &params,
                                              const bool builtin)
 {
-  const thread_scoped_lock device_lock(images_mutex);
+  const thread_scoped_lock images_lock(images_mutex);
 
   /* Find existing image. */
   size_t image_texture_id;
@@ -456,7 +456,7 @@ ImageSingle *ImageManager::add_image_texture(unique_ptr<ImageLoader> &&loader,
 
 ImageUDIM *ImageManager::add_image_texture(vector<std::pair<int, ImageHandle>> &&tiles)
 {
-  const thread_scoped_lock device_lock(images_mutex);
+  const thread_scoped_lock images_lock(images_mutex);
 
   /* Find existing UDIM. */
   size_t image_texture_id;
@@ -610,8 +610,12 @@ void ImageManager::device_free_image(Scene *scene, size_t image_texture_id)
   }
 
   if (!img->need_load) {
-    const KernelImageTexture &tex = scene->dscene.image_textures[image_texture_id];
+    KernelImageTexture &tex = scene->dscene.image_textures[image_texture_id];
     image_cache.free_image(scene->dscene, tex);
+
+    /* Clear so render thread cache miss can no longer use this. */
+    tex = KernelImageTexture();
+    scene->dscene.image_textures.tag_modified();
   }
 
   images.steal(image_texture_id);
@@ -625,8 +629,14 @@ void ImageManager::device_cpu_load_requested(Device *device,
                                              int y,
                                              KernelTileDescriptor &tile_descriptor)
 {
+  const ImageSingle *img;
+  {
+    /* Scene sync may resize array while render thread is requesting tiles. */
+    const thread_scoped_lock images_lock(images_mutex);
+    img = images[image_texture_id];
+  }
+
   /* Load the tile. */
-  const ImageSingle *img = images[image_texture_id];
   const KernelImageTexture &tex = scene->dscene.image_textures[image_texture_id];
   image_cache.load_requested_tile(*device,
                                   scene->dscene,
@@ -650,19 +660,30 @@ void ImageManager::device_gpu_load_requested(Device *device, DeviceQueue &queue,
   const uint8_t *access_state = reinterpret_cast<const uint8_t *>(
       queue.copy_from_device_synchronized(dscene.image_texture_tile_access_state, local_storage));
 
-  /* Load tiles requested by this device in parallel. */
-  parallel_for(blocked_range<size_t>(0, images.size(), 1), [&](const blocked_range<size_t> &r) {
+  /* Load tiles requested by this device in parallel.
+   * Note we loop over device array because scene sync may be resizing images array. */
+  const size_t num_images = dscene.image_textures.size();
+  parallel_for(blocked_range<size_t>(0, num_images, 1), [&](const blocked_range<size_t> &r) {
     for (size_t i = r.begin(); i != r.end(); i++) {
-      if (images[i] && dscene.image_textures[i].tile_descriptor_offset != KERNEL_TILE_LOAD_NONE) {
-        ImageSingle *img = images[i];
-        image_cache.load_requested_tiles(*device,
-                                         dscene,
-                                         dscene.image_textures[i],
-                                         *img->loader,
-                                         img->metadata,
-                                         img->miplevel_offset,
-                                         access_state);
+      const KernelImageTexture &tex = dscene.image_textures[i];
+      if (tex.tile_descriptor_offset == KERNEL_TILE_LOAD_NONE) {
+        continue;
       }
+
+      ImageSingle *img;
+      {
+        /* Scene sync may resize array while render thread is requesting tiles. */
+        const thread_scoped_lock images_lock(images_mutex);
+        img = images[i];
+      }
+
+      /* Skip new image reusing the slot of a freed image. */
+      if (!img || img->need_load) {
+        continue;
+      }
+
+      image_cache.load_requested_tiles(
+          *device, dscene, tex, *img->loader, img->metadata, img->miplevel_offset, access_state);
     }
   });
 
