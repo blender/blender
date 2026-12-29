@@ -1003,6 +1003,11 @@ static void rna_Modifier_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA 
   WM_main_add_notifier(NC_OBJECT | ND_MODIFIER, ptr->owner_id);
 }
 
+static void rna_Modifier_render_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
+{
+  DEG_id_tag_update_for_render(bmain, ptr->owner_id, ID_RECALC_GEOMETRY);
+}
+
 static void rna_Modifier_dependency_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   rna_Modifier_update(bmain, scene, ptr);
@@ -2830,7 +2835,8 @@ static void rna_def_modifier_subsurf(BlenderRNA *brna)
       .range(0, 11)
       .soft_range(0, 6)
       .label("Render Levels")
-      .description("Number of subdivisions to perform when rendering");
+      .description("Number of subdivisions to perform when rendering")
+      .update("rna_Modifier_render_update");
 
   srna.add_bool("show_only_control_edges")
       .sdna("flags", eSubsurfModifierFlag_ControlEdges)
@@ -3061,7 +3067,8 @@ static void rna_def_modifier_multires(BlenderRNA *brna)
       .sdna("renderlvl")
       .label("Render Levels")
       .description("The subdivision level visible at render time")
-      .funcs(nullptr, nullptr, "rna_MultiresModifier_level_range");
+      .funcs(nullptr, nullptr, "rna_MultiresModifier_level_range")
+      .update("rna_Modifier_render_update");
 
   srna.add_int("total_levels", PROP_UNSIGNED)
       .sdna("totlvl")
@@ -11725,7 +11732,7 @@ void RNA_def_modifier(BlenderRNA *brna)
       .label("Render")
       .description("Use modifier during render")
       .icon(ICON_RESTRICT_RENDER_ON, 1)
-      .update(NC_OBJECT | ND_MODIFIER);
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Modifier_render_update");
 
   srna.add_bool("show_in_editmode")
       .sdna("mode", eModifierMode_Editmode)

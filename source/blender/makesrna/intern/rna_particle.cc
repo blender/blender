@@ -582,6 +582,16 @@ static void rna_Particle_redo_child(Main *bmain, Scene *scene, PointerRNA *ptr)
   particle_recalc(bmain, scene, ptr, ID_RECALC_PSYS_CHILD);
 }
 
+static void rna_Particle_render_redo(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
+{
+  DEG_id_tag_update_for_render(bmain, ptr->owner_id, ID_RECALC_GEOMETRY | ID_RECALC_PSYS_REDO);
+}
+
+static void rna_Particle_render_redo_child(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
+{
+  DEG_id_tag_update_for_render(bmain, ptr->owner_id, ID_RECALC_GEOMETRY | ID_RECALC_PSYS_CHILD);
+}
+
 static void rna_Particle_cloth_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
@@ -2613,7 +2623,8 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       .range(0, 20)
       .soft_range(0, 9)
       .label("Render")
-      .description("How many steps paths are rendered with (power of 2)");
+      .description("How many steps paths are rendered with (power of 2)")
+      .update("rna_Particle_render_redo");
 
   srna.add_int("hair_step")
       .range(2, SHRT_MAX)
@@ -3019,7 +3030,8 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       .range(0, 100000)
       .soft_range(0, 10000)
       .label("Rendered Children")
-      .description("Number of children per parent for rendering");
+      .description("Number of children per parent for rendering")
+      .update("rna_Particle_render_redo_child");
 
   srna.add_float("virtual_parents", PROP_FACTOR)
       .sdna("parents")

@@ -685,6 +685,23 @@ void id_tag_update(Main *bmain, ID *id, uint flags, eUpdateSource update_source)
   id->recalc_after_undo_push |= deg_recalc_flags_effective(nullptr, flags);
 }
 
+static void id_tag_update_render(Main *bmain, ID *id, uint flags, eUpdateSource update_source)
+{
+  for (deg::Depsgraph *depsgraph : deg::get_all_registered_graphs(bmain)) {
+    if (depsgraph->mode == DAG_EVAL_RENDER) {
+      graph_id_tag_update(bmain, depsgraph, id, flags, update_source);
+    }
+  }
+
+  if (update_source & DEG_UPDATE_SOURCE_USER_EDIT) {
+    BKE_lib_override_id_tag_on_deg_tag_from_user(id);
+  }
+
+  /* Accumulate all tags for an ID between two undo steps, so they can be
+   * replayed for undo, including with render persistent data. */
+  id->recalc_after_undo_push |= deg_recalc_flags_effective(nullptr, flags);
+}
+
 /* IDs that are not covered by the copy-on-evaluation system track updates by storing a runtime
  * update count that gets updated every time the ID is tagged for update. The updated value is the
  * value of a global atomic that is initially zero and gets incremented every time *any* ID of the
@@ -862,6 +879,11 @@ void DEG_id_tag_update_ex(Main *bmain, ID *id, uint flags)
     return;
   }
   deg::id_tag_update(bmain, id, flags, deg::DEG_UPDATE_SOURCE_USER_EDIT);
+}
+
+void DEG_id_tag_update_for_render(Main *bmain, ID *id, uint flags)
+{
+  deg::id_tag_update_render(bmain, id, flags, deg::DEG_UPDATE_SOURCE_USER_EDIT);
 }
 
 void DEG_id_tag_update_for_side_effect_request(Depsgraph *depsgraph, ID *id, uint flags)

@@ -123,6 +123,12 @@ const char *DEG_update_tag_as_string(IDRecalcFlag flag);
 void DEG_id_tag_update(ID *id, unsigned int flags);
 void DEG_id_tag_update_ex(Main *bmain, ID *id, unsigned int flags);
 
+/**
+ * Tag given ID for an update only in the render dependency graphs,
+ * for changes that only affect final render and not the viewport.
+ */
+void DEG_id_tag_update_for_render(Main *bmain, ID *id, unsigned int flags);
+
 void DEG_graph_id_tag_update(Main *bmain, Depsgraph *depsgraph, ID *id, unsigned int flags);
 
 /**
