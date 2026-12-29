@@ -271,10 +271,20 @@ bool DenoiseTask::exec()
     }
 
     /* Run task on device. */
-    denoiser->denoiser->denoise_buffer(buffers.params, buffers.params, &buffers, 1, true);
+    const bool ok = denoiser->denoiser->denoise_buffer(
+        buffers.params, buffers.params, &buffers, 1, true);
 
     /* Copy denoised pixels from device. */
     buffers.buffer.copy_from_device();
+
+    /* Don't save the image on failure, it may overwrite the input. */
+    if (!ok || device->have_error()) {
+      error = device->error_message();
+      if (error.empty()) {
+        error = "Failed to denoise " + denoiser->input[frame];
+      }
+      return false;
+    }
 
     float *result = buffers.buffer.data();
     float *out = image.pixels.data();
@@ -685,7 +695,7 @@ bool DenoiserPipeline::run()
     }
 
     /* Execute task. */
-    DenoiseTask task(device.get(), this, frame);
+    DenoiseTask task(denoiser->get_denoiser_device(), this, frame);
     if (!task.load()) {
       error = task.error;
       return false;
