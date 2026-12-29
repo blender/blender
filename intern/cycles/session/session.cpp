@@ -327,7 +327,7 @@ RenderWork Session::run_update_for_next_iteration()
   const bool reset_buffers = delayed_reset_buffer_params();
 
   /* Update scene */
-  const bool reset_scene = update_scene(delayed_reset_.do_reset);
+  const bool reset_scene = update_scene(reset_buffers);
 
   /* Update buffers for new parameters. After scene update which influences the passes used. */
   bool have_tiles = true;
