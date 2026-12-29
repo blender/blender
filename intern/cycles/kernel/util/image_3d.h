@@ -208,7 +208,15 @@ ccl_device float4 kernel_image_interp_3d(KernelGlobals kg,
                                          const bool stochastic)
 {
 #ifdef WITH_NANOVDB
+  if (image_texture_id == KERNEL_IMAGE_NONE) {
+    return IMAGE_MISSING_RGBA;
+  }
+
   const ccl_global KernelImageTexture &tex = kernel_data_fetch(image_textures, image_texture_id);
+  if (tex.image_info_id == KERNEL_IMAGE_NONE) {
+    return IMAGE_MISSING_RGBA;
+  }
+
   const ccl_global KernelImageInfo &info = kernel_data_fetch(image_info, tex.image_info_id);
 
   if (tex.use_transform_3d) {
