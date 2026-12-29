@@ -2086,7 +2086,7 @@ static void bake_set_props(wmOperator *op, Scene *scene)
 
   prop = RNA_struct_find_property(op->ptr, "height");
   if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_int_set(op->ptr, prop, bake->width);
+    RNA_property_int_set(op->ptr, prop, bake->height);
   }
 
   prop = RNA_struct_find_property(op->ptr, "margin");
