@@ -468,15 +468,19 @@ ccl_device_inline bool volume_shader_eval_entry(KernelGlobals kg,
        * `PATH_RAY_VISIBILITY_SHADOW` when evaluating shadows. */
       return true;
     }
+  }
 
 #  ifdef __OBJECT_MOTION__
+  const float3 P = sd->P;
+
+  if (sd->object != OBJECT_NONE) {
     /* TODO: this is inefficient for motion blur, we should be caching matrices instead of
      * recomputing them each step. */
     shader_setup_object_transforms(kg, sd, sd->time);
 
     volume_shader_motion_blur(kg, sd);
-#  endif
   }
+#  endif
 
   /* Evaluate shader. */
 #  ifdef __OSL__
@@ -491,6 +495,11 @@ ccl_device_inline bool volume_shader_eval_entry(KernelGlobals kg,
         kg, state, sd, nullptr, path_visibility, path_flag);
 #  endif
   }
+
+#  ifdef __OBJECT_MOTION__
+  /* Restore position modified by motion blur, for evaluating the next volume. */
+  sd->P = P;
+#  endif
 
   return true;
 }
