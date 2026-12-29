@@ -251,13 +251,13 @@ string ImageStats::full_report(const int indent_level)
                               string_human_readable_number(img.size).c_str());
       for (const ImageMipLevelStats &mip : img.mip_levels) {
         const double mip_percent = (mip.tiles_total > 0) ?
-                                       (100.0 * mip.tiles_loaded / mip.tiles_total) :
+                                       (100.0 * mip.tiles_used / mip.tiles_total) :
                                        0.0;
         result += string_printf("%s%dx%d: %d / %d tiles (%.1f%%)\n",
                                 triple_indent.c_str(),
                                 mip.width,
                                 mip.height,
-                                mip.tiles_loaded,
+                                mip.tiles_used,
                                 mip.tiles_total,
                                 mip_percent);
       }

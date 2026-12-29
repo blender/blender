@@ -160,15 +160,16 @@ struct ImageEvictionStats {
 struct ImageMipLevelStats {
   int width = 0;
   int height = 0;
-  int tiles_loaded = 0;
-  int tiles_total = 0;
+  int tiles_used = 0;  /* Tiles used so far, including evicted ones. */
+  int tiles_total = 0; /* Total tiles in this mip level. */
 };
 
 /* Per-image tile statistics for texture cache. */
 struct ImageTileStats {
   string name;
   vector<ImageMipLevelStats> mip_levels;
-  size_t size = 0;
+  size_t size = 0;        /* Size of tiles used so far, including evicted ones. */
+  size_t loaded_size = 0; /* Size of currently loaded tiles. */
 };
 
 /* Statistics about images held in memory. */

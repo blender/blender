@@ -914,6 +914,8 @@ void ImageCache::collect_statistics(DeviceScene &dscene,
                                                  tex.tile_descriptor_offset + tex.tile_levels;
   const KernelTileDescriptor *levels = dscene.image_texture_tile_descriptors.data() +
                                        tex.tile_descriptor_offset;
+  const uint8_t *evicted_mask = stats.evicted_mask.data() + tex.tile_descriptor_offset +
+                                tex.tile_levels;
 
   /* Compute per-mip-level statistics. */
   const int tile_size = metadata.tile_size;
@@ -927,12 +929,18 @@ void ImageCache::collect_statistics(DeviceScene &dscene,
     const int tiles_y = divide_up(height, tile_size);
     const int tiles_total = tiles_x * tiles_y;
 
-    /* Count loaded tiles for this mip level. */
+    /* Count used tiles for this mip level. Evicted tiles were used in a
+     * previous render tile but are no longer loaded in memory now. */
     const size_t level_start = levels[miplevel] - tex.tile_levels;
     int tiles_loaded = 0;
+    int tiles_used = 0;
     for (int i = 0; i < tiles_total; i++) {
       if (kernel_tile_descriptor_loaded(tile_descriptors[level_start + i])) {
         tiles_loaded++;
+        tiles_used++;
+      }
+      else if (evicted_mask[level_start + i]) {
+        tiles_used++;
       }
     }
 
@@ -940,10 +948,11 @@ void ImageCache::collect_statistics(DeviceScene &dscene,
     mip_stats.width = width;
     mip_stats.height = height;
     mip_stats.tiles_total = tiles_total;
-    mip_stats.tiles_loaded = tiles_loaded;
+    mip_stats.tiles_used = tiles_used;
     tile_stats.mip_levels.push_back(mip_stats);
 
-    tile_stats.size += tiles_loaded * tile_bytes;
+    tile_stats.size += tiles_used * tile_bytes;
+    tile_stats.loaded_size += tiles_loaded * tile_bytes;
   }
 }
 

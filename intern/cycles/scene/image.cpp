@@ -908,7 +908,7 @@ void ImageManager::collect_statistics(RenderStats *stats, Scene *scene)
       image_cache.collect_statistics(dscene, tex, image->metadata, tile_stats);
 
       stats->image.tiled_images.push_back(tile_stats);
-      stats->image.tiled_images_size += tile_stats.size;
+      stats->image.tiled_images_size += tile_stats.loaded_size;
     }
     else {
       /* Non-tiled image. */
