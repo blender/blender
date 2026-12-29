@@ -228,7 +228,9 @@ ccl_device bool integrator_init_from_bake(KernelGlobals kg,
 
     /* Fast path for position and normal passes not affected by shaders. */
     if (kernel_data.film.pass_position != PASS_UNUSED) {
-      film_write_pass_float3(buffer + kernel_data.film.pass_position, P);
+      if (sample == tile->sample_offset) {
+        film_overwrite_pass_float3(buffer + kernel_data.film.pass_position, P);
+      }
       return true;
     }
     if (kernel_data.film.pass_normal != PASS_UNUSED && !(shader_flags & SD_HAS_BUMP)) {
