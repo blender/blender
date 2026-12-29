@@ -1034,6 +1034,7 @@ bool OptiXDevice::load_osl_kernels()
 
   if (pipelines[PIP_SHADE]) {
     optixPipelineDestroy(pipelines[PIP_SHADE]);
+    pipelines[PIP_SHADE] = nullptr;
   }
 
   for (OptixModule &module : osl_modules) {
