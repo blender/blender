@@ -1441,7 +1441,15 @@ ccl_device void flatten_closure_tree(KernelGlobals kg,
         /* Layer closures may not appear in the top layer subtree of another layer closure. */
         kernel_assert(layer_stack_level == -1);
 
+        /* The OSL optimizer may store the color of color * layer() here. */
+        weight *= comp->weight;
+
         if (layer->top != nullptr) {
+          if (stack_size >= 16) {
+            kernel_assert(!"Exhausted OSL closure stack");
+            break;
+          }
+
           /* Push base layer onto the stack, will be handled after the top layers */
           weight_stack[stack_size] = weight;
           closure_stack[stack_size] = layer->base;
@@ -1454,6 +1462,10 @@ ccl_device void flatten_closure_tree(KernelGlobals kg,
         else {
           /* No top layer, just continue with base. */
           closure = layer->base;
+          if (closure == nullptr) {
+            /* No base layer either, pop the next closure from the stack. */
+            break;
+          }
         }
         continue;
       }
