@@ -183,13 +183,14 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
     return nullptr;
   }
 
-  /* Perform object culling. */
+  /* Perform object culling. Only at the center time, as objects that are exported
+   * need their transform and deformation at all motion steps. */
   if (object_is_light(b_ob)) {
     if (!show_lights) {
       return nullptr;
     }
   }
-  else if (culling.test(scene, b_ob, tfm)) {
+  else if (!motion && culling.test(scene, b_ob, tfm)) {
     return nullptr;
   }
 
@@ -220,8 +221,9 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
     visibility &= ~PATH_RAY_VISIBILITY_CAMERA;
   }
 
-  /* Don't export completely invisible objects. */
-  if (visibility == PATH_RAY_VISIBILITY_NONE) {
+  /* Don't export completely invisible objects. Animated visibility is
+   * only evaluated at the center time. */
+  if (!motion && visibility == PATH_RAY_VISIBILITY_NONE) {
     return nullptr;
   }
 
