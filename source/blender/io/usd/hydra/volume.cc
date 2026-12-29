@@ -18,6 +18,7 @@
 #include "BLI_index_range.hh"
 
 #include "BKE_material.hh"
+#include "BKE_scene.hh"
 #include "BKE_volume.hh"
 
 #include "DNA_object_types.h"
@@ -134,8 +135,10 @@ bool emit_volume_object(PopulateContext &ctx, const Object *object, EmittedObjec
         object, volume_path, ctx.bmain, &ignored, &fields);
   }
   else {
+    /* Same frame as the fluid modifier, including time stretching. */
+    const int frame = int(BKE_scene_ctime_get(ctx.scene));
     filepath = build_volume_fields_from_modifier(
-        object, fmd, ctx.scene->r.cfra, volume_path, &geometry_xform, &fields);
+        object, fmd, frame, volume_path, &geometry_xform, &fields);
   }
 
   /* Volume datablock with no grids: nothing to publish. */
