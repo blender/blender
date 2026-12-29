@@ -540,6 +540,14 @@ static bool bake_setup_pass(Scene *scene, const string &bake_type, const int bak
   }
   else if (bake_type == "NORMAL") {
     type = PASS_NORMAL;
+
+    /* Bake normals as specified by the shader, not adjusted for the view direction. */
+    for (Shader *shader : scene->shaders) {
+      if (shader->get_use_bump_map_correction()) {
+        shader->set_use_bump_map_correction(false);
+        shader->tag_update(scene);
+      }
+    }
   }
   else if (bake_type == "UV") {
     type = PASS_UV;
