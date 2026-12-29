@@ -491,7 +491,11 @@ static const EnumPropertyItem rna_enum_bake_save_mode_items_data[] = {
      0,
      "Internal",
      "Save the baking map in an internal image data-block"},
-    {R_BAKE_SAVE_EXTERNAL, "EXTERNAL", 0, "External", "Save the baking map in an external file"},
+    {R_BAKE_SAVE_EXTERNAL,
+     "EXTERNAL",
+     0,
+     "External",
+     "Save the baking map in an external file (currently unsupported)"},
 };
 
 const Span<EnumPropertyItem> rna_enum_bake_save_mode_items = rna_enum_bake_save_mode_items_data;
@@ -6335,13 +6339,13 @@ static void rna_def_bake_data(BlenderRNA *brna)
   srna.add_int("width", PROP_PIXEL)
       .range(4, 10000)
       .label("Width")
-      .description("Horizontal dimension of the baking map")
+      .description("Horizontal dimension of the baking map (external only)")
       .update(NC_SCENE | ND_RENDER_OPTIONS);
 
   srna.add_int("height", PROP_PIXEL)
       .range(4, 10000)
       .label("Height")
-      .description("Vertical dimension of the baking map")
+      .description("Vertical dimension of the baking map (external only)")
       .update(NC_SCENE | ND_RENDER_OPTIONS);
 
   srna.add_int("margin", PROP_PIXEL)
