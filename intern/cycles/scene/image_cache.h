@@ -170,6 +170,9 @@ class ImageCache {
   void device_free(DeviceScene &dscene);
 
  private:
+  /* Find empty slot in images array, growing it if there is none. */
+  uint find_free_slot();
+
   /* Full image */
   device_image &alloc_full(Device &device,
                            const ImageDataType type,

@@ -122,6 +122,24 @@ void ImageCache::device_free(DeviceScene &dscene)
   stats.reset();
 }
 
+uint ImageCache::find_free_slot()
+{
+  /* Reuse existing free slot. */
+  uint image_info_id;
+  for (image_info_id = 0; image_info_id < images.size(); image_info_id++) {
+    if (!images[image_info_id]) {
+      break;
+    }
+  }
+
+  /* Resize if nothing is freed. */
+  if (image_info_id == images.size()) {
+    images.resize(images.size() + 1);
+  }
+
+  return image_info_id;
+}
+
 /* Full image management. */
 
 device_image &ImageCache::alloc_full(Device &device,
@@ -135,7 +153,7 @@ device_image &ImageCache::alloc_full(Device &device,
 {
   thread_scoped_lock device_lock(device_mutex);
 
-  image_info_id = images.size();
+  image_info_id = find_free_slot();
 
   unique_ptr<DeviceImage> img = make_unique<DeviceImage>(
       &device, "full_image", image_info_id, type, interpolation, extension_s, extension_t);
@@ -143,9 +161,8 @@ device_image &ImageCache::alloc_full(Device &device,
   img->occupancy = ~uint64_t(0);
   img->alloc(width, height);
 
-  images.push_back(std::move(img));
-
-  device_image &mem = *images.back();
+  device_image &mem = *img;
+  images.replace(image_info_id, std::move(img));
   deferred_updates.insert(&mem);
 
   return mem;
@@ -447,15 +464,7 @@ device_image &ImageCache::alloc_tile(Device &device,
   const bool alloc_image = img == nullptr;
   if (alloc_image) {
     /* Allocate new image. */
-    uint image_info_id;
-    for (image_info_id = 0; image_info_id < images.size(); image_info_id++) {
-      if (!images[image_info_id]) {
-        break;
-      }
-    }
-    if (image_info_id == images.size()) {
-      images.resize(images.size() + 1);
-    }
+    const uint image_info_id = find_free_slot();
 
     /* Extension doesn't matter as we do it through padding. */
     unique_ptr<DeviceImage> new_img = make_unique<DeviceImage>(&device,
