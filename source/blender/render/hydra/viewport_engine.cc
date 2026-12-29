@@ -124,6 +124,9 @@ void DrawTexture::create_from_buffer(pxr::HdRenderBuffer *buffer)
     return;
   }
 
+  /* Render delegates may defer processing of writes until the buffer is resolved. */
+  buffer->Resolve();
+
   gpu::TextureFormat texture_format;
   eGPUDataFormat data_format;
 

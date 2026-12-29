@@ -179,6 +179,9 @@ void RenderTaskDelegate::read_aov(pxr::TfToken const &aov_key, void *data)
     return;
   }
 
+  /* Render delegates may defer processing of writes until the buffer is resolved. */
+  buffer->Resolve();
+
   pxr::HdFormat format = buffer->GetFormat();
   size_t len = buffer->GetWidth() * buffer->GetHeight() * pxr::HdGetComponentCount(format);
   if (pxr::HdGetComponentFormat(format) == pxr::HdFormatFloat32) {
