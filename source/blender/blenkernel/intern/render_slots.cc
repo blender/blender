@@ -556,6 +556,12 @@ static bool slot_is_still(const RenderSlot &slot)
   return !(slot.flag & (RENDER_SLOT_ANIMATION | RENDER_SLOT_SNAPSHOT));
 }
 
+/* Test if the slot has no render, and is not used by the renderer. */
+static bool slot_is_empty(const RenderSlot &slot)
+{
+  return !slot.render && !(slot.flag & (RENDER_SLOT_CACHED | RENDER_SLOT_IN_RENDERER));
+}
+
 /* Oldest of the last and previous render slots. */
 static RenderSlot *slot_oldest_still(Scene *scene, int *r_num)
 {
@@ -584,9 +590,7 @@ static void slots_ensure_previous(Scene *scene)
     oldest = slot;
   }
 
-  while (num > num_keep && !oldest->render &&
-         !(oldest->flag & (RENDER_SLOT_CACHED | RENDER_SLOT_IN_RENDERER)))
-  {
+  while (num > num_keep && slot_is_empty(*oldest)) {
     const int index = slot_index(scene, oldest);
     int &active = scene->runtime->render_slots.active;
     if (index == active) {
@@ -823,14 +827,29 @@ static void slot_remove(Scene *scene, RenderSlot *slot)
   BKE_render_slot_set_active(scene, active);
 }
 
+/* Previous render slot to remove first: the oldest empty one, or else the oldest. */
+static RenderSlot *slot_find_prune(Scene *scene, int *r_num)
+{
+  RenderSlot *oldest = slot_oldest_still(scene, r_num);
+  const RenderSlot *last_render = slot_last_render(scene);
+
+  for (RenderSlot *slot = oldest; slot && slot != last_render; slot = slot->prev) {
+    if (slot_is_empty(*slot)) {
+      return slot;
+    }
+  }
+
+  return oldest;
+}
+
 /* Remove previous render slots beyond the number to keep. */
 static void slots_prune(Scene *scene)
 {
   int num;
-  RenderSlot *oldest = slot_oldest_still(scene, &num);
+  RenderSlot *slot = slot_find_prune(scene, &num);
   while (num > num_keep_previous() + 1) {
-    slot_remove(scene, oldest);
-    oldest = slot_oldest_still(scene, &num);
+    slot_remove(scene, slot);
+    slot = slot_find_prune(scene, &num);
   }
 }
 
