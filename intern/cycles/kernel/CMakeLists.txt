@@ -121,6 +121,7 @@ if(WITH_CYCLES_OSL)
     osl/closures_template.h
     osl/eval.h
     osl/services_gpu.h
+    osl/services_shared.h
     osl/strings.h
     osl/thread_data.h
     osl/types.h
