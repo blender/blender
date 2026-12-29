@@ -2403,8 +2403,9 @@ ccl_device_forceinline void volume_integrate_ray_marching(
 
       if (runtime_flag & SR_SCATTER) {
 #  ifdef __DENOISING_FEATURES__
-        /* Accumulate albedo for denoising features. */
-        if (write_denoising_features && (runtime_flag & SR_SCATTER)) {
+        /* Accumulate albedo for denoising features. Only up to the indirect
+         * scatter point, like emission. */
+        if (write_denoising_features && !result.indirect_scatter) {
           const Spectrum albedo = safe_divide_color(coeff.sigma_s, coeff.sigma_t);
           accum_albedo += result.indirect_throughput * albedo * (one_spectrum() - transmittance);
         }
