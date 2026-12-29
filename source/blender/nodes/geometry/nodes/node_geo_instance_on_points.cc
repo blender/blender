@@ -5,6 +5,7 @@
 #include "BLI_array_utils.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"
+#include "BLI_multi_eval_varray.hh"
 #include "BLI_task.hh"
 
 #include "BKE_curves.hh"
@@ -62,8 +63,6 @@ static std::unique_ptr<bke::Instances> add_instances_from_component(
 
   VArray<bool> pick_instance;
   VArray<int> indices;
-  VArray<math::Quaternion> rotations;
-  VArray<float3> scales;
 
   const Field<bool> selection_field = params.get_input<Field<bool>>("Selection"_ustr);
   fn::FieldEvaluator evaluator{field_context, domain_num};
@@ -72,8 +71,8 @@ static std::unique_ptr<bke::Instances> add_instances_from_component(
    * selected indices should be copied. */
   evaluator.add(params.get_input<Field<bool>>("Pick Instance"_ustr), &pick_instance);
   evaluator.add(params.get_input<Field<int>>("Instance Index"_ustr), &indices);
-  evaluator.add(params.get_input<Field<math::Quaternion>>("Rotation"_ustr), &rotations);
-  evaluator.add(params.get_input<Field<float3>>("Scale"_ustr), &scales);
+  evaluator.add(params.get_input<Field<math::Quaternion>>("Rotation"_ustr));
+  evaluator.add(params.get_input<Field<float3>>("Scale"_ustr));
   evaluator.evaluate();
 
   const IndexMask selection = evaluator.get_evaluated_selection_as_mask();
@@ -86,16 +85,14 @@ static std::unique_ptr<bke::Instances> add_instances_from_component(
   MutableSpan<int> dst_handles = dst_component->reference_handles_for_write();
   MutableSpan<float4x4> dst_transforms = dst_component->transforms_for_write();
 
-  const VArraySpan positions = *src_attributes.lookup<float3>("position");
-
   const bke::Instances *src_instances = instance.get_instances();
+
+  const bool use_pick_instance = !pick_instance.is_single() || pick_instance.get_internal_single();
 
   /* Maps handles from the source instances to handles on the new instance. */
   Array<int> handle_mapping;
   /* Only fill #handle_mapping when it may be used below. */
-  if (src_instances != nullptr &&
-      (!pick_instance.is_single() || pick_instance.get_internal_single()))
-  {
+  if (src_instances != nullptr && use_pick_instance) {
     Span<bke::InstanceReference> src_references = src_instances->references();
     handle_mapping.reinitialize(src_references.size());
     for (const int src_instance_handle : src_references.index_range()) {
@@ -109,41 +106,66 @@ static std::unique_ptr<bke::Instances> add_instances_from_component(
   /* Add this reference last, because it is the most likely one to be removed later on. */
   const int empty_reference_handle = dst_component->add_reference(bke::InstanceReference());
 
-  selection.foreach_index(
-      [&](const int64_t i, const int64_t range_i) {
-        /* Compute base transform for every instances. */
-        float4x4 &dst_transform = dst_transforms[range_i];
-        dst_transform = math::from_loc_rot_scale<float4x4>(positions[i], rotations[i], scales[i]);
+  const Span<float4x4> src_transforms = src_instances ? src_instances->transforms() :
+                                                        Span<float4x4>();
+  const Span<int> src_handles = src_instances ? src_instances->reference_handles() : Span<int>();
 
-        /* Reference that will be used by this new instance. */
-        int dst_handle = empty_reference_handle;
+  const VArray positions = *src_attributes.lookup<float3>("position");
+  const VArray rotations = evaluator.get_evaluated<math::Quaternion>(2);
+  const VArray scales = evaluator.get_evaluated<float3>(3);
 
-        const bool use_individual_instance = pick_instance[i];
-        if (use_individual_instance) {
-          if (src_instances != nullptr) {
-            const int src_instances_num = src_instances->instances_num();
-            const int original_index = indices[i];
-            /* Use #mod_i instead of `%` to get the desirable wrap around behavior where -1
-             * refers to the last element. */
-            const int index = mod_i(original_index, std::max(src_instances_num, 1));
-            if (index < src_instances_num) {
-              /* Get the reference to the source instance. */
-              const int src_handle = src_instances->reference_handles()[index];
-              dst_handle = handle_mapping[src_handle];
+  /* Process transforms and handles in the same parallel loop so that the transforms are still in
+   * the CPU cache when they are combined with the transforms of picked instances. */
+  threading::parallel_for(selection.index_range(), 1024, [&](const IndexRange range) {
+    const IndexMask mask = selection.slice(range);
+    MutableSpan<float4x4> transforms = dst_transforms.slice(range);
+    MutableSpan<int> handles = dst_handles.slice(range);
 
-              /* Take transforms of the source instance into account. */
-              mul_m4_m4_post(dst_transform.ptr(), src_instances->transforms()[index].ptr());
-            }
+    /* Compute base transform for every instance. */
+    int64_t transform_i = 0;
+    multi_eval::evaluate_element_wise_varray<"iii">(
+        [&](const float3 &position, const math::Quaternion &rotation, const float3 &scale) {
+          transforms[transform_i] = math::from_loc_rot_scale<float4x4>(position, rotation, scale);
+          transform_i++;
+        },
+        multi_eval::exec_presets::Materialized(),
+        mask,
+        positions,
+        rotations,
+        scales);
+
+    if (!use_pick_instance) {
+      /* Use entire source geometry as instance. */
+      handles.fill(full_instance_handle);
+      return;
+    }
+
+    int64_t handle_i = 0;
+    multi_eval::evaluate_element_wise_varray<"ii">(
+        [&](const bool use_individual_instance, const int original_index) {
+          const int64_t dst_i = handle_i++;
+          if (!use_individual_instance) {
+            /* Use entire source geometry as instance. */
+            handles[dst_i] = full_instance_handle;
+            return;
           }
-        }
-        else {
-          /* Use entire source geometry as instance. */
-          dst_handle = full_instance_handle;
-        }
-        /* Set properties of new instance. */
-        dst_handles[range_i] = dst_handle;
-      },
-      exec_mode::grain_size(1024));
+          if (src_transforms.is_empty()) {
+            handles[dst_i] = empty_reference_handle;
+            return;
+          }
+          /* Use #mod_i instead of `%` to get the desirable wrap around behavior where -1
+           * refers to the last element. */
+          const int index = mod_i(original_index, int(src_transforms.size()));
+          /* Get the reference to the source instance. */
+          handles[dst_i] = handle_mapping[src_handles[index]];
+          /* Take transforms of the source instance into account. */
+          mul_m4_m4_post(transforms[dst_i].ptr(), src_transforms[index].ptr());
+        },
+        multi_eval::exec_presets::Materialized(),
+        mask,
+        pick_instance,
+        indices);
+  });
 
   if (pick_instance.is_single()) {
     if (pick_instance.get_internal_single()) {
