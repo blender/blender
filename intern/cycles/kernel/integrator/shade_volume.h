@@ -2416,9 +2416,13 @@ ccl_device_forceinline void volume_integrate_ray_marching(
             sd, ray, equiangular_coeffs, coeff, transmittance, vstep.t, vstate, result);
       }
       else if (runtime_flag & SR_EXTINCTION) {
-        /* Absorption only. */
-        result.indirect_throughput *= transmittance;
-        result.direct_throughput *= transmittance;
+        /* Absorption only, up to the scatter points. */
+        if (!result.indirect_scatter) {
+          result.indirect_throughput *= transmittance;
+        }
+        if (!result.direct_scatter) {
+          result.direct_throughput *= transmittance;
+        }
       }
 
       if (volume_integrate_should_stop(result)) {
