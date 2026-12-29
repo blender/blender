@@ -51,7 +51,7 @@ void register_node_type_sh_output_light()
   ntype.enum_name_legacy = "OUTPUT_LIGHT";
   ntype.nclass = NODE_CLASS_OUTPUT;
   ntype.declare = file_ns::node_declare;
-  ntype.add_ui_poll = object_cycles_shader_nodes_poll;
+  ntype.add_ui_poll = object_not_eevee_shader_nodes_poll;
   ntype.gpu_fn = file_ns::node_shader_gpu_output_light;
 
   ntype.no_muting = true;

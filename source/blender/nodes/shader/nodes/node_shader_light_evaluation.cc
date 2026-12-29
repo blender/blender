@@ -135,6 +135,7 @@ void register_node_type_sh_light_evaluation()
   ntype.enum_name_legacy = "LIGHT_EVALUATION";
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.declare = file_ns::node_declare;
+  ntype.add_ui_poll = object_eevee_shader_nodes_poll;
   ntype.draw_buttons = file_ns::node_shader_buts_light_evaluation;
   ntype.gather_link_search_ops = search_link_ops_for_shader_material_lighting_node;
   ntype.gpu_fn = file_ns::node_shader_gpu_light_evaluation;

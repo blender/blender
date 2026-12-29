@@ -78,7 +78,7 @@ void register_node_type_sh_bsdf_toon()
   ntype.nclass = NODE_CLASS_SHADER;
   ntype.declare = file_ns::node_declare;
   ntype.gather_link_search_ops = search_link_ops_for_shader_bsdf_node;
-  ntype.add_ui_poll = object_cycles_shader_nodes_poll;
+  ntype.add_ui_poll = object_not_eevee_shader_nodes_poll;
   ntype.draw_buttons = file_ns::node_shader_buts_toon;
   ntype.default_width = bke::NodeWidth::_160;
   ntype.gpu_fn = file_ns::node_shader_gpu_bsdf_toon;

@@ -60,6 +60,7 @@ void register_node_type_sh_light_info()
   ntype.enum_name_legacy = "LIGHT_INFO";
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.declare = file_ns::node_declare;
+  ntype.add_ui_poll = object_eevee_shader_nodes_poll;
   ntype.gather_link_search_ops = search_link_ops_for_shader_material_lighting_node;
   ntype.gpu_fn = file_ns::node_shader_gpu_light_info;
   // ntype.materialx_fn = file_ns::node_shader_materialx;
