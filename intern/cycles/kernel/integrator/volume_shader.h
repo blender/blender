@@ -27,40 +27,7 @@ CCL_NAMESPACE_BEGIN
 
 #ifdef __VOLUME__
 
-/* Merging */
-
-ccl_device_inline void volume_shader_merge_closures(ccl_private ShaderData *sd)
-{
-  /* Merge identical closures to save closure space with stacked volumes. */
-  for (int i = 0; i < sd->num_closure; i++) {
-    ccl_private ShaderClosure *sci = &sd->closure[i];
-
-    if (!CLOSURE_IS_VOLUME_SCATTER(sci->type)) {
-      continue;
-    }
-
-    for (int j = i + 1; j < sd->num_closure; j++) {
-      ccl_private ShaderClosure *scj = &sd->closure[j];
-      if (!volume_phase_equal(sci, scj)) {
-        continue;
-      }
-
-      sci->weight += scj->weight;
-      sci->sample_weight += scj->sample_weight;
-
-      const int size = sd->num_closure - (j + 1);
-      if (size > 0) {
-        for (int k = 0; k < size; k++) {
-          scj[k] = scj[k + 1];
-        }
-      }
-
-      sd->num_closure--;
-      kernel_assert(sd->num_closure >= 0);
-      j--;
-    }
-  }
-}
+/* Phases */
 
 ccl_device_inline void volume_shader_copy_phases(ccl_private ShaderVolumePhases *ccl_restrict
                                                      phases,
@@ -70,13 +37,27 @@ ccl_device_inline void volume_shader_copy_phases(ccl_private ShaderVolumePhases 
 
   for (int i = 0; i < sd->num_closure; i++) {
     const ccl_private ShaderClosure *from_sc = &sd->closure[i];
-    if (CLOSURE_IS_VOLUME_SCATTER(from_sc->type)) {
-      /* ShaderVolumeClosure is a subset of ShaderClosure, so this is fine for all volume scatter
-       * closures. */
-      phases->closure[phases->num_closure++] = *((const ccl_private ShaderVolumeClosure *)from_sc);
-      if (phases->num_closure >= MAX_VOLUME_CLOSURE) {
-        break;
-      }
+    if (!CLOSURE_IS_VOLUME_SCATTER(from_sc->type)) {
+      continue;
+    }
+
+    /* ShaderVolumeClosure is a subset of ShaderClosure, so this is fine for all volume scatter
+     * closures. */
+    const ccl_private ShaderVolumeClosure *from_svc = (const ccl_private ShaderVolumeClosure *)
+        from_sc;
+
+    /* Merge identical closures to save closure space with stacked volumes. */
+    int j = 0;
+    while (j < phases->num_closure && !volume_phase_equal(&phases->closure[j], from_svc)) {
+      j++;
+    }
+
+    if (j < phases->num_closure) {
+      phases->closure[j].weight += from_svc->weight;
+      phases->closure[j].sample_weight += from_svc->sample_weight;
+    }
+    else if (phases->num_closure < MAX_VOLUME_CLOSURE) {
+      phases->closure[phases->num_closure++] = *from_svc;
     }
   }
 }
@@ -539,13 +520,6 @@ ccl_device_inline void volume_shader_eval(KernelGlobals kg,
     {
       /* Stack fully processed. */
       return;
-    }
-
-    /* Merge closures to avoid exceeding number of closures limit. */
-    if (!shadow) {
-      if (i > 0) {
-        volume_shader_merge_closures(sd);
-      }
     }
   }
 }

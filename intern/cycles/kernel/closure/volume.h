@@ -82,8 +82,8 @@ ccl_device_forceinline float volume_phase_widen_dD(const KernelGlobals kg,
   return max(prev_dD, kernel_data.integrator.differential_widen_scale * sampled_roughness);
 }
 
-ccl_device bool volume_phase_equal(const ccl_private ShaderClosure *c1,
-                                   const ccl_private ShaderClosure *c2)
+ccl_device bool volume_phase_equal(const ccl_private ShaderVolumeClosure *c1,
+                                   const ccl_private ShaderVolumeClosure *c2)
 {
   if (c1->type != c2->type) {
     return false;
