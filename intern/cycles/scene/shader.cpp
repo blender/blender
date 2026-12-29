@@ -670,6 +670,7 @@ void ShaderManager::device_update_common(Device * /*device*/,
     /* in this case we can assume transparent surface */
     if (shader->has_volume_connected && !shader->has_surface) {
       flag |= SD_HAS_ONLY_VOLUME;
+      flag |= SD_HAS_TRANSPARENT_SHADOW;
     }
     if (shader->has_volume && shader->has_volume_spatial_varying) {
       flag |= SD_HETEROGENEOUS_VOLUME;
