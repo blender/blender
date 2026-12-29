@@ -2082,6 +2082,9 @@ void RE_RenderFrame(Render *re,
       render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
     }
   }
+  else {
+    G.is_break = true;
+  }
 
   render_callback_exec_id(re,
                           re->main,
