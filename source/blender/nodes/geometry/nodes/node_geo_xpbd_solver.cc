@@ -3396,11 +3396,17 @@ static void node_geo_exec(GeoNodeExecParams params)
   step.do_step();
 
   if (!solver_path.empty()) {
-    BundlePtr solver_data_ptr = Bundle::create();
-    Bundle &solver_data = solver_data_ptr.ensure_mutable_inplace();
-    solver_data.add(Bundle::type_item_name(), std::string(XPBDSolverDataBundle::name));
-    solver_data.add_path("residual_error", step.result().total_residual_error);
-    world.add_path_override(solver_path, std::move(solver_data_ptr));
+    if (const std::optional<Vector<BundleKey>> split_solver_path = Bundle::split_path(solver_path))
+    {
+      BundlePtr solver_data_ptr = Bundle::create();
+      Bundle &solver_data = solver_data_ptr.ensure_mutable_inplace();
+      solver_data.add(Bundle::type_item_name(), std::string(XPBDSolverDataBundle::name));
+      solver_data.add_path("residual_error", step.result().total_residual_error);
+      world.add_path_override(*split_solver_path, std::move(solver_data_ptr));
+    }
+    else {
+      params.error_message_add(NodeWarningType::Warning, TIP_("Invalid solver path"));
+    }
   }
   for (const std::pair<NodeWarningType, std::string> &warning : step.warnings()) {
     params.error_message_add(warning.first, warning.second);
