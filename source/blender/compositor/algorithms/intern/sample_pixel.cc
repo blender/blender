@@ -40,7 +40,7 @@ static Color sample_pixel_gpu(Context &context,
   gpu::Shader *shader = context.get_shader(get_pixel_sampler_shader_name(interpolation));
   GPU_shader_bind(shader);
 
-  GPU_shader_uniform_2fv(shader, "coordinates_u", coordinates);
+  GPU_shader_uniform_2fv(shader, "coordinates", coordinates);
 
   Result output = context.create_result(input.type());
   output.allocate_texture(int2(1));

@@ -331,7 +331,7 @@ class LensDistortionOperation : public NodeOperation {
 
   void execute_horizontal_distortion_gpu()
   {
-    gpu::Shader *shader = context().get_shader("compositor_horizontal_lens_distortion");
+    gpu::Shader *shader = context().get_shader("compositor_lens_distortion_horizontal");
     GPU_shader_bind(shader);
 
     const Result &input_image = get_input("Image"_ustr);
@@ -424,9 +424,9 @@ class LensDistortionOperation : public NodeOperation {
   const char *get_radial_distortion_shader()
   {
     if (get_use_jitter()) {
-      return "compositor_radial_lens_distortion_jitter";
+      return "compositor_lens_distortion_radial_jitter";
     }
-    return "compositor_radial_lens_distortion";
+    return "compositor_lens_distortion_radial";
   }
 
   void execute_radial_distortion_cpu()

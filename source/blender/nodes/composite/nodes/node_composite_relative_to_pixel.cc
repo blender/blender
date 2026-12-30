@@ -283,7 +283,7 @@ class RelativeToPixelOperation : public NodeOperation {
 
   void execute_float_per_dimension_gpu()
   {
-    gpu::Shader *shader = context().get_shader("compositor_relative_to_pixel_float_per_dimension");
+    gpu::Shader *shader = context().get_shader("compositor_relative_to_pixel_per_dimension");
     GPU_shader_bind(shader);
 
     const float2 reference_size = this->compute_reference_size();

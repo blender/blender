@@ -228,20 +228,11 @@ set(GLSL_SRC
   shaders/infos/compositor_keying_infos.hh
   shaders/infos/compositor_keying_screen_infos.hh
   shaders/infos/compositor_kuwahara_infos.hh
-  shaders/infos/compositor_lens_distortion_infos.hh
-  shaders/infos/compositor_map_uv_infos.hh
   shaders/infos/compositor_movie_distortion_infos.hh
   shaders/infos/compositor_normalize_infos.hh
   shaders/infos/compositor_ocio_infos.hh
   shaders/infos/compositor_pad_infos.hh
   shaders/infos/compositor_parallel_reduction_infos.hh
-  shaders/infos/compositor_pixelate_infos.hh
-  shaders/infos/compositor_plane_deform_infos.hh
-  shaders/infos/compositor_premultiply_alpha_infos.hh
-  shaders/infos/compositor_realize_on_domain_infos.hh
-  shaders/infos/compositor_relative_to_pixel_infos.hh
-  shaders/infos/compositor_sample_pixel_infos.hh
-  shaders/infos/compositor_scale_variable_infos.hh
   shaders/infos/compositor_shader_operation_infos.hh
   shaders/infos/compositor_smaa_infos.hh
 
@@ -291,7 +282,6 @@ set(GLSL_SRC
   shaders/compositor_glare_sun_beams.glsl
   shaders/compositor_glare_write_glare_output.glsl
   shaders/compositor_glare_write_highlights_output.glsl
-  shaders/compositor_horizontal_lens_distortion.glsl
   shaders/compositor_id_mask.glsl
   shaders/compositor_image_coordinates_normalized.glsl
   shaders/compositor_image_coordinates_pixel.glsl
@@ -310,8 +300,10 @@ set(GLSL_SRC
   shaders/compositor_kuwahara_anisotropic.glsl
   shaders/compositor_kuwahara_anisotropic_compute_structure_tensor.glsl
   shaders/compositor_kuwahara_classic.glsl
-  shaders/compositor_map_uv.glsl
-  shaders/compositor_map_uv_anisotropic.glsl
+  shaders/compositor_lens_distortion_horizontal.bsl.hh
+  shaders/compositor_lens_distortion_radial.bsl.hh
+  shaders/compositor_map_uv.bsl.hh
+  shaders/compositor_map_uv_anisotropic.bsl.hh
   shaders/compositor_mask_to_sdf_compute_boundary.bsl.hh
   shaders/compositor_mask_to_sdf_compute_distance.bsl.hh
   shaders/compositor_morphological_blur.bsl.hh
@@ -327,20 +319,19 @@ set(GLSL_SRC
   shaders/compositor_ocio_processor.glsl
   shaders/compositor_pad.glsl
   shaders/compositor_parallel_reduction.glsl
-  shaders/compositor_pixelate.glsl
-  shaders/compositor_plane_deform_anisotropic.glsl
-  shaders/compositor_plane_deform_mask.glsl
-  shaders/compositor_plane_deform_motion_blur.glsl
-  shaders/compositor_plane_deform_motion_blur_mask.glsl
-  shaders/compositor_plane_deform.glsl
-  shaders/compositor_premultiply_alpha.glsl
-  shaders/compositor_radial_lens_distortion.glsl
-  shaders/compositor_realize_on_domain.glsl
-  shaders/compositor_relative_to_pixel_float.glsl
-  shaders/compositor_relative_to_pixel_float_per_dimension.glsl
-  shaders/compositor_relative_to_pixel_vector.glsl
-  shaders/compositor_sample_pixel.glsl
-  shaders/compositor_scale_variable.glsl
+  shaders/compositor_pixelate.bsl.hh
+  shaders/compositor_plane_deform_anisotropic.bsl.hh
+  shaders/compositor_plane_deform_mask.bsl.hh
+  shaders/compositor_plane_deform_motion_blur.bsl.hh
+  shaders/compositor_plane_deform_motion_blur_mask.bsl.hh
+  shaders/compositor_plane_deform.bsl.hh
+  shaders/compositor_premultiply_alpha.bsl.hh
+  shaders/compositor_realize_on_domain.bsl.hh
+  shaders/compositor_relative_to_pixel_float.bsl.hh
+  shaders/compositor_relative_to_pixel_per_dimension.bsl.hh
+  shaders/compositor_relative_to_pixel_vector.bsl.hh
+  shaders/compositor_sample_pixel.bsl.hh
+  shaders/compositor_scale_variable.bsl.hh
   shaders/compositor_shader_operation.glsl
   shaders/compositor_smaa_blending_weight_calculation.glsl
   shaders/compositor_smaa_edge_detection.glsl

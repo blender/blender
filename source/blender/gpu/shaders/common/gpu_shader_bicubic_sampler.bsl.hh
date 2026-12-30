@@ -75,3 +75,42 @@ float4 texture_bicubic(sampler2D sampler_2d, float2 coordinates)
   return color;
 #endif
 }
+
+/* Identical to texture_bicubic but for array textures. */
+float4 texture_bicubic(sampler2DArray sampler_2d_array, float3 coordinates)
+{
+  float2 texture_size = float2(textureSize(sampler_2d_array, 0).xy);
+  coordinates.xy *= texture_size;
+
+  float2 w0, w1, w2, w3;
+  float2 texel_center = floor(coordinates.xy - 0.5f) + 0.5f;
+  cubic_bspline_coefficients(coordinates.xy - texel_center, w0, w1, w2, w3);
+
+  float2 s0 = w0 + w1;
+  float2 s1 = w2 + w3;
+
+  float2 f0 = w1 / (w0 + w1);
+  float2 f1 = w3 / (w2 + w3);
+
+  float4 sampling_coordinates;
+  sampling_coordinates.xy = texel_center - 1.0f + f0;
+  sampling_coordinates.zw = texel_center + 1.0f + f1;
+
+  sampling_coordinates /= texture_size.xyxy;
+
+  float4 sampled_color = textureLod(sampler_2d_array,
+                                    float3(sampling_coordinates.xy, coordinates.z),
+                                    0.0f) *
+                         s0.x * s0.y;
+  sampled_color += textureLod(
+                       sampler_2d_array, float3(sampling_coordinates.zy, coordinates.z), 0.0f) *
+                   s1.x * s0.y;
+  sampled_color += textureLod(
+                       sampler_2d_array, float3(sampling_coordinates.xw, coordinates.z), 0.0f) *
+                   s0.x * s1.y;
+  sampled_color += textureLod(
+                       sampler_2d_array, float3(sampling_coordinates.zw, coordinates.z), 0.0f) *
+                   s1.x * s1.y;
+
+  return sampled_color;
+}
