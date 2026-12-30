@@ -189,7 +189,8 @@ ccl_device float svm_math(NodeMathType type, const float a, float b, const float
     case NODE_MATH_COSH:
       return coshf(a);
     case NODE_MATH_TANH:
-      return tanhf(a);
+      /* Clamp to avoid overflow with fast math on Metal. */
+      return tanhf(clamp(a, -10.0f, 10.0f));
     case NODE_MATH_ARCSINE:
       return safe_asinf(a);
     case NODE_MATH_ARCCOSINE:

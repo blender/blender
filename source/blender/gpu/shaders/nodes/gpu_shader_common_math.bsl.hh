@@ -203,7 +203,8 @@ void math_cosh(float a, float /*b*/, float /*c*/, float &result)
 [[node]]
 void math_tanh(float a, float /*b*/, float /*c*/, float &result)
 {
-  result = tanh(a);
+  /* Clamp to avoid overflow with fast math on Metal. */
+  result = tanh(clamp(a, -10.0f, 10.0f));
 }
 
 [[node]]

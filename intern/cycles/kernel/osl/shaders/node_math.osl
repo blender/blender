@@ -73,7 +73,8 @@ shader node_math(string math_type = "add",
   else if (math_type == "cosh")
     Value = cosh(Value1);
   else if (math_type == "tanh")
-    Value = tanh(Value1);
+    /* Clamp to guard against overflow with fast math. */
+    Value = tanh(clamp(Value1, -10.0, 10.0));
   else if (math_type == "arcsine")
     Value = asin(Value1);
   else if (math_type == "arccosine")
