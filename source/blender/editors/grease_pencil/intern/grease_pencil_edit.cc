@@ -5664,9 +5664,10 @@ static void remap_vertex_groups(bke::greasepencil::Drawing &drawing,
    * Only the names of the groups change. */
 }
 
-static bke::AttributeStorage merge_attributes(const bke::AttributeAccessor &a,
-                                              const bke::AttributeAccessor &b,
-                                              const int dst_size)
+static bke::AttributeStorage merge_attributes(const bke::AttributeAccessor &dst,
+                                              const int dst_orig_size,
+                                              const bke::AttributeAccessor &src,
+                                              const int new_size)
 {
   Map<std::string, bke::AttrType> new_types;
   const auto add_or_upgrade_types = [&](const bke::AttributeAccessor &attributes) {
@@ -5679,21 +5680,21 @@ static bke::AttributeStorage merge_attributes(const bke::AttributeAccessor &a,
           });
     });
   };
-  add_or_upgrade_types(a);
-  add_or_upgrade_types(b);
-  const int64_t domain_size_a = a.domain_size(bke::AttrDomain::Layer);
+  add_or_upgrade_types(dst);
+  add_or_upgrade_types(src);
 
   bke::AttributeStorage new_storage;
   for (const auto &[name, type] : new_types.items()) {
     const CPPType &cpp_type = bke::attribute_type_to_cpp_type(type);
-    GArray<> new_data(cpp_type, dst_size, NoInitialization());
+    GArray<> new_data(cpp_type, new_size, NoInitialization());
 
-    const GVArray data_a = *a.lookup_or_default(name, bke::AttrDomain::Layer, type);
-    data_a.materialize_to_uninitialized(new_data.data());
+    /* The destination already contains the appended layers, only keep its original ones. */
+    const GVArray data_dst = *dst.lookup_or_default(name, bke::AttrDomain::Layer, type);
+    data_dst.slice(IndexRange(dst_orig_size)).materialize_to_uninitialized(new_data.data());
 
-    const GVArray data_b = *b.lookup_or_default(name, bke::AttrDomain::Layer, type);
-    data_b.materialize_to_uninitialized(
-        POINTER_OFFSET(new_data.data(), cpp_type.size * domain_size_a));
+    const GVArray data_src = *src.lookup_or_default(name, bke::AttrDomain::Layer, type);
+    data_src.materialize_to_uninitialized(
+        POINTER_OFFSET(new_data.data(), cpp_type.size * dst_orig_size));
 
     new_storage.add(name, bke::AttrDomain::Layer, bke::GList(std::move(new_data)));
   }
@@ -5752,8 +5753,9 @@ static void join_object_with_active(Main &bmain,
                            grease_pencil_src.root_group(),
                            layer_name_map);
 
-  grease_pencil_dst.attribute_storage.wrap() = merge_attributes(grease_pencil_src.attributes(),
-                                                                grease_pencil_dst.attributes(),
+  grease_pencil_dst.attribute_storage.wrap() = merge_attributes(grease_pencil_dst.attributes(),
+                                                                orig_layers_num,
+                                                                grease_pencil_src.attributes(),
                                                                 grease_pencil_dst.layers().size());
 
   /* Fix names, indices and transforms to keep relationships valid. */
