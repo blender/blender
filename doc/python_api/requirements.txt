@@ -1,11 +1,11 @@
-sphinx==9.2.0
+sphinx==9.1.0
 
 # Sphinx dependencies that are important
 Jinja2==3.1.6
-Pygments==2.21.1
-docutils==0.23.2
-snowballstemmer==3.2.1
-requests==2.34.2
+Pygments==2.20.0
+docutils==0.22.4
+snowballstemmer==3.0.1
+requests==2.34.0
 
 # Only needed to match the theme used for the official documentation.
 # Without this theme, the default theme will be used.
