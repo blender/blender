@@ -96,7 +96,8 @@ template<typename AssetLibraryListItemType,
 void draw_library_list(const bContext &C,
                        ui::Layout &layout,
                        Vector<AnyAssetLibraryDefinition> &libraries,
-                       StringRef view_description)
+                       StringRef view_description,
+                       const int default_rows = 8)
 {
   ui::Block *block = layout.block();
 
@@ -105,7 +106,7 @@ void draw_library_list(const bContext &C,
       view_description,
       std::make_unique<AssetLibraryList<AssetLibraryListItemType, AssetLibraryRepoItemType>>(
           libraries));
-  tree_view->set_default_rows(5);
+  tree_view->set_default_rows(default_rows);
 
   ui::TreeViewBuilder::build_tree_view(C, *tree_view, layout);
 }
