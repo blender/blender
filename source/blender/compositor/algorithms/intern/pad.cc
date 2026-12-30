@@ -42,11 +42,29 @@ static const char *get_shader_name(const ResultType type, const PaddingMethod pa
   return "";
 }
 
-static void zero_pad_gpu(Context &context,
-                         const Result &input,
-                         Result &output,
-                         const int2 size,
-                         const PaddingMethod padding_method)
+static const char *get_output_image_name(const ResultType type)
+{
+  switch (type) {
+    case ResultType::Float:
+      return "output_float_img";
+    case ResultType::Float2:
+      return "output_float2_img";
+    case ResultType::Color:
+    case ResultType::Float4:
+      return "output_float4_img";
+    default:
+      break;
+  }
+
+  BLI_assert_unreachable();
+  return "";
+}
+
+static void pad_gpu(Context &context,
+                    const Result &input,
+                    Result &output,
+                    const int2 size,
+                    const PaddingMethod padding_method)
 {
   gpu::Shader *shader = context.get_shader(get_shader_name(input.type(), padding_method));
   GPU_shader_bind(shader);
@@ -54,7 +72,7 @@ static void zero_pad_gpu(Context &context,
   GPU_shader_uniform_2iv(shader, "size", size);
 
   input.bind_as_texture(shader, "input_tx");
-  output.bind_as_image(shader, "output_img");
+  output.bind_as_image(shader, get_output_image_name(input.type()));
 
   compute_dispatch_threads_at_least(shader, output.domain().data_size);
 
@@ -63,10 +81,10 @@ static void zero_pad_gpu(Context &context,
   output.unbind_as_image();
 }
 
-static void zero_pad_cpu(const Result &input,
-                         Result &output,
-                         const int2 size,
-                         const PaddingMethod padding_method)
+static void pad_cpu(const Result &input,
+                    Result &output,
+                    const int2 size,
+                    const PaddingMethod padding_method)
 {
   const int2 output_size = output.domain().data_size;
   switch (padding_method) {
@@ -127,10 +145,10 @@ void pad(Context &context,
   output.allocate_texture(extended_domain);
 
   if (context.use_gpu()) {
-    zero_pad_gpu(context, input, output, size, padding_method);
+    pad_gpu(context, input, output, size, padding_method);
   }
   else {
-    zero_pad_cpu(input, output, size, padding_method);
+    pad_cpu(input, output, size, padding_method);
   }
 }
 

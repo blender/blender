@@ -61,15 +61,15 @@
 #include "compositor_inpaint_compute_region.bsl.hh"   /* IWYU pragma: export */
 #include "compositor_inpaint_fill_region.bsl.hh"      /* IWYU pragma: export */
 #include "compositor_jump_flooding.bsl.hh"            /* IWYU pragma: export */
-// #include "compositor_keying_compute_image.glsl"
-// #include "compositor_keying_compute_matte.glsl"
-// #include "compositor_keying_extract_chroma.glsl"
-// #include "compositor_keying_replace_chroma.glsl"
-// #include "compositor_keying_screen.glsl"
-// #include "compositor_keying_tweak_matte.glsl"
-// #include "compositor_kuwahara_anisotropic.glsl"
-// #include "compositor_kuwahara_anisotropic_compute_structure_tensor.glsl"
-// #include "compositor_kuwahara_classic.glsl"
+#include "compositor_keying_compute_image.bsl.hh"     /* IWYU pragma: export */
+#include "compositor_keying_compute_matte.bsl.hh"     /* IWYU pragma: export */
+#include "compositor_keying_extract_chroma.bsl.hh"    /* IWYU pragma: export */
+#include "compositor_keying_replace_chroma.bsl.hh"    /* IWYU pragma: export */
+#include "compositor_keying_screen.bsl.hh"            /* IWYU pragma: export */
+#include "compositor_keying_tweak_matte.bsl.hh"       /* IWYU pragma: export */
+#include "compositor_kuwahara_anisotropic.bsl.hh"     /* IWYU pragma: export */
+#include "compositor_kuwahara_anisotropic_compute_structure_tensor.bsl.hh" /* IWYU pragma: export */
+#include "compositor_kuwahara_classic.bsl.hh"                       /* IWYU pragma: export */
 #include "compositor_lens_distortion_horizontal.bsl.hh"             /* IWYU pragma: export */
 #include "compositor_lens_distortion_radial.bsl.hh"                 /* IWYU pragma: export */
 #include "compositor_map_uv.bsl.hh"                                 /* IWYU pragma: export */
@@ -84,10 +84,10 @@
 #include "compositor_morphological_step.bsl.hh"                     /* IWYU pragma: export */
 #include "compositor_motion_blur.bsl.hh"                            /* IWYU pragma: export */
 #include "compositor_motion_blur_max_velocity_dilate.bsl.hh"        /* IWYU pragma: export */
-// #include "compositor_movie_distortion.glsl"
-// #include "compositor_normalize.glsl"
+#include "compositor_movie_distortion.bsl.hh"                       /* IWYU pragma: export */
+#include "compositor_normalize.bsl.hh"                              /* IWYU pragma: export */
 // #include "compositor_ocio_processor.glsl"
-// #include "compositor_pad.glsl"
+#include "compositor_pad.bsl.hh" /* IWYU pragma: export */
 // #include "compositor_parallel_reduction.glsl"
 #include "compositor_pixelate.bsl.hh"                        /* IWYU pragma: export */
 #include "compositor_plane_deform.bsl.hh"                    /* IWYU pragma: export */

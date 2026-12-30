@@ -225,13 +225,7 @@ set(GLSL_SRC
   shaders/infos/compositor_id_mask_infos.hh
   shaders/infos/compositor_image_coordinates_infos.hh
   shaders/infos/compositor_image_crop_infos.hh
-  shaders/infos/compositor_keying_infos.hh
-  shaders/infos/compositor_keying_screen_infos.hh
-  shaders/infos/compositor_kuwahara_infos.hh
-  shaders/infos/compositor_movie_distortion_infos.hh
-  shaders/infos/compositor_normalize_infos.hh
   shaders/infos/compositor_ocio_infos.hh
-  shaders/infos/compositor_pad_infos.hh
   shaders/infos/compositor_parallel_reduction_infos.hh
   shaders/infos/compositor_shader_operation_infos.hh
   shaders/infos/compositor_smaa_infos.hh
@@ -291,15 +285,15 @@ set(GLSL_SRC
   shaders/compositor_inpaint_compute_region.bsl.hh
   shaders/compositor_inpaint_fill_region.bsl.hh
   shaders/compositor_jump_flooding.bsl.hh
-  shaders/compositor_keying_compute_image.glsl
-  shaders/compositor_keying_compute_matte.glsl
-  shaders/compositor_keying_extract_chroma.glsl
-  shaders/compositor_keying_replace_chroma.glsl
-  shaders/compositor_keying_screen.glsl
-  shaders/compositor_keying_tweak_matte.glsl
-  shaders/compositor_kuwahara_anisotropic.glsl
-  shaders/compositor_kuwahara_anisotropic_compute_structure_tensor.glsl
-  shaders/compositor_kuwahara_classic.glsl
+  shaders/compositor_keying_compute_image.bsl.hh
+  shaders/compositor_keying_compute_matte.bsl.hh
+  shaders/compositor_keying_extract_chroma.bsl.hh
+  shaders/compositor_keying_replace_chroma.bsl.hh
+  shaders/compositor_keying_screen.bsl.hh
+  shaders/compositor_keying_tweak_matte.bsl.hh
+  shaders/compositor_kuwahara_anisotropic.bsl.hh
+  shaders/compositor_kuwahara_anisotropic_compute_structure_tensor.bsl.hh
+  shaders/compositor_kuwahara_classic.bsl.hh
   shaders/compositor_lens_distortion_horizontal.bsl.hh
   shaders/compositor_lens_distortion_radial.bsl.hh
   shaders/compositor_map_uv.bsl.hh
@@ -314,10 +308,10 @@ set(GLSL_SRC
   shaders/compositor_morphological_step.bsl.hh
   shaders/compositor_motion_blur.bsl.hh
   shaders/compositor_motion_blur_max_velocity_dilate.bsl.hh
-  shaders/compositor_movie_distortion.glsl
-  shaders/compositor_normalize.glsl
+  shaders/compositor_movie_distortion.bsl.hh
+  shaders/compositor_normalize.bsl.hh
   shaders/compositor_ocio_processor.glsl
-  shaders/compositor_pad.glsl
+  shaders/compositor_pad.bsl.hh
   shaders/compositor_parallel_reduction.glsl
   shaders/compositor_pixelate.bsl.hh
   shaders/compositor_plane_deform_anisotropic.bsl.hh

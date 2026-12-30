@@ -2,10 +2,6 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/compositor_kuwahara_infos.hh"
-
-COMPUTE_SHADER_CREATE_INFO(compositor_kuwahara_anisotropic_variable_size)
-
 /* An implementation of the Anisotropic Kuwahara filter described in the paper:
  *
  *   Kyprianidis, Jan Eric, Henry Kang, and Jurgen Dollner. "Image and video abstraction by
@@ -22,9 +18,26 @@ COMPUTE_SHADER_CREATE_INFO(compositor_kuwahara_anisotropic_variable_size)
  *  filtering." 2011.
  */
 
+#pragma once
+
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 #include "gpu_shader_math_base.bsl.hh"
 #include "gpu_shader_math_constants.bsl.hh"
+
+namespace compositor::kuwahara_anisotropic {
+
+struct Resources {
+  [[compilation_constant]] const bool is_single_value_size;
+  [[push_constant]] const float pixel_size;
+  [[push_constant]] const float eccentricity;
+  [[push_constant]] const float sharpness;
+  [[push_constant, condition(is_single_value_size)]] const float size;
+  [[sampler(0)]] const sampler2D input_tx;
+  [[sampler(1)]] const sampler2D structure_tensor_tx;
+  [[sampler(2), condition(!is_single_value_size)]] const sampler2D size_tx;
+  [[image(0, write, SFLOAT_16_16_16_16)]] image2D output_img;
+};
 
 static float radial_falloff(float x)
 {
@@ -39,13 +52,15 @@ static float radial_falloff(float x)
               x * (4.76244166f + x * (-4.41057815f + x * (2.39937989f + x * (-0.58256130f)))));
 }
 
-void main()
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
+  int2 texel = int2(global_id.xy);
 
   /* The structure tensor is encoded in a vec4 using a column major storage order, as can be seen
-   * in the compositor_kuwahara_anisotropic_compute_structure_tensor.glsl shader. */
-  float4 encoded_structure_tensor = texture_load(structure_tensor_tx, texel);
+   * in the compositor_kuwahara_anisotropic_compute_structure_tensor.bsl.hh shader. */
+  float4 encoded_structure_tensor = texture_load(srt.structure_tensor_tx, texel);
   float dxdx = encoded_structure_tensor.x;
   float dxdy = encoded_structure_tensor.y;
   float dydy = encoded_structure_tensor.w;
@@ -72,13 +87,16 @@ void main()
   float eigenvalue_difference = first_eigenvalue - second_eigenvalue;
   float anisotropy = eigenvalue_sum > 0.0f ? eigenvalue_difference / eigenvalue_sum : 0.0f;
 
-#if defined(VARIABLE_SIZE)
-  float radius = max(0.0f, texture_load(size_tx, texel).x * pixel_size);
-#elif defined(CONSTANT_SIZE)
-  float radius = max(0.0f, size * pixel_size);
-#endif
-  if (radius == 0) {
-    imageStore(output_img, texel, texture_load(input_tx, texel));
+  float radius = 0.0f;
+  if (srt.is_single_value_size) [[static_branch]] {
+    radius = max(0.0f, srt.size * srt.pixel_size);
+  }
+  else {
+    radius = max(0.0f, texture_load(srt.size_tx, texel).x * srt.pixel_size);
+  }
+
+  if (radius == 0.0f) {
+    imageStore(srt.output_img, texel, texture_load(srt.input_tx, texel));
     return;
   }
 
@@ -87,7 +105,7 @@ void main()
    * anisotropy is in the [0, 1] range, the width factor tends to 1 as the eccentricity tends to
    * infinity and tends to infinity when the eccentricity tends to zero. This is based on the
    * equations in section "3.2. Anisotropic Kuwahara Filtering" of the paper. */
-  float ellipse_width_factor = (eccentricity + anisotropy) / eccentricity;
+  float ellipse_width_factor = (srt.eccentricity + anisotropy) / srt.eccentricity;
   float ellipse_width = ellipse_width_factor * radius;
   float ellipse_height = radius / ellipse_width_factor;
 
@@ -141,7 +159,7 @@ void main()
    * weight separately first. Luckily, the zero coordinates of the center pixel zeros out most of
    * the complex computations below, and it can easily be shown that the weight for the center
    * pixel in all sectors is simply (1 / number_of_sectors). */
-  float4 center_color = texture_load(input_tx, texel);
+  float4 center_color = texture_load(srt.input_tx, texel);
   float4 center_color_squared = center_color * center_color;
   float center_weight = 1.0f / number_of_sectors;
   float4 weighted_center_color = center_color * center_weight;
@@ -219,8 +237,8 @@ void main()
                                      sector_weights_sum;
 
       /* Load the color of the pixel and its mirrored pixel and compute their square. */
-      float4 upper_color = texture_load(input_tx, texel + int2(i, j));
-      float4 lower_color = texture_load(input_tx, texel - int2(i, j));
+      float4 upper_color = texture_load(srt.input_tx, texel + int2(i, j));
+      float4 lower_color = texture_load(srt.input_tx, texel - int2(i, j));
       float4 upper_color_squared = upper_color * upper_color;
       float4 lower_color_squared = lower_color * lower_color;
 
@@ -261,7 +279,7 @@ void main()
     /* Compute the sector weight based on the weight function introduced in section "3.3.1
      * Single-scale Filtering" of the multi-scale paper. Use a threshold of 0.02 to avoid zero
      * division and avoid artifacts in homogeneous regions as demonstrated in the paper. */
-    float weight = 1.0f / pow(max(0.02f, standard_deviation), sharpness);
+    float weight = 1.0f / pow(max(0.02f, standard_deviation), srt.sharpness);
 
     sum_of_weights += weight;
     weighted_sum += color_mean * weight;
@@ -276,5 +294,18 @@ void main()
     weighted_sum /= sum_of_weights;
   }
 
-  imageStore(output_img, texel, weighted_sum);
+  imageStore(srt.output_img, texel, weighted_sum);
 }
+
+}  // namespace compositor::kuwahara_anisotropic
+
+PipelineCompute compositor_kuwahara_anisotropic_constant_size(
+    compositor::kuwahara_anisotropic::compute_main,
+    compositor::kuwahara_anisotropic::Resources{
+        .is_single_value_size = true,
+    });
+PipelineCompute compositor_kuwahara_anisotropic_variable_size(
+    compositor::kuwahara_anisotropic::compute_main,
+    compositor::kuwahara_anisotropic::Resources{
+        .is_single_value_size = false,
+    });
