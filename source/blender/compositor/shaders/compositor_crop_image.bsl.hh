@@ -7,7 +7,7 @@
 #include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-namespace compositor::image_crop {
+namespace compositor::crop_image {
 
 enum DataType : uchar {
   DATA_TYPE_FLOAT = 0,
@@ -37,16 +37,15 @@ void compute_main([[resource_table]] Resources &srt,
   }
 }
 
-}  // namespace compositor::image_crop
+}  // namespace compositor::crop_image
 
-PipelineCompute compositor_image_crop_float(
-    compositor::image_crop::compute_main,
-    compositor::image_crop::Resources{
-        .data_type = compositor::image_crop::DATA_TYPE_FLOAT,
+PipelineCompute compositor_crop_image_float(
+    compositor::crop_image::compute_main,
+    compositor::crop_image::Resources{
+        .data_type = compositor::crop_image::DATA_TYPE_FLOAT,
     });
-
-PipelineCompute compositor_image_crop_float4(
-    compositor::image_crop::compute_main,
-    compositor::image_crop::Resources{
-        .data_type = compositor::image_crop::DATA_TYPE_FLOAT4,
+PipelineCompute compositor_crop_image_float4(
+    compositor::crop_image::compute_main,
+    compositor::crop_image::Resources{
+        .data_type = compositor::crop_image::DATA_TYPE_FLOAT4,
     });

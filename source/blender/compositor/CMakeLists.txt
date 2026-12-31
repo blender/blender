@@ -202,45 +202,33 @@ set(LIB
 )
 
 set(GLSL_SRC
-  shaders/infos/compositor_alpha_crop_infos.hh
-  shaders/infos/compositor_bilateral_blur_infos.hh
-  shaders/infos/compositor_bokeh_blur_infos.hh
-  shaders/infos/compositor_bokeh_blur_variable_size_infos.hh
-  shaders/infos/compositor_bokeh_image_infos.hh
-  shaders/infos/compositor_box_mask_infos.hh
-  shaders/infos/compositor_compute_preview_infos.hh
   shaders/infos/compositor_convert_infos.hh
-  shaders/infos/compositor_cryptomatte_infos.hh
-  shaders/infos/compositor_defocus_infos.hh
-  shaders/infos/compositor_deriche_gaussian_blur_infos.hh
-  shaders/infos/compositor_despeckle_infos.hh
-  shaders/infos/compositor_directional_blur_infos.hh
-  shaders/infos/compositor_displace_infos.hh
   shaders/infos/compositor_ocio_infos.hh
   shaders/infos/compositor_parallel_reduction_infos.hh
   shaders/infos/compositor_shader_operation_infos.hh
   shaders/infos/compositor_smaa_infos.hh
 
-  shaders/compositor_alpha_crop.glsl
-  shaders/compositor_bilateral_blur.glsl
-  shaders/compositor_bokeh_blur.glsl
-  shaders/compositor_bokeh_blur_variable_size.glsl
-  shaders/compositor_bokeh_image.glsl
-  shaders/compositor_box_mask.glsl
-  shaders/compositor_compute_preview.glsl
+  shaders/compositor_bilateral_blur.bsl.hh
+  shaders/compositor_bokeh_blur.bsl.hh
+  shaders/compositor_bokeh_blur_variable_size.bsl.hh
+  shaders/compositor_bokeh_image.bsl.hh
+  shaders/compositor_box_mask.bsl.hh
+  shaders/compositor_compute_preview.bsl.hh
   shaders/compositor_convert.glsl
-  shaders/compositor_cryptomatte_image.glsl
-  shaders/compositor_cryptomatte_matte.glsl
-  shaders/compositor_cryptomatte_pick.glsl
-  shaders/compositor_defocus_blur.glsl
-  shaders/compositor_defocus_radius_from_depth.glsl
-  shaders/compositor_defocus_radius_from_scale.glsl
-  shaders/compositor_despeckle.glsl
-  shaders/compositor_deriche_gaussian_blur.glsl
-  shaders/compositor_deriche_gaussian_blur_sum.glsl
-  shaders/compositor_directional_blur.glsl
-  shaders/compositor_displace.glsl
-  shaders/compositor_displace_anisotropic.glsl
+  shaders/compositor_crop_alpha.bsl.hh
+  shaders/compositor_crop_image.bsl.hh
+  shaders/compositor_cryptomatte_image.bsl.hh
+  shaders/compositor_cryptomatte_matte.bsl.hh
+  shaders/compositor_cryptomatte_pick.bsl.hh
+  shaders/compositor_defocus_blur.bsl.hh
+  shaders/compositor_defocus_radius_from_depth.bsl.hh
+  shaders/compositor_defocus_radius_from_scale.bsl.hh
+  shaders/compositor_deriche_gaussian_blur.bsl.hh
+  shaders/compositor_deriche_gaussian_blur_sum.bsl.hh
+  shaders/compositor_despeckle.bsl.hh
+  shaders/compositor_directional_blur.bsl.hh
+  shaders/compositor_displace.bsl.hh
+  shaders/compositor_displace_anisotropic.bsl.hh
   shaders/compositor_double_edge_mask_compute_boundary.bsl.hh
   shaders/compositor_double_edge_mask_compute_gradient.bsl.hh
   shaders/compositor_downsampled_gaussian_downsample.bsl.hh
@@ -271,7 +259,6 @@ set(GLSL_SRC
   shaders/compositor_image_coordinates_normalized.bsl.hh
   shaders/compositor_image_coordinates_pixel.bsl.hh
   shaders/compositor_image_coordinates_uniform.bsl.hh
-  shaders/compositor_image_crop.bsl.hh
   shaders/compositor_inpaint_compute_boundary.bsl.hh
   shaders/compositor_inpaint_compute_region.bsl.hh
   shaders/compositor_inpaint_fill_region.bsl.hh

@@ -22,19 +22,27 @@
  * Except we put the identifier in the red channel by convention instead of the suggested blue
  * channel. */
 
-#include "infos/compositor_cryptomatte_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_cryptomatte_pick)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-void main()
+namespace compositor::cryptomatte_pick {
+
+struct Resources {
+  [[sampler(0)]] const sampler2D first_layer_tx;
+  [[image(0, write, SFLOAT_32_32_32_32)]] image2D output_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
+  int2 texel = int2(global_id.xy);
 
   /* Each layer stores two ranks, each rank contains a pair, the identifier and the coverage of
    * the entity identified by the identifier. */
-  float2 first_rank = texture_load(first_layer_tx, texel).xy;
+  float2 first_rank = texture_load(srt.first_layer_tx, texel).xy;
   float id_of_first_rank = first_rank.x;
 
   /* There is no logic to this, we just compute arbitrary compressed versions of the identifier in
@@ -43,5 +51,9 @@ void main()
   float green = float(hash_value << 8) / float(0xFFFFFFFFu);
   float blue = float(hash_value << 16) / float(0xFFFFFFFFu);
 
-  imageStore(output_img, texel, float4(id_of_first_rank, green, blue, 1.0f));
+  imageStore(srt.output_img, texel, float4(id_of_first_rank, green, blue, 1.0f));
 }
+
+}  // namespace compositor::cryptomatte_pick
+
+PipelineCompute compositor_cryptomatte_pick(compositor::cryptomatte_pick::compute_main);

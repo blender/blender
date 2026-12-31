@@ -282,8 +282,8 @@ class Context : public compositor::Context {
   compositor::Result crop_pass(const compositor::Result &pass)
   {
     const char *shader_name = pass.type() == compositor::ResultType::Float ?
-                                  "compositor_image_crop_float" :
-                                  "compositor_image_crop_float4";
+                                  "compositor_crop_image_float" :
+                                  "compositor_crop_image_float4";
     gpu::Shader *shader = this->get_shader(shader_name, pass.precision());
     GPU_shader_bind(shader);
 

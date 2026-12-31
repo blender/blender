@@ -105,7 +105,7 @@ class CropOperation : public NodeOperation {
 
   void execute_alpha_crop_gpu()
   {
-    gpu::Shader *shader = this->context().get_shader("compositor_alpha_crop");
+    gpu::Shader *shader = this->context().get_shader("compositor_crop_alpha");
     GPU_shader_bind(shader);
 
     const Bounds<int2> bounds = this->compute_cropping_bounds().value();
@@ -163,7 +163,7 @@ class CropOperation : public NodeOperation {
   {
     const Bounds<int2> bounds = this->compute_cropping_bounds().value();
 
-    gpu::Shader *shader = this->context().get_shader("compositor_image_crop_float4");
+    gpu::Shader *shader = this->context().get_shader("compositor_crop_image_float4");
     GPU_shader_bind(shader);
 
     GPU_shader_uniform_2iv(shader, "lower_bound", bounds.min);

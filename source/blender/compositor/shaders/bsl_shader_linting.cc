@@ -6,26 +6,27 @@
  * Compile shader files as C++ inside one compilation unit to lint syntax and get IDE integration.
  */
 
-// #include "compositor_alpha_crop.glsl"
-// #include "compositor_bilateral_blur.glsl"
-// #include "compositor_bokeh_blur.glsl"
-// #include "compositor_bokeh_blur_variable_size.glsl"
-// #include "compositor_bokeh_image.glsl"
-// #include "compositor_box_mask.glsl"
-// #include "compositor_compute_preview.glsl"
+#include "compositor_bilateral_blur.bsl.hh"           /* IWYU pragma: export */
+#include "compositor_bokeh_blur.bsl.hh"               /* IWYU pragma: export */
+#include "compositor_bokeh_blur_variable_size.bsl.hh" /* IWYU pragma: export */
+#include "compositor_bokeh_image.bsl.hh"              /* IWYU pragma: export */
+#include "compositor_box_mask.bsl.hh"                 /* IWYU pragma: export */
+#include "compositor_compute_preview.bsl.hh"          /* IWYU pragma: export */
 // #include "compositor_convert.glsl"
-// #include "compositor_cryptomatte_image.glsl"
-// #include "compositor_cryptomatte_matte.glsl"
-// #include "compositor_cryptomatte_pick.glsl"
-// #include "compositor_defocus_blur.glsl"
-// #include "compositor_defocus_radius_from_depth.glsl"
-// #include "compositor_defocus_radius_from_scale.glsl"
-// #include "compositor_despeckle.glsl"
-// #include "compositor_deriche_gaussian_blur.glsl"
-// #include "compositor_deriche_gaussian_blur_sum.glsl"
-// #include "compositor_directional_blur.glsl"
-// #include "compositor_displace.glsl"
-// #include "compositor_displace_anisotropic.glsl"
+#include "compositor_crop_alpha.bsl.hh"                           /* IWYU pragma: export */
+#include "compositor_crop_image.bsl.hh"                           /* IWYU pragma: export */
+#include "compositor_cryptomatte_image.bsl.hh"                    /* IWYU pragma: export */
+#include "compositor_cryptomatte_matte.bsl.hh"                    /* IWYU pragma: export */
+#include "compositor_cryptomatte_pick.bsl.hh"                     /* IWYU pragma: export */
+#include "compositor_defocus_blur.bsl.hh"                         /* IWYU pragma: export */
+#include "compositor_defocus_radius_from_depth.bsl.hh"            /* IWYU pragma: export */
+#include "compositor_defocus_radius_from_scale.bsl.hh"            /* IWYU pragma: export */
+#include "compositor_deriche_gaussian_blur.bsl.hh"                /* IWYU pragma: export */
+#include "compositor_deriche_gaussian_blur_sum.bsl.hh"            /* IWYU pragma: export */
+#include "compositor_despeckle.bsl.hh"                            /* IWYU pragma: export */
+#include "compositor_directional_blur.bsl.hh"                     /* IWYU pragma: export */
+#include "compositor_displace.bsl.hh"                             /* IWYU pragma: export */
+#include "compositor_displace_anisotropic.bsl.hh"                 /* IWYU pragma: export */
 #include "compositor_double_edge_mask_compute_boundary.bsl.hh"    /* IWYU pragma: export */
 #include "compositor_double_edge_mask_compute_gradient.bsl.hh"    /* IWYU pragma: export */
 #include "compositor_downsampled_gaussian_downsample.bsl.hh"      /* IWYU pragma: export */
@@ -56,7 +57,6 @@
 #include "compositor_image_coordinates_normalized.bsl.hh"         /* IWYU pragma: export */
 #include "compositor_image_coordinates_pixel.bsl.hh"              /* IWYU pragma: export */
 #include "compositor_image_coordinates_uniform.bsl.hh"            /* IWYU pragma: export */
-#include "compositor_image_crop.bsl.hh"                           /* IWYU pragma: export */
 #include "compositor_inpaint_compute_boundary.bsl.hh"             /* IWYU pragma: export */
 #include "compositor_inpaint_compute_region.bsl.hh"               /* IWYU pragma: export */
 #include "compositor_inpaint_fill_region.bsl.hh"                  /* IWYU pragma: export */

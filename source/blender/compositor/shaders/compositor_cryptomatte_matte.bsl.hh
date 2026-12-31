@@ -12,16 +12,26 @@
  *   and transparency." ACM SIGGRAPH 2015 Posters. 2015. 1-1.
  */
 
-#include "infos/compositor_cryptomatte_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_cryptomatte_matte)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-void main()
+namespace compositor::cryptomatte_matte {
+
+struct Resources {
+  [[push_constant]] const int identifiers_count;
+  [[push_constant]] const float identifiers[32];
+  [[sampler(0)]] const sampler2D layer_tx;
+  [[image(0, read_write, SFLOAT_16)]] image2D matte_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
-  float4 layer = texture_load(layer_tx, texel);
+  int2 texel = int2(global_id.xy);
+  float4 layer = texture_load(srt.layer_tx, texel);
 
   /* Each Cryptomatte layer stores two ranks. */
   float2 first_rank = layer.xy;
@@ -37,8 +47,8 @@ void main()
   /* Loop over all identifiers selected by the user, if the identifier of either of the ranks match
    * it, accumulate its coverage. */
   float total_coverage = 0.0f;
-  for (int i = 0; i < identifiers_count; i++) {
-    float identifier = identifiers[i];
+  for (int i = 0; i < srt.identifiers_count; i++) {
+    float identifier = srt.identifiers[i];
     if (identifier_of_first_rank == identifier) {
       total_coverage += coverage_of_first_rank;
     }
@@ -48,5 +58,9 @@ void main()
   }
 
   /* Add the total coverage to the coverage accumulated by previous layers. */
-  imageStore(matte_img, texel, imageLoad(matte_img, texel) + float4(total_coverage));
+  imageStore(srt.matte_img, texel, imageLoad(srt.matte_img, texel) + float4(total_coverage));
 }
+
+}  // namespace compositor::cryptomatte_matte
+
+PipelineCompute compositor_cryptomatte_matte(compositor::cryptomatte_matte::compute_main);

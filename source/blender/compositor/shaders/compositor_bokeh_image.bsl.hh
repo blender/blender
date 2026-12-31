@@ -2,19 +2,29 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/compositor_bokeh_image_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_bokeh_image)
-
-#include "gpu_shader_compositor_texture_utilities.bsl.hh"
-#include "gpu_shader_math_base.bsl.hh"
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_math_constants.bsl.hh"
+
+namespace compositor::bokeh_image {
+
+struct Resources {
+  [[push_constant]] const float exterior_angle;
+  [[push_constant]] const float rotation;
+  [[push_constant]] const float roundness;
+  [[push_constant]] const float catadioptric;
+  [[push_constant]] const float lens_shift;
+  [[image(0, write, SFLOAT_16_16_16_16)]] image2D output_img;
+};
 
 /* Get the 2D vertex position of the vertex with the given index in the regular polygon
  * representing this bokeh. The polygon is rotated by the rotation amount and have a unit
  * circumradius. The regular polygon is one whose vertices' exterior angles are given by
  * exterior_angle. See the bokeh function for more information. */
-float2 get_regular_polygon_vertex_position(int vertex_index)
+float2 get_regular_polygon_vertex_position(const int vertex_index,
+                                           const float exterior_angle,
+                                           const float rotation)
 {
   float angle = exterior_angle * vertex_index - rotation;
   return float2(cos(angle), sin(angle));
@@ -45,7 +55,12 @@ float2 closest_point_on_line(float2 point, float2 line_start, float2 line_end)
  *
  * The function returns 0 when the point lies inside the regular polygon and 1 otherwise. However,
  * at the edges, it returns a narrow band gradient as a form of anti-aliasing. */
-float bokeh(float2 point, float circumradius)
+float bokeh(const float2 point,
+            const float circumradius,
+            const float exterior_angle,
+            const float rotation,
+            const float roundness,
+            const float catadioptric)
 {
   if (circumradius == 0.0f) {
     return 0.0f;
@@ -59,8 +74,12 @@ float bokeh(float2 point, float circumradius)
 
   /* Compute the shortest distance between the origin and the polygon edge composed from the
    * previously selected vertex and the one following it. */
-  float2 first_vertex = get_regular_polygon_vertex_position(vertex_index) * circumradius;
-  float2 second_vertex = get_regular_polygon_vertex_position(vertex_index + 1) * circumradius;
+  float2 first_vertex = get_regular_polygon_vertex_position(
+                            vertex_index, exterior_angle, rotation) *
+                        circumradius;
+  float2 second_vertex = get_regular_polygon_vertex_position(
+                             vertex_index + 1, exterior_angle, rotation) *
+                         circumradius;
   float2 closest_point = closest_point_on_line(point, first_vertex, second_vertex);
   float distance_to_edge = length(closest_point);
 
@@ -96,13 +115,15 @@ float bokeh(float2 point, float circumradius)
   return 1.0f;
 }
 
-void main()
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
+  int2 texel = int2(global_id.xy);
 
   /* Since we need the regular polygon to occupy the entirety of the output image, the circumradius
    * of the regular polygon is half the width of the output image. */
-  float circumradius = float(imageSize(output_img).x) / 2.0f;
+  float circumradius = float(imageSize(srt.output_img).x) / 2.0f;
 
   /* Move the texel coordinates such that the regular polygon is centered. */
   float2 point = float2(texel) + float2(0.5f) - circumradius;
@@ -111,21 +132,36 @@ void main()
    * The largest one occupies the whole image as stated above, while the other two have circumradii
    * that are shifted by an amount that is proportional to the "lens_shift" value. The alpha
    * channel of the output is the average of all three values. */
-  float min_shift = abs(lens_shift * circumradius);
-  float min = bokeh(point, circumradius - min_shift);
+  float min_shift = abs(srt.lens_shift * circumradius);
+  float min = bokeh(point,
+                    circumradius - min_shift,
+                    srt.exterior_angle,
+                    srt.rotation,
+                    srt.roundness,
+                    srt.catadioptric);
 
   float median_shift = min_shift / 2.0f;
-  float median = bokeh(point, circumradius - median_shift);
+  float median = bokeh(point,
+                       circumradius - median_shift,
+                       srt.exterior_angle,
+                       srt.rotation,
+                       srt.roundness,
+                       srt.catadioptric);
 
-  float max = bokeh(point, circumradius);
+  float max = bokeh(
+      point, circumradius, srt.exterior_angle, srt.rotation, srt.roundness, srt.catadioptric);
   float4 bokeh = float4(min, median, max, (max + median + min) / 3.0f);
 
   /* If the lens shift is negative, swap the min and max bokeh values, which are stored in the red
    * and blue channels respectively. Note that we take the absolute value of the lens shift above,
    * so the sign of the lens shift only controls this swap. */
-  if (lens_shift < 0.0f) {
+  if (srt.lens_shift < 0.0f) {
     bokeh = bokeh.zyxw;
   }
 
-  imageStore(output_img, texel, bokeh);
+  imageStore(srt.output_img, texel, bokeh);
 }
+
+}  // namespace compositor::bokeh_image
+
+PipelineCompute compositor_bokeh_image(compositor::bokeh_image::compute_main);
