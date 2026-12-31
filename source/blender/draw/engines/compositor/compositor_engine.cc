@@ -296,7 +296,12 @@ class Context : public compositor::Context {
 
     compositor::Result cropped_pass = this->create_result(pass.type(), pass.precision());
     cropped_pass.allocate_texture(this->get_compositing_domain());
-    cropped_pass.bind_as_image(shader, "output_img");
+    if (pass.type() == compositor::ResultType::Float) {
+      cropped_pass.bind_as_image(shader, "output_float_img");
+    }
+    else {
+      cropped_pass.bind_as_image(shader, "output_float4_img");
+    }
 
     compositor::compute_dispatch_threads_at_least(shader, cropped_pass.domain().data_size);
 

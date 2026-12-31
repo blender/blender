@@ -18,9 +18,9 @@ struct Resources {
   [[compilation_constant]] const DataType data_type;
   [[sampler(0)]] const sampler2D input_tx;
   [[sampler(1)]] const sampler2D weights_tx;
+  [[image(0, write, SFLOAT_16), condition(data_type == DATA_TYPE_FLOAT)]] image2D output_float_img;
   [[image(0, write, SFLOAT_16_16_16_16),
     condition(data_type == DATA_TYPE_FLOAT4)]] image2D output_float4_img;
-  [[image(0, write, SFLOAT_16), condition(data_type == DATA_TYPE_FLOAT)]] image2D output_float_img;
 };
 
 [[compute, local_size(16, 16)]]
@@ -47,11 +47,11 @@ void compute_main([[resource_table]] Resources &srt,
 
   /* Write the color using the transposed texel. See the execute_separable_blur_horizontal_pass
    * method for more information on the rational behind this. */
-  if (srt.data_type == DATA_TYPE_FLOAT4) [[static_branch]] {
-    imageStore(srt.output_float4_img, texel.yx, accumulated_color);
-  }
-  else if (srt.data_type == DATA_TYPE_FLOAT) [[static_branch]] {
+  if (srt.data_type == DATA_TYPE_FLOAT) [[static_branch]] {
     imageStore(srt.output_float_img, texel.yx, accumulated_color);
+  }
+  else if (srt.data_type == DATA_TYPE_FLOAT4) [[static_branch]] {
+    imageStore(srt.output_float4_img, texel.yx, accumulated_color);
   }
 }
 
@@ -62,7 +62,6 @@ PipelineCompute compositor_symmetric_separable_blur_float(
     compositor::symmetric_separable_blur::Resources{
         .data_type = compositor::symmetric_separable_blur::DATA_TYPE_FLOAT,
     });
-
 PipelineCompute compositor_symmetric_separable_blur_float4(
     compositor::symmetric_separable_blur::compute_main,
     compositor::symmetric_separable_blur::Resources{

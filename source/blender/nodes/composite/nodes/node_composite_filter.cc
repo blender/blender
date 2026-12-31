@@ -117,7 +117,7 @@ class FilterOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(get_shader_name());
     GPU_shader_bind(shader);
 
-    GPU_shader_uniform_mat3_as_mat4(shader, "ukernel", get_filter_kernel().ptr());
+    GPU_shader_uniform_mat3_as_mat4(shader, "convolution_kernel", get_filter_kernel().ptr());
 
     const Result &input_image = get_input("Image"_ustr);
     input_image.bind_as_texture(shader, "input_tx");
@@ -142,7 +142,7 @@ class FilterOperation : public NodeOperation {
   const char *get_shader_name()
   {
     if (this->is_edge_filter()) {
-      return "compositor_edge_filter";
+      return "compositor_filter_edge";
     }
     return "compositor_filter";
   }

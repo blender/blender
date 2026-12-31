@@ -2,16 +2,25 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/compositor_glare_infos.hh"
+#pragma once
 
-COMPUTE_SHADER_CREATE_INFO(compositor_glare_ghost_base)
-
+#include "gpu_shader_compat.hh"
 #include "gpu_shader_compositor_texture_utilities.bsl.hh"
 
-void main()
+namespace compositor::glare_ghost_base {
+
+struct Resources {
+  [[sampler(0)]] const sampler2D small_ghost_tx;
+  [[sampler(1)]] const sampler2D big_ghost_tx;
+  [[image(0, write, SFLOAT_16_16_16_16)]] image2D combined_ghost_img;
+};
+
+[[compute, local_size(16, 16)]]
+void compute_main([[resource_table]] Resources &srt,
+                  [[global_invocation_id]] const uint3 global_id)
 {
-  int2 texel = int2(gl_GlobalInvocationID.xy);
-  int2 input_size = texture_size(small_ghost_tx);
+  int2 texel = int2(global_id.xy);
+  int2 input_size = texture_size(srt.small_ghost_tx);
 
   /* Add 0.5 to evaluate the input sampler at the center of the pixel and divide by the image size
    * to get the coordinates into the sampler's expected [0, 1] range. */
@@ -39,8 +48,13 @@ void main()
   float small_ghost_attenuator = max(0.0f, 1.0f - distance_to_center * small_ghost_scale);
   float big_ghost_attenuator = max(0.0f, 1.0f - distance_to_center * abs(big_ghost_scale));
 
-  float4 small_ghost = texture(small_ghost_tx, small_ghost_coordinates) * small_ghost_attenuator;
-  float4 big_ghost = texture(big_ghost_tx, big_ghost_coordinates) * big_ghost_attenuator;
+  float4 small_ghost = texture(srt.small_ghost_tx, small_ghost_coordinates) *
+                       small_ghost_attenuator;
+  float4 big_ghost = texture(srt.big_ghost_tx, big_ghost_coordinates) * big_ghost_attenuator;
 
-  imageStore(combined_ghost_img, texel, small_ghost + big_ghost);
+  imageStore(srt.combined_ghost_img, texel, small_ghost + big_ghost);
 }
+
+}  // namespace compositor::glare_ghost_base
+
+PipelineCompute compositor_glare_ghost_base(compositor::glare_ghost_base::compute_main);

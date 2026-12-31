@@ -179,7 +179,7 @@ class CropOperation : public NodeOperation {
 
     Result &output_image = this->get_result("Image"_ustr);
     output_image.allocate_texture(domain);
-    output_image.bind_as_image(shader, "output_img");
+    output_image.bind_as_image(shader, "output_float4_img");
 
     compute_dispatch_threads_at_least(shader, size);
 

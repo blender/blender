@@ -2495,7 +2495,12 @@ class GlareOperation : public NodeOperation {
     GPU_texture_filter_mode(kernel, true);
     kernel.bind_as_texture(shader, "input_tx");
 
-    downsampled_kernel.bind_as_image(shader, "output_img");
+    if (kernel.type() == ResultType::Float) {
+      downsampled_kernel.bind_as_image(shader, "output_float_img");
+    }
+    else {
+      downsampled_kernel.bind_as_image(shader, "output_float4_img");
+    }
 
     compute_dispatch_threads_at_least(shader, size);
 
@@ -2511,7 +2516,7 @@ class GlareOperation : public NodeOperation {
     if (kernel.type() == ResultType::Float) {
       return "compositor_glare_kernel_downsample_float";
     }
-    return "compositor_glare_kernel_downsample_color";
+    return "compositor_glare_kernel_downsample_float4";
   }
 
   const Result &get_kernel_input()
