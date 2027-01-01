@@ -91,6 +91,11 @@ void transform_draw_cursor_draw(bContext *C,
     return;
   }
 
+  /* Draw cursor overlay in active area, see: #94938 */
+  if (CTX_wm_area(C) != t->area) {
+    return;
+  }
+
   /* Offset the values for the area region. */
   const float2 offset = {
       float(t->region->winrct.xmin),
