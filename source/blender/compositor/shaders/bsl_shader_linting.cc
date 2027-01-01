@@ -87,8 +87,8 @@
 #include "compositor_movie_distortion.bsl.hh"                       /* IWYU pragma: export */
 #include "compositor_normalize.bsl.hh"                              /* IWYU pragma: export */
 // #include "compositor_ocio_processor.glsl"
-#include "compositor_pad.bsl.hh" /* IWYU pragma: export */
-// #include "compositor_parallel_reduction.glsl"
+#include "compositor_pad.bsl.hh"                             /* IWYU pragma: export */
+#include "compositor_parallel_reduction.bsl.hh"              /* IWYU pragma: export */
 #include "compositor_pixelate.bsl.hh"                        /* IWYU pragma: export */
 #include "compositor_plane_deform.bsl.hh"                    /* IWYU pragma: export */
 #include "compositor_plane_deform_anisotropic.bsl.hh"        /* IWYU pragma: export */

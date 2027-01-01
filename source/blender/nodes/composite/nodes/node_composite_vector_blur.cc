@@ -543,7 +543,7 @@ class VectorBlurOperation : public NodeOperation {
       return output;
     }
 
-    gpu::Shader *shader = context().get_shader("compositor_max_velocity");
+    gpu::Shader *shader = context().get_shader("compositor_maximum_velocity");
     GPU_shader_bind(shader);
 
     GPU_shader_uniform_1b(shader, "is_initial_reduction", true);

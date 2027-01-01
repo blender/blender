@@ -204,7 +204,6 @@ set(LIB
 set(GLSL_SRC
   shaders/infos/compositor_convert_infos.hh
   shaders/infos/compositor_ocio_infos.hh
-  shaders/infos/compositor_parallel_reduction_infos.hh
   shaders/infos/compositor_shader_operation_infos.hh
   shaders/infos/compositor_smaa_infos.hh
 
@@ -290,7 +289,7 @@ set(GLSL_SRC
   shaders/compositor_normalize.bsl.hh
   shaders/compositor_ocio_processor.glsl
   shaders/compositor_pad.bsl.hh
-  shaders/compositor_parallel_reduction.glsl
+  shaders/compositor_parallel_reduction.bsl.hh
   shaders/compositor_pixelate.bsl.hh
   shaders/compositor_plane_deform_anisotropic.bsl.hh
   shaders/compositor_plane_deform_mask.bsl.hh
