@@ -42,10 +42,7 @@ class NODE_OT_align_selected(Operator, NWBase):
         nodes = tree.nodes
         margin = self.margin
 
-        selection = []
-        for node in nodes:
-            if node.select and node.type != 'FRAME':
-                selection.append(node)
+        selection = tuple(n for n in context.selected_nodes if n.type != 'FRAME')
 
         if not selection:
             self.report({'WARNING'}, "No nodes to arrange in selection.")

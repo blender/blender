@@ -27,25 +27,25 @@ class NODE_OT_center_selected(Operator, NWBase):
     def poll(cls, context):
         return nw_check(cls, context) and nw_check_selected(cls, context)
 
+    @staticmethod
+    def filter_outermost(nodes):
+        for node in nodes:
+            if not (node.parent and node.parent.select):
+                yield node
+
     def execute(self, context):
-        selection = context.selected_nodes
-
         # Pick outermost selected nodes
-        nodes = []
-        for node in selection:
-            if node.parent and node.parent.select:
-                continue
-            nodes.append(node)
+        selection = tuple(self.filter_outermost(context.selected_nodes))
 
-        left_coords = map(get_left, nodes)
-        right_coords = map(get_right, nodes)
-        top_coords = map(get_top, nodes)
-        bottom_coords = map(get_bottom, nodes)
+        left_coords = map(get_left, selection)
+        right_coords = map(get_right, selection)
+        top_coords = map(get_top, selection)
+        bottom_coords = map(get_bottom, selection)
 
         mid_x = (min(left_coords) + max(right_coords)) / 2
         mid_y = (max(top_coords) + min(bottom_coords)) / 2
 
-        for node in nodes:
+        for node in selection:
             node.location.x -= mid_x
             node.location.y -= mid_y
 

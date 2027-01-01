@@ -38,11 +38,11 @@ class NODE_OT_link_active_to_selected(Operator, NWBase):
     def execute(self, context):
         tree = context.space_data.edit_tree
         nodes = tree.nodes
+        selection = tuple(n for n in context.selected_nodes if n != active)
         replace = self.replace
         use_node_name = self.use_node_name
         use_outputs_names = self.use_outputs_names
         active = nodes.active
-        selected = [node for node in nodes if node.select and node != active]
         outputs = []  # Only usable outputs of active nodes will be stored here.
         for out in active.outputs:
             if active.type != 'R_LAYERS':
@@ -67,7 +67,7 @@ class NODE_OT_link_active_to_selected(Operator, NWBase):
         doit = True  # Will be changed to False when links successfully added to previous output.
         for out in outputs:
             if doit:
-                for node in selected:
+                for node in selection:
                     dst_name = node.name  # Will be compared with src_name if needed.
                     # When node has label - use it as dst_name
                     if node.label:

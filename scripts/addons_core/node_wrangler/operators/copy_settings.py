@@ -33,17 +33,17 @@ class NODE_OT_copy_settings(Operator, NWBase):
 
     def execute(self, context):
         node_active = context.active_node
-        node_selected = context.selected_nodes
-        selected_node_names = [n.name for n in node_selected]
+        selection = context.selected_nodes
+        selected_node_names = [n.name for n in selection]
 
         # Get nodes in selection by type
-        valid_nodes = [n for n in node_selected if n.type == node_active.type]
+        valid_nodes = [n for n in selection if n.type == node_active.type]
 
         if not (len(valid_nodes) > 1) and node_active:
             self.report({'ERROR'}, rpt_("Selected nodes are not of the same type as {}").format(node_active.name))
             return {'CANCELLED'}
 
-        if len(valid_nodes) != len(node_selected):
+        if len(valid_nodes) != len(selection):
             # Report nodes that are not valid
             valid_node_names = [n.name for n in valid_nodes]
             invalid_names = set(selected_node_names) - set(valid_node_names)
@@ -61,7 +61,7 @@ class NODE_OT_copy_settings(Operator, NWBase):
         success_names = []
 
         # Deselect all nodes
-        for i in node_selected:
+        for i in selection:
             i.select = False
 
         # Code by zeffii from http://blender.stackexchange.com/a/42338/3710

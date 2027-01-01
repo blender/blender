@@ -28,12 +28,12 @@ class NODE_OT_swap_links(Operator, NWBase):
     def execute(self, context):
         tree = context.space_data.edit_tree
         links = tree.links
-        selected_nodes = context.selected_nodes
-        n1 = selected_nodes[0]
+        selection = context.selected_nodes
+        n1 = selection[0]
 
         # Swap outputs
-        if len(selected_nodes) == 2:
-            n2 = selected_nodes[1]
+        if len(selection) == 2:
+            n2 = selection[1]
             if n1.outputs and n2.outputs:
                 n1_outputs = []
                 n2_outputs = []
@@ -73,7 +73,7 @@ class NODE_OT_swap_links(Operator, NWBase):
                     self.report({'WARNING'}, "Neither of the nodes have outputs")
 
         # Swap Inputs
-        elif len(selected_nodes) == 1:
+        elif len(selection) == 1:
             if n1.inputs and n1.inputs[0].is_multi_input:
                 self.report({'WARNING'}, "Cannot swap inputs of a multi-input socket")
                 return {'FINISHED'}

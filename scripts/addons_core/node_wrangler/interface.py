@@ -410,10 +410,10 @@ def save_viewer_menu_func(self, context):
 
 def reset_nodes_button(self, context):
     layout = self.layout
-    node_selected = context.selected_nodes
+    selection = context.selected_nodes
 
     # Check if active node is in the selection, ignore some node types
-    if len(node_selected) < 1:
+    if len(selection) < 1:
         return
 
     layout.operator("node.nw_reset_nodes", icon="FILE_REFRESH")

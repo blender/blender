@@ -58,10 +58,7 @@ class NODE_OT_delete_unused(Operator, NWBase):
         nodes = tree.nodes
 
         # Store selection
-        selection = []
-        for node in nodes:
-            if node.select:
-                selection.append(node.name)
+        selection = tuple(context.selected_nodes)
 
         for node in nodes:
             node.select = False

@@ -46,15 +46,15 @@ class NODE_OT_select_hierarchy(Operator, NWBase):
     def execute(self, context):
         tree = context.space_data.edit_tree
         nodes = tree.nodes
+        selection = context.selected_nodes
         option = self.option
-        selected = [node for node in nodes if node.select]
         if option == 'PARENT':
-            for sel in selected:
+            for sel in selection:
                 parent = sel.parent
                 if parent:
                     parent.select = True
         else:  # option == 'CHILD'
-            for sel in selected:
+            for sel in selection:
                 children = [node for node in nodes if node.parent == sel]
                 for kid in children:
                     kid.select = True

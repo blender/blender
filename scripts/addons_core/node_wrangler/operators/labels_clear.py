@@ -27,9 +27,7 @@ class NODE_OT_labels_clear(Operator, NWBase):
         return nw_check(cls, context) and nw_check_selected(cls, context)
 
     def execute(self, context):
-        tree = context.space_data.edit_tree
-        nodes = tree.nodes
-        for node in [n for n in nodes if n.select]:
+        for node in context.selected_nodes:
             node.label = ''
 
         return {'FINISHED'}

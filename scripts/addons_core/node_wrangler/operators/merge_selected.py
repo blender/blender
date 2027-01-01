@@ -128,17 +128,17 @@ class NODE_OT_merge_selected(Operator, NWBase):
         new_node.hide = do_hide
         new_node.location.x = loc_x
         new_node.location.y = loc_y
-        selected_nodes = [nodes[node_info[0]] for node_info in nodes_list]
+        selection = [nodes[node_info[0]] for node_info in nodes_list]
         prev_links = []
         outputs_for_multi_input = []
-        for i, node in enumerate(selected_nodes):
+        for i, node in enumerate(selection):
             node.select = False
             # Search for the first node which had output links that do not create
             # a cycle, which we can then reconnect afterwards.
             if prev_links == [] and node.outputs[0].is_linked:
                 prev_links = [
                     link for link in node.outputs[0].links if not NODE_OT_merge_selected.link_creates_cycle(
-                        link, selected_nodes)]
+                        link, selection)]
             # Get the index of the socket, the last one is a multi input, and is thus used repeatedly
             # To get the placement to look right we need to reverse the order in which we connect the
             # outputs to the multi input socket.

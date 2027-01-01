@@ -25,11 +25,11 @@ class NODE_OT_detach_outputs(Operator, NWBase):
         return nw_check(cls, context) and nw_check_selected(cls, context)
 
     def execute(self, context):
-        selected = context.selected_nodes
+        selection = context.selected_nodes
         bpy.ops.node.duplicate_move_keep_inputs()
         new_nodes = context.selected_nodes
         bpy.ops.node.select_all(action="DESELECT")
-        for node in selected:
+        for node in selection:
             node.select = True
         bpy.ops.node.delete_reconnect()
         for new_node in new_nodes:

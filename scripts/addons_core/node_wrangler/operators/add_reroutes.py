@@ -46,7 +46,7 @@ class NODE_OT_add_reroutes(Operator, NWBase):
         y_offset = -22.0
 
         # Create reroutes and recreate links.
-        for node in [n for n in nodes if n.select]:
+        for node in context.selected_nodes:
             if not node.outputs:
                 continue
             x = node.location.x + node.width + 20.0
