@@ -8,8 +8,9 @@ from ..utils.nodes import (
     NWBase,
     nw_check,
     nw_check_selected,
-    abs_node_location,
-    dpi_fac,
+    get_left,
+    get_right,
+    get_top,
     get_bottom,
 )
 
@@ -36,27 +37,13 @@ class NODE_OT_center_selected(Operator, NWBase):
                 continue
             nodes.append(node)
 
-        # Get bound center of picked nodes
-        nodes_x = []
-        nodes_y = []
-        nodes_right = []
-        nodes_bottom = []
-        dpi = dpi_fac()
-        for n in nodes:
-            loc_abs = abs_node_location(n)
-            nodes_x.append(loc_abs.x)
-            nodes_y.append(loc_abs.y)
-            if n.type == 'FRAME':
-                nodes_right.append(loc_abs.x + n.width)
-                nodes_bottom.append(loc_abs.y - n.height)
-            elif n.type == 'REROUTE':
-                nodes_right.append(loc_abs.x)
-                nodes_bottom.append(loc_abs.y)
-            else:
-                nodes_right.append(loc_abs.x + n.width)
-                nodes_bottom.append(get_bottom(n))
-        mid_x = (min(nodes_x) + max(nodes_right)) / 2
-        mid_y = (max(nodes_y) + min(nodes_bottom)) / 2
+        left_coords = map(get_left, nodes)
+        right_coords = map(get_right, nodes)
+        top_coords = map(get_top, nodes)
+        bottom_coords = map(get_bottom, nodes)
+
+        mid_x = (min(left_coords) + max(right_coords)) / 2
+        mid_y = (max(top_coords) + min(bottom_coords)) / 2
 
         for node in nodes:
             node.location.x -= mid_x
