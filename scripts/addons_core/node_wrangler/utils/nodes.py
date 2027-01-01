@@ -11,6 +11,16 @@ from bpy.app.translations import pgettext_tip as tip_
 collapsed_node_offset = 10
 
 
+def partition(iterable, predicate):
+    true_list, false_list = [], []
+
+    for item in iterable:
+        to_append = true_list if predicate(item) else false_list
+        to_append.append(item)
+
+    return true_list, false_list
+
+
 def force_update(context):
     context.space_data.node_tree.update_tag()
 

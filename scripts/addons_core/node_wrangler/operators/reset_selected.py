@@ -3,14 +3,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from bpy.types import Operator
-from bpy_extras.node_utils import connect_sockets
 from bpy.app.translations import pgettext_rpt as rpt_
 
-from itertools import chain
 
 from ..utils.nodes import (
     nw_check,
     nw_check_selected,
+    partition,
     transfer_links,
 )
 
@@ -44,21 +43,15 @@ class NODE_OT_reset_selected(Operator):
     node_ignore = group_node_types | zone_node_types | {"NodeFrame", "NodeReroute"}
 
     @classmethod
-    def ignore_node(cls, node):
-        return node.bl_idname in cls.node_ignore
+    def is_valid_node(cls, node):
+        return node.bl_idname not in cls.node_ignore
 
     def execute(self, context):
-        node_selected = context.selected_nodes
-        active_node_name = None
+        active_node = context.active_node
+        tree = context.space_data.edit_tree
+        props_to_copy = ("location", "height", "width", "select", "location_absolute", "parent")
 
-        if active_node := context.active_node:
-            active_node_name = active_node.name if active_node.select else None
-
-        valid_nodes = [n for n in node_selected if not self.ignore_node(n)]
-
-        # Create output lists
-        selected_node_names = [n.name for n in node_selected]
-        success_names = []
+        valid_nodes, invalid_nodes = partition(context.selected_nodes, self.is_valid_node)
 
         # Check if valid nodes in selection
         if len(valid_nodes) < 1:
@@ -66,54 +59,25 @@ class NODE_OT_reset_selected(Operator):
             return {'CANCELLED'}
 
         # Report nodes that are not valid
-        if len(valid_nodes) != len(node_selected):
-            valid_node_names = [n.name for n in valid_nodes]
-            not_valid_names = list(set(selected_node_names) - set(valid_node_names))
-            message = rpt_("Ignored {}").format(", ".join(not_valid_names))
+        if invalid_nodes:
+            message = rpt_("Ignored {}").format(", ".join(n.name for n in invalid_nodes))
             self.report({'INFO'}, message)
-
-        # Deselect all nodes
-        for i in node_selected:
-            i.select = False
 
         # Run through all valid nodes
         for node in valid_nodes:
-            parent = node.parent if node.parent else None
-            node_loc = [node.location.x, node.location.y]
+            new_node = tree.nodes.new(node.bl_idname)
 
-            node_tree = node.id_data
-            props_to_copy = 'bl_idname name location height width'.split(' ')
+            if node == active_node:
+                tree.nodes.active = node
 
-            props = {j: getattr(node, j) for j in props_to_copy}
-
-            new_node = node_tree.nodes.new(props['bl_idname'])
-            props_to_copy.pop(0)
-
+            transfer_links(tree, node, new_node)
             for prop in props_to_copy:
-                setattr(new_node, prop, props[prop])
+                setattr(new_node, prop, getattr(node, prop))
 
-            transfer_links(node_tree, node, new_node)
-            nodes = node_tree.nodes
-            nodes.remove(node)
+            node_name = node.name
+            tree.nodes.remove(node)
+            new_node.name = node_name
 
-            new_node.name = props['name']
-
-            if parent:
-                new_node.parent = parent
-                new_node.location = node_loc
-
-            new_node.select = False
-            success_names.append(new_node.name)
-
-        # Reselect all nodes
-        if selected_node_names:
-            for i in selected_node_names:
-                node_tree.nodes[i].select = True
-
-        if active_node_name is not None:
-            node_tree.nodes[active_node_name].select = True
-            node_tree.nodes.active = node_tree.nodes[active_node_name]
-
-        message = rpt_("Successfully reset {}").format(", ".join(success_names))
+        message = rpt_("Successfully reset {}").format(", ".join(n.name for n in valid_nodes))
         self.report({'INFO'}, message)
         return {'FINISHED'}
